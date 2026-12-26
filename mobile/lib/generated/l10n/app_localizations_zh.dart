@@ -417,6 +417,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiSettingsMethodsUnlink => '解除綁定';
 
   @override
+  String get uiSettingsMethodsLinked => 'Google 帳號已綁定';
+
+  @override
+  String get uiSettingsMethodsLinkFailed => '沒有綁定成功，請再試一次。';
+
+  @override
   String get uiSettingsMethodsUnlinkTitle => '解除綁定 Google？';
 
   @override
@@ -527,6 +533,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiSettingsCodesAgainTitle => '換一批新的復原碼？';
+
+  @override
+  String uiSettingsCodesAgainOld(Object count) {
+    return '現在這 $count 組會馬上失效，紙本和檔案都要換掉';
+  }
+
+  @override
+  String get uiSettingsCodesAgainNew => '會給你 10 組新的，只顯示一次';
+
+  @override
+  String get uiSettingsCodesUnsure =>
+      '沒收到回應。新的可能已經產生，舊的也可能失效了，但這裡拿不到內容。請再產生一次，以最後看到的那一批為準。';
+
+  @override
+  String get uiSettingsCodesShowTitle => '把復原碼存好';
+
+  @override
+  String get uiSettingsCodesShowHint => '請立即妥善保存，這些復原碼只會顯示這一次。';
+
+  @override
+  String get uiSettingsCodesWhere => '可以印出來，或放進密碼管理工具。不要只存在這台裝置，也不要傳給別人。';
+
+  @override
+  String get uiSettingsCodesCopy => '複製';
+
+  @override
+  String get uiSettingsCodesCopied => '已複製';
+
+  @override
+  String get uiSettingsCodesDone => '我存好了';
+
+  @override
+  String get uiSettingsCodesCloseAnyway => '抄好了，關掉';
 
   @override
   String get uiSettingsSessionsTitle => '登入中的裝置';
@@ -852,6 +891,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
+  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
 
   @override
   String get settingsAccountReauthRelogin => '重新登入';
@@ -7015,6 +7057,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppConfirmTitle => '先確認是你本人';
 
   @override
+  String get uiAppCodesSave => '存成檔案';
+
+  @override
+  String get uiAppCodesSaved => '已存成檔案';
+
+  @override
+  String get uiAppCodesCopyFailed => '沒有複製成功，請改存成檔案，或自己抄下來。';
+
+  @override
+  String get uiAppCodesWait => '還沒複製也沒存成檔案。關掉後就看不到了，已經抄下來了嗎？';
+
+  @override
+  String get uiAppLinkGoogleWhy =>
+      '綁定後可以用這個 Google 帳號登入。會打開 Google 的頁面，選好帳號後回到這裡。';
+
+  @override
+  String get uiAppLinkGoogleGo => '選擇 Google 帳號';
+
+  @override
+  String get uiAppLinkGoogleWait =>
+      '請在瀏覽器選好 Google 帳號，完成後會回到這裡。瀏覽器已經關掉的話，按「取消」再選一次。';
+
+  @override
   String get uiAppConfirmWhy =>
       '這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。';
 
@@ -7046,20 +7111,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '這件事要在瀏覽器裡做，會先離開 App。登入後按「新增 Passkey」，再用指紋、臉部或螢幕鎖確認。做完回到 App 就看得到。';
 
   @override
-  String get uiAppSettingsCodesWeb =>
-      '這件事要在瀏覽器裡做，會先離開 App。登入後按「復原碼」那一區的按鈕。內容只會顯示一次，記得先抄下來或下載。';
-
-  @override
-  String uiAppSettingsCodesOld(Object count) {
-    return '產生新的以後，現在這 $count 組會馬上失效。';
-  }
-
-  @override
   String get uiAppSettingsCodesUnread => '讀不到復原碼的狀態';
-
-  @override
-  String get uiAppSettingsGoogleWeb =>
-      '這件事要在瀏覽器裡做，會先離開 App。登入後按「綁定 Google 帳號」。做完回到 App 就看得到。';
 
   @override
   String get uiAppSettingsCountries =>
@@ -10015,6 +10067,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiSettingsMethodsUnlink => '解除綁定';
 
   @override
+  String get uiSettingsMethodsLinked => 'Google 帳號已綁定';
+
+  @override
+  String get uiSettingsMethodsLinkFailed => '沒有綁定成功，請再試一次。';
+
+  @override
   String get uiSettingsMethodsUnlinkTitle => '解除綁定 Google？';
 
   @override
@@ -10125,6 +10183,39 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiSettingsCodesAgainTitle => '換一批新的復原碼？';
+
+  @override
+  String uiSettingsCodesAgainOld(Object count) {
+    return '現在這 $count 組會馬上失效，紙本和檔案都要換掉';
+  }
+
+  @override
+  String get uiSettingsCodesAgainNew => '會給你 10 組新的，只顯示一次';
+
+  @override
+  String get uiSettingsCodesUnsure =>
+      '沒收到回應。新的可能已經產生，舊的也可能失效了，但這裡拿不到內容。請再產生一次，以最後看到的那一批為準。';
+
+  @override
+  String get uiSettingsCodesShowTitle => '把復原碼存好';
+
+  @override
+  String get uiSettingsCodesShowHint => '請立即妥善保存，這些復原碼只會顯示這一次。';
+
+  @override
+  String get uiSettingsCodesWhere => '可以印出來，或放進密碼管理工具。不要只存在這台裝置，也不要傳給別人。';
+
+  @override
+  String get uiSettingsCodesCopy => '複製';
+
+  @override
+  String get uiSettingsCodesCopied => '已複製';
+
+  @override
+  String get uiSettingsCodesDone => '我存好了';
+
+  @override
+  String get uiSettingsCodesCloseAnyway => '抄好了，關掉';
 
   @override
   String get uiSettingsSessionsTitle => '登入中的裝置';
@@ -10450,6 +10541,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
+  String get settingsAccountReauthConfirmed => '已確認是你本人，請在五分鐘內按下面的按鈕繼續。';
 
   @override
   String get settingsAccountReauthRelogin => '重新登入';
@@ -16613,6 +16707,29 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppConfirmTitle => '先確認是你本人';
 
   @override
+  String get uiAppCodesSave => '存成檔案';
+
+  @override
+  String get uiAppCodesSaved => '已存成檔案';
+
+  @override
+  String get uiAppCodesCopyFailed => '沒有複製成功，請改存成檔案，或自己抄下來。';
+
+  @override
+  String get uiAppCodesWait => '還沒複製也沒存成檔案。關掉後就看不到了，已經抄下來了嗎？';
+
+  @override
+  String get uiAppLinkGoogleWhy =>
+      '綁定後可以用這個 Google 帳號登入。會打開 Google 的頁面，選好帳號後回到這裡。';
+
+  @override
+  String get uiAppLinkGoogleGo => '選擇 Google 帳號';
+
+  @override
+  String get uiAppLinkGoogleWait =>
+      '請在瀏覽器選好 Google 帳號，完成後會回到這裡。瀏覽器已經關掉的話，按「取消」再選一次。';
+
+  @override
   String get uiAppConfirmWhy =>
       '這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。';
 
@@ -16644,20 +16761,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '這件事要在瀏覽器裡做，會先離開 App。登入後按「新增 Passkey」，再用指紋、臉部或螢幕鎖確認。做完回到 App 就看得到。';
 
   @override
-  String get uiAppSettingsCodesWeb =>
-      '這件事要在瀏覽器裡做，會先離開 App。登入後按「復原碼」那一區的按鈕。內容只會顯示一次，記得先抄下來或下載。';
-
-  @override
-  String uiAppSettingsCodesOld(Object count) {
-    return '產生新的以後，現在這 $count 組會馬上失效。';
-  }
-
-  @override
   String get uiAppSettingsCodesUnread => '讀不到復原碼的狀態';
-
-  @override
-  String get uiAppSettingsGoogleWeb =>
-      '這件事要在瀏覽器裡做，會先離開 App。登入後按「綁定 Google 帳號」。做完回到 App 就看得到。';
 
   @override
   String get uiAppSettingsCountries =>

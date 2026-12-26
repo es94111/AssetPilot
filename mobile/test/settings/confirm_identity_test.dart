@@ -3,12 +3,16 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/platform/notification_capture.dart';
+import 'package:assetpilot/platform/platform_info.dart';
 import 'package:assetpilot/screens/settings/confirm_identity.dart';
 import 'package:assetpilot/theme.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../entry/entry_fixture.dart';
 import '../ui/tx_fixture.dart' show reply;
@@ -289,5 +293,73 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     semantics.dispose();
+  });
+
+  testWidgets('手機通知與付款通知擷取跟著換到新的登入，不用重新打開', (tester) async {
+    await open(tester, need: 'none');
+    PlatformInfo.override = AppPlatform.ios;
+    addTearDown(() => PlatformInfo.override = null);
+    final saved = await SharedPreferences.getInstance();
+    await saved.setBool('assetpilot.push.user-1', true);
+    final native = <String>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const push = MethodChannel('assetpilot/push');
+    const capture = MethodChannel('assetpilot/notification_capture');
+    messenger
+      ..setMockMethodCallHandler(push, (call) async {
+        native.add('push ${call.method}');
+        return call.method == 'status' ? 'granted' : 'phone-token';
+      })
+      ..setMockMethodCallHandler(capture, (call) async {
+        native.add(
+          'capture ${call.method} ${(call.arguments as Map)['token']}',
+        );
+        return true;
+      });
+    addTearDown(() {
+      messenger
+        ..setMockMethodCallHandler(push, null)
+        ..setMockMethodCallHandler(capture, null);
+      NotificationCapturePlatform.snapshot.value =
+          const NotificationCaptureSnapshot();
+    });
+    NotificationCapturePlatform.snapshot.value =
+        NotificationCaptureSnapshot.fromMap(const {
+          'ownerId': 'user-1',
+          'revision': 'r1',
+        });
+    server.others['/api/push/device'] = (r) =>
+        reply({'ios': true, 'android': true, 'registered': false});
+    var revision = 'r1';
+    server.others['/api/app/notification-capture'] = (r) => reply({
+      'revision': revision,
+      'sources': <Object>[],
+      if (r.method == 'PUT') 'token': 'grant-2',
+    });
+
+    Future<void> renew(String token) async {
+      server.requests.clear();
+      native.clear();
+      server.login = loggedIn(token);
+      await http.runWithClient(
+        () => api.exchangeAppAuthTicket('t', renewal: api.renewal('user-1')),
+        () => server.client,
+      );
+      await server.settle(tester);
+    }
+
+    await renew('new');
+    expect(revoked(), ['authToken=old']);
+    expect(native, contains('push register'));
+    expect(native, contains('capture enable grant-2'));
+    final puts = server.requests.where((r) => r.method == 'PUT');
+    expect(puts, hasLength(2));
+    for (final put in puts) {
+      expect(put.headers['Cookie'], 'authToken=new', reason: put.url.path);
+    }
+    // 規定改過：要本人重新同意，不能替他打開。
+    revision = 'r2';
+    await renew('newer');
+    expect(native.where((call) => call.startsWith('capture')), isEmpty);
   });
 }

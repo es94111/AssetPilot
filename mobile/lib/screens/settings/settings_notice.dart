@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
 import '../entry/log_out.dart';
+import 'confirm_identity.dart';
 import 'settings_act.dart';
 
 /// 有底色的說明。[ActProblem] 用紅色，要先知道的事用琥珀色。
@@ -67,7 +68,7 @@ class SettingNotice extends StatelessWidget {
 
 enum NoticeKind { info, good, warn, bad }
 
-/// 沒有做成的原因。要先確認是本人時，直接給重新登入的按鈕。
+/// 沒有做成的原因。要先確認是本人時，直接給確認的按鈕，填好的內容都留著。
 class ProblemNotice extends StatefulWidget {
   const ProblemNotice(this.problem, {super.key});
 
@@ -78,6 +79,20 @@ class ProblemNotice extends StatefulWidget {
 }
 
 class _ProblemNoticeState extends State<ProblemNotice> {
+  /// 確認過了，請他再按一次原本的按鈕。
+  bool _confirmed = false;
+
+  Future<void> _confirm() async {
+    final yes = await confirmIdentity(context);
+    if (mounted && yes) setState(() => _confirmed = true);
+  }
+
+  @override
+  void didUpdateWidget(ProblemNotice old) {
+    super.didUpdateWidget(old);
+    if (old.problem != widget.problem) _confirmed = false;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -93,13 +108,13 @@ class _ProblemNoticeState extends State<ProblemNotice> {
 
   @override
   Widget build(BuildContext context) => SettingNotice(
-    widget.problem.text,
-    kind: NoticeKind.bad,
+    _confirmed ? trKey('settingsAccountReauthConfirmed') : widget.problem.text,
+    kind: _confirmed ? NoticeKind.good : NoticeKind.bad,
     live: true,
-    action: widget.problem.signInAgain
+    action: widget.problem.signInAgain && !_confirmed
         ? ApButton.outline(
             label: trKey('settingsAccountReauthRelogin'),
-            onPressed: () => signInAgain(context),
+            onPressed: _confirm,
           )
         : null,
   );

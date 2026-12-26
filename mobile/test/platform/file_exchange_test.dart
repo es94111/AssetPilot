@@ -147,4 +147,36 @@ void main() {
     expect(long.runes.length, 120);
     expect(long, endsWith('.csv'));
   });
+
+  test('兩個平台的原生程式都接上了，通道與方法的名稱相同', () {
+    final name = PhoneFileExchange.channel.name;
+    const android = 'android/app/src/main/kotlin/com/assetpilot/assetpilot';
+    final activity = File('$android/MainActivity.kt').readAsStringSync();
+    expect(activity, contains('"$name").setMethodCallHandler(files)'));
+    final kotlin = File('$android/FileExchange.kt').readAsStringSync();
+    final swift = File('ios/Runner/FileExchangeChannel.swift')
+        .readAsStringSync();
+    expect(swift, contains('channelName = "$name"'));
+    for (final word in ['pick', 'save', 'to', 'from', 'no_screen']) {
+      expect(kotlin, contains('"$word"'));
+      expect(swift, contains('"$word"'));
+    }
+    expect(
+      File('ios/Runner/AppDelegate.swift').readAsStringSync(),
+      contains('FileExchangeChannel.register('),
+    );
+    // 建置階段、檔案、群組與來源各一次。少一個就不會編進 App。
+    final project = File('ios/Runner.xcodeproj/project.pbxproj')
+        .readAsStringSync();
+    for (final file in [
+      'FileExchangeChannel.swift',
+      'FileExchangeChannelTests.swift',
+    ]) {
+      expect('/* $file in Sources */'.allMatches(project), hasLength(2));
+      expect(
+        '/* $file */ = {isa = PBXFileReference'.allMatches(project),
+        hasLength(1),
+      );
+    }
+  });
 }

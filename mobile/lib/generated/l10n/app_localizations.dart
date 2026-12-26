@@ -857,6 +857,18 @@ abstract class AppLocalizations {
   /// **'解除綁定'**
   String get uiSettingsMethodsUnlink;
 
+  /// Web path: ui.settings.methods.linked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Google 帳號已綁定'**
+  String get uiSettingsMethodsLinked;
+
+  /// Web path: ui.settings.methods.linkFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有綁定成功，請再試一次。'**
+  String get uiSettingsMethodsLinkFailed;
+
   /// Web path: ui.settings.methods.unlinkTitle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1054,6 +1066,66 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'換一批新的復原碼？'**
   String get uiSettingsCodesAgainTitle;
+
+  /// Web path: ui.settings.codes.againOld
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在這 {count} 組會馬上失效，紙本和檔案都要換掉'**
+  String uiSettingsCodesAgainOld(Object count);
+
+  /// Web path: ui.settings.codes.againNew
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會給你 10 組新的，只顯示一次'**
+  String get uiSettingsCodesAgainNew;
+
+  /// Web path: ui.settings.codes.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應。新的可能已經產生，舊的也可能失效了，但這裡拿不到內容。請再產生一次，以最後看到的那一批為準。'**
+  String get uiSettingsCodesUnsure;
+
+  /// Web path: ui.settings.codes.showTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把復原碼存好'**
+  String get uiSettingsCodesShowTitle;
+
+  /// Web path: ui.settings.codes.showHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請立即妥善保存，這些復原碼只會顯示這一次。'**
+  String get uiSettingsCodesShowHint;
+
+  /// Web path: ui.settings.codes.where
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以印出來，或放進密碼管理工具。不要只存在這台裝置，也不要傳給別人。'**
+  String get uiSettingsCodesWhere;
+
+  /// Web path: ui.settings.codes.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製'**
+  String get uiSettingsCodesCopy;
+
+  /// Web path: ui.settings.codes.copied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已複製'**
+  String get uiSettingsCodesCopied;
+
+  /// Web path: ui.settings.codes.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我存好了'**
+  String get uiSettingsCodesDone;
+
+  /// Web path: ui.settings.codes.closeAnyway
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'抄好了，關掉'**
+  String get uiSettingsCodesCloseAnyway;
 
   /// Web path: ui.settings.sessions.title
   ///
@@ -1666,6 +1738,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'用 Passkey 確認'**
   String get settingsAccountReauthConfirm;
+
+  /// Web path: settings.account.reauth.confirmed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已確認是你本人，請在五分鐘內按下面的按鈕繼續。'**
+  String get settingsAccountReauthConfirmed;
 
   /// Web path: settings.account.reauth.relogin
   ///
@@ -12255,6 +12333,48 @@ abstract class AppLocalizations {
   /// **'先確認是你本人'**
   String get uiAppConfirmTitle;
 
+  /// Web path: ui.appCodes.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存成檔案'**
+  String get uiAppCodesSave;
+
+  /// Web path: ui.appCodes.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已存成檔案'**
+  String get uiAppCodesSaved;
+
+  /// Web path: ui.appCodes.copyFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有複製成功，請改存成檔案，或自己抄下來。'**
+  String get uiAppCodesCopyFailed;
+
+  /// Web path: ui.appCodes.wait
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒複製也沒存成檔案。關掉後就看不到了，已經抄下來了嗎？'**
+  String get uiAppCodesWait;
+
+  /// Web path: ui.appLinkGoogle.why
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁定後可以用這個 Google 帳號登入。會打開 Google 的頁面，選好帳號後回到這裡。'**
+  String get uiAppLinkGoogleWhy;
+
+  /// Web path: ui.appLinkGoogle.go
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇 Google 帳號'**
+  String get uiAppLinkGoogleGo;
+
+  /// Web path: ui.appLinkGoogle.wait
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請在瀏覽器選好 Google 帳號，完成後會回到這裡。瀏覽器已經關掉的話，按「取消」再選一次。'**
+  String get uiAppLinkGoogleWait;
+
   /// Web path: ui.appConfirm.why
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12309,29 +12429,11 @@ abstract class AppLocalizations {
   /// **'這件事要在瀏覽器裡做，會先離開 App。登入後按「新增 Passkey」，再用指紋、臉部或螢幕鎖確認。做完回到 App 就看得到。'**
   String get uiAppSettingsPasskeyWeb;
 
-  /// Web path: ui.appSettings.codesWeb
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這件事要在瀏覽器裡做，會先離開 App。登入後按「復原碼」那一區的按鈕。內容只會顯示一次，記得先抄下來或下載。'**
-  String get uiAppSettingsCodesWeb;
-
-  /// Web path: ui.appSettings.codesOld
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'產生新的以後，現在這 {count} 組會馬上失效。'**
-  String uiAppSettingsCodesOld(Object count);
-
   /// Web path: ui.appSettings.codesUnread
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'讀不到復原碼的狀態'**
   String get uiAppSettingsCodesUnread;
-
-  /// Web path: ui.appSettings.googleWeb
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這件事要在瀏覽器裡做，會先離開 App。登入後按「綁定 Google 帳號」。做完回到 App 就看得到。'**
-  String get uiAppSettingsGoogleWeb;
 
   /// Web path: ui.appSettings.countries
   ///

@@ -296,6 +296,18 @@ void main() {
     expect(find.text('還原好了，請重新登入'), findsOneWidget);
   });
 
+  testWidgets('管理員調過伺服器時間：還是查得到這一次的結果', (tester) async {
+    server.shifted = const Duration(hours: 3);
+    await loseReply(tester);
+    server.audit = [
+      auditRecord('restore_backup', 'success', {
+        'before_restore_path': snapshotPath,
+      }),
+    ];
+    await tick(tester);
+    expect(find.text('還原好了，請重新登入'), findsOneWidget);
+  });
+
   testWidgets('沒收到回應：鎖住還原，自己查到真的結果', (tester) async {
     // 舊的紀錄不能當成這一次的。
     server.audit = [

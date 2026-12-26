@@ -51,6 +51,9 @@ function useAuditWords(users: readonly User[] | null, failed: boolean) {
   }, [t, users, failed]);
 }
 
+/** 伺服器有兩種寫法，都是失敗。 */
+const failed = ({ result }: AuditLog) => result === 'failed' || result === 'failure';
+
 function AuditList({ canWrite, version }: { canWrite: boolean; version: number }) {
   const { t } = useT();
   const { when, exact, timezone } = useAdminTime();
@@ -88,7 +91,7 @@ function AuditList({ canWrite, version }: { canWrite: boolean; version: number }
     { head: t('ui.admin.logins.time'), cell: (log) => when(log.timestamp) },
     { head: t('ui.admin.audit.what'), cell: words.action },
     { head: t('ui.admin.audit.who'), cell: words.who },
-    { head: t('ui.admin.logins.result'), cell: (log) => <span className={log.result === 'failed' ? 'font-semibold text-danger' : undefined}>{words.result(log)}</span> },
+    { head: t('ui.admin.logins.result'), cell: (log) => <span className={failed(log) ? 'font-semibold text-danger' : undefined}>{words.result(log)}</span> },
     { head: t('ui.admin.audit.detail'), cell: (log) => words.details(log).map(({ label, value }) => `${label} ${value}`).join('，') || '—' },
     { head: t('ui.admin.logins.ip'), cell: (log) => log.ip_address || '—' },
   ];
@@ -110,7 +113,7 @@ function AuditList({ canWrite, version }: { canWrite: boolean; version: number }
             <>
               <Records
                 label={t('ui.admin.audit.list')} rows={data} columns={columns} keyOf={(log) => log.id} onOpen={setOpened} busy={!list.data && list.loading}
-                line={(log) => ({ title: words.action(log), aside: when(log.timestamp), detail: <>{log.result !== 'success' && <b className={log.result === 'failed' ? 'font-semibold text-danger' : 'font-semibold'}>{words.result(log)}・</b>}{words.who(log)}</> })}
+                line={(log) => ({ title: words.action(log), aside: when(log.timestamp), detail: <>{log.result !== 'success' && <b className={failed(log) ? 'font-semibold text-danger' : 'font-semibold'}>{words.result(log)}・</b>}{words.who(log)}</> })}
                 empty={{ title: t('ui.admin.audit.none'), action: count ? <Button type="button" variant="outline" onClick={() => { setFilter(NO_FILTER); setPage(1); }}>{t('ui.admin.records.clear')}</Button> : undefined }}
               />
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2 desktop:px-6">

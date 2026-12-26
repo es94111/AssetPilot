@@ -19448,6 +19448,31 @@
     "description": "Web path: ui.admin.logins.reason.integrity",
     "x-webPath": "ui.admin.logins.reason.integrity"
   },
+  "uiAdminLoginsReasonBindingMismatch": "不是同一個瀏覽器送回來的",
+  "@uiAdminLoginsReasonBindingMismatch": {
+    "description": "Web path: ui.admin.logins.reason.binding_mismatch",
+    "x-webPath": "ui.admin.logins.reason.binding_mismatch"
+  },
+  "uiAdminLoginsReasonInvalidRedirectUri": "Google 登入的網址沒有設定",
+  "@uiAdminLoginsReasonInvalidRedirectUri": {
+    "description": "Web path: ui.admin.logins.reason.invalid_redirect_uri",
+    "x-webPath": "ui.admin.logins.reason.invalid_redirect_uri"
+  },
+  "uiAdminLoginsReasonEmailAlreadyRegistered": "信箱已經註冊過",
+  "@uiAdminLoginsReasonEmailAlreadyRegistered": {
+    "description": "Web path: ui.admin.logins.reason.email_already_registered",
+    "x-webPath": "ui.admin.logins.reason.email_already_registered"
+  },
+  "uiAdminLoginsReasonInvalidIdentityToken": "Apple 沒有通過驗證",
+  "@uiAdminLoginsReasonInvalidIdentityToken": {
+    "description": "Web path: ui.admin.logins.reason.invalid_identity_token",
+    "x-webPath": "ui.admin.logins.reason.invalid_identity_token"
+  },
+  "uiAdminLoginsReasonUnknown": "沒有記下原因",
+  "@uiAdminLoginsReasonUnknown": {
+    "description": "Web path: ui.admin.logins.reason.unknown",
+    "x-webPath": "ui.admin.logins.reason.unknown"
+  },
   "uiAdminLoginsDeleteOne": "刪除這筆紀錄",
   "@uiAdminLoginsDeleteOne": {
     "description": "Web path: ui.admin.logins.deleteOne",
@@ -20680,6 +20705,16 @@
     "description": "Web path: ui.admin.audit.results.rolled_back",
     "x-webPath": "ui.admin.audit.results.rolled_back"
   },
+  "uiAdminAuditResultsFailure": "失敗",
+  "@uiAdminAuditResultsFailure": {
+    "description": "Web path: ui.admin.audit.results.failure",
+    "x-webPath": "ui.admin.audit.results.failure"
+  },
+  "uiAdminAuditResultsCancelled": "已取消",
+  "@uiAdminAuditResultsCancelled": {
+    "description": "Web path: ui.admin.audit.results.cancelled",
+    "x-webPath": "ui.admin.audit.results.cancelled"
+  },
   "uiAdminAuditRolesUser": "一般使用者",
   "@uiAdminAuditRolesUser": {
     "description": "Web path: ui.admin.audit.roles.user",
@@ -21070,6 +21105,166 @@
     "description": "Web path: ui.admin.audit.meta.removed_push_subscription_count",
     "x-webPath": "ui.admin.audit.meta.removed_push_subscription_count"
   },
+  "uiAdminAuditMetaLedgerName": "帳本",
+  "@uiAdminAuditMetaLedgerName": {
+    "description": "Web path: ui.admin.audit.meta.ledger_name",
+    "x-webPath": "ui.admin.audit.meta.ledger_name"
+  },
+  "uiAdminAuditMetaLedgerId": "帳本編號",
+  "@uiAdminAuditMetaLedgerId": {
+    "description": "Web path: ui.admin.audit.meta.ledger_id",
+    "x-webPath": "ui.admin.audit.meta.ledger_id"
+  },
+  "uiAdminAuditMetaTransactionId": "交易編號",
+  "@uiAdminAuditMetaTransactionId": {
+    "description": "Web path: ui.admin.audit.meta.transaction_id",
+    "x-webPath": "ui.admin.audit.meta.transaction_id"
+  },
+  "uiAdminAuditMetaLinkedTransactionId": "另一邊的交易編號",
+  "@uiAdminAuditMetaLinkedTransactionId": {
+    "description": "Web path: ui.admin.audit.meta.linked_transaction_id",
+    "x-webPath": "ui.admin.audit.meta.linked_transaction_id"
+  },
+  "uiAdminAuditMetaAttachmentId": "照片編號",
+  "@uiAdminAuditMetaAttachmentId": {
+    "description": "Web path: ui.admin.audit.meta.attachment_id",
+    "x-webPath": "ui.admin.audit.meta.attachment_id"
+  },
+  "uiAdminAuditMetaMimeType": "檔案種類",
+  "@uiAdminAuditMetaMimeType": {
+    "description": "Web path: ui.admin.audit.meta.mime_type",
+    "x-webPath": "ui.admin.audit.meta.mime_type"
+  },
+  "uiAdminAuditMetaRepaymentSummaryId": "還款編號",
+  "@uiAdminAuditMetaRepaymentSummaryId": {
+    "description": "Web path: ui.admin.audit.meta.repayment_summary_id",
+    "x-webPath": "ui.admin.audit.meta.repayment_summary_id"
+  },
+  "uiAdminAuditMetaApiTokenId": "API 金鑰編號",
+  "@uiAdminAuditMetaApiTokenId": {
+    "description": "Web path: ui.admin.audit.meta.api_token_id",
+    "x-webPath": "ui.admin.audit.meta.api_token_id"
+  },
+  "uiAdminAuditMetaWebhookSubscriptionId": "Webhook 編號",
+  "@uiAdminAuditMetaWebhookSubscriptionId": {
+    "description": "Web path: ui.admin.audit.meta.webhook_subscription_id",
+    "x-webPath": "ui.admin.audit.meta.webhook_subscription_id"
+  },
+  "uiAdminAuditMetaWebhookDeliveryId": "通知編號",
+  "@uiAdminAuditMetaWebhookDeliveryId": {
+    "description": "Web path: ui.admin.audit.meta.webhook_delivery_id",
+    "x-webPath": "ui.admin.audit.meta.webhook_delivery_id"
+  },
+  "uiAdminAuditMetaWebhookEventType": "通知的事件",
+  "@uiAdminAuditMetaWebhookEventType": {
+    "description": "Web path: ui.admin.audit.meta.webhook_event_type",
+    "x-webPath": "ui.admin.audit.meta.webhook_event_type"
+  },
+  "uiAdminAuditMetaWebhookStatus": "通知結果",
+  "@uiAdminAuditMetaWebhookStatus": {
+    "description": "Web path: ui.admin.audit.meta.webhook_status",
+    "x-webPath": "ui.admin.audit.meta.webhook_status"
+  },
+  "uiAdminAuditMetaReconciliationSessionId": "對帳編號",
+  "@uiAdminAuditMetaReconciliationSessionId": {
+    "description": "Web path: ui.admin.audit.meta.reconciliation_session_id",
+    "x-webPath": "ui.admin.audit.meta.reconciliation_session_id"
+  },
+  "uiAdminAuditMetaReconciliationProfileId": "對帳設定編號",
+  "@uiAdminAuditMetaReconciliationProfileId": {
+    "description": "Web path: ui.admin.audit.meta.reconciliation_profile_id",
+    "x-webPath": "ui.admin.audit.meta.reconciliation_profile_id"
+  },
+  "uiAdminAuditMetaSourceFormat": "檔案格式",
+  "@uiAdminAuditMetaSourceFormat": {
+    "description": "Web path: ui.admin.audit.meta.source_format",
+    "x-webPath": "ui.admin.audit.meta.source_format"
+  },
+  "uiAdminAuditMetaSourceKind": "對帳單種類",
+  "@uiAdminAuditMetaSourceKind": {
+    "description": "Web path: ui.admin.audit.meta.source_kind",
+    "x-webPath": "ui.admin.audit.meta.source_kind"
+  },
+  "uiAdminAuditMetaStatementTotal": "對帳單筆數",
+  "@uiAdminAuditMetaStatementTotal": {
+    "description": "Web path: ui.admin.audit.meta.statement_total",
+    "x-webPath": "ui.admin.audit.meta.statement_total"
+  },
+  "uiAdminAuditMetaLedgerTotal": "帳上筆數",
+  "@uiAdminAuditMetaLedgerTotal": {
+    "description": "Web path: ui.admin.audit.meta.ledger_total",
+    "x-webPath": "ui.admin.audit.meta.ledger_total"
+  },
+  "uiAdminAuditMetaMatched": "對上的筆數",
+  "@uiAdminAuditMetaMatched": {
+    "description": "Web path: ui.admin.audit.meta.matched",
+    "x-webPath": "ui.admin.audit.meta.matched"
+  },
+  "uiAdminAuditMetaLedgerOnly": "只在帳上",
+  "@uiAdminAuditMetaLedgerOnly": {
+    "description": "Web path: ui.admin.audit.meta.ledger_only",
+    "x-webPath": "ui.admin.audit.meta.ledger_only"
+  },
+  "uiAdminAuditMetaStatementOnly": "只在對帳單",
+  "@uiAdminAuditMetaStatementOnly": {
+    "description": "Web path: ui.admin.audit.meta.statement_only",
+    "x-webPath": "ui.admin.audit.meta.statement_only"
+  },
+  "uiAdminAuditMetaAmountMismatch": "金額不同",
+  "@uiAdminAuditMetaAmountMismatch": {
+    "description": "Web path: ui.admin.audit.meta.amount_mismatch",
+    "x-webPath": "ui.admin.audit.meta.amount_mismatch"
+  },
+  "uiAdminAuditMetaReason": "原因代碼",
+  "@uiAdminAuditMetaReason": {
+    "description": "Web path: ui.admin.audit.meta.reason",
+    "x-webPath": "ui.admin.audit.meta.reason"
+  },
+  "uiAdminAuditMetaFields": "改了哪些欄位",
+  "@uiAdminAuditMetaFields": {
+    "description": "Web path: ui.admin.audit.meta.fields",
+    "x-webPath": "ui.admin.audit.meta.fields"
+  },
+  "uiAdminAuditMetaRunId": "備份編號",
+  "@uiAdminAuditMetaRunId": {
+    "description": "Web path: ui.admin.audit.meta.run_id",
+    "x-webPath": "ui.admin.audit.meta.run_id"
+  },
+  "uiAdminAuditMetaBackupPath": "備份檔位置",
+  "@uiAdminAuditMetaBackupPath": {
+    "description": "Web path: ui.admin.audit.meta.backup_path",
+    "x-webPath": "ui.admin.audit.meta.backup_path"
+  },
+  "uiAdminAuditMetaUnknownColumns": "看不懂的欄位",
+  "@uiAdminAuditMetaUnknownColumns": {
+    "description": "Web path: ui.admin.audit.meta.unknown_columns",
+    "x-webPath": "ui.admin.audit.meta.unknown_columns"
+  },
+  "uiAdminAuditMetaFilterParams": "篩選條件",
+  "@uiAdminAuditMetaFilterParams": {
+    "description": "Web path: ui.admin.audit.meta.filter_params",
+    "x-webPath": "ui.admin.audit.meta.filter_params"
+  },
+  "uiAdminAuditMetaNormalizedPath": "整理後的頁面",
+  "@uiAdminAuditMetaNormalizedPath": {
+    "description": "Web path: ui.admin.audit.meta.normalized_path",
+    "x-webPath": "ui.admin.audit.meta.normalized_path"
+  },
+  "uiAdminAuditMetaNext": "要去的頁面",
+  "@uiAdminAuditMetaNext": {
+    "description": "Web path: ui.admin.audit.meta.next",
+    "x-webPath": "ui.admin.audit.meta.next"
+  },
+  "uiAdminAuditMetaRawUrl": "原本的網址",
+  "@uiAdminAuditMetaRawUrl": {
+    "description": "Web path: ui.admin.audit.meta.raw_url",
+    "x-webPath": "ui.admin.audit.meta.raw_url"
+  },
+  "uiAdminAuditMetaPattern": "符合的規則",
+  "@uiAdminAuditMetaPattern": {
+    "description": "Web path: ui.admin.audit.meta.pattern",
+    "x-webPath": "ui.admin.audit.meta.pattern"
+  },
   "uiAdminAuditActionsExportAccounts": "匯出帳戶",
   "@uiAdminAuditActionsExportAccounts": {
     "description": "Web path: ui.admin.audit.actions.export_accounts",
@@ -21414,6 +21609,46 @@
   "@uiAdminAuditActionsLedgerOwnershipTransferred": {
     "description": "Web path: ui.admin.audit.actions.ledger_ownership_transferred",
     "x-webPath": "ui.admin.audit.actions.ledger_ownership_transferred"
+  },
+  "uiAdminAuditActionsApiTokenUpdate": "改 API 金鑰",
+  "@uiAdminAuditActionsApiTokenUpdate": {
+    "description": "Web path: ui.admin.audit.actions.api_token_update",
+    "x-webPath": "ui.admin.audit.actions.api_token_update"
+  },
+  "uiAdminAuditActionsMcpConnectionUpdate": "改 AI 工具連線",
+  "@uiAdminAuditActionsMcpConnectionUpdate": {
+    "description": "Web path: ui.admin.audit.actions.mcp_connection_update",
+    "x-webPath": "ui.admin.audit.actions.mcp_connection_update"
+  },
+  "uiAdminAuditActionsMcpCredentialUpdate": "改 AI 工具憑證",
+  "@uiAdminAuditActionsMcpCredentialUpdate": {
+    "description": "Web path: ui.admin.audit.actions.mcp_credential_update",
+    "x-webPath": "ui.admin.audit.actions.mcp_credential_update"
+  },
+  "uiAdminAuditActionsRecoveryCodesGenerate": "產生復原碼",
+  "@uiAdminAuditActionsRecoveryCodesGenerate": {
+    "description": "Web path: ui.admin.audit.actions.recovery_codes_generate",
+    "x-webPath": "ui.admin.audit.actions.recovery_codes_generate"
+  },
+  "uiAdminAuditActionsRecoveryCodesRegenerate": "換一批復原碼",
+  "@uiAdminAuditActionsRecoveryCodesRegenerate": {
+    "description": "Web path: ui.admin.audit.actions.recovery_codes_regenerate",
+    "x-webPath": "ui.admin.audit.actions.recovery_codes_regenerate"
+  },
+  "uiAdminAuditActionsSetupChallenge": "開始首次設定",
+  "@uiAdminAuditActionsSetupChallenge": {
+    "description": "Web path: ui.admin.audit.actions.setup_challenge",
+    "x-webPath": "ui.admin.audit.actions.setup_challenge"
+  },
+  "uiAdminAuditActionsSetupComplete": "完成首次設定",
+  "@uiAdminAuditActionsSetupComplete": {
+    "description": "Web path: ui.admin.audit.actions.setup_complete",
+    "x-webPath": "ui.admin.audit.actions.setup_complete"
+  },
+  "uiAdminAuditActionsLedgerDelete": "刪除共用帳本",
+  "@uiAdminAuditActionsLedgerDelete": {
+    "description": "Web path: ui.admin.audit.actions.ledger_delete",
+    "x-webPath": "ui.admin.audit.actions.ledger_delete"
   },
   "uiAdminKeysNow": "三把金鑰",
   "@uiAdminKeysNow": {

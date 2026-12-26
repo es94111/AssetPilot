@@ -274,7 +274,8 @@ class _AuditSectionState extends State<AuditSection> {
     title: auditActionName(log),
     time: whenWords(adminMs(log['timestamp'])),
     alert: log['result'] == 'success' ? '' : auditResultName(log['result']),
-    danger: log['result'] == 'failed',
+    // 伺服器有兩種寫法，都是失敗。
+    danger: const ['failed', 'failure'].contains(log['result']),
     detail: _who(log),
     onTap: () => showAuditLog(context, log, _who(log)),
   );

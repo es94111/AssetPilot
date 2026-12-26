@@ -309,6 +309,16 @@ test('clearing stops when someone else has just changed how long records are kep
   expect(purged).toBe(1);
 });
 
+test('the audit list names every kind of record and marks both kinds of failure', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  const rows = [['ledger.delete', 'success', { ledger_name: '旅行' }], ['keyring.rotation.paused', 'failure', {}], ['export_transactions', 'cancelled', {}]] as const;
+  await answers(page, { '/api/admin/data-audit': { data: rows.map(([action, result, metadata], index) => ({ id: `a${index}`, timestamp: Date.now(), user_id: '', role: 'system', action, result, metadata })), total: rows.length, totalPages: 1 } });
+  await page.goto(section('audit'));
+  for (const text of ['刪除共用帳本', '金鑰輪替停止', '已取消']) await expect(page.getByText(text).first()).toBeVisible();
+  await expect(page.getByText('帳本 旅行').first()).toBeVisible();
+  await expect(page.getByText('失敗', { exact: true }).locator('visible=true').first()).toHaveClass(/text-danger/);
+});
+
 test('clearing expired records uses the saved period, and a private key needs a typed confirmation', async ({ authedPage: page, testUser }) => {
   await setAdminRole(testUser.id, 'super');
   await page.goto(section('audit'));

@@ -12277,6 +12277,36 @@ abstract class AppLocalizations {
   /// **'App 沒有通過檢查'**
   String get uiAdminLoginsReasonIntegrity;
 
+  /// Web path: ui.admin.logins.reason.binding_mismatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不是同一個瀏覽器送回來的'**
+  String get uiAdminLoginsReasonBindingMismatch;
+
+  /// Web path: ui.admin.logins.reason.invalid_redirect_uri
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Google 登入的網址沒有設定'**
+  String get uiAdminLoginsReasonInvalidRedirectUri;
+
+  /// Web path: ui.admin.logins.reason.email_already_registered
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'信箱已經註冊過'**
+  String get uiAdminLoginsReasonEmailAlreadyRegistered;
+
+  /// Web path: ui.admin.logins.reason.invalid_identity_token
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Apple 沒有通過驗證'**
+  String get uiAdminLoginsReasonInvalidIdentityToken;
+
+  /// Web path: ui.admin.logins.reason.unknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有記下原因'**
+  String get uiAdminLoginsReasonUnknown;
+
   /// Web path: ui.admin.logins.deleteOne
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13515,6 +13545,18 @@ abstract class AppLocalizations {
   /// **'失敗，已復原'**
   String get uiAdminAuditResultsRolledBack;
 
+  /// Web path: ui.admin.audit.results.failure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'失敗'**
+  String get uiAdminAuditResultsFailure;
+
+  /// Web path: ui.admin.audit.results.cancelled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已取消'**
+  String get uiAdminAuditResultsCancelled;
+
   /// Web path: ui.admin.audit.roles.user
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13983,6 +14025,198 @@ abstract class AppLocalizations {
   /// **'移除的推播'**
   String get uiAdminAuditMetaRemovedPushSubscriptionCount;
 
+  /// Web path: ui.admin.audit.meta.ledger_name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本'**
+  String get uiAdminAuditMetaLedgerName;
+
+  /// Web path: ui.admin.audit.meta.ledger_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本編號'**
+  String get uiAdminAuditMetaLedgerId;
+
+  /// Web path: ui.admin.audit.meta.transaction_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易編號'**
+  String get uiAdminAuditMetaTransactionId;
+
+  /// Web path: ui.admin.audit.meta.linked_transaction_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'另一邊的交易編號'**
+  String get uiAdminAuditMetaLinkedTransactionId;
+
+  /// Web path: ui.admin.audit.meta.attachment_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'照片編號'**
+  String get uiAdminAuditMetaAttachmentId;
+
+  /// Web path: ui.admin.audit.meta.mime_type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案種類'**
+  String get uiAdminAuditMetaMimeType;
+
+  /// Web path: ui.admin.audit.meta.repayment_summary_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還款編號'**
+  String get uiAdminAuditMetaRepaymentSummaryId;
+
+  /// Web path: ui.admin.audit.meta.api_token_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 金鑰編號'**
+  String get uiAdminAuditMetaApiTokenId;
+
+  /// Web path: ui.admin.audit.meta.webhook_subscription_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Webhook 編號'**
+  String get uiAdminAuditMetaWebhookSubscriptionId;
+
+  /// Web path: ui.admin.audit.meta.webhook_delivery_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'通知編號'**
+  String get uiAdminAuditMetaWebhookDeliveryId;
+
+  /// Web path: ui.admin.audit.meta.webhook_event_type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'通知的事件'**
+  String get uiAdminAuditMetaWebhookEventType;
+
+  /// Web path: ui.admin.audit.meta.webhook_status
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'通知結果'**
+  String get uiAdminAuditMetaWebhookStatus;
+
+  /// Web path: ui.admin.audit.meta.reconciliation_session_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對帳編號'**
+  String get uiAdminAuditMetaReconciliationSessionId;
+
+  /// Web path: ui.admin.audit.meta.reconciliation_profile_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對帳設定編號'**
+  String get uiAdminAuditMetaReconciliationProfileId;
+
+  /// Web path: ui.admin.audit.meta.source_format
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案格式'**
+  String get uiAdminAuditMetaSourceFormat;
+
+  /// Web path: ui.admin.audit.meta.source_kind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對帳單種類'**
+  String get uiAdminAuditMetaSourceKind;
+
+  /// Web path: ui.admin.audit.meta.statement_total
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對帳單筆數'**
+  String get uiAdminAuditMetaStatementTotal;
+
+  /// Web path: ui.admin.audit.meta.ledger_total
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上筆數'**
+  String get uiAdminAuditMetaLedgerTotal;
+
+  /// Web path: ui.admin.audit.meta.matched
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對上的筆數'**
+  String get uiAdminAuditMetaMatched;
+
+  /// Web path: ui.admin.audit.meta.ledger_only
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只在帳上'**
+  String get uiAdminAuditMetaLedgerOnly;
+
+  /// Web path: ui.admin.audit.meta.statement_only
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只在對帳單'**
+  String get uiAdminAuditMetaStatementOnly;
+
+  /// Web path: ui.admin.audit.meta.amount_mismatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額不同'**
+  String get uiAdminAuditMetaAmountMismatch;
+
+  /// Web path: ui.admin.audit.meta.reason
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'原因代碼'**
+  String get uiAdminAuditMetaReason;
+
+  /// Web path: ui.admin.audit.meta.fields
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改了哪些欄位'**
+  String get uiAdminAuditMetaFields;
+
+  /// Web path: ui.admin.audit.meta.run_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份編號'**
+  String get uiAdminAuditMetaRunId;
+
+  /// Web path: ui.admin.audit.meta.backup_path
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份檔位置'**
+  String get uiAdminAuditMetaBackupPath;
+
+  /// Web path: ui.admin.audit.meta.unknown_columns
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看不懂的欄位'**
+  String get uiAdminAuditMetaUnknownColumns;
+
+  /// Web path: ui.admin.audit.meta.filter_params
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'篩選條件'**
+  String get uiAdminAuditMetaFilterParams;
+
+  /// Web path: ui.admin.audit.meta.normalized_path
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'整理後的頁面'**
+  String get uiAdminAuditMetaNormalizedPath;
+
+  /// Web path: ui.admin.audit.meta.next
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要去的頁面'**
+  String get uiAdminAuditMetaNext;
+
+  /// Web path: ui.admin.audit.meta.raw_url
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'原本的網址'**
+  String get uiAdminAuditMetaRawUrl;
+
+  /// Web path: ui.admin.audit.meta.pattern
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'符合的規則'**
+  String get uiAdminAuditMetaPattern;
+
   /// Web path: ui.admin.audit.actions.export_accounts
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14396,6 +14630,54 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'移交帳本'**
   String get uiAdminAuditActionsLedgerOwnershipTransferred;
+
+  /// Web path: ui.admin.audit.actions.api_token_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改 API 金鑰'**
+  String get uiAdminAuditActionsApiTokenUpdate;
+
+  /// Web path: ui.admin.audit.actions.mcp_connection_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改 AI 工具連線'**
+  String get uiAdminAuditActionsMcpConnectionUpdate;
+
+  /// Web path: ui.admin.audit.actions.mcp_credential_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改 AI 工具憑證'**
+  String get uiAdminAuditActionsMcpCredentialUpdate;
+
+  /// Web path: ui.admin.audit.actions.recovery_codes_generate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'產生復原碼'**
+  String get uiAdminAuditActionsRecoveryCodesGenerate;
+
+  /// Web path: ui.admin.audit.actions.recovery_codes_regenerate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換一批復原碼'**
+  String get uiAdminAuditActionsRecoveryCodesRegenerate;
+
+  /// Web path: ui.admin.audit.actions.setup_challenge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始首次設定'**
+  String get uiAdminAuditActionsSetupChallenge;
+
+  /// Web path: ui.admin.audit.actions.setup_complete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成首次設定'**
+  String get uiAdminAuditActionsSetupComplete;
+
+  /// Web path: ui.admin.audit.actions.ledger_delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除共用帳本'**
+  String get uiAdminAuditActionsLedgerDelete;
 
   /// Web path: ui.admin.keys.now
   ///

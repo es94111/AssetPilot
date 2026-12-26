@@ -138,6 +138,18 @@ String auditActions(String code) => switch (code) {
   'ledger_ownership_transferred' => trKey(
     'uiAdminAuditActionsLedgerOwnershipTransferred',
   ),
+  'api_token_update' => trKey('uiAdminAuditActionsApiTokenUpdate'),
+  'mcp_connection_update' => trKey('uiAdminAuditActionsMcpConnectionUpdate'),
+  'mcp_credential_update' => trKey('uiAdminAuditActionsMcpCredentialUpdate'),
+  'recovery_codes_generate' => trKey(
+    'uiAdminAuditActionsRecoveryCodesGenerate',
+  ),
+  'recovery_codes_regenerate' => trKey(
+    'uiAdminAuditActionsRecoveryCodesRegenerate',
+  ),
+  'setup_challenge' => trKey('uiAdminAuditActionsSetupChallenge'),
+  'setup_complete' => trKey('uiAdminAuditActionsSetupComplete'),
+  'ledger_delete' => trKey('uiAdminAuditActionsLedgerDelete'),
   _ => '',
 };
 
@@ -146,6 +158,8 @@ String auditWordsOfResult(String code) => switch (code) {
   'success' => trKey('uiAdminAuditResultsSuccess'),
   'failed' => trKey('uiAdminAuditResultsFailed'),
   'rolled_back' => trKey('uiAdminAuditResultsRolledBack'),
+  'failure' => trKey('uiAdminAuditResultsFailure'),
+  'cancelled' => trKey('uiAdminAuditResultsCancelled'),
   _ => '',
 };
 
@@ -251,5 +265,41 @@ String auditMeta(String code) => switch (code) {
   'removed_push_subscription_count' => trKey(
     'uiAdminAuditMetaRemovedPushSubscriptionCount',
   ),
+  'ledger_name' => trKey('uiAdminAuditMetaLedgerName'),
+  'ledger_id' => trKey('uiAdminAuditMetaLedgerId'),
+  'transaction_id' => trKey('uiAdminAuditMetaTransactionId'),
+  'linked_transaction_id' => trKey('uiAdminAuditMetaLinkedTransactionId'),
+  'attachment_id' => trKey('uiAdminAuditMetaAttachmentId'),
+  'mime_type' => trKey('uiAdminAuditMetaMimeType'),
+  'repayment_summary_id' => trKey('uiAdminAuditMetaRepaymentSummaryId'),
+  'api_token_id' => trKey('uiAdminAuditMetaApiTokenId'),
+  'webhook_subscription_id' => trKey('uiAdminAuditMetaWebhookSubscriptionId'),
+  'webhook_delivery_id' => trKey('uiAdminAuditMetaWebhookDeliveryId'),
+  'webhook_event_type' => trKey('uiAdminAuditMetaWebhookEventType'),
+  'webhook_status' => trKey('uiAdminAuditMetaWebhookStatus'),
+  'reconciliation_session_id' => trKey(
+    'uiAdminAuditMetaReconciliationSessionId',
+  ),
+  'reconciliation_profile_id' => trKey(
+    'uiAdminAuditMetaReconciliationProfileId',
+  ),
+  'source_format' => trKey('uiAdminAuditMetaSourceFormat'),
+  'source_kind' => trKey('uiAdminAuditMetaSourceKind'),
+  'statement_total' => trKey('uiAdminAuditMetaStatementTotal'),
+  'ledger_total' => trKey('uiAdminAuditMetaLedgerTotal'),
+  'matched' => trKey('uiAdminAuditMetaMatched'),
+  'ledger_only' => trKey('uiAdminAuditMetaLedgerOnly'),
+  'statement_only' => trKey('uiAdminAuditMetaStatementOnly'),
+  'amount_mismatch' => trKey('uiAdminAuditMetaAmountMismatch'),
+  'reason' => trKey('uiAdminAuditMetaReason'),
+  'fields' => trKey('uiAdminAuditMetaFields'),
+  'run_id' => trKey('uiAdminAuditMetaRunId'),
+  'backup_path' => trKey('uiAdminAuditMetaBackupPath'),
+  'unknown_columns' => trKey('uiAdminAuditMetaUnknownColumns'),
+  'filter_params' => trKey('uiAdminAuditMetaFilterParams'),
+  'normalized_path' => trKey('uiAdminAuditMetaNormalizedPath'),
+  'next' => trKey('uiAdminAuditMetaNext'),
+  'raw_url' => trKey('uiAdminAuditMetaRawUrl'),
+  'pattern' => trKey('uiAdminAuditMetaPattern'),
   _ => '',
 };

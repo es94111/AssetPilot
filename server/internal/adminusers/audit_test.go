@@ -92,6 +92,24 @@ func TestDataAudit(t *testing.T) {
 	}
 }
 
+// 金鑰輪替停止、初始化和復原碼的失敗存成 failure，其他存成 failed。篩選「失敗」時兩種都要找得到。
+func TestFailedFilterFindsBothSpellings(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	testapp.User(t, s, "root", "super")
+	testdb.Exec(t, s, `INSERT INTO data_operation_audit_log (id, user_id, role, action, "timestamp", result)
+		SELECT r, 'system', 'system', 'keyring.rotation.paused', '2026-12-01T00:00:00.000Z', r FROM unnest(ARRAY['success', 'failed', 'failure', 'rolled_back', 'cancelled']) r`)
+	a := testapp.New(t, s, testapp.Options{})
+	for _, path := range []string{"/api/admin/data-audit?result=failed", "/api/admin/data-audit/export?result=failed"} {
+		body := a.Do("root", "GET", path, nil).Body.String()
+		for result, want := range map[string]bool{"success": false, "failed": true, "failure": true, "rolled_back": false, "cancelled": false} {
+			if got := strings.Contains(body, result); got != want {
+				t.Errorf("%s：%s 找到了嗎 %v，應該是 %v", path, result, got, want)
+			}
+		}
+	}
+}
+
 func TestRetentionAndPurge(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)

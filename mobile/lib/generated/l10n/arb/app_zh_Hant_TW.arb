@@ -2769,6 +2769,16 @@
     "description": "Web path: ui.plan.noUndo",
     "x-webPath": "ui.plan.noUndo"
   },
+  "uiPlanUnsure": "沒收到回應，不確定有沒有存好。按「再試一次」會先核對，不會存成兩筆。",
+  "@uiPlanUnsure": {
+    "description": "Web path: ui.plan.unsure",
+    "x-webPath": "ui.plan.unsure"
+  },
+  "uiPlanEdit": "編輯",
+  "@uiPlanEdit": {
+    "description": "Web path: ui.plan.edit",
+    "x-webPath": "ui.plan.edit"
+  },
   "uiBudgetTotalName": "總預算",
   "@uiBudgetTotalName": {
     "description": "Web path: ui.budget.totalName",
@@ -9682,6 +9692,325 @@
     },
     "x-only": "app"
   },
+  "uiAiCanCreateShort": "新增",
+  "@uiAiCanCreateShort": {
+    "description": "Web path: ui.ai.can.createShort",
+    "x-webPath": "ui.ai.can.createShort"
+  },
+  "uiAiCanNoteShort": "改備註",
+  "@uiAiCanNoteShort": {
+    "description": "Web path: ui.ai.can.noteShort",
+    "x-webPath": "ui.ai.can.noteShort"
+  },
+  "uiAiHowSteps": "要再連一個，怎麼做",
+  "@uiAiHowSteps": {
+    "description": "Web path: ui.ai.how.steps",
+    "x-webPath": "ui.ai.how.steps"
+  },
+  "uiAiHowTitle": "連上 ChatGPT 或 Claude",
+  "@uiAiHowTitle": {
+    "description": "Web path: ui.ai.how.title",
+    "x-webPath": "ui.ai.how.title"
+  },
+  "uiAiHowIntro": "連好後，可以直接問它「這個月吃飯花了多少」。它會讀這裡的帳來回答。",
+  "@uiAiHowIntro": {
+    "description": "Web path: ui.ai.how.intro",
+    "x-webPath": "ui.ai.how.intro"
+  },
+  "uiAiHowAddress": "連線位址",
+  "@uiAiHowAddress": {
+    "description": "Web path: ui.ai.how.address",
+    "x-webPath": "ui.ai.how.address"
+  },
+  "uiAiHowStep1": "複製上面的連線位址。",
+  "@uiAiHowStep1": {
+    "description": "Web path: ui.ai.how.step1",
+    "x-webPath": "ui.ai.how.step1"
+  },
+  "uiAiHowStep2": "打開 ChatGPT 或 Claude 的設定，找「連接器」（Connectors），選新增自訂的，把位址貼上。各家的名稱可能不同，有些方案沒有這個功能。",
+  "@uiAiHowStep2": {
+    "description": "Web path: ui.ai.how.step2",
+    "x-webPath": "ui.ai.how.step2"
+  },
+  "uiAiHowReadOnly": "剛連上時只能看，不能新增或修改。要多給權限，到下面點那個工具。30 天沒有用會自動失效，再連一次就好。",
+  "@uiAiHowReadOnly": {
+    "description": "Web path: ui.ai.how.readOnly",
+    "x-webPath": "ui.ai.how.readOnly"
+  },
+  "uiAiListTitle": "現在連了哪些",
+  "@uiAiListTitle": {
+    "description": "Web path: ui.ai.list.title",
+    "x-webPath": "ui.ai.list.title"
+  },
+  "uiAiListEmpty": "還沒有連上任何工具",
+  "@uiAiListEmpty": {
+    "description": "Web path: ui.ai.list.empty",
+    "x-webPath": "ui.ai.list.empty"
+  },
+  "uiAiListEmptyHint": "照上面的步驟連好後，會出現在這裡。",
+  "@uiAiListEmptyHint": {
+    "description": "Web path: ui.ai.list.emptyHint",
+    "x-webPath": "ui.ai.list.emptyHint"
+  },
+  "uiAiListPartFailed": "有一部分沒有讀到，清單可能不完整。",
+  "@uiAiListPartFailed": {
+    "description": "Web path: ui.ai.list.partFailed",
+    "x-webPath": "ui.ai.list.partFailed"
+  },
+  "uiAiListPersonal": "個人憑證",
+  "@uiAiListPersonal": {
+    "description": "Web path: ui.ai.list.personal",
+    "x-webPath": "ui.ai.list.personal"
+  },
+  "uiAiCanRead": "只能看",
+  "@uiAiCanRead": {
+    "description": "Web path: ui.ai.can.read",
+    "x-webPath": "ui.ai.can.read"
+  },
+  "uiAiCanCreate": "可以新增",
+  "@uiAiCanCreate": {
+    "description": "Web path: ui.ai.can.create",
+    "x-webPath": "ui.ai.can.create"
+  },
+  "uiAiCanNote": "可以改備註",
+  "@uiAiCanNote": {
+    "description": "Web path: ui.ai.can.note",
+    "x-webPath": "ui.ai.can.note"
+  },
+  "uiAiCanReadAnd": "可以看、{list}",
+  "@uiAiCanReadAnd": {
+    "description": "Web path: ui.ai.can.readAnd",
+    "x-webPath": "ui.ai.can.readAnd",
+    "placeholders": {
+      "list": {}
+    }
+  },
+  "uiAiSheetCan": "可以做什麼",
+  "@uiAiSheetCan": {
+    "description": "Web path: ui.ai.sheet.can",
+    "x-webPath": "ui.ai.sheet.can"
+  },
+  "uiAiSheetRead": "可用的查詢工具",
+  "@uiAiSheetRead": {
+    "description": "Web path: ui.ai.sheet.read",
+    "x-webPath": "ui.ai.sheet.read"
+  },
+  "uiAiSheetReadWhat": "寫入開關立即生效。修改期限或勾選下方的查詢工具後，請按儲存。不同工具可能查到相同資料。",
+  "@uiAiSheetReadWhat": {
+    "description": "Web path: ui.ai.sheet.readWhat",
+    "x-webPath": "ui.ai.sheet.readWhat"
+  },
+  "uiAiSheetCreateHint": "幫你記一筆交易或信用卡還款。只能新增，不能修改或刪除。",
+  "@uiAiSheetCreateHint": {
+    "description": "Web path: ui.ai.sheet.createHint",
+    "x-webPath": "ui.ai.sheet.createHint"
+  },
+  "uiAiSheetNoteHint": "只能改交易的備註，金額、日期、分類都不能改。",
+  "@uiAiSheetNoteHint": {
+    "description": "Web path: ui.ai.sheet.noteHint",
+    "x-webPath": "ui.ai.sheet.noteHint"
+  },
+  "uiAiSheetNever": "不管怎麼設定，它都不能刪除你的資料。",
+  "@uiAiSheetNever": {
+    "description": "Web path: ui.ai.sheet.never",
+    "x-webPath": "ui.ai.sheet.never"
+  },
+  "uiAiSheetSince": "第一次連上",
+  "@uiAiSheetSince": {
+    "description": "Web path: ui.ai.sheet.since",
+    "x-webPath": "ui.ai.sheet.since"
+  },
+  "uiAiCutAction": "中斷",
+  "@uiAiCutAction": {
+    "description": "Web path: ui.ai.cut.action",
+    "x-webPath": "ui.ai.cut.action"
+  },
+  "uiAiCutTitle": "中斷這個 AI 工具？",
+  "@uiAiCutTitle": {
+    "description": "Web path: ui.ai.cut.title",
+    "x-webPath": "ui.ai.cut.title"
+  },
+  "uiAiCutEffect": "它會立刻不能再讀你的資料。",
+  "@uiAiCutEffect": {
+    "description": "Web path: ui.ai.cut.effect",
+    "x-webPath": "ui.ai.cut.effect"
+  },
+  "uiAiCutAgain": "要再用，得從那個工具重新連線，再允許一次。",
+  "@uiAiCutAgain": {
+    "description": "Web path: ui.ai.cut.again",
+    "x-webPath": "ui.ai.cut.again"
+  },
+  "uiAiCutKeep": "它之前幫你記的帳會留著，已經讀過的內容也收不回來。",
+  "@uiAiCutKeep": {
+    "description": "Web path: ui.ai.cut.keep",
+    "x-webPath": "ui.ai.cut.keep"
+  },
+  "uiAiCutDone": "已中斷「{name}」",
+  "@uiAiCutDone": {
+    "description": "Web path: ui.ai.cut.done",
+    "x-webPath": "ui.ai.cut.done",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiAiPatTitle": "進階：個人憑證",
+  "@uiAiPatTitle": {
+    "description": "Web path: ui.ai.pat.title",
+    "x-webPath": "ui.ai.pat.title"
+  },
+  "uiAiPatIntro": "有些工具不能用上面的方法登入，要自己貼一串憑證。多數人用不到。",
+  "@uiAiPatIntro": {
+    "description": "Web path: ui.ai.pat.intro",
+    "x-webPath": "ui.ai.pat.intro"
+  },
+  "uiAiPatAdd": "新增憑證",
+  "@uiAiPatAdd": {
+    "description": "Web path: ui.ai.pat.add",
+    "x-webPath": "ui.ai.pat.add"
+  },
+  "uiAiPatCreate": "建立憑證",
+  "@uiAiPatCreate": {
+    "description": "Web path: ui.ai.pat.create",
+    "x-webPath": "ui.ai.pat.create"
+  },
+  "uiAiPatNameHint": "寫給哪個工具用的，之後才認得出來。",
+  "@uiAiPatNameHint": {
+    "description": "Web path: ui.ai.pat.nameHint",
+    "x-webPath": "ui.ai.pat.nameHint"
+  },
+  "uiAiPatOnce": "憑證建好了，現在就複製",
+  "@uiAiPatOnce": {
+    "description": "Web path: ui.ai.pat.once",
+    "x-webPath": "ui.ai.pat.once"
+  },
+  "uiAiPatOnceHint": "這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能看你的帳，不要貼給別人。",
+  "@uiAiPatOnceHint": {
+    "description": "Web path: ui.ai.pat.onceHint",
+    "x-webPath": "ui.ai.pat.onceHint"
+  },
+  "uiAiPatRevokeTitle": "撤銷這組憑證？",
+  "@uiAiPatRevokeTitle": {
+    "description": "Web path: ui.ai.pat.revokeTitle",
+    "x-webPath": "ui.ai.pat.revokeTitle"
+  },
+  "uiAiPatRevokeEffect": "用這組憑證的工具會立刻不能再讀你的資料。",
+  "@uiAiPatRevokeEffect": {
+    "description": "Web path: ui.ai.pat.revokeEffect",
+    "x-webPath": "ui.ai.pat.revokeEffect"
+  },
+  "uiAiPatRevokeNoUndo": "撤銷後不能恢復，要用就得重新建立一組。",
+  "@uiAiPatRevokeNoUndo": {
+    "description": "Web path: ui.ai.pat.revokeNoUndo",
+    "x-webPath": "ui.ai.pat.revokeNoUndo"
+  },
+  "uiAppAiStep3": "它會打開 AssetPilot 的網頁請你登入。看清楚是哪個工具，按「允許連接」就連好了。",
+  "@uiAppAiStep3": {
+    "description": "Web path: ui.appAi.step3",
+    "x-webPath": "ui.appAi.step3",
+    "x-only": "app"
+  },
+  "uiAppAiToolLedgers": "查詢可存取帳本",
+  "@uiAppAiToolLedgers": {
+    "description": "Web path: ui.appAi.toolLedgers",
+    "x-webPath": "ui.appAi.toolLedgers",
+    "x-only": "app"
+  },
+  "uiAppAiToolTransactions": "查詢交易明細",
+  "@uiAppAiToolTransactions": {
+    "description": "Web path: ui.appAi.toolTransactions",
+    "x-webPath": "ui.appAi.toolTransactions",
+    "x-only": "app"
+  },
+  "uiAppAiToolSummary": "彙整收支",
+  "@uiAppAiToolSummary": {
+    "description": "Web path: ui.appAi.toolSummary",
+    "x-webPath": "ui.appAi.toolSummary",
+    "x-only": "app"
+  },
+  "uiAppAiToolAccounts": "查詢帳戶",
+  "@uiAppAiToolAccounts": {
+    "description": "Web path: ui.appAi.toolAccounts",
+    "x-webPath": "ui.appAi.toolAccounts",
+    "x-only": "app"
+  },
+  "uiAppAiToolCategories": "查詢收支分類",
+  "@uiAppAiToolCategories": {
+    "description": "Web path: ui.appAi.toolCategories",
+    "x-webPath": "ui.appAi.toolCategories",
+    "x-only": "app"
+  },
+  "uiAppAiToolBudgets": "查詢預算",
+  "@uiAppAiToolBudgets": {
+    "description": "Web path: ui.appAi.toolBudgets",
+    "x-webPath": "ui.appAi.toolBudgets",
+    "x-only": "app"
+  },
+  "uiAppAiToolRecurring": "查詢固定收支",
+  "@uiAppAiToolRecurring": {
+    "description": "Web path: ui.appAi.toolRecurring",
+    "x-webPath": "ui.appAi.toolRecurring",
+    "x-only": "app"
+  },
+  "uiAppAiToolHoldings": "查詢股票持股",
+  "@uiAppAiToolHoldings": {
+    "description": "Web path: ui.appAi.toolHoldings",
+    "x-webPath": "ui.appAi.toolHoldings",
+    "x-only": "app"
+  },
+  "uiAppAiToolTrades": "查詢股票交易",
+  "@uiAppAiToolTrades": {
+    "description": "Web path: ui.appAi.toolTrades",
+    "x-webPath": "ui.appAi.toolTrades",
+    "x-only": "app"
+  },
+  "uiAppAiToolDividends": "查詢股票股利",
+  "@uiAppAiToolDividends": {
+    "description": "Web path: ui.appAi.toolDividends",
+    "x-webPath": "ui.appAi.toolDividends",
+    "x-only": "app"
+  },
+  "uiAppAiToolStockPlans": "查詢股票定期定額",
+  "@uiAppAiToolStockPlans": {
+    "description": "Web path: ui.appAi.toolStockPlans",
+    "x-webPath": "ui.appAi.toolStockPlans",
+    "x-only": "app"
+  },
+  "uiAppAiToolRealized": "查詢股票已實現損益",
+  "@uiAppAiToolRealized": {
+    "description": "Web path: ui.appAi.toolRealized",
+    "x-webPath": "ui.appAi.toolRealized",
+    "x-only": "app"
+  },
+  "uiAppAiToolRepayPreview": "信用卡還款分配試算",
+  "@uiAppAiToolRepayPreview": {
+    "description": "Web path: ui.appAi.toolRepayPreview",
+    "x-webPath": "ui.appAi.toolRepayPreview",
+    "x-only": "app"
+  },
+  "uiAppAiToolRepayments": "查詢信用卡還款紀錄",
+  "@uiAppAiToolRepayments": {
+    "description": "Web path: ui.appAi.toolRepayments",
+    "x-webPath": "ui.appAi.toolRepayments",
+    "x-only": "app"
+  },
+  "uiAppAiToolTags": "查詢標籤",
+  "@uiAppAiToolTags": {
+    "description": "Web path: ui.appAi.toolTags",
+    "x-webPath": "ui.appAi.toolTags",
+    "x-only": "app"
+  },
+  "uiAppAiToolGoals": "查詢儲蓄目標",
+  "@uiAppAiToolGoals": {
+    "description": "Web path: ui.appAi.toolGoals",
+    "x-webPath": "ui.appAi.toolGoals",
+    "x-only": "app"
+  },
+  "uiAppAiToolLoans": "查詢還款計畫",
+  "@uiAppAiToolLoans": {
+    "description": "Web path: ui.appAi.toolLoans",
+    "x-webPath": "ui.appAi.toolLoans",
+    "x-only": "app"
+  },
   "adminRoleChangeTitle": "調整使用者角色",
   "@adminRoleChangeTitle": {
     "description": "Web path: admin.roleChange.title",
@@ -12539,6 +12868,141 @@
   "@uiCalendarTransferOut": {
     "description": "Web path: ui.calendar.transferOut",
     "x-webPath": "ui.calendar.transferOut"
+  },
+  "settingsApiIntegrationScopeTransactionsRead": "讀取交易",
+  "@settingsApiIntegrationScopeTransactionsRead": {
+    "description": "Web path: settings.apiIntegration.scope.transactionsRead",
+    "x-webPath": "settings.apiIntegration.scope.transactionsRead"
+  },
+  "settingsApiIntegrationScopeTransactionsWrite": "新增交易",
+  "@settingsApiIntegrationScopeTransactionsWrite": {
+    "description": "Web path: settings.apiIntegration.scope.transactionsWrite",
+    "x-webPath": "settings.apiIntegration.scope.transactionsWrite"
+  },
+  "settingsApiIntegrationScopeAccountsRead": "讀取帳戶",
+  "@settingsApiIntegrationScopeAccountsRead": {
+    "description": "Web path: settings.apiIntegration.scope.accountsRead",
+    "x-webPath": "settings.apiIntegration.scope.accountsRead"
+  },
+  "settingsApiIntegrationScopeAccountsWrite": "新增帳戶",
+  "@settingsApiIntegrationScopeAccountsWrite": {
+    "description": "Web path: settings.apiIntegration.scope.accountsWrite",
+    "x-webPath": "settings.apiIntegration.scope.accountsWrite"
+  },
+  "settingsApiIntegrationScopeCategoriesRead": "讀取分類",
+  "@settingsApiIntegrationScopeCategoriesRead": {
+    "description": "Web path: settings.apiIntegration.scope.categoriesRead",
+    "x-webPath": "settings.apiIntegration.scope.categoriesRead"
+  },
+  "settingsApiIntegrationScopeCategoriesWrite": "管理分類",
+  "@settingsApiIntegrationScopeCategoriesWrite": {
+    "description": "Web path: settings.apiIntegration.scope.categoriesWrite",
+    "x-webPath": "settings.apiIntegration.scope.categoriesWrite"
+  },
+  "settingsApiIntegrationScopeWebhooksManage": "管理 Webhook",
+  "@settingsApiIntegrationScopeWebhooksManage": {
+    "description": "Web path: settings.apiIntegration.scope.webhooksManage",
+    "x-webPath": "settings.apiIntegration.scope.webhooksManage"
+  },
+  "settingsApiIntegrationScopePlanningRead": "查詢預算、儲蓄目標與還款計畫",
+  "@settingsApiIntegrationScopePlanningRead": {
+    "description": "Web path: settings.apiIntegration.scope.planningRead",
+    "x-webPath": "settings.apiIntegration.scope.planningRead"
+  },
+  "settingsApiIntegrationScopePlanningWrite": "新增、修改與刪除預算、儲蓄目標及還款計畫",
+  "@settingsApiIntegrationScopePlanningWrite": {
+    "description": "Web path: settings.apiIntegration.scope.planningWrite",
+    "x-webPath": "settings.apiIntegration.scope.planningWrite"
+  },
+  "settingsApiIntegrationScopeActivityRead": "查詢轉帳、信用卡還款、帳戶活動與標籤統計",
+  "@settingsApiIntegrationScopeActivityRead": {
+    "description": "Web path: settings.apiIntegration.scope.activityRead",
+    "x-webPath": "settings.apiIntegration.scope.activityRead"
+  },
+  "settingsApiIntegrationScopeActivityWrite": "維護轉帳、交易、信用卡還款與分類排序",
+  "@settingsApiIntegrationScopeActivityWrite": {
+    "description": "Web path: settings.apiIntegration.scope.activityWrite",
+    "x-webPath": "settings.apiIntegration.scope.activityWrite"
+  },
+  "settingsApiIntegrationScopeRecurringWrite": "維護與切換固定收支",
+  "@settingsApiIntegrationScopeRecurringWrite": {
+    "description": "Web path: settings.apiIntegration.scope.recurringWrite",
+    "x-webPath": "settings.apiIntegration.scope.recurringWrite"
+  },
+  "settingsApiIntegrationScopeInvestmentsRead": "查詢持股、買賣、股利、績效與定期定額",
+  "@settingsApiIntegrationScopeInvestmentsRead": {
+    "description": "Web path: settings.apiIntegration.scope.investmentsRead",
+    "x-webPath": "settings.apiIntegration.scope.investmentsRead"
+  },
+  "settingsApiIntegrationScopeInvestmentsWrite": "維護股票、交易、股利、費率與定期定額（可連動現金）",
+  "@settingsApiIntegrationScopeInvestmentsWrite": {
+    "description": "Web path: settings.apiIntegration.scope.investmentsWrite",
+    "x-webPath": "settings.apiIntegration.scope.investmentsWrite"
+  },
+  "settingsApiIntegrationScopeReportsRead": "查詢首頁、資產淨值、綜合報表與行事曆",
+  "@settingsApiIntegrationScopeReportsRead": {
+    "description": "Web path: settings.apiIntegration.scope.reportsRead",
+    "x-webPath": "settings.apiIntegration.scope.reportsRead"
+  },
+  "settingsApiIntegrationScopeRatesRead": "查詢帳本匯率",
+  "@settingsApiIntegrationScopeRatesRead": {
+    "description": "Web path: settings.apiIntegration.scope.ratesRead",
+    "x-webPath": "settings.apiIntegration.scope.ratesRead"
+  },
+  "settingsApiIntegrationScopeRatesWrite": "修改及刪除單一幣別匯率",
+  "@settingsApiIntegrationScopeRatesWrite": {
+    "description": "Web path: settings.apiIntegration.scope.ratesWrite",
+    "x-webPath": "settings.apiIntegration.scope.ratesWrite"
+  },
+  "settingsApiIntegrationScopeReconciliationRead": "查詢銀行對帳紀錄與格式",
+  "@settingsApiIntegrationScopeReconciliationRead": {
+    "description": "Web path: settings.apiIntegration.scope.reconciliationRead",
+    "x-webPath": "settings.apiIntegration.scope.reconciliationRead"
+  },
+  "settingsApiIntegrationScopeReconciliationWrite": "匯入對帳單、管理對帳格式",
+  "@settingsApiIntegrationScopeReconciliationWrite": {
+    "description": "Web path: settings.apiIntegration.scope.reconciliationWrite",
+    "x-webPath": "settings.apiIntegration.scope.reconciliationWrite"
+  },
+  "settingsApiIntegrationScopeBatchWrite": "批次修改、刪除與匯入（需搭配各領域權限）",
+  "@settingsApiIntegrationScopeBatchWrite": {
+    "description": "Web path: settings.apiIntegration.scope.batchWrite",
+    "x-webPath": "settings.apiIntegration.scope.batchWrite"
+  },
+  "settingsApiIntegrationScopeFilesRead": "讀取交易照片與附件",
+  "@settingsApiIntegrationScopeFilesRead": {
+    "description": "Web path: settings.apiIntegration.scope.filesRead",
+    "x-webPath": "settings.apiIntegration.scope.filesRead"
+  },
+  "settingsApiIntegrationScopeFilesWrite": "上傳或刪除交易附件",
+  "@settingsApiIntegrationScopeFilesWrite": {
+    "description": "Web path: settings.apiIntegration.scope.filesWrite",
+    "x-webPath": "settings.apiIntegration.scope.filesWrite"
+  },
+  "settingsApiIntegrationScopeExportRead": "匯出帳本檔案（需搭配各領域權限）",
+  "@settingsApiIntegrationScopeExportRead": {
+    "description": "Web path: settings.apiIntegration.scope.exportRead",
+    "x-webPath": "settings.apiIntegration.scope.exportRead"
+  },
+  "settingsApiIntegrationScopeReceiptsRecognize": "送收據影像給已設定的辨識服務（可能產生費用）",
+  "@settingsApiIntegrationScopeReceiptsRecognize": {
+    "description": "Web path: settings.apiIntegration.scope.receiptsRecognize",
+    "x-webPath": "settings.apiIntegration.scope.receiptsRecognize"
+  },
+  "settingsApiIntegrationEventCreated": "交易新增",
+  "@settingsApiIntegrationEventCreated": {
+    "description": "Web path: settings.apiIntegration.event.created",
+    "x-webPath": "settings.apiIntegration.event.created"
+  },
+  "settingsApiIntegrationEventUpdated": "交易修改",
+  "@settingsApiIntegrationEventUpdated": {
+    "description": "Web path: settings.apiIntegration.event.updated",
+    "x-webPath": "settings.apiIntegration.event.updated"
+  },
+  "settingsApiIntegrationEventDeleted": "交易刪除",
+  "@settingsApiIntegrationEventDeleted": {
+    "description": "Web path: settings.apiIntegration.event.deleted",
+    "x-webPath": "settings.apiIntegration.event.deleted"
   },
   "uiLedgersList": "我的帳本",
   "@uiLedgersList": {
@@ -20131,6 +20595,566 @@
   "@uxNoToolMatches": {
     "description": "Web path: ux.noToolMatches",
     "x-webPath": "ux.noToolMatches",
+    "x-only": "app"
+  },
+  "settingsApiIntegrationScopeInvoicesRead": "讀取發票",
+  "@settingsApiIntegrationScopeInvoicesRead": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesRead",
+    "x-webPath": "settings.apiIntegration.scope.invoicesRead"
+  },
+  "settingsApiIntegrationScopeInvoicesWrite": "綁定發票與編輯品項",
+  "@settingsApiIntegrationScopeInvoicesWrite": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesWrite",
+    "x-webPath": "settings.apiIntegration.scope.invoicesWrite"
+  },
+  "settingsApiIntegrationScopeInvoicesSync": "同步發票",
+  "@settingsApiIntegrationScopeInvoicesSync": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesSync",
+    "x-webPath": "settings.apiIntegration.scope.invoicesSync"
+  },
+  "settingsApiIntegrationScopeInvoicesSettingsWrite": "管理發票存摺連線與預設分攤",
+  "@settingsApiIntegrationScopeInvoicesSettingsWrite": {
+    "description": "Web path: settings.apiIntegration.scope.invoicesSettingsWrite",
+    "x-webPath": "settings.apiIntegration.scope.invoicesSettingsWrite"
+  },
+  "uiApiWho": "這一頁是給會寫程式、或在用自動化工具的人。只想記帳的話用不到，不用設定。",
+  "@uiApiWho": {
+    "description": "Web path: ui.api.who",
+    "x-webPath": "ui.api.who"
+  },
+  "uiApiCopy": "複製",
+  "@uiApiCopy": {
+    "description": "Web path: ui.api.copy",
+    "x-webPath": "ui.api.copy"
+  },
+  "uiApiCopied": "已複製",
+  "@uiApiCopied": {
+    "description": "Web path: ui.api.copied",
+    "x-webPath": "ui.api.copied"
+  },
+  "uiApiKeptMyself": "我已經自己存好了",
+  "@uiApiKeptMyself": {
+    "description": "Web path: ui.api.keptMyself",
+    "x-webPath": "ui.api.keptMyself"
+  },
+  "uiApiKeptClose": "存好了，關閉",
+  "@uiApiKeptClose": {
+    "description": "Web path: ui.api.keptClose",
+    "x-webPath": "ui.api.keptClose"
+  },
+  "uiApiLost": "沒收到回應，所以看不到這次的內容。再試一次會先把剛才可能建好的那一個作廢，再給你新的。",
+  "@uiApiLost": {
+    "description": "Web path: ui.api.lost",
+    "x-webPath": "ui.api.lost"
+  },
+  "uiApiName": "名稱",
+  "@uiApiName": {
+    "description": "Web path: ui.api.name",
+    "x-webPath": "ui.api.name"
+  },
+  "uiApiNeedName": "請輸入名稱",
+  "@uiApiNeedName": {
+    "description": "Web path: ui.api.needName",
+    "x-webPath": "ui.api.needName"
+  },
+  "uiApiCreated": "建立",
+  "@uiApiCreated": {
+    "description": "Web path: ui.api.created",
+    "x-webPath": "ui.api.created"
+  },
+  "uiApiLastUsed": "最後使用",
+  "@uiApiLastUsed": {
+    "description": "Web path: ui.api.lastUsed",
+    "x-webPath": "ui.api.lastUsed"
+  },
+  "uiApiNeverUsed": "還沒用過",
+  "@uiApiNeverUsed": {
+    "description": "Web path: ui.api.neverUsed",
+    "x-webPath": "ui.api.neverUsed"
+  },
+  "uiApiExpires": "到期",
+  "@uiApiExpires": {
+    "description": "Web path: ui.api.expires",
+    "x-webPath": "ui.api.expires"
+  },
+  "uiApiNoExpiry": "不會到期",
+  "@uiApiNoExpiry": {
+    "description": "Web path: ui.api.noExpiry",
+    "x-webPath": "ui.api.noExpiry"
+  },
+  "uiApiLastUsedAt": "最後使用 {time}",
+  "@uiApiLastUsedAt": {
+    "description": "Web path: ui.api.lastUsedAt",
+    "x-webPath": "ui.api.lastUsedAt",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "uiApiExpiresOn": "{date} 到期",
+  "@uiApiExpiresOn": {
+    "description": "Web path: ui.api.expiresOn",
+    "x-webPath": "ui.api.expiresOn",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "uiApiExpiresSoon": "{days} 天後到期",
+  "@uiApiExpiresSoon": {
+    "description": "Web path: ui.api.expiresSoon",
+    "x-webPath": "ui.api.expiresSoon",
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "uiApiExpiresToday": "今天到期",
+  "@uiApiExpiresToday": {
+    "description": "Web path: ui.api.expiresToday",
+    "x-webPath": "ui.api.expiresToday"
+  },
+  "uiApiExpiredOn": "{date} 已到期",
+  "@uiApiExpiredOn": {
+    "description": "Web path: ui.api.expiredOn",
+    "x-webPath": "ui.api.expiredOn",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "uiApiPeriod": "可以用多久",
+  "@uiApiPeriod": {
+    "description": "Web path: ui.api.period",
+    "x-webPath": "ui.api.period"
+  },
+  "uiApiDays30": "30 天",
+  "@uiApiDays30": {
+    "description": "Web path: ui.api.days30",
+    "x-webPath": "ui.api.days30"
+  },
+  "uiApiDays90": "90 天",
+  "@uiApiDays90": {
+    "description": "Web path: ui.api.days90",
+    "x-webPath": "ui.api.days90"
+  },
+  "uiApiDays365": "1 年",
+  "@uiApiDays365": {
+    "description": "Web path: ui.api.days365",
+    "x-webPath": "ui.api.days365"
+  },
+  "uiApiCustom": "自己選日期",
+  "@uiApiCustom": {
+    "description": "Web path: ui.api.custom",
+    "x-webPath": "ui.api.custom"
+  },
+  "uiApiUntil": "用到哪一天",
+  "@uiApiUntil": {
+    "description": "Web path: ui.api.until",
+    "x-webPath": "ui.api.until"
+  },
+  "uiApiNeedDate": "請選今天以後的日期",
+  "@uiApiNeedDate": {
+    "description": "Web path: ui.api.needDate",
+    "x-webPath": "ui.api.needDate"
+  },
+  "uiApiPast": "已經不能用的（{count}）",
+  "@uiApiPast": {
+    "description": "Web path: ui.api.past",
+    "x-webPath": "ui.api.past",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiApiRevoked": "已撤銷",
+  "@uiApiRevoked": {
+    "description": "Web path: ui.api.revoked",
+    "x-webPath": "ui.api.revoked"
+  },
+  "uiApiRevoke": "撤銷",
+  "@uiApiRevoke": {
+    "description": "Web path: ui.api.revoke",
+    "x-webPath": "ui.api.revoke"
+  },
+  "uiApiTokenTitle": "API 權杖",
+  "@uiApiTokenTitle": {
+    "description": "Web path: ui.api.token.title",
+    "x-webPath": "ui.api.token.title"
+  },
+  "uiApiTokenIntro": "像一把鑰匙，讓你自己的程式讀寫記帳資料。每把只給需要的權限。",
+  "@uiApiTokenIntro": {
+    "description": "Web path: ui.api.token.intro",
+    "x-webPath": "ui.api.token.intro"
+  },
+  "uiApiTokenAdd": "新增權杖",
+  "@uiApiTokenAdd": {
+    "description": "Web path: ui.api.token.add",
+    "x-webPath": "ui.api.token.add"
+  },
+  "uiApiTokenEmpty": "還沒有權杖",
+  "@uiApiTokenEmpty": {
+    "description": "Web path: ui.api.token.empty",
+    "x-webPath": "ui.api.token.empty"
+  },
+  "uiApiTokenNameHint": "寫給誰用的，之後才認得出來，例如「家裡的自動化」。",
+  "@uiApiTokenNameHint": {
+    "description": "Web path: ui.api.token.nameHint",
+    "x-webPath": "ui.api.token.nameHint"
+  },
+  "uiApiTokenCanRead": "可以看",
+  "@uiApiTokenCanRead": {
+    "description": "Web path: ui.api.token.canRead",
+    "x-webPath": "ui.api.token.canRead"
+  },
+  "uiApiTokenCanWrite": "可以改",
+  "@uiApiTokenCanWrite": {
+    "description": "Web path: ui.api.token.canWrite",
+    "x-webPath": "ui.api.token.canWrite"
+  },
+  "uiApiTokenNeedScope": "至少勾一個",
+  "@uiApiTokenNeedScope": {
+    "description": "Web path: ui.api.token.needScope",
+    "x-webPath": "ui.api.token.needScope"
+  },
+  "uiApiTokenCreate": "建立權杖",
+  "@uiApiTokenCreate": {
+    "description": "Web path: ui.api.token.create",
+    "x-webPath": "ui.api.token.create"
+  },
+  "uiApiTokenOnce": "權杖建好了，現在就複製",
+  "@uiApiTokenOnce": {
+    "description": "Web path: ui.api.token.once",
+    "x-webPath": "ui.api.token.once"
+  },
+  "uiApiTokenOnceHint": "這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能讀寫你勾選的資料，不要貼給別人。",
+  "@uiApiTokenOnceHint": {
+    "description": "Web path: ui.api.token.onceHint",
+    "x-webPath": "ui.api.token.onceHint"
+  },
+  "uiApiTokenScopes": "可以做什麼",
+  "@uiApiTokenScopes": {
+    "description": "Web path: ui.api.token.scopes",
+    "x-webPath": "ui.api.token.scopes"
+  },
+  "uiApiTokenStarts": "開頭",
+  "@uiApiTokenStarts": {
+    "description": "Web path: ui.api.token.starts",
+    "x-webPath": "ui.api.token.starts"
+  },
+  "uiApiTokenRevokeTitle": "撤銷這個權杖？",
+  "@uiApiTokenRevokeTitle": {
+    "description": "Web path: ui.api.token.revokeTitle",
+    "x-webPath": "ui.api.token.revokeTitle"
+  },
+  "uiApiTokenRevokeEffect": "用這個權杖的程式會立刻連不上。",
+  "@uiApiTokenRevokeEffect": {
+    "description": "Web path: ui.api.token.revokeEffect",
+    "x-webPath": "ui.api.token.revokeEffect"
+  },
+  "uiApiTokenRevokeKeep": "已經記好的帳都不受影響。",
+  "@uiApiTokenRevokeKeep": {
+    "description": "Web path: ui.api.token.revokeKeep",
+    "x-webPath": "ui.api.token.revokeKeep"
+  },
+  "uiApiTokenRevokeNoUndo": "撤銷後不能恢復，要用就得重新建立一個。",
+  "@uiApiTokenRevokeNoUndo": {
+    "description": "Web path: ui.api.token.revokeNoUndo",
+    "x-webPath": "ui.api.token.revokeNoUndo"
+  },
+  "uiApiTokenRevokeDone": "已撤銷「{name}」",
+  "@uiApiTokenRevokeDone": {
+    "description": "Web path: ui.api.token.revokeDone",
+    "x-webPath": "ui.api.token.revokeDone",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiApiHookTitle": "Webhook",
+  "@uiApiHookTitle": {
+    "description": "Web path: ui.api.hook.title",
+    "x-webPath": "ui.api.hook.title"
+  },
+  "uiApiHookIntro": "交易有變動時，主動通知你的程式。",
+  "@uiApiHookIntro": {
+    "description": "Web path: ui.api.hook.intro",
+    "x-webPath": "ui.api.hook.intro"
+  },
+  "uiApiHookAdd": "新增 Webhook",
+  "@uiApiHookAdd": {
+    "description": "Web path: ui.api.hook.add",
+    "x-webPath": "ui.api.hook.add"
+  },
+  "uiApiHookEdit": "編輯 Webhook",
+  "@uiApiHookEdit": {
+    "description": "Web path: ui.api.hook.edit",
+    "x-webPath": "ui.api.hook.edit"
+  },
+  "uiApiHookEmpty": "還沒有 Webhook",
+  "@uiApiHookEmpty": {
+    "description": "Web path: ui.api.hook.empty",
+    "x-webPath": "ui.api.hook.empty"
+  },
+  "uiApiHookUrl": "通知到哪個網址",
+  "@uiApiHookUrl": {
+    "description": "Web path: ui.api.hook.url",
+    "x-webPath": "ui.api.hook.url"
+  },
+  "uiApiHookUrlHint": "要用 https:// 開頭，而且從網路上連得到，不能是家裡或公司內部的網址。",
+  "@uiApiHookUrlHint": {
+    "description": "Web path: ui.api.hook.urlHint",
+    "x-webPath": "ui.api.hook.urlHint"
+  },
+  "uiApiHookNeedUrl": "請輸入網址",
+  "@uiApiHookNeedUrl": {
+    "description": "Web path: ui.api.hook.needUrl",
+    "x-webPath": "ui.api.hook.needUrl"
+  },
+  "uiApiHookBadUrl": "網址要用 https:// 開頭",
+  "@uiApiHookBadUrl": {
+    "description": "Web path: ui.api.hook.badUrl",
+    "x-webPath": "ui.api.hook.badUrl"
+  },
+  "uiApiHookEvents": "什麼時候通知",
+  "@uiApiHookEvents": {
+    "description": "Web path: ui.api.hook.events",
+    "x-webPath": "ui.api.hook.events"
+  },
+  "uiApiHookNeedEvent": "至少勾一個",
+  "@uiApiHookNeedEvent": {
+    "description": "Web path: ui.api.hook.needEvent",
+    "x-webPath": "ui.api.hook.needEvent"
+  },
+  "uiApiHookCreated": "新增交易時",
+  "@uiApiHookCreated": {
+    "description": "Web path: ui.api.hook.created",
+    "x-webPath": "ui.api.hook.created"
+  },
+  "uiApiHookUpdated": "修改交易時",
+  "@uiApiHookUpdated": {
+    "description": "Web path: ui.api.hook.updated",
+    "x-webPath": "ui.api.hook.updated"
+  },
+  "uiApiHookDeleted": "刪除交易時",
+  "@uiApiHookDeleted": {
+    "description": "Web path: ui.api.hook.deleted",
+    "x-webPath": "ui.api.hook.deleted"
+  },
+  "uiApiHookCreate": "建立 Webhook",
+  "@uiApiHookCreate": {
+    "description": "Web path: ui.api.hook.create",
+    "x-webPath": "ui.api.hook.create"
+  },
+  "uiApiHookSaved": "已改好",
+  "@uiApiHookSaved": {
+    "description": "Web path: ui.api.hook.saved",
+    "x-webPath": "ui.api.hook.saved"
+  },
+  "uiApiHookOnce": "Webhook 建好了，現在就複製密鑰",
+  "@uiApiHookOnce": {
+    "description": "Web path: ui.api.hook.once",
+    "x-webPath": "ui.api.hook.once"
+  },
+  "uiApiHookOnceHint": "密鑰只會出現這一次。你的程式用它確認通知真的是 AssetPilot 送的。",
+  "@uiApiHookOnceHint": {
+    "description": "Web path: ui.api.hook.onceHint",
+    "x-webPath": "ui.api.hook.onceHint"
+  },
+  "uiApiHookSecret": "簽章密鑰",
+  "@uiApiHookSecret": {
+    "description": "Web path: ui.api.hook.secret",
+    "x-webPath": "ui.api.hook.secret"
+  },
+  "uiApiHookHow": "怎麼確認是 AssetPilot 送的",
+  "@uiApiHookHow": {
+    "description": "Web path: ui.api.hook.how",
+    "x-webPath": "ui.api.hook.how"
+  },
+  "uiApiHookHow1": "每次通知都帶這個標頭：",
+  "@uiApiHookHow1": {
+    "description": "Web path: ui.api.hook.how1",
+    "x-webPath": "ui.api.hook.how1"
+  },
+  "uiApiHookHow2": "把 t 的數字、一個半形句點、收到的原始內容接起來，用密鑰算 HMAC-SHA256，結果要和 v1 相同。",
+  "@uiApiHookHow2": {
+    "description": "Web path: ui.api.hook.how2",
+    "x-webPath": "ui.api.hook.how2"
+  },
+  "uiApiHookHow3": "t 和現在差超過 5 分鐘就不要收，避免有人重送舊的通知。",
+  "@uiApiHookHow3": {
+    "description": "Web path: ui.api.hook.how3",
+    "x-webPath": "ui.api.hook.how3"
+  },
+  "uiApiHookOk": "上次送到 {time}",
+  "@uiApiHookOk": {
+    "description": "Web path: ui.api.hook.ok",
+    "x-webPath": "ui.api.hook.ok",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "uiApiHookBad": "上次沒送到 {time}",
+  "@uiApiHookBad": {
+    "description": "Web path: ui.api.hook.bad",
+    "x-webPath": "ui.api.hook.bad",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "uiApiHookNever": "還沒送過",
+  "@uiApiHookNever": {
+    "description": "Web path: ui.api.hook.never",
+    "x-webPath": "ui.api.hook.never"
+  },
+  "uiApiHookOff": "已停用",
+  "@uiApiHookOff": {
+    "description": "Web path: ui.api.hook.off",
+    "x-webPath": "ui.api.hook.off"
+  },
+  "uiApiHookOn": "送出通知",
+  "@uiApiHookOn": {
+    "description": "Web path: ui.api.hook.on",
+    "x-webPath": "ui.api.hook.on"
+  },
+  "uiApiHookOnHint": "關掉後不再送，排隊中的也會取消。",
+  "@uiApiHookOnHint": {
+    "description": "Web path: ui.api.hook.onHint",
+    "x-webPath": "ui.api.hook.onHint"
+  },
+  "uiApiHookRecent": "最近送出的",
+  "@uiApiHookRecent": {
+    "description": "Web path: ui.api.hook.recent",
+    "x-webPath": "ui.api.hook.recent"
+  },
+  "uiApiHookNone": "還沒有送過。交易有變動時就會出現在這裡。",
+  "@uiApiHookNone": {
+    "description": "Web path: ui.api.hook.none",
+    "x-webPath": "ui.api.hook.none"
+  },
+  "uiApiHookRetry": "沒送到會自動再試，最多 5 次，不用自己重送。",
+  "@uiApiHookRetry": {
+    "description": "Web path: ui.api.hook.retry",
+    "x-webPath": "ui.api.hook.retry"
+  },
+  "uiApiHookSent": "送到了",
+  "@uiApiHookSent": {
+    "description": "Web path: ui.api.hook.sent",
+    "x-webPath": "ui.api.hook.sent"
+  },
+  "uiApiHookWaiting": "等一下再試",
+  "@uiApiHookWaiting": {
+    "description": "Web path: ui.api.hook.waiting",
+    "x-webPath": "ui.api.hook.waiting"
+  },
+  "uiApiHookQueued": "等著送出",
+  "@uiApiHookQueued": {
+    "description": "Web path: ui.api.hook.queued",
+    "x-webPath": "ui.api.hook.queued"
+  },
+  "uiApiHookFailed": "沒送到",
+  "@uiApiHookFailed": {
+    "description": "Web path: ui.api.hook.failed",
+    "x-webPath": "ui.api.hook.failed"
+  },
+  "uiApiHookTries": "試了 {count} 次",
+  "@uiApiHookTries": {
+    "description": "Web path: ui.api.hook.tries",
+    "x-webPath": "ui.api.hook.tries",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiApiHookWhyRedirect": "對方把網址轉到別的地方。請直接填最後的網址。",
+  "@uiApiHookWhyRedirect": {
+    "description": "Web path: ui.api.hook.why.redirect",
+    "x-webPath": "ui.api.hook.why.redirect"
+  },
+  "uiApiHookWhyRefused": "對方拒絕，可能是需要登入或沒有權限（{code}）。",
+  "@uiApiHookWhyRefused": {
+    "description": "Web path: ui.api.hook.why.refused",
+    "x-webPath": "ui.api.hook.why.refused",
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "uiApiHookWhyMissing": "對方說沒有這個網址（{code}）。請檢查網址。",
+  "@uiApiHookWhyMissing": {
+    "description": "Web path: ui.api.hook.why.missing",
+    "x-webPath": "ui.api.hook.why.missing",
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "uiApiHookWhyRejected": "對方不接受這個通知（{code}）。",
+  "@uiApiHookWhyRejected": {
+    "description": "Web path: ui.api.hook.why.rejected",
+    "x-webPath": "ui.api.hook.why.rejected",
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "uiApiHookWhyBroken": "對方的伺服器出錯（{code}）。",
+  "@uiApiHookWhyBroken": {
+    "description": "Web path: ui.api.hook.why.broken",
+    "x-webPath": "ui.api.hook.why.broken",
+    "placeholders": {
+      "code": {}
+    }
+  },
+  "uiApiHookWhySlow": "對方太久沒有回應。",
+  "@uiApiHookWhySlow": {
+    "description": "Web path: ui.api.hook.why.slow",
+    "x-webPath": "ui.api.hook.why.slow"
+  },
+  "uiApiHookWhyHost": "找不到這個網址的主機。請檢查網址。",
+  "@uiApiHookWhyHost": {
+    "description": "Web path: ui.api.hook.why.host",
+    "x-webPath": "ui.api.hook.why.host"
+  },
+  "uiApiHookWhyPrivate": "網址指向內部網路，為了安全不會送出。",
+  "@uiApiHookWhyPrivate": {
+    "description": "Web path: ui.api.hook.why.private",
+    "x-webPath": "ui.api.hook.why.private"
+  },
+  "uiApiHookWhySecret": "密鑰讀不出來了。請刪除這個 Webhook，再重新建立。",
+  "@uiApiHookWhySecret": {
+    "description": "Web path: ui.api.hook.why.secret",
+    "x-webPath": "ui.api.hook.why.secret"
+  },
+  "uiApiHookWhyStopped": "這個 Webhook 停用了，所以沒有送。",
+  "@uiApiHookWhyStopped": {
+    "description": "Web path: ui.api.hook.why.stopped",
+    "x-webPath": "ui.api.hook.why.stopped"
+  },
+  "uiApiHookWhyCertificate": "對方網站的安全憑證有問題。",
+  "@uiApiHookWhyCertificate": {
+    "description": "Web path: ui.api.hook.why.certificate",
+    "x-webPath": "ui.api.hook.why.certificate"
+  },
+  "uiApiHookWhyUnreachable": "連不上對方的伺服器。",
+  "@uiApiHookWhyUnreachable": {
+    "description": "Web path: ui.api.hook.why.unreachable",
+    "x-webPath": "ui.api.hook.why.unreachable"
+  },
+  "uiApiHookDelTitle": "刪除這個 Webhook？",
+  "@uiApiHookDelTitle": {
+    "description": "Web path: ui.api.hook.delTitle",
+    "x-webPath": "ui.api.hook.delTitle"
+  },
+  "uiApiHookDelEffect": "之後有交易變動，不會再通知這個網址。",
+  "@uiApiHookDelEffect": {
+    "description": "Web path: ui.api.hook.delEffect",
+    "x-webPath": "ui.api.hook.delEffect"
+  },
+  "uiApiHookDelLog": "送出的紀錄也會一起刪除，不能復原。",
+  "@uiApiHookDelLog": {
+    "description": "Web path: ui.api.hook.delLog",
+    "x-webPath": "ui.api.hook.delLog"
+  },
+  "uiApiHookDelDone": "已刪除 Webhook",
+  "@uiApiHookDelDone": {
+    "description": "Web path: ui.api.hook.delDone",
+    "x-webPath": "ui.api.hook.delDone"
+  },
+  "uiAppApiCopyFailed": "沒有複製到。請長按上面的文字，選起來自己複製。",
+  "@uiAppApiCopyFailed": {
+    "description": "Web path: ui.appApi.copyFailed",
+    "x-webPath": "ui.appApi.copyFailed",
     "x-only": "app"
   },
   "featuresInvoicesTitle": "發票",

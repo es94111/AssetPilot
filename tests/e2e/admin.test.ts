@@ -311,11 +311,12 @@ test('clearing stops when someone else has just changed how long records are kep
 
 test('the audit list names every kind of record and marks both kinds of failure', async ({ authedPage: page, testUser }) => {
   await setAdminRole(testUser.id, 'super');
-  const rows = [['ledger.delete', 'success', { ledger_name: '旅行' }], ['keyring.rotation.paused', 'failure', {}], ['export_transactions', 'cancelled', {}]] as const;
-  await answers(page, { '/api/admin/data-audit': { data: rows.map(([action, result, metadata], index) => ({ id: `a${index}`, timestamp: Date.now(), user_id: '', role: 'system', action, result, metadata })), total: rows.length, totalPages: 1 } });
+  const rows = [['ledger.delete', 'success', { ledger_name: '旅行' }], ['keyring.rotation.paused', 'failure', {}, 'system'], ['export_transactions', 'cancelled', {}]] as const;
+  await answers(page, { '/api/admin/data-audit': { data: rows.map(([action, result, metadata, user = ''], index) => ({ id: `a${index}`, timestamp: Date.now(), user_id: user, role: 'system', action, result, metadata })), total: rows.length, totalPages: 1 } });
   await page.goto(section('audit'));
   for (const text of ['刪除共用帳本', '金鑰輪替停止', '已取消']) await expect(page.getByText(text).first()).toBeVisible();
   await expect(page.getByText('帳本 旅行').first()).toBeVisible();
+  await expect(page.getByText('已經刪除的使用者')).toHaveCount(0);
   await expect(page.getByText('失敗', { exact: true }).locator('visible=true').first()).toHaveClass(/text-danger/);
 });
 

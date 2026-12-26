@@ -5,16 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
-import '../../ledger_changes.dart';
-import '../../ledger_clock.dart';
 import '../../models.dart';
 import '../../ui/ui.dart';
 import '../accounts/account_fields.dart' show currencyName;
-import '../transactions/tx_tag_sheet.dart' show txOpenWeb;
 import 'edit_sheet.dart';
 import 'settings_act.dart';
 import 'settings_feed.dart';
 import 'settings_parts.dart';
+import 'zone_sheet.dart';
 
 /// 名稱與信箱。
 class ProfileSettings extends StatelessWidget {
@@ -105,15 +103,6 @@ class _NameSheetState extends State<_NameSheet> {
   );
 }
 
-/// 台灣使用者最常選的時區。App 沒有時區資料庫，其他的到網頁版改。
-List<ApOption<String>> commonZones() => [
-  for (final pair in trKey('uiAppSettingsZones').split(','))
-    if (pair.split('=') case [final id, final name]) ApOption(id, name),
-];
-
-String zoneWords(String zone) =>
-    commonZones().where((o) => o.value == zone).firstOrNull?.label ?? zone;
-
 const _currencies = [
   'TWD',
   'USD',
@@ -200,7 +189,7 @@ class _HabitSettingsState extends State<HabitSettings>
 
   void _openZone(String now) => openSheet<void>(
     context,
-    (_) => _ZoneSheet(page: context, now: now, feed: _zone),
+    (_) => ZoneSheet(page: context, now: now, feed: _zone),
   );
 
   void _openCurrency(String now) => openSheet<void>(
@@ -263,63 +252,6 @@ class _HabitSettingsState extends State<HabitSettings>
       },
     );
   }
-}
-
-class _ZoneSheet extends StatefulWidget {
-  const _ZoneSheet({required this.page, required this.now, required this.feed});
-
-  final BuildContext page;
-  final String now;
-  final Feed<String> feed;
-
-  @override
-  State<_ZoneSheet> createState() => _ZoneSheetState();
-}
-
-class _ZoneSheetState extends State<_ZoneSheet> {
-  late String _zone = widget.now;
-
-  @override
-  Widget build(BuildContext context) => EditSheet(
-    page: widget.page,
-    title: trKey('uiSettingsPrefsTimezoneSheet'),
-    hint: trKey('uiSettingsPrefsTimezoneBody'),
-    submitLabel: trKey('uiSettingsProfileSave'),
-    save: () => _zone == widget.now
-        ? Future.value()
-        : ApiClient.instance.setTimezone(_zone),
-    onUnsure: widget.feed.load,
-    onSaved: () async {
-      if (_zone == widget.now) return;
-      widget.feed.put(_zone);
-      if (widget.page.mounted) {
-        apToast(widget.page, trKey('uiSettingsPrefsTimezoneSaved'));
-      }
-      // 整個 App 的「今天」都看這裡，要重新問伺服器現在幾點。
-      await LedgerClock.forget();
-      await LedgerClock.refresh();
-      ledgerChanges.value++;
-    },
-    foot: [
-      ApButton.text(
-        label: trKey('uiAppSettingsZoneOther'),
-        icon: ApIcons.externalLink,
-        onPressed: () => txOpenWeb(widget.page, '/settings/account'),
-      ),
-    ],
-    children: [
-      ApSelect<String>(
-        label: trKey('uiSettingsPrefsTimezone'),
-        value: _zone,
-        options: [
-          ...commonZones(),
-          if (!commonZones().any((o) => o.value == widget.now))
-            ApOption(widget.now, widget.now),
-        ],
-        onChanged: (value) => setState(() => _zone = value),
-      ),
-    ],
-  );
 }
 
 class _CurrencySheet extends StatefulWidget {

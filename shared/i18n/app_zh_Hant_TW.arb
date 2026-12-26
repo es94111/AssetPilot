@@ -2606,14 +2606,12 @@
   "publicCommonPrivacy": "隱私權政策",
   "@publicCommonPrivacy": {
     "description": "Web path: public.common.privacy",
-    "x-webPath": "public.common.privacy",
-    "x-only": "web"
+    "x-webPath": "public.common.privacy"
   },
   "publicCommonTerms": "服務條款",
   "@publicCommonTerms": {
     "description": "Web path: public.common.terms",
-    "x-webPath": "public.common.terms",
-    "x-only": "web"
+    "x-webPath": "public.common.terms"
   },
   "publicCommonApiCredits": "API 使用與授權",
   "@publicCommonApiCredits": {
@@ -2627,8 +2625,7 @@
     "x-webPath": "public.common.lastUpdated",
     "placeholders": {
       "date": {}
-    },
-    "x-only": "web"
+    }
   },
   "publicCommonMetadataTitle": "AssetPilot - 個人財務指揮中心",
   "@publicCommonMetadataTitle": {
@@ -2645,8 +2642,7 @@
   "publicCommonDatesApiCredits": "2026 年 12 月 24 日",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
-    "x-webPath": "public.common.dates.apiCredits",
-    "x-only": "web"
+    "x-webPath": "public.common.dates.apiCredits"
   },
   "publicCommonDatesPrivacy": "2026 年 12 月 26 日",
   "@publicCommonDatesPrivacy": {
@@ -4340,8 +4336,7 @@
   "publicApiCreditsPageTitle": "API 使用與授權",
   "@publicApiCreditsPageTitle": {
     "description": "Web path: public.apiCreditsPage.title",
-    "x-webPath": "public.apiCreditsPage.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.title"
   },
   "publicApiCreditsPageMetadataTitle": "API 使用與授權 — AssetPilot",
   "@publicApiCreditsPageMetadataTitle": {
@@ -4358,8 +4353,7 @@
   "publicApiCreditsPageDescription": "這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。",
   "@publicApiCreditsPageDescription": {
     "description": "Web path: public.apiCreditsPage.description",
-    "x-webPath": "public.apiCreditsPage.description",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.description"
   },
   "publicApiCreditsPageStatsExternalServices": "外部服務",
   "@publicApiCreditsPageStatsExternalServices": {
@@ -4376,26 +4370,22 @@
   "publicApiCreditsPageServiceKindsData": "資料查詢",
   "@publicApiCreditsPageServiceKindsData": {
     "description": "Web path: public.apiCreditsPage.serviceKinds.data",
-    "x-webPath": "public.apiCreditsPage.serviceKinds.data",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.serviceKinds.data"
   },
   "publicApiCreditsPageServiceKindsAuth": "身份驗證",
   "@publicApiCreditsPageServiceKindsAuth": {
     "description": "Web path: public.apiCreditsPage.serviceKinds.auth",
-    "x-webPath": "public.apiCreditsPage.serviceKinds.auth",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.serviceKinds.auth"
   },
   "publicApiCreditsPageServiceKindsEmail": "Email 通道",
   "@publicApiCreditsPageServiceKindsEmail": {
     "description": "Web path: public.apiCreditsPage.serviceKinds.email",
-    "x-webPath": "public.apiCreditsPage.serviceKinds.email",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.serviceKinds.email"
   },
   "publicApiCreditsPageServiceKindsBackup": "雲端備份",
   "@publicApiCreditsPageServiceKindsBackup": {
     "description": "Web path: public.apiCreditsPage.serviceKinds.backup",
-    "x-webPath": "public.apiCreditsPage.serviceKinds.backup",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.serviceKinds.backup"
   },
   "publicApiCreditsPageTransparencyTitle": "資料透明度",
   "@publicApiCreditsPageTransparencyTitle": {
@@ -4406,8 +4396,7 @@
   "publicApiCreditsPageTransparencyText": "不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。",
   "@publicApiCreditsPageTransparencyText": {
     "description": "Web path: public.apiCreditsPage.transparencyText",
-    "x-webPath": "public.apiCreditsPage.transparencyText",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.transparencyText"
   },
   "publicApiCreditsPageMinNecessary": "最小必要資料原則",
   "@publicApiCreditsPageMinNecessary": {
@@ -4418,62 +4407,52 @@
   "publicApiCreditsPageUsageNotesFxTitle": "匯率同步",
   "@publicApiCreditsPageUsageNotesFxTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.fx.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.fx.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.fx.title"
   },
   "publicApiCreditsPageUsageNotesFxText": "只查詢公開匯率資料，不會送出個人財務明細。",
   "@publicApiCreditsPageUsageNotesFxText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.fx.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.fx.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.fx.text"
   },
   "publicApiCreditsPageUsageNotesStockTitle": "股票資料",
   "@publicApiCreditsPageUsageNotesStockTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.stock.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.stock.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.stock.title"
   },
   "publicApiCreditsPageUsageNotesStockText": "僅帶股票代號與市場資料，不包含帳戶、持股成本或交易紀錄。",
   "@publicApiCreditsPageUsageNotesStockText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.stock.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.stock.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.stock.text"
   },
   "publicApiCreditsPageUsageNotesAuditTitle": "登入稽核",
   "@publicApiCreditsPageUsageNotesAuditTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.audit.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.audit.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.audit.title"
   },
   "publicApiCreditsPageUsageNotesAuditText": "登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。",
   "@publicApiCreditsPageUsageNotesAuditText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.audit.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.audit.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.audit.text"
   },
   "publicApiCreditsPageUsageNotesLoginTitle": "第三方登入",
   "@publicApiCreditsPageUsageNotesLoginTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.login.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.login.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.login.title"
   },
   "publicApiCreditsPageUsageNotesLoginText": "登入或綁定帳號時會與 Google 交換驗證資料。",
   "@publicApiCreditsPageUsageNotesLoginText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.login.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.login.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.login.text"
   },
   "publicApiCreditsPageUsageNotesBackupTitle": "雲端備份",
   "@publicApiCreditsPageUsageNotesBackupTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.backup.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.backup.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.backup.title"
   },
   "publicApiCreditsPageUsageNotesBackupText": "管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。",
   "@publicApiCreditsPageUsageNotesBackupText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.backup.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.backup.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.backup.text"
   },
   "publicApiCreditsPageServiceListTitle": "外部服務清單",
   "@publicApiCreditsPageServiceListTitle": {
@@ -4487,14 +4466,12 @@
     "x-webPath": "public.apiCreditsPage.serviceSummary",
     "placeholders": {
       "total": {}
-    },
-    "x-only": "web"
+    }
   },
   "publicApiCreditsPageOfficialSite": "官方網站",
   "@publicApiCreditsPageOfficialSite": {
     "description": "Web path: public.apiCreditsPage.officialSite",
-    "x-webPath": "public.apiCreditsPage.officialSite",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.officialSite"
   },
   "featuresCommonAccount": "帳戶",
   "@featuresCommonAccount": {
@@ -12626,10 +12603,22 @@
     "x-webPath": "ui.appTx.noTags",
     "x-only": "app"
   },
-  "uiAppTxNoTagsHint": "標籤要先在網頁版建立，之後就能在這裡選。",
+  "uiAppTxNoTagsHint": "到標籤頁新增，回來就能在這裡選。",
   "@uiAppTxNoTagsHint": {
     "description": "Web path: ui.appTx.noTagsHint",
     "x-webPath": "ui.appTx.noTagsHint",
+    "x-only": "app"
+  },
+  "uiAppTxTagsOff": "標籤都停用了",
+  "@uiAppTxTagsOff": {
+    "description": "Web path: ui.appTx.tagsOff",
+    "x-webPath": "ui.appTx.tagsOff",
+    "x-only": "app"
+  },
+  "uiAppTxTagsOffHint": "到標籤頁打開或新增，回來就能在這裡選。",
+  "@uiAppTxTagsOffHint": {
+    "description": "Web path: ui.appTx.tagsOffHint",
+    "x-webPath": "ui.appTx.tagsOffHint",
     "x-only": "app"
   },
   "uiAppTxTagsFailed": "標籤沒有讀到，再試一次",
@@ -22423,8 +22412,7 @@
       "total": {},
       "kinds": {},
       "marked": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiOutsideCreditsKind": "{name} {count}",
   "@uiOutsideCreditsKind": {
@@ -22433,20 +22421,35 @@
     "placeholders": {
       "name": {},
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiOutsideCreditsWhen": "什麼時候會送出什麼",
   "@uiOutsideCreditsWhen": {
     "description": "Web path: ui.outside.credits.when",
-    "x-webPath": "ui.outside.credits.when",
-    "x-only": "web"
+    "x-webPath": "ui.outside.credits.when"
   },
   "uiOutsideCreditsList": "全部的服務",
   "@uiOutsideCreditsList": {
     "description": "Web path: ui.outside.credits.list",
-    "x-webPath": "ui.outside.credits.list",
-    "x-only": "web"
+    "x-webPath": "ui.outside.credits.list"
+  },
+  "uiAppAboutSite": "{name} 的官方網站（打開瀏覽器）",
+  "@uiAppAboutSite": {
+    "description": "Web path: ui.appAbout.site",
+    "x-webPath": "ui.appAbout.site",
+    "placeholders": {
+      "name": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppAboutMailCopied": "手機沒有可以寄信的 App，已經複製 {mail}",
+  "@uiAppAboutMailCopied": {
+    "description": "Web path: ui.appAbout.mailCopied",
+    "x-webPath": "ui.appAbout.mailCopied",
+    "placeholders": {
+      "mail": {}
+    },
+    "x-only": "app"
   },
   "uiOutsideCreditsSite": "{name} 的官方網站（開新分頁）",
   "@uiOutsideCreditsSite": {
@@ -26904,16 +26907,10 @@
     "x-webPath": "ui.appSettings.countries",
     "x-only": "app"
   },
-  "uiAppSettingsZones": "Asia/Taipei=台北標準時間,Asia/Tokyo=日本標準時間,Asia/Hong_Kong=香港時間,Asia/Shanghai=中國標準時間,Asia/Singapore=新加坡標準時間,Asia/Seoul=韓國標準時間,Asia/Bangkok=中南半島時間,Europe/London=英國時間,Europe/Paris=中歐標準時間,America/Los_Angeles=太平洋時間,America/New_York=東部時間,Australia/Sydney=澳洲東部標準時間",
-  "@uiAppSettingsZones": {
-    "description": "Web path: ui.appSettings.zones",
-    "x-webPath": "ui.appSettings.zones",
-    "x-only": "app"
-  },
-  "uiAppSettingsZoneOther": "其他時區，到網頁版選",
-  "@uiAppSettingsZoneOther": {
-    "description": "Web path: ui.appSettings.zoneOther",
-    "x-webPath": "ui.appSettings.zoneOther",
+  "uiAppSettingsZoneSearch": "搜尋時區，例如日本或 Tokyo",
+  "@uiAppSettingsZoneSearch": {
+    "description": "Web path: ui.appSettings.zoneSearch",
+    "x-webPath": "ui.appSettings.zoneSearch",
     "x-only": "app"
   },
   "uiAppSettingsPinnedHint": "選幣別時排在最前面",
@@ -30434,32 +30431,27 @@
   "featuresTagsStatsCount": "筆數",
   "@featuresTagsStatsCount": {
     "description": "Web path: features.tags.stats.count",
-    "x-webPath": "features.tags.stats.count",
-    "x-only": "web"
+    "x-webPath": "features.tags.stats.count"
   },
   "uiTagsAdd": "新增標籤",
   "@uiTagsAdd": {
     "description": "Web path: ui.tags.add",
-    "x-webPath": "ui.tags.add",
-    "x-only": "web"
+    "x-webPath": "ui.tags.add"
   },
   "uiTagsEdit": "編輯標籤",
   "@uiTagsEdit": {
     "description": "Web path: ui.tags.edit",
-    "x-webPath": "ui.tags.edit",
-    "x-only": "web"
+    "x-webPath": "ui.tags.edit"
   },
   "uiTagsIntro": "一筆帳只能有一個分類，但可以貼很多個標籤，例如「家用」「旅行」。只有支出和收入能貼。",
   "@uiTagsIntro": {
     "description": "Web path: ui.tags.intro",
-    "x-webPath": "ui.tags.intro",
-    "x-only": "web"
+    "x-webPath": "ui.tags.intro"
   },
   "uiTagsHead": "標籤",
   "@uiTagsHead": {
     "description": "Web path: ui.tags.head",
-    "x-webPath": "ui.tags.head",
-    "x-only": "web"
+    "x-webPath": "ui.tags.head"
   },
   "uiTagsCount": "{count} 筆",
   "@uiTagsCount": {
@@ -30467,44 +30459,37 @@
     "x-webPath": "ui.tags.count",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiTagsUnused": "還沒用過",
   "@uiTagsUnused": {
     "description": "Web path: ui.tags.unused",
-    "x-webPath": "ui.tags.unused",
-    "x-only": "web"
+    "x-webPath": "ui.tags.unused"
   },
   "uiTagsOff": "已停用",
   "@uiTagsOff": {
     "description": "Web path: ui.tags.off",
-    "x-webPath": "ui.tags.off",
-    "x-only": "web"
+    "x-webPath": "ui.tags.off"
   },
   "uiTagsOffHint": "記帳時選不到，以前貼的都還在。",
   "@uiTagsOffHint": {
     "description": "Web path: ui.tags.offHint",
-    "x-webPath": "ui.tags.offHint",
-    "x-only": "web"
+    "x-webPath": "ui.tags.offHint"
   },
   "uiTagsEmpty": "還沒有標籤",
   "@uiTagsEmpty": {
     "description": "Web path: ui.tags.empty",
-    "x-webPath": "ui.tags.empty",
-    "x-only": "web"
+    "x-webPath": "ui.tags.empty"
   },
   "uiTagsEmptyViewer": "帳本的人新增之後，就會出現在這裡。",
   "@uiTagsEmptyViewer": {
     "description": "Web path: ui.tags.emptyViewer",
-    "x-webPath": "ui.tags.emptyViewer",
-    "x-only": "web"
+    "x-webPath": "ui.tags.emptyViewer"
   },
   "uiTagsSearch": "搜尋標籤",
   "@uiTagsSearch": {
     "description": "Web path: ui.tags.search",
-    "x-webPath": "ui.tags.search",
-    "x-only": "web"
+    "x-webPath": "ui.tags.search"
   },
   "uiTagsSearchNone": "找不到「{keyword}」",
   "@uiTagsSearchNone": {
@@ -30512,26 +30497,22 @@
     "x-webPath": "ui.tags.searchNone",
     "placeholders": {
       "keyword": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiTagsFormName": "名稱",
   "@uiTagsFormName": {
     "description": "Web path: ui.tags.form.name",
-    "x-webPath": "ui.tags.form.name",
-    "x-only": "web"
+    "x-webPath": "ui.tags.form.name"
   },
   "uiTagsFormNeedName": "請輸入名稱",
   "@uiTagsFormNeedName": {
     "description": "Web path: ui.tags.form.needName",
-    "x-webPath": "ui.tags.form.needName",
-    "x-only": "web"
+    "x-webPath": "ui.tags.form.needName"
   },
   "uiTagsFormTooLong": "最多 30 個字",
   "@uiTagsFormTooLong": {
     "description": "Web path: ui.tags.form.tooLong",
-    "x-webPath": "ui.tags.form.tooLong",
-    "x-only": "web"
+    "x-webPath": "ui.tags.form.tooLong"
   },
   "uiTagsFormNameUsed": "已經有「{name}」了，換一個名稱",
   "@uiTagsFormNameUsed": {
@@ -30539,8 +30520,7 @@
     "x-webPath": "ui.tags.form.nameUsed",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiTagsFormUsed": "有 {count} 筆交易貼了它",
   "@uiTagsFormUsed": {
@@ -30548,32 +30528,27 @@
     "x-webPath": "ui.tags.form.used",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiTagsFormActive": "記帳時可以選",
   "@uiTagsFormActive": {
     "description": "Web path: ui.tags.form.active",
-    "x-webPath": "ui.tags.form.active",
-    "x-only": "web"
+    "x-webPath": "ui.tags.form.active"
   },
   "uiTagsFormActiveHint": "關掉後選不到，以前貼的都還在。",
   "@uiTagsFormActiveHint": {
     "description": "Web path: ui.tags.form.activeHint",
-    "x-webPath": "ui.tags.form.activeHint",
-    "x-only": "web"
+    "x-webPath": "ui.tags.form.activeHint"
   },
   "uiTagsFormGone": "這個標籤已經被刪掉了",
   "@uiTagsFormGone": {
     "description": "Web path: ui.tags.form.gone",
-    "x-webPath": "ui.tags.form.gone",
-    "x-only": "web"
+    "x-webPath": "ui.tags.form.gone"
   },
   "uiTagsDelTitle": "刪除這個標籤？",
   "@uiTagsDelTitle": {
     "description": "Web path: ui.tags.del.title",
-    "x-webPath": "ui.tags.del.title",
-    "x-only": "web"
+    "x-webPath": "ui.tags.del.title"
   },
   "uiTagsDelUsed": "會從 {count} 筆交易拿掉這個標籤，交易本身不會刪除。",
   "@uiTagsDelUsed": {
@@ -30581,92 +30556,77 @@
     "x-webPath": "ui.tags.del.used",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiTagsDelUnused": "沒有交易用到它。",
   "@uiTagsDelUnused": {
     "description": "Web path: ui.tags.del.unused",
-    "x-webPath": "ui.tags.del.unused",
-    "x-only": "web"
+    "x-webPath": "ui.tags.del.unused"
   },
   "uiTagsDelOff": "只是不想再看到它的話，改成停用就好，以前貼的會留著。",
   "@uiTagsDelOff": {
     "description": "Web path: ui.tags.del.off",
-    "x-webPath": "ui.tags.del.off",
-    "x-only": "web"
+    "x-webPath": "ui.tags.del.off"
   },
   "uiTagsStatsTitle": "標籤花了多少",
   "@uiTagsStatsTitle": {
     "description": "Web path: ui.tags.stats.title",
-    "x-webPath": "ui.tags.stats.title",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.title"
   },
   "uiTagsStatsPeriod": "期間",
   "@uiTagsStatsPeriod": {
     "description": "Web path: ui.tags.stats.period",
-    "x-webPath": "ui.tags.stats.period",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.period"
   },
   "uiTagsStatsYear": "今年",
   "@uiTagsStatsYear": {
     "description": "Web path: ui.tags.stats.year",
-    "x-webPath": "ui.tags.stats.year",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.year"
   },
   "uiTagsStatsMonth": "這個月",
   "@uiTagsStatsMonth": {
     "description": "Web path: ui.tags.stats.month",
-    "x-webPath": "ui.tags.stats.month",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.month"
   },
   "uiTagsStatsLastMonth": "上個月",
   "@uiTagsStatsLastMonth": {
     "description": "Web path: ui.tags.stats.lastMonth",
-    "x-webPath": "ui.tags.stats.lastMonth",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.lastMonth"
   },
   "uiTagsStatsThreeMonths": "最近三個月",
   "@uiTagsStatsThreeMonths": {
     "description": "Web path: ui.tags.stats.threeMonths",
-    "x-webPath": "ui.tags.stats.threeMonths",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.threeMonths"
   },
   "uiTagsStatsAll": "全部",
   "@uiTagsStatsAll": {
     "description": "Web path: ui.tags.stats.all",
-    "x-webPath": "ui.tags.stats.all",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.all"
   },
   "uiTagsStatsCustom": "自己選日期",
   "@uiTagsStatsCustom": {
     "description": "Web path: ui.tags.stats.custom",
-    "x-webPath": "ui.tags.stats.custom",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.custom"
   },
   "uiTagsStatsFrom": "從",
   "@uiTagsStatsFrom": {
     "description": "Web path: ui.tags.stats.from",
-    "x-webPath": "ui.tags.stats.from",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.from"
   },
   "uiTagsStatsTo": "到",
   "@uiTagsStatsTo": {
     "description": "Web path: ui.tags.stats.to",
-    "x-webPath": "ui.tags.stats.to",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.to"
   },
   "uiTagsStatsBadRange": "結束日期要在開始日期之後",
   "@uiTagsStatsBadRange": {
     "description": "Web path: ui.tags.stats.badRange",
-    "x-webPath": "ui.tags.stats.badRange",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.badRange"
   },
   "uiTagsStatsPick": "只看這些標籤",
   "@uiTagsStatsPick": {
     "description": "Web path: ui.tags.stats.pick",
-    "x-webPath": "ui.tags.stats.pick",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.pick"
   },
   "uiTagsStatsMore": "顯示全部 {count} 個",
   "@uiTagsStatsMore": {
@@ -30674,44 +30634,37 @@
     "x-webPath": "ui.tags.stats.more",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiTagsStatsMode": "選了好幾個標籤時",
   "@uiTagsStatsMode": {
     "description": "Web path: ui.tags.stats.mode",
-    "x-webPath": "ui.tags.stats.mode",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.mode"
   },
   "uiTagsStatsAny": "有其中一個",
   "@uiTagsStatsAny": {
     "description": "Web path: ui.tags.stats.any",
-    "x-webPath": "ui.tags.stats.any",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.any"
   },
   "uiTagsStatsAllOf": "全部都有",
   "@uiTagsStatsAllOf": {
     "description": "Web path: ui.tags.stats.allOf",
-    "x-webPath": "ui.tags.stats.allOf",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.allOf"
   },
   "uiTagsStatsTotal": "合計（同一筆只算一次）",
   "@uiTagsStatsTotal": {
     "description": "Web path: ui.tags.stats.total",
-    "x-webPath": "ui.tags.stats.total",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.total"
   },
   "uiTagsStatsPerTag": "每個標籤",
   "@uiTagsStatsPerTag": {
     "description": "Web path: ui.tags.stats.perTag",
-    "x-webPath": "ui.tags.stats.perTag",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.perTag"
   },
   "uiTagsStatsByMonth": "每個月用在哪些分類",
   "@uiTagsStatsByMonth": {
     "description": "Web path: ui.tags.stats.byMonth",
-    "x-webPath": "ui.tags.stats.byMonth",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.byMonth"
   },
   "uiTagsStatsMonthTitle": "{year} 年 {month} 月",
   "@uiTagsStatsMonthTitle": {
@@ -30720,32 +30673,39 @@
     "placeholders": {
       "year": {},
       "month": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiTagsStatsNone": "這段期間沒有貼標籤的交易",
   "@uiTagsStatsNone": {
     "description": "Web path: ui.tags.stats.none",
-    "x-webPath": "ui.tags.stats.none",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.none"
   },
   "uiTagsStatsIncomeToo": "收入",
   "@uiTagsStatsIncomeToo": {
     "description": "Web path: ui.tags.stats.incomeToo",
-    "x-webPath": "ui.tags.stats.incomeToo",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.incomeToo"
   },
   "uiTagsStatsNote": "一筆交易貼了兩個標籤，兩個標籤都會算到，所以加起來可能比合計多。「不計入統計」的交易沒有算進來。",
   "@uiTagsStatsNote": {
     "description": "Web path: ui.tags.stats.note",
-    "x-webPath": "ui.tags.stats.note",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.note"
   },
   "uiTagsStatsFailed": "這次沒有讀到，畫面是剛才的內容。",
   "@uiTagsStatsFailed": {
     "description": "Web path: ui.tags.stats.failed",
-    "x-webPath": "ui.tags.stats.failed",
-    "x-only": "web"
+    "x-webPath": "ui.tags.stats.failed"
+  },
+  "uiAppTagsDelUnread": "讀不到這個標籤有幾筆交易，先不刪。",
+  "@uiAppTagsDelUnread": {
+    "description": "Web path: ui.appTags.delUnread",
+    "x-webPath": "ui.appTags.delUnread",
+    "x-only": "app"
+  },
+  "uiAppTagsDelUnsure": "沒收到回應，不確定刪除了沒有。再試一次會先核對。",
+  "@uiAppTagsDelUnsure": {
+    "description": "Web path: ui.appTags.delUnsure",
+    "x-webPath": "ui.appTags.delUnsure",
+    "x-only": "app"
   },
   "featuresStocksTabsPerformance": "績效分析",
   "@featuresStocksTabsPerformance": {
@@ -37590,38 +37550,32 @@
   "publicApiCreditsPageUsageNotesEmailTitle": "電子郵件",
   "@publicApiCreditsPageUsageNotesEmailTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.email.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.email.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.email.title"
   },
   "publicApiCreditsPageUsageNotesEmailText": "寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。",
   "@publicApiCreditsPageUsageNotesEmailText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.email.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.email.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.email.text"
   },
   "publicApiCreditsPageUsageNotesReceiptTitle": "收據辨識",
   "@publicApiCreditsPageUsageNotesReceiptTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.receipt.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.receipt.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.receipt.title"
   },
   "publicApiCreditsPageUsageNotesReceiptText": "由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。",
   "@publicApiCreditsPageUsageNotesReceiptText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.receipt.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.receipt.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.receipt.text"
   },
   "publicApiCreditsPageUsageNotesNotificationsTitle": "手機通知辨識",
   "@publicApiCreditsPageUsageNotesNotificationsTitle": {
     "description": "Web path: public.apiCreditsPage.usageNotes.notifications.title",
-    "x-webPath": "public.apiCreditsPage.usageNotes.notifications.title",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.notifications.title"
   },
   "publicApiCreditsPageUsageNotesNotificationsText": "啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。",
   "@publicApiCreditsPageUsageNotesNotificationsText": {
     "description": "Web path: public.apiCreditsPage.usageNotes.notifications.text",
-    "x-webPath": "public.apiCreditsPage.usageNotes.notifications.text",
-    "x-only": "web"
+    "x-webPath": "public.apiCreditsPage.usageNotes.notifications.text"
   },
   "uxFindTool": "搜尋功能",
   "@uxFindTool": {

@@ -887,6 +887,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dashboardFiltersNextMonth => '下一月';
 
   @override
+  String get publicCommonPrivacy => '隱私權政策';
+
+  @override
+  String get publicCommonTerms => '服務條款';
+
+  @override
+  String publicCommonLastUpdated(Object date) {
+    return '最後更新日期：$date';
+  }
+
+  @override
+  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
+
+  @override
   String uiEntrySteps(Object step, Object total) {
     return '第 $step 步，共 $total 步';
   }
@@ -1150,6 +1164,71 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get publicHomeStartUsing => '開始使用';
+
+  @override
+  String get publicApiCreditsPageTitle => 'API 使用與授權';
+
+  @override
+  String get publicApiCreditsPageDescription =>
+      '這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。';
+
+  @override
+  String get publicApiCreditsPageServiceKindsData => '資料查詢';
+
+  @override
+  String get publicApiCreditsPageServiceKindsAuth => '身份驗證';
+
+  @override
+  String get publicApiCreditsPageServiceKindsEmail => 'Email 通道';
+
+  @override
+  String get publicApiCreditsPageServiceKindsBackup => '雲端備份';
+
+  @override
+  String get publicApiCreditsPageTransparencyText =>
+      '不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesFxTitle => '匯率同步';
+
+  @override
+  String get publicApiCreditsPageUsageNotesFxText => '只查詢公開匯率資料，不會送出個人財務明細。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesStockTitle => '股票資料';
+
+  @override
+  String get publicApiCreditsPageUsageNotesStockText =>
+      '僅帶股票代號與市場資料，不包含帳戶、持股成本或交易紀錄。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesAuditTitle => '登入稽核';
+
+  @override
+  String get publicApiCreditsPageUsageNotesAuditText =>
+      '登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesLoginTitle => '第三方登入';
+
+  @override
+  String get publicApiCreditsPageUsageNotesLoginText =>
+      '登入或綁定帳號時會與 Google 交換驗證資料。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';
+
+  @override
+  String get publicApiCreditsPageUsageNotesBackupText =>
+      '管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。';
+
+  @override
+  String publicApiCreditsPageServiceSummary(Object total) {
+    return '此清單共 $total 項。服務方案與授權條款請查閱各官方網站。';
+  }
+
+  @override
+  String get publicApiCreditsPageOfficialSite => '官方網站';
 
   @override
   String get featuresCommonAccount => '帳戶';
@@ -2582,7 +2661,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppTxNoTags => '還沒有標籤';
 
   @override
-  String get uiAppTxNoTagsHint => '標籤要先在網頁版建立，之後就能在這裡選。';
+  String get uiAppTxNoTagsHint => '到標籤頁新增，回來就能在這裡選。';
+
+  @override
+  String get uiAppTxTagsOff => '標籤都停用了';
+
+  @override
+  String get uiAppTxTagsOffHint => '到標籤頁打開或新增，回來就能在這裡選。';
 
   @override
   String get uiAppTxTagsFailed => '標籤沒有讀到，再試一次';
@@ -6111,6 +6196,32 @@ class AppLocalizationsZh extends AppLocalizations {
       '到主機上打開自動校時。Linux 執行 timedatectl set-ntp true，Windows 在「日期和時間」打開自動設定時間。容器用的是主機的時鐘，不用另外設定。';
 
   @override
+  String uiOutsideCreditsCounts(Object total, Object kinds, Object marked) {
+    return '共 $total 項：$kinds。其中 $marked 項需要標示來源。';
+  }
+
+  @override
+  String uiOutsideCreditsKind(Object name, Object count) {
+    return '$name $count';
+  }
+
+  @override
+  String get uiOutsideCreditsWhen => '什麼時候會送出什麼';
+
+  @override
+  String get uiOutsideCreditsList => '全部的服務';
+
+  @override
+  String uiAppAboutSite(Object name) {
+    return '$name 的官方網站（打開瀏覽器）';
+  }
+
+  @override
+  String uiAppAboutMailCopied(Object mail) {
+    return '手機沒有可以寄信的 App，已經複製 $mail';
+  }
+
+  @override
   String get uiShellNavHome => '首頁';
 
   @override
@@ -7370,11 +7481,7 @@ class AppLocalizationsZh extends AppLocalizations {
       'TW=台灣,JP=日本,US=美國,CN=中國,HK=香港,MO=澳門,KR=南韓,SG=新加坡,MY=馬來西亞,TH=泰國,VN=越南,PH=菲律賓,ID=印尼,IN=印度,AU=澳洲,NZ=紐西蘭,CA=加拿大,GB=英國,DE=德國,FR=法國,NL=荷蘭,IE=愛爾蘭,CH=瑞士,AT=奧地利,BE=比利時,IT=義大利,ES=西班牙,PT=葡萄牙,SE=瑞典,NO=挪威,FI=芬蘭,DK=丹麥,PL=波蘭,CZ=捷克,TR=土耳其,AE=阿拉伯聯合大公國,BR=巴西,MX=墨西哥,RU=俄羅斯,UA=烏克蘭,IL=以色列,ZA=南非';
 
   @override
-  String get uiAppSettingsZones =>
-      'Asia/Taipei=台北標準時間,Asia/Tokyo=日本標準時間,Asia/Hong_Kong=香港時間,Asia/Shanghai=中國標準時間,Asia/Singapore=新加坡標準時間,Asia/Seoul=韓國標準時間,Asia/Bangkok=中南半島時間,Europe/London=英國時間,Europe/Paris=中歐標準時間,America/Los_Angeles=太平洋時間,America/New_York=東部時間,Australia/Sydney=澳洲東部標準時間';
-
-  @override
-  String get uiAppSettingsZoneOther => '其他時區，到網頁版選';
+  String get uiAppSettingsZoneSearch => '搜尋時區，例如日本或 Tokyo';
 
   @override
   String get uiAppSettingsPinnedHint => '選幣別時排在最前面';
@@ -7857,6 +7964,174 @@ class AppLocalizationsZh extends AppLocalizations {
   String uiTxSeeMonth(Object month) {
     return '看 $month 月';
   }
+
+  @override
+  String get featuresTagsStatsCount => '筆數';
+
+  @override
+  String get uiTagsAdd => '新增標籤';
+
+  @override
+  String get uiTagsEdit => '編輯標籤';
+
+  @override
+  String get uiTagsIntro => '一筆帳只能有一個分類，但可以貼很多個標籤，例如「家用」「旅行」。只有支出和收入能貼。';
+
+  @override
+  String get uiTagsHead => '標籤';
+
+  @override
+  String uiTagsCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiTagsUnused => '還沒用過';
+
+  @override
+  String get uiTagsOff => '已停用';
+
+  @override
+  String get uiTagsOffHint => '記帳時選不到，以前貼的都還在。';
+
+  @override
+  String get uiTagsEmpty => '還沒有標籤';
+
+  @override
+  String get uiTagsEmptyViewer => '帳本的人新增之後，就會出現在這裡。';
+
+  @override
+  String get uiTagsSearch => '搜尋標籤';
+
+  @override
+  String uiTagsSearchNone(Object keyword) {
+    return '找不到「$keyword」';
+  }
+
+  @override
+  String get uiTagsFormName => '名稱';
+
+  @override
+  String get uiTagsFormNeedName => '請輸入名稱';
+
+  @override
+  String get uiTagsFormTooLong => '最多 30 個字';
+
+  @override
+  String uiTagsFormNameUsed(Object name) {
+    return '已經有「$name」了，換一個名稱';
+  }
+
+  @override
+  String uiTagsFormUsed(Object count) {
+    return '有 $count 筆交易貼了它';
+  }
+
+  @override
+  String get uiTagsFormActive => '記帳時可以選';
+
+  @override
+  String get uiTagsFormActiveHint => '關掉後選不到，以前貼的都還在。';
+
+  @override
+  String get uiTagsFormGone => '這個標籤已經被刪掉了';
+
+  @override
+  String get uiTagsDelTitle => '刪除這個標籤？';
+
+  @override
+  String uiTagsDelUsed(Object count) {
+    return '會從 $count 筆交易拿掉這個標籤，交易本身不會刪除。';
+  }
+
+  @override
+  String get uiTagsDelUnused => '沒有交易用到它。';
+
+  @override
+  String get uiTagsDelOff => '只是不想再看到它的話，改成停用就好，以前貼的會留著。';
+
+  @override
+  String get uiTagsStatsTitle => '標籤花了多少';
+
+  @override
+  String get uiTagsStatsPeriod => '期間';
+
+  @override
+  String get uiTagsStatsYear => '今年';
+
+  @override
+  String get uiTagsStatsMonth => '這個月';
+
+  @override
+  String get uiTagsStatsLastMonth => '上個月';
+
+  @override
+  String get uiTagsStatsThreeMonths => '最近三個月';
+
+  @override
+  String get uiTagsStatsAll => '全部';
+
+  @override
+  String get uiTagsStatsCustom => '自己選日期';
+
+  @override
+  String get uiTagsStatsFrom => '從';
+
+  @override
+  String get uiTagsStatsTo => '到';
+
+  @override
+  String get uiTagsStatsBadRange => '結束日期要在開始日期之後';
+
+  @override
+  String get uiTagsStatsPick => '只看這些標籤';
+
+  @override
+  String uiTagsStatsMore(Object count) {
+    return '顯示全部 $count 個';
+  }
+
+  @override
+  String get uiTagsStatsMode => '選了好幾個標籤時';
+
+  @override
+  String get uiTagsStatsAny => '有其中一個';
+
+  @override
+  String get uiTagsStatsAllOf => '全部都有';
+
+  @override
+  String get uiTagsStatsTotal => '合計（同一筆只算一次）';
+
+  @override
+  String get uiTagsStatsPerTag => '每個標籤';
+
+  @override
+  String get uiTagsStatsByMonth => '每個月用在哪些分類';
+
+  @override
+  String uiTagsStatsMonthTitle(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String get uiTagsStatsNone => '這段期間沒有貼標籤的交易';
+
+  @override
+  String get uiTagsStatsIncomeToo => '收入';
+
+  @override
+  String get uiTagsStatsNote =>
+      '一筆交易貼了兩個標籤，兩個標籤都會算到，所以加起來可能比合計多。「不計入統計」的交易沒有算進來。';
+
+  @override
+  String get uiTagsStatsFailed => '這次沒有讀到，畫面是剛才的內容。';
+
+  @override
+  String get uiAppTagsDelUnread => '讀不到這個標籤有幾筆交易，先不刪。';
+
+  @override
+  String get uiAppTagsDelUnsure => '沒收到回應，不確定刪除了沒有。再試一次會先核對。';
 
   @override
   String uiInvestSplitOthers(Object count) {
@@ -9851,6 +10126,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uxEditPrimaryNavigation => '編輯常用導覽';
+
+  @override
+  String get publicApiCreditsPageUsageNotesEmailTitle => '電子郵件';
+
+  @override
+  String get publicApiCreditsPageUsageNotesEmailText =>
+      '寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesReceiptTitle => '收據辨識';
+
+  @override
+  String get publicApiCreditsPageUsageNotesReceiptText =>
+      '由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesNotificationsTitle => '手機通知辨識';
+
+  @override
+  String get publicApiCreditsPageUsageNotesNotificationsText =>
+      '啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。';
 
   @override
   String get uxFindTool => '搜尋功能';
@@ -10810,6 +11106,20 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get dashboardFiltersNextMonth => '下一月';
 
   @override
+  String get publicCommonPrivacy => '隱私權政策';
+
+  @override
+  String get publicCommonTerms => '服務條款';
+
+  @override
+  String publicCommonLastUpdated(Object date) {
+    return '最後更新日期：$date';
+  }
+
+  @override
+  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
+
+  @override
   String uiEntrySteps(Object step, Object total) {
     return '第 $step 步，共 $total 步';
   }
@@ -11073,6 +11383,71 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get publicHomeStartUsing => '開始使用';
+
+  @override
+  String get publicApiCreditsPageTitle => 'API 使用與授權';
+
+  @override
+  String get publicApiCreditsPageDescription =>
+      '這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。';
+
+  @override
+  String get publicApiCreditsPageServiceKindsData => '資料查詢';
+
+  @override
+  String get publicApiCreditsPageServiceKindsAuth => '身份驗證';
+
+  @override
+  String get publicApiCreditsPageServiceKindsEmail => 'Email 通道';
+
+  @override
+  String get publicApiCreditsPageServiceKindsBackup => '雲端備份';
+
+  @override
+  String get publicApiCreditsPageTransparencyText =>
+      '不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesFxTitle => '匯率同步';
+
+  @override
+  String get publicApiCreditsPageUsageNotesFxText => '只查詢公開匯率資料，不會送出個人財務明細。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesStockTitle => '股票資料';
+
+  @override
+  String get publicApiCreditsPageUsageNotesStockText =>
+      '僅帶股票代號與市場資料，不包含帳戶、持股成本或交易紀錄。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesAuditTitle => '登入稽核';
+
+  @override
+  String get publicApiCreditsPageUsageNotesAuditText =>
+      '登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesLoginTitle => '第三方登入';
+
+  @override
+  String get publicApiCreditsPageUsageNotesLoginText =>
+      '登入或綁定帳號時會與 Google 交換驗證資料。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesBackupTitle => '雲端備份';
+
+  @override
+  String get publicApiCreditsPageUsageNotesBackupText =>
+      '管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。';
+
+  @override
+  String publicApiCreditsPageServiceSummary(Object total) {
+    return '此清單共 $total 項。服務方案與授權條款請查閱各官方網站。';
+  }
+
+  @override
+  String get publicApiCreditsPageOfficialSite => '官方網站';
 
   @override
   String get featuresCommonAccount => '帳戶';
@@ -12505,7 +12880,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppTxNoTags => '還沒有標籤';
 
   @override
-  String get uiAppTxNoTagsHint => '標籤要先在網頁版建立，之後就能在這裡選。';
+  String get uiAppTxNoTagsHint => '到標籤頁新增，回來就能在這裡選。';
+
+  @override
+  String get uiAppTxTagsOff => '標籤都停用了';
+
+  @override
+  String get uiAppTxTagsOffHint => '到標籤頁打開或新增，回來就能在這裡選。';
 
   @override
   String get uiAppTxTagsFailed => '標籤沒有讀到，再試一次';
@@ -16034,6 +16415,32 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '到主機上打開自動校時。Linux 執行 timedatectl set-ntp true，Windows 在「日期和時間」打開自動設定時間。容器用的是主機的時鐘，不用另外設定。';
 
   @override
+  String uiOutsideCreditsCounts(Object total, Object kinds, Object marked) {
+    return '共 $total 項：$kinds。其中 $marked 項需要標示來源。';
+  }
+
+  @override
+  String uiOutsideCreditsKind(Object name, Object count) {
+    return '$name $count';
+  }
+
+  @override
+  String get uiOutsideCreditsWhen => '什麼時候會送出什麼';
+
+  @override
+  String get uiOutsideCreditsList => '全部的服務';
+
+  @override
+  String uiAppAboutSite(Object name) {
+    return '$name 的官方網站（打開瀏覽器）';
+  }
+
+  @override
+  String uiAppAboutMailCopied(Object mail) {
+    return '手機沒有可以寄信的 App，已經複製 $mail';
+  }
+
+  @override
   String get uiShellNavHome => '首頁';
 
   @override
@@ -17293,11 +17700,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       'TW=台灣,JP=日本,US=美國,CN=中國,HK=香港,MO=澳門,KR=南韓,SG=新加坡,MY=馬來西亞,TH=泰國,VN=越南,PH=菲律賓,ID=印尼,IN=印度,AU=澳洲,NZ=紐西蘭,CA=加拿大,GB=英國,DE=德國,FR=法國,NL=荷蘭,IE=愛爾蘭,CH=瑞士,AT=奧地利,BE=比利時,IT=義大利,ES=西班牙,PT=葡萄牙,SE=瑞典,NO=挪威,FI=芬蘭,DK=丹麥,PL=波蘭,CZ=捷克,TR=土耳其,AE=阿拉伯聯合大公國,BR=巴西,MX=墨西哥,RU=俄羅斯,UA=烏克蘭,IL=以色列,ZA=南非';
 
   @override
-  String get uiAppSettingsZones =>
-      'Asia/Taipei=台北標準時間,Asia/Tokyo=日本標準時間,Asia/Hong_Kong=香港時間,Asia/Shanghai=中國標準時間,Asia/Singapore=新加坡標準時間,Asia/Seoul=韓國標準時間,Asia/Bangkok=中南半島時間,Europe/London=英國時間,Europe/Paris=中歐標準時間,America/Los_Angeles=太平洋時間,America/New_York=東部時間,Australia/Sydney=澳洲東部標準時間';
-
-  @override
-  String get uiAppSettingsZoneOther => '其他時區，到網頁版選';
+  String get uiAppSettingsZoneSearch => '搜尋時區，例如日本或 Tokyo';
 
   @override
   String get uiAppSettingsPinnedHint => '選幣別時排在最前面';
@@ -17780,6 +18183,174 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String uiTxSeeMonth(Object month) {
     return '看 $month 月';
   }
+
+  @override
+  String get featuresTagsStatsCount => '筆數';
+
+  @override
+  String get uiTagsAdd => '新增標籤';
+
+  @override
+  String get uiTagsEdit => '編輯標籤';
+
+  @override
+  String get uiTagsIntro => '一筆帳只能有一個分類，但可以貼很多個標籤，例如「家用」「旅行」。只有支出和收入能貼。';
+
+  @override
+  String get uiTagsHead => '標籤';
+
+  @override
+  String uiTagsCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiTagsUnused => '還沒用過';
+
+  @override
+  String get uiTagsOff => '已停用';
+
+  @override
+  String get uiTagsOffHint => '記帳時選不到，以前貼的都還在。';
+
+  @override
+  String get uiTagsEmpty => '還沒有標籤';
+
+  @override
+  String get uiTagsEmptyViewer => '帳本的人新增之後，就會出現在這裡。';
+
+  @override
+  String get uiTagsSearch => '搜尋標籤';
+
+  @override
+  String uiTagsSearchNone(Object keyword) {
+    return '找不到「$keyword」';
+  }
+
+  @override
+  String get uiTagsFormName => '名稱';
+
+  @override
+  String get uiTagsFormNeedName => '請輸入名稱';
+
+  @override
+  String get uiTagsFormTooLong => '最多 30 個字';
+
+  @override
+  String uiTagsFormNameUsed(Object name) {
+    return '已經有「$name」了，換一個名稱';
+  }
+
+  @override
+  String uiTagsFormUsed(Object count) {
+    return '有 $count 筆交易貼了它';
+  }
+
+  @override
+  String get uiTagsFormActive => '記帳時可以選';
+
+  @override
+  String get uiTagsFormActiveHint => '關掉後選不到，以前貼的都還在。';
+
+  @override
+  String get uiTagsFormGone => '這個標籤已經被刪掉了';
+
+  @override
+  String get uiTagsDelTitle => '刪除這個標籤？';
+
+  @override
+  String uiTagsDelUsed(Object count) {
+    return '會從 $count 筆交易拿掉這個標籤，交易本身不會刪除。';
+  }
+
+  @override
+  String get uiTagsDelUnused => '沒有交易用到它。';
+
+  @override
+  String get uiTagsDelOff => '只是不想再看到它的話，改成停用就好，以前貼的會留著。';
+
+  @override
+  String get uiTagsStatsTitle => '標籤花了多少';
+
+  @override
+  String get uiTagsStatsPeriod => '期間';
+
+  @override
+  String get uiTagsStatsYear => '今年';
+
+  @override
+  String get uiTagsStatsMonth => '這個月';
+
+  @override
+  String get uiTagsStatsLastMonth => '上個月';
+
+  @override
+  String get uiTagsStatsThreeMonths => '最近三個月';
+
+  @override
+  String get uiTagsStatsAll => '全部';
+
+  @override
+  String get uiTagsStatsCustom => '自己選日期';
+
+  @override
+  String get uiTagsStatsFrom => '從';
+
+  @override
+  String get uiTagsStatsTo => '到';
+
+  @override
+  String get uiTagsStatsBadRange => '結束日期要在開始日期之後';
+
+  @override
+  String get uiTagsStatsPick => '只看這些標籤';
+
+  @override
+  String uiTagsStatsMore(Object count) {
+    return '顯示全部 $count 個';
+  }
+
+  @override
+  String get uiTagsStatsMode => '選了好幾個標籤時';
+
+  @override
+  String get uiTagsStatsAny => '有其中一個';
+
+  @override
+  String get uiTagsStatsAllOf => '全部都有';
+
+  @override
+  String get uiTagsStatsTotal => '合計（同一筆只算一次）';
+
+  @override
+  String get uiTagsStatsPerTag => '每個標籤';
+
+  @override
+  String get uiTagsStatsByMonth => '每個月用在哪些分類';
+
+  @override
+  String uiTagsStatsMonthTitle(Object year, Object month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String get uiTagsStatsNone => '這段期間沒有貼標籤的交易';
+
+  @override
+  String get uiTagsStatsIncomeToo => '收入';
+
+  @override
+  String get uiTagsStatsNote =>
+      '一筆交易貼了兩個標籤，兩個標籤都會算到，所以加起來可能比合計多。「不計入統計」的交易沒有算進來。';
+
+  @override
+  String get uiTagsStatsFailed => '這次沒有讀到，畫面是剛才的內容。';
+
+  @override
+  String get uiAppTagsDelUnread => '讀不到這個標籤有幾筆交易，先不刪。';
+
+  @override
+  String get uiAppTagsDelUnsure => '沒收到回應，不確定刪除了沒有。再試一次會先核對。';
 
   @override
   String uiInvestSplitOthers(Object count) {
@@ -19774,6 +20345,27 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uxEditPrimaryNavigation => '編輯常用導覽';
+
+  @override
+  String get publicApiCreditsPageUsageNotesEmailTitle => '電子郵件';
+
+  @override
+  String get publicApiCreditsPageUsageNotesEmailText =>
+      '寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesReceiptTitle => '收據辨識';
+
+  @override
+  String get publicApiCreditsPageUsageNotesReceiptText =>
+      '由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。';
+
+  @override
+  String get publicApiCreditsPageUsageNotesNotificationsTitle => '手機通知辨識';
+
+  @override
+  String get publicApiCreditsPageUsageNotesNotificationsText =>
+      '啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。';
 
   @override
   String get uxFindTool => '搜尋功能';

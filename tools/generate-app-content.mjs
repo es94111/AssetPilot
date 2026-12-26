@@ -1,0 +1,90 @@
+#!/usr/bin/env node
+// 把網頁才有的內容寫成 App 可以直接用的 Dart 檔，兩邊永遠是同一份文字。
+//
+//   npm run app:content            隱私權政策、服務條款、外部服務清單（legal_texts.dart）
+//   npm run app:content -- --zones 另外更新時區清單與名稱（time_zones.dart）
+//   加上 --check 只檢查 legal_texts.dart 是不是最新的
+//
+// 條款打包在 App 裡，沒有登入、沒有網路也看得到。
+// 時區的名稱來自 Node 內建的 ICU，換一版 Node 就可能不同，所以要更新時才加 --zones，不在 CI 比對。
+// 新的時區很久才會多一個，還沒列出的那幾個以代號顯示，照樣能用。
+import fs from 'node:fs';
+import path from 'node:path';
+import services from '../lib/external-apis.json' with { type: 'json' };
+import { COMMON_ZONES, zoneName } from '../components/features/settings/shared/zones.ts';
+import { getTranslator } from '../lib/i18n/getDictionary.ts';
+import { localeTag } from '../lib/i18n/localeTag.ts';
+import { getLegalContent } from '../lib/i18n/publicLegalContent.ts';
+
+const root = path.resolve(import.meta.dirname, '..');
+const HEAD = '// 由 tools/generate-app-content.mjs 產生，不要手改。';
+const text = (value) => (value == null ? 'null' : `'${value.replace(/[\\'$]/g, '\\$&').replace(/\n/g, '\\n')}'`);
+const list = (items, indent, write) => (items.length ? `[\n${items.map((item) => `${indent}  ${write(item, `${indent}  `)},\n`).join('')}${indent}]` : '[]');
+
+const block = ({ type, text: words = '', items = [] }, at) => `(type: ${text(type)}, text: ${text(words)}, items: ${list(items, at, text)})`;
+const section = ({ title, blocks }, at) => `(title: ${text(title)}, blocks: ${list(blocks, at, block)})`;
+const legal = (kind) => {
+  const { title, subtitle, tocTitle, updatedLabel, sections, links } = getLegalContent(kind, getTranslator());
+  return `(
+  title: ${text(title)},
+  subtitle: ${text(subtitle)},
+  contents: ${text(tocTitle)},
+  updated: ${text(updatedLabel)},
+  sections: ${list(sections, '  ', section)},
+  links: ${list(links, '  ', ({ href, label }) => `(href: ${text(href)}, label: ${text(label)})`)},
+)`;
+};
+
+const texts = `${HEAD}
+// 正本是 lib/i18n/publicLegalContent.ts 與 lib/external-apis.json。
+
+/// 一段內容。[type] 是 \`p\`、\`h3\`、\`ul\`、\`note\` 或 \`warning\`，\`ul\` 的每一項在 [items]。
+typedef LegalBlock = ({String type, String text, List<String> items});
+typedef LegalSection = ({String title, List<LegalBlock> blocks});
+typedef LegalText = ({
+  String title,
+  String subtitle,
+  String contents,
+  String updated,
+  List<LegalSection> sections,
+  List<({String href, String label})> links,
+});
+
+/// 會連到的外部服務。[attribution] 是規定要標示的來源。
+typedef OutsideService = ({
+  String name,
+  String description,
+  String url,
+  String? attribution,
+  String category,
+});
+
+const LegalText legalPrivacy = ${legal('privacy')};
+
+const LegalText legalTerms = ${legal('terms')};
+
+const List<OutsideService> outsideServices = ${list(services, '', (api) => `(name: ${text(api.name)}, description: ${text(api.description)}, url: ${text(api.url)}, attribution: ${text(api.attribution)}, category: ${text(api.category)})`)};
+`;
+
+const zones = () => `${HEAD}
+// 清單、名稱與常用的那幾個和網頁相同，見 components/features/settings/shared/zones.ts。
+
+/// 台灣使用者最常選的，排在最前面。
+const commonTimeZones = ${list(COMMON_ZONES, '', text)};
+
+/// 全部可以選的時區與中文名稱，順序和網頁相同。
+const timeZoneNames = {
+${Intl.supportedValuesOf('timeZone').map((zone) => `  ${text(zone)}: ${text(zoneName(zone, localeTag('zh-TW')))},\n`).join('')}};
+`;
+
+const file = path.join(root, 'mobile/lib/generated/legal_texts.dart');
+if (process.argv.includes('--check')) {
+  if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n') !== texts) {
+    console.error('App 的條款和網頁不一樣，請執行 npm run app:content。');
+    process.exit(1);
+  }
+  console.log('App 的條款和網頁相同。');
+} else {
+  fs.writeFileSync(file, texts);
+  if (process.argv.includes('--zones')) fs.writeFileSync(path.join(root, 'mobile/lib/generated/time_zones.dart'), zones());
+}

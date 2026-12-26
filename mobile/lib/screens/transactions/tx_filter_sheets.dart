@@ -118,14 +118,14 @@ class _MoreSheetState extends State<_MoreSheet> {
     final today = txToday();
     final stacked = MediaQuery.textScalerOf(context).scale(16) >= 22;
     final dates = [
-      _DateField(
+      TxDateField(
         label: trKey('mobileLegacyStartDate'),
         date: _from,
         today: today,
         onTap: () => _pickDate(start: true),
         onClear: () => setState(() => _from = null),
       ),
-      _DateField(
+      TxDateField(
         label: trKey('mobileLegacyEndDate'),
         date: _to,
         today: today,
@@ -264,8 +264,10 @@ class _Heading extends StatelessWidget {
   );
 }
 
-class _DateField extends StatelessWidget {
-  const _DateField({
+/// 一個可以清掉的日期。還沒選時顯示 [label]。
+class TxDateField extends StatelessWidget {
+  const TxDateField({
+    super.key,
     required this.label,
     required this.date,
     required this.today,

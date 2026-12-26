@@ -218,6 +218,8 @@ class _TransactionsScreenState extends State<TransactionsScreen>
 
   Future<void> _refresh({bool quiet = false}) async {
     _seen = ledgerChanges.value;
+    if (_store.filter.tagIds.isNotEmpty) await _refreshTags();
+    if (!mounted) return;
     final (read, _) = await (_store.refresh(), _loadRefs()).wait;
     _stale = !read;
     if (!read && !quiet && mounted && _store.error == null) {
@@ -249,13 +251,28 @@ class _TransactionsScreenState extends State<TransactionsScreen>
   }
 
   Future<void> _loadTagNames(List<String> ids) async {
-    if (ids.every(_tagNames.containsKey)) return;
+    if (!ids.every(_tagNames.containsKey)) await _readTagNames();
+  }
+
+  Future<bool> _readTagNames() async {
     try {
       final tags = TxnTag.listFrom(await ApiClient.instance.tags());
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _tagNames = {for (final tag in tags) tag.id: tag.name});
+      return true;
     } catch (_) {
-      // 標籤那一顆先寫「標籤」。
+      // 標籤那一顆先寫「標籤」，或沿用上次的名稱。
+      return false;
+    }
+  }
+
+  /// 標籤可能改名了。已經刪掉的要從條件拿掉，不然伺服器不接受，整頁讀不到。
+  Future<void> _refreshTags() async {
+    if (!await _readTagNames()) return;
+    final filter = _store.filter;
+    final left = [...filter.tagIds.where(_tagNames.containsKey)];
+    if (left.length < filter.tagIds.length) {
+      _filter(filter.copyWith(tagIds: left));
     }
   }
 

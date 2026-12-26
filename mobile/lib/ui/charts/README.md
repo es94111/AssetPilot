@@ -77,6 +77,7 @@ ApSkyPage(
 - `ApLine(monthly: true)` 每月一點，橫軸和讀數寫月份。
 - `ApLine.rule` 是成本線；`marks` 是買、賣、除息。
 - `ApBars.onOpen`、`ApHeatmap.onOpenDay`：第一下看讀數，再點一次才打開。
+  頁面要記住選了哪一天時，另外給 `ApHeatmap.selected` 和 `onSelectDay`。
 - 顏色從 `ApChartTheme` 或目前主題的深淺來，字型跟著 `DefaultTextStyle`。
 
 ## 操作

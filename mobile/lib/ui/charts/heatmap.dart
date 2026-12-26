@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../../generated/design_tokens.dart';
 import '../../l10n.dart';
 import 'chart_frame.dart';
+import 'chart_parts.dart';
 import '../money_format.dart';
 import 'chart_scale.dart';
 import 'chart_theme.dart';
@@ -58,6 +59,8 @@ class ApHeatmap extends StatelessWidget {
     this.summary,
     this.hidden = false,
     this.onOpenDay,
+    this.selected,
+    this.onSelectDay,
     this.cellHeight = 44,
     this.state = const ApChartState.ready(),
     this.emptyText,
@@ -76,6 +79,12 @@ class ApHeatmap extends StatelessWidget {
 
   /// 打開某一天的明細。手指第一下看讀數，再點一次才打開；報讀軟體直接打開。
   final ValueChanged<int>? onOpenDay;
+
+  /// 頁面記住的那一天，會一直有外框。
+  final int? selected;
+
+  /// 點了還沒選的那一天，包含還沒到的。給了以後，再點一次 [selected] 才打開明細。
+  final ValueChanged<int>? onSelectDay;
   final double cellHeight;
   final ApChartState state;
   final String? emptyText;
@@ -84,6 +93,18 @@ class ApHeatmap extends StatelessWidget {
   num _spent(int day) => day <= daily.length ? daily[day - 1] : 0;
   String _money(num v) => hidden ? hiddenAmount : formatMoney(v);
   bool _future(int day) => day > daily.length;
+  bool _opens(int day) => onOpenDay != null && !_future(day);
+
+  void _pick(int day) {
+    if (day != selected) return onSelectDay!(day);
+    if (_opens(day)) onOpenDay!(day);
+  }
+
+  String _reading(int day) => _future(day)
+      ? trKey('uiAppChartNotYet')
+      : _spent(day) <= 0
+      ? trKey('uiAppChartNoneThatDay')
+      : _money(_spent(day));
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +114,7 @@ class ApHeatmap extends StatelessWidget {
     final rows = ApMonthGrid(year, month, 0, cell).height;
     final head = scaler.scale(16) + 8;
     final levels = heatLevels(daily);
+    final days = DateTime(year, month + 1, 0).day;
     final number = chartText(
       context,
       ApType.sub,
@@ -103,18 +125,16 @@ class ApHeatmap extends StatelessWidget {
     String describe(int day) => [
       '$month 月 $day 日 週${chartDay(DateTime(year, month, day)).split('週').last}',
       if (day == today) trKey('uiAppChartToday'),
-      if (_future(day))
-        trKey('uiAppChartNotYet')
-      else if (_spent(day) <= 0)
-        trKey('uiAppChartNoneThatDay')
+      if (_spent(day) > 0)
+        '${trKey('uiAppChartExpense')} ${_reading(day)}'
       else
-        '${trKey('uiAppChartExpense')} ${_money(_spent(day))}',
+        _reading(day),
     ].join('，');
 
     return ApChartFrame(
       state: state,
       height: rows + head,
-      count: math.min(daily.length, DateTime(year, month + 1, 0).day),
+      count: onSelectDay == null ? math.min(daily.length, days) : days,
       hasData: daily.isNotEmpty,
       summary: summary,
       hidden: hidden,
@@ -122,18 +142,12 @@ class ApHeatmap extends StatelessWidget {
       emptyAction: emptyAction,
       exposePoints: false,
       onActivate: onOpenDay == null ? null : (i) => onOpenDay!(i + 1),
+      onPick: onSelectDay == null ? null : (i) => _pick(i + 1),
+      table: _table(),
       initial: today == null ? null : math.min(today!, daily.length) - 1,
       semanticsLabel: _describeAll(),
       title: (i) => chartDay(DateTime(year, month, i + 1)),
-      readings: (i) => [
-        (
-          color: null,
-          name: null,
-          value: _spent(i + 1) <= 0
-              ? trKey('uiAppChartNoneThatDay')
-              : _money(_spent(i + 1)),
-        ),
-      ],
+      readings: (i) => [(color: null, name: null, value: _reading(i + 1))],
       indexAt: (p, size) {
         final day = ApMonthGrid(
           year,
@@ -141,9 +155,10 @@ class ApHeatmap extends StatelessWidget {
           size.width,
           cell,
         ).dayAt(p - Offset(0, head));
-        return day == null || _future(day) || p.dy < head ? null : day - 1;
+        if (day == null || p.dy < head) return null;
+        return _future(day) && onSelectDay == null ? null : day - 1;
       },
-      plot: (context, selected, _) => LayoutBuilder(
+      plot: (context, on, _) => LayoutBuilder(
         builder: (context, box) {
           final grid = ApMonthGrid(year, month, box.maxWidth, cell);
           return Stack(
@@ -167,10 +182,8 @@ class ApHeatmap extends StatelessWidget {
                   child: Semantics(
                     container: true,
                     label: describe(day),
-                    button: onOpenDay != null && !_future(day),
-                    onTap: onOpenDay == null || _future(day)
-                        ? null
-                        : () => onOpenDay!(day),
+                    button: _opens(day),
+                    onTap: _opens(day) ? () => onOpenDay!(day) : null,
                     excludeSemantics: true,
                     child: DecoratedBox(
                       decoration: _look(
@@ -178,7 +191,7 @@ class ApHeatmap extends StatelessWidget {
                         day <= levels.length ? levels[day - 1] : null,
                         future: _future(day),
                         today: day == today,
-                        selected: selected == day - 1,
+                        selected: day == (on == null ? selected : on + 1),
                       ),
                       child: Center(
                         child: Text(
@@ -195,6 +208,20 @@ class ApHeatmap extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  /// 有花錢的日子，新的在前面。
+  ApChartTable? _table() {
+    final rows = [
+      for (var day = daily.length; day > 0; day--)
+        if (_spent(day) > 0)
+          [chartDay(DateTime(year, month, day)), _money(_spent(day))],
+    ];
+    if (rows.isEmpty) return null;
+    return ApChartTable(
+      columns: [trKey('uiChartDate'), trKey('uiChartAmount')],
+      rows: rows,
     );
   }
 

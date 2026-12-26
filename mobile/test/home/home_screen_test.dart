@@ -109,6 +109,24 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('編輯首頁：現成的組合、移到最上面、提醒有持股的人', (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 2600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(tester);
+    await tap(tester, find.text(trKey('uiAppHomeEdit')));
+    expect(find.text('你有持股，打開就能看到市值和損益'), findsOneWidget);
+    await tap(tester, find.text('看資產'));
+    expect(find.text('你有持股，打開就能看到市值和損益'), findsNothing);
+    await tap(tester, find.byTooltip('把最近交易移到最上面'));
+    await tap(tester, find.text(trKey('commonSave')));
+    expect(find.text(trKey('uiHomeEditSaved')), findsOneWidget);
+    expect(top(tester, '最近交易'), lessThan(top(tester, '持股')));
+    expect(find.text('花在哪裡'), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   testWidgets('新增、刪除或還原交易後，首頁會重讀', (tester) async {
     await open(tester);
     expect(amount('8,563'), findsWidgets);

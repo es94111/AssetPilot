@@ -47,6 +47,7 @@ class ApChartFrame extends StatefulWidget {
     this.emptyAction,
     this.initial,
     this.onActivate,
+    this.onPick,
     this.exposePoints = true,
     this.skeleton,
   });
@@ -86,6 +87,9 @@ class ApChartFrame extends StatefulWidget {
 
   /// 再點一次選到的那一點時要打開什麼。
   final ValueChanged<int>? onActivate;
+
+  /// 點了哪一點，見 [ApChartScrub.onPick]。
+  final ValueChanged<int>? onPick;
   final bool exposePoints;
   final Widget? skeleton;
 
@@ -233,6 +237,7 @@ class _ApChartFrameState extends State<ApChartFrame> {
             },
             initial: w.initial,
             onActivate: w.onActivate,
+            onPick: w.onPick,
             semanticsLabel: w.semanticsLabel,
             exposePoints: w.exposePoints,
             describe: (i) => [

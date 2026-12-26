@@ -11281,6 +11281,40 @@
       "month": {}
     }
   },
+  "uiShellMonthCurrent": "回到本月",
+  "@uiShellMonthCurrent": {
+    "description": "Web path: ui.shell.month.current",
+    "x-webPath": "ui.shell.month.current"
+  },
+  "uiShellTodoEmpty": "沒有要處理的事",
+  "@uiShellTodoEmpty": {
+    "description": "Web path: ui.shell.todo.empty",
+    "x-webPath": "ui.shell.todo.empty"
+  },
+  "uiShellTodoInvoices": "{count} 張發票待確認",
+  "@uiShellTodoInvoices": {
+    "description": "Web path: ui.shell.todo.invoices",
+    "x-webPath": "ui.shell.todo.invoices",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiShellTodoRecurring": "{count} 筆固定收支需要處理",
+  "@uiShellTodoRecurring": {
+    "description": "Web path: ui.shell.todo.recurring",
+    "x-webPath": "ui.shell.todo.recurring",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiShellTodoShortfall": "{date} 帳戶餘額可能不夠",
+  "@uiShellTodoShortfall": {
+    "description": "Web path: ui.shell.todo.shortfall",
+    "x-webPath": "ui.shell.todo.shortfall",
+    "placeholders": {
+      "date": {}
+    }
+  },
   "uiShellUnsentDescription": "這些只存在這台裝置，還沒有記到帳本。",
   "@uiShellUnsentDescription": {
     "description": "Web path: ui.shell.unsent.description",
@@ -13630,6 +13664,11 @@
     "description": "Web path: ui.chart.showChart",
     "x-webPath": "ui.chart.showChart"
   },
+  "uiChartDate": "日期",
+  "@uiChartDate": {
+    "description": "Web path: ui.chart.date",
+    "x-webPath": "ui.chart.date"
+  },
   "uiChartItem": "項目",
   "@uiChartItem": {
     "description": "Web path: ui.chart.item",
@@ -13675,6 +13714,21 @@
     "placeholders": {
       "count": {}
     }
+  },
+  "uiChartNoSpend": "沒有花錢",
+  "@uiChartNoSpend": {
+    "description": "Web path: ui.chart.noSpend",
+    "x-webPath": "ui.chart.noSpend"
+  },
+  "uiChartNoSpendYet": "還沒有支出",
+  "@uiChartNoSpendYet": {
+    "description": "Web path: ui.chart.noSpendYet",
+    "x-webPath": "ui.chart.noSpendYet"
+  },
+  "uiChartNotYet": "還沒到",
+  "@uiChartNotYet": {
+    "description": "Web path: ui.chart.notYet",
+    "x-webPath": "ui.chart.notYet"
   },
   "uiChartNow": "這段期間",
   "@uiChartNow": {
@@ -13813,6 +13867,11 @@
     "description": "Web path: ui.home.uncategorized",
     "x-webPath": "ui.home.uncategorized"
   },
+  "uiHomeAllHidden": "模組都關掉了，按下面的「編輯首頁」打開",
+  "@uiHomeAllHidden": {
+    "description": "Web path: ui.home.allHidden",
+    "x-webPath": "ui.home.allHidden"
+  },
   "uiHomeUpdated": "更新於 {time}",
   "@uiHomeUpdated": {
     "description": "Web path: ui.home.updated",
@@ -13826,10 +13885,30 @@
     "description": "Web path: ui.home.recent.all",
     "x-webPath": "ui.home.recent.all"
   },
+  "uiHomeRecentEmpty": "這個月還沒有交易",
+  "@uiHomeRecentEmpty": {
+    "description": "Web path: ui.home.recent.empty",
+    "x-webPath": "ui.home.recent.empty"
+  },
+  "uiHomeRecentEmptyPast": "這個月沒有交易",
+  "@uiHomeRecentEmptyPast": {
+    "description": "Web path: ui.home.recent.emptyPast",
+    "x-webPath": "ui.home.recent.emptyPast"
+  },
   "uiHomeSpendingTitle": "花在哪裡",
   "@uiHomeSpendingTitle": {
     "description": "Web path: ui.home.spending.title",
     "x-webPath": "ui.home.spending.title"
+  },
+  "uiHomeSpendingEmpty": "記了支出就會出現分類",
+  "@uiHomeSpendingEmpty": {
+    "description": "Web path: ui.home.spending.empty",
+    "x-webPath": "ui.home.spending.empty"
+  },
+  "uiHomeSpendingEmptyIncome": "記了收入就會出現分類",
+  "@uiHomeSpendingEmptyIncome": {
+    "description": "Web path: ui.home.spending.emptyIncome",
+    "x-webPath": "ui.home.spending.emptyIncome"
   },
   "uiHomeSpendingExpenseMoreSame": "比上月同期多花 {amount}",
   "@uiHomeSpendingExpenseMoreSame": {
@@ -13905,6 +13984,16 @@
     "description": "Web path: ui.home.spending.equalLast",
     "x-webPath": "ui.home.spending.equalLast"
   },
+  "uiHomeSpendingVersus": "和上月比",
+  "@uiHomeSpendingVersus": {
+    "description": "Web path: ui.home.spending.versus",
+    "x-webPath": "ui.home.spending.versus"
+  },
+  "uiHomeSpendingNew": "上月沒有",
+  "@uiHomeSpendingNew": {
+    "description": "Web path: ui.home.spending.new",
+    "x-webPath": "ui.home.spending.new"
+  },
   "uiHomeSpendingSame": "相同",
   "@uiHomeSpendingSame": {
     "description": "Web path: ui.home.spending.same",
@@ -13915,10 +14004,76 @@
     "description": "Web path: ui.home.netWorth.debt",
     "x-webPath": "ui.home.netWorth.debt"
   },
+  "uiHomeNetWorthTrendFailed": "走勢暫時讀不到",
+  "@uiHomeNetWorthTrendFailed": {
+    "description": "Web path: ui.home.netWorth.trendFailed",
+    "x-webPath": "ui.home.netWorth.trendFailed"
+  },
+  "uiHomeNetWorthFirstMonth": "下個月就能看到和上月底的差別",
+  "@uiHomeNetWorthFirstMonth": {
+    "description": "Web path: ui.home.netWorth.firstMonth",
+    "x-webPath": "ui.home.netWorth.firstMonth"
+  },
+  "uiHomeNetWorthEmpty": "加入帳戶，就能看到總共有多少",
+  "@uiHomeNetWorthEmpty": {
+    "description": "Web path: ui.home.netWorth.empty",
+    "x-webPath": "ui.home.netWorth.empty"
+  },
+  "uiHomeNetWorthAdd": "新增帳戶",
+  "@uiHomeNetWorthAdd": {
+    "description": "Web path: ui.home.netWorth.add",
+    "x-webPath": "ui.home.netWorth.add"
+  },
+  "uiHomeNetWorthUnpriced": "不含 {count} 檔沒有價格的股票",
+  "@uiHomeNetWorthUnpriced": {
+    "description": "Web path: ui.home.netWorth.unpriced",
+    "x-webPath": "ui.home.netWorth.unpriced",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiHomeNetWorthNoRate": "不含 {currencies}，還沒有匯率",
+  "@uiHomeNetWorthNoRate": {
+    "description": "Web path: ui.home.netWorth.noRate",
+    "x-webPath": "ui.home.netWorth.noRate",
+    "placeholders": {
+      "currencies": {}
+    }
+  },
+  "uiHomeBalanceNet": "本月結餘",
+  "@uiHomeBalanceNet": {
+    "description": "Web path: ui.home.balance.net",
+    "x-webPath": "ui.home.balance.net"
+  },
+  "uiHomeBalanceIncome": "本月收入",
+  "@uiHomeBalanceIncome": {
+    "description": "Web path: ui.home.balance.income",
+    "x-webPath": "ui.home.balance.income"
+  },
+  "uiHomeBalanceExpense": "本月支出",
+  "@uiHomeBalanceExpense": {
+    "description": "Web path: ui.home.balance.expense",
+    "x-webPath": "ui.home.balance.expense"
+  },
+  "uiHomeBalanceIncomePast": "收入",
+  "@uiHomeBalanceIncomePast": {
+    "description": "Web path: ui.home.balance.incomePast",
+    "x-webPath": "ui.home.balance.incomePast"
+  },
+  "uiHomeBalanceExpensePast": "支出",
+  "@uiHomeBalanceExpensePast": {
+    "description": "Web path: ui.home.balance.expensePast",
+    "x-webPath": "ui.home.balance.expensePast"
+  },
   "uiHomeUpcomingTitle": "接下來 7 天",
   "@uiHomeUpcomingTitle": {
     "description": "Web path: ui.home.upcoming.title",
     "x-webPath": "ui.home.upcoming.title"
+  },
+  "uiHomeUpcomingLink": "固定收支",
+  "@uiHomeUpcomingLink": {
+    "description": "Web path: ui.home.upcoming.link",
+    "x-webPath": "ui.home.upcoming.link"
   },
   "uiHomeUpcomingCount": "{count} 筆",
   "@uiHomeUpcomingCount": {
@@ -13944,6 +14099,19 @@
       "amount": {}
     }
   },
+  "uiHomeUpcomingMore": "還有 {count} 筆",
+  "@uiHomeUpcomingMore": {
+    "description": "Web path: ui.home.upcoming.more",
+    "x-webPath": "ui.home.upcoming.more",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiHomeUpcomingEmpty": "接下來 7 天沒有要付的錢",
+  "@uiHomeUpcomingEmpty": {
+    "description": "Web path: ui.home.upcoming.empty",
+    "x-webPath": "ui.home.upcoming.empty"
+  },
   "uiHomeHeatmapCalendar": "行事曆",
   "@uiHomeHeatmapCalendar": {
     "description": "Web path: ui.home.heatmap.calendar",
@@ -13953,6 +14121,128 @@
   "@uiHomeHeatmapOpen": {
     "description": "Web path: ui.home.heatmap.open",
     "x-webPath": "ui.home.heatmap.open"
+  },
+  "uiHomeInvestEmpty": "加入持股，就能看到市值和損益",
+  "@uiHomeInvestEmpty": {
+    "description": "Web path: ui.home.invest.empty",
+    "x-webPath": "ui.home.invest.empty"
+  },
+  "uiHomeInvestAdd": "新增持股",
+  "@uiHomeInvestAdd": {
+    "description": "Web path: ui.home.invest.add",
+    "x-webPath": "ui.home.invest.add"
+  },
+  "uiHomeGoalsLink": "全部目標",
+  "@uiHomeGoalsLink": {
+    "description": "Web path: ui.home.goals.link",
+    "x-webPath": "ui.home.goals.link"
+  },
+  "uiHomeGoalsEmpty": "訂一個目標，看每天存到哪裡",
+  "@uiHomeGoalsEmpty": {
+    "description": "Web path: ui.home.goals.empty",
+    "x-webPath": "ui.home.goals.empty"
+  },
+  "uiHomeGoalsAdd": "新增目標",
+  "@uiHomeGoalsAdd": {
+    "description": "Web path: ui.home.goals.add",
+    "x-webPath": "ui.home.goals.add"
+  },
+  "uiHomeGoalsLeft": "還差 {amount}",
+  "@uiHomeGoalsLeft": {
+    "description": "Web path: ui.home.goals.left",
+    "x-webPath": "ui.home.goals.left",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiHomeGoalsDays": "還有 {days} 天",
+  "@uiHomeGoalsDays": {
+    "description": "Web path: ui.home.goals.days",
+    "x-webPath": "ui.home.goals.days",
+    "placeholders": {
+      "days": {}
+    }
+  },
+  "uiHomeGoalsBehind": "進度少 {amount}",
+  "@uiHomeGoalsBehind": {
+    "description": "Web path: ui.home.goals.behind",
+    "x-webPath": "ui.home.goals.behind",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiHomeGoalsOverdue": "已過 {date}",
+  "@uiHomeGoalsOverdue": {
+    "description": "Web path: ui.home.goals.overdue",
+    "x-webPath": "ui.home.goals.overdue",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "uiHomeGoalsDone": "已達成",
+  "@uiHomeGoalsDone": {
+    "description": "Web path: ui.home.goals.done",
+    "x-webPath": "ui.home.goals.done"
+  },
+  "uiHomeGoalsMore": "還有 {count} 個目標",
+  "@uiHomeGoalsMore": {
+    "description": "Web path: ui.home.goals.more",
+    "x-webPath": "ui.home.goals.more",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiHomeTodoLook": "看帳戶",
+  "@uiHomeTodoLook": {
+    "description": "Web path: ui.home.todo.look",
+    "x-webPath": "ui.home.todo.look"
+  },
+  "uiHomeTodoFix": "去處理",
+  "@uiHomeTodoFix": {
+    "description": "Web path: ui.home.todo.fix",
+    "x-webPath": "ui.home.todo.fix"
+  },
+  "uiHomeTodoConfirm": "去確認",
+  "@uiHomeTodoConfirm": {
+    "description": "Web path: ui.home.todo.confirm",
+    "x-webPath": "ui.home.todo.confirm"
+  },
+  "uiHomeTodoSort": "去分類",
+  "@uiHomeTodoSort": {
+    "description": "Web path: ui.home.todo.sort",
+    "x-webPath": "ui.home.todo.sort"
+  },
+  "uiHomeTodoUncategorized": "{count} 筆沒有分類",
+  "@uiHomeTodoUncategorized": {
+    "description": "Web path: ui.home.todo.uncategorized",
+    "x-webPath": "ui.home.todo.uncategorized",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiHomeTodoMore": "還有 {count} 件",
+  "@uiHomeTodoMore": {
+    "description": "Web path: ui.home.todo.more",
+    "x-webPath": "ui.home.todo.more",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiHomeStaleOffline": "連不上網路，這是 {time} 的內容",
+  "@uiHomeStaleOffline": {
+    "description": "Web path: ui.home.stale.offline",
+    "x-webPath": "ui.home.stale.offline",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "uiHomeStaleFailed": "暫時讀不到最新的資料，這是 {time} 的內容",
+  "@uiHomeStaleFailed": {
+    "description": "Web path: ui.home.stale.failed",
+    "x-webPath": "ui.home.stale.failed",
+    "placeholders": {
+      "time": {}
+    }
   },
   "uiHomeWelcomeTitle": "先記一筆今天花的錢",
   "@uiHomeWelcomeTitle": {
@@ -13978,6 +14268,44 @@
   "@uiHomeWelcomeViewer": {
     "description": "Web path: ui.home.welcome.viewer",
     "x-webPath": "ui.home.welcome.viewer"
+  },
+  "uiHomePresetDaily": "每天記帳",
+  "@uiHomePresetDaily": {
+    "description": "Web path: ui.home.preset.daily",
+    "x-webPath": "ui.home.preset.daily"
+  },
+  "uiHomePresetAssets": "看資產",
+  "@uiHomePresetAssets": {
+    "description": "Web path: ui.home.preset.assets",
+    "x-webPath": "ui.home.preset.assets"
+  },
+  "uiHomePresetSimple": "簡單",
+  "@uiHomePresetSimple": {
+    "description": "Web path: ui.home.preset.simple",
+    "x-webPath": "ui.home.preset.simple"
+  },
+  "uiHomeEditTop": "把{name}移到最上面",
+  "@uiHomeEditTop": {
+    "description": "Web path: ui.home.edit.top",
+    "x-webPath": "ui.home.edit.top",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiHomeEditSaved": "首頁已更新",
+  "@uiHomeEditSaved": {
+    "description": "Web path: ui.home.edit.saved",
+    "x-webPath": "ui.home.edit.saved"
+  },
+  "uiHomeEditUndone": "已復原",
+  "@uiHomeEditUndone": {
+    "description": "Web path: ui.home.edit.undone",
+    "x-webPath": "ui.home.edit.undone"
+  },
+  "uiHomeEditSuggestInvest": "你有持股，打開就能看到市值和損益",
+  "@uiHomeEditSuggestInvest": {
+    "description": "Web path: ui.home.edit.suggestInvest",
+    "x-webPath": "ui.home.edit.suggestInvest"
   },
   "featuresGoalsSavingsTitle": "存錢目標",
   "@featuresGoalsSavingsTitle": {
@@ -17600,31 +17928,10 @@
     },
     "x-only": "app"
   },
-  "uiAppHomeTodoEmpty": "目前沒有要處理的事",
-  "@uiAppHomeTodoEmpty": {
-    "description": "Web path: ui.appHome.todoEmpty",
-    "x-webPath": "ui.appHome.todoEmpty",
-    "x-only": "app"
-  },
-  "uiAppHomeTodoMore": "還有 {count} 件",
-  "@uiAppHomeTodoMore": {
-    "description": "Web path: ui.appHome.todoMore",
-    "x-webPath": "ui.appHome.todoMore",
-    "placeholders": {
-      "count": {}
-    },
-    "x-only": "app"
-  },
   "uiAppHomeNetWorth": "總資產",
   "@uiAppHomeNetWorth": {
     "description": "Web path: ui.appHome.netWorth",
     "x-webPath": "ui.appHome.netWorth",
-    "x-only": "app"
-  },
-  "uiAppHomeMonthExpense": "本月支出",
-  "@uiAppHomeMonthExpense": {
-    "description": "Web path: ui.appHome.monthExpense",
-    "x-webPath": "ui.appHome.monthExpense",
     "x-only": "app"
   },
   "uiAppHomeUnpriced": "{count} 檔股票沒有股價，沒算進去",
@@ -17645,66 +17952,6 @@
     },
     "x-only": "app"
   },
-  "uiAppHomeInvoices": "{count} 張發票待確認",
-  "@uiAppHomeInvoices": {
-    "description": "Web path: ui.appHome.invoices",
-    "x-webPath": "ui.appHome.invoices",
-    "placeholders": {
-      "count": {}
-    },
-    "x-only": "app"
-  },
-  "uiAppHomeInvoicesDo": "去確認",
-  "@uiAppHomeInvoicesDo": {
-    "description": "Web path: ui.appHome.invoicesDo",
-    "x-webPath": "ui.appHome.invoicesDo",
-    "x-only": "app"
-  },
-  "uiAppHomeUncategorized": "{count} 筆還沒分類",
-  "@uiAppHomeUncategorized": {
-    "description": "Web path: ui.appHome.uncategorized",
-    "x-webPath": "ui.appHome.uncategorized",
-    "placeholders": {
-      "count": {}
-    },
-    "x-only": "app"
-  },
-  "uiAppHomeUncategorizedDo": "去分類",
-  "@uiAppHomeUncategorizedDo": {
-    "description": "Web path: ui.appHome.uncategorizedDo",
-    "x-webPath": "ui.appHome.uncategorizedDo",
-    "x-only": "app"
-  },
-  "uiAppHomeRecurring": "{count} 筆固定收支停住了",
-  "@uiAppHomeRecurring": {
-    "description": "Web path: ui.appHome.recurring",
-    "x-webPath": "ui.appHome.recurring",
-    "placeholders": {
-      "count": {}
-    },
-    "x-only": "app"
-  },
-  "uiAppHomeRecurringDo": "去修正",
-  "@uiAppHomeRecurringDo": {
-    "description": "Web path: ui.appHome.recurringDo",
-    "x-webPath": "ui.appHome.recurringDo",
-    "x-only": "app"
-  },
-  "uiAppHomeShortfall": "{date} 銀行餘額可能不夠",
-  "@uiAppHomeShortfall": {
-    "description": "Web path: ui.appHome.shortfall",
-    "x-webPath": "ui.appHome.shortfall",
-    "placeholders": {
-      "date": {}
-    },
-    "x-only": "app"
-  },
-  "uiAppHomeShortfallDo": "看帳戶",
-  "@uiAppHomeShortfallDo": {
-    "description": "Web path: ui.appHome.shortfallDo",
-    "x-webPath": "ui.appHome.shortfallDo",
-    "x-only": "app"
-  },
   "uiAppHomeRecent": "最近交易",
   "@uiAppHomeRecent": {
     "description": "Web path: ui.appHome.recent",
@@ -17717,28 +17964,10 @@
     "x-webPath": "ui.appHome.all",
     "x-only": "app"
   },
-  "uiAppHomeRecentEmpty": "這個月還沒有紀錄",
-  "@uiAppHomeRecentEmpty": {
-    "description": "Web path: ui.appHome.recentEmpty",
-    "x-webPath": "ui.appHome.recentEmpty",
-    "x-only": "app"
-  },
   "uiAppHomeSpending": "花在哪裡",
   "@uiAppHomeSpending": {
     "description": "Web path: ui.appHome.spending",
     "x-webPath": "ui.appHome.spending",
-    "x-only": "app"
-  },
-  "uiAppHomeSpendingEmpty": "這個月還沒有支出",
-  "@uiAppHomeSpendingEmpty": {
-    "description": "Web path: ui.appHome.spendingEmpty",
-    "x-webPath": "ui.appHome.spendingEmpty",
-    "x-only": "app"
-  },
-  "uiAppHomeIncomeEmpty": "這個月還沒有收入",
-  "@uiAppHomeIncomeEmpty": {
-    "description": "Web path: ui.appHome.incomeEmpty",
-    "x-webPath": "ui.appHome.incomeEmpty",
     "x-only": "app"
   },
   "uiAppHomeTotal": "共 {amount}",
@@ -17766,25 +17995,10 @@
       "amount": {}
     }
   },
-  "uiAppHomeRowSame": "一樣",
-  "@uiAppHomeRowSame": {
-    "description": "Web path: ui.appHome.rowSame",
-    "x-webPath": "ui.appHome.rowSame",
-    "x-only": "app"
-  },
   "uiAppHomeUpcoming": "接下來 {days} 天",
   "@uiAppHomeUpcoming": {
     "description": "Web path: ui.appHome.upcoming",
     "x-webPath": "ui.appHome.upcoming",
-    "placeholders": {
-      "days": {}
-    },
-    "x-only": "app"
-  },
-  "uiAppHomeUpcomingEmpty": "接下來 {days} 天沒有固定收支",
-  "@uiAppHomeUpcomingEmpty": {
-    "description": "Web path: ui.appHome.upcomingEmpty",
-    "x-webPath": "ui.appHome.upcomingEmpty",
     "placeholders": {
       "days": {}
     },
@@ -17852,12 +18066,6 @@
     "description": "Web path: ui.appHome.heatmapHint",
     "x-webPath": "ui.appHome.heatmapHint"
   },
-  "uiAppHomeMarketValue": "總市值",
-  "@uiAppHomeMarketValue": {
-    "description": "Web path: ui.appHome.marketValue",
-    "x-webPath": "ui.appHome.marketValue",
-    "x-only": "app"
-  },
   "uiAppHomeBookProfit": "帳面損益",
   "@uiAppHomeBookProfit": {
     "description": "Web path: ui.appHome.bookProfit",
@@ -17870,43 +18078,10 @@
     "x-webPath": "ui.appHome.holdings",
     "x-only": "app"
   },
-  "uiAppHomeInvestEmpty": "還沒有持股",
-  "@uiAppHomeInvestEmpty": {
-    "description": "Web path: ui.appHome.investEmpty",
-    "x-webPath": "ui.appHome.investEmpty",
-    "x-only": "app"
-  },
   "uiAppHomeGoals": "目標",
   "@uiAppHomeGoals": {
     "description": "Web path: ui.appHome.goals",
     "x-webPath": "ui.appHome.goals",
-    "x-only": "app"
-  },
-  "uiAppHomeGoalsEmpty": "還沒有目標",
-  "@uiAppHomeGoalsEmpty": {
-    "description": "Web path: ui.appHome.goalsEmpty",
-    "x-webPath": "ui.appHome.goalsEmpty",
-    "x-only": "app"
-  },
-  "uiAppHomeGoalDone": "達成了",
-  "@uiAppHomeGoalDone": {
-    "description": "Web path: ui.appHome.goalDone",
-    "x-webPath": "ui.appHome.goalDone",
-    "x-only": "app"
-  },
-  "uiAppHomeGoalBehind": "進度落後",
-  "@uiAppHomeGoalBehind": {
-    "description": "Web path: ui.appHome.goalBehind",
-    "x-webPath": "ui.appHome.goalBehind",
-    "x-only": "app"
-  },
-  "uiAppHomeGoalBy": "{date} 前",
-  "@uiAppHomeGoalBy": {
-    "description": "Web path: ui.appHome.goalBy",
-    "x-webPath": "ui.appHome.goalBy",
-    "placeholders": {
-      "date": {}
-    },
     "x-only": "app"
   },
   "uiAppHomeFailed": "這一塊暫時讀不到",
@@ -17969,22 +18144,10 @@
     },
     "x-only": "app"
   },
-  "uiAppHomeEditSaved": "首頁改好了",
-  "@uiAppHomeEditSaved": {
-    "description": "Web path: ui.appHome.editSaved",
-    "x-webPath": "ui.appHome.editSaved",
-    "x-only": "app"
-  },
   "uiAppHomeEditSavedHere": "先存在這台裝置，連上網路後會同步",
   "@uiAppHomeEditSavedHere": {
     "description": "Web path: ui.appHome.editSavedHere",
     "x-webPath": "ui.appHome.editSavedHere",
-    "x-only": "app"
-  },
-  "uiAppHomeEditRestored": "已改回原本的樣子",
-  "@uiAppHomeEditRestored": {
-    "description": "Web path: ui.appHome.editRestored",
-    "x-webPath": "ui.appHome.editRestored",
     "x-only": "app"
   },
   "uiAppHomeStale": "更新失敗，先顯示 {time} 的資料",
@@ -18101,22 +18264,10 @@
     },
     "x-only": "app"
   },
-  "uiAppHomePartial": "有些沒算進去",
-  "@uiAppHomePartial": {
-    "description": "Web path: ui.appHome.partial",
-    "x-webPath": "ui.appHome.partial",
-    "x-only": "app"
-  },
   "uiAppHomeWorthYear": "近一年",
   "@uiAppHomeWorthYear": {
     "description": "Web path: ui.appHome.worthYear",
     "x-webPath": "ui.appHome.worthYear",
-    "x-only": "app"
-  },
-  "uiAppHomeWorthEmpty": "加入帳戶後，就能看到走勢",
-  "@uiAppHomeWorthEmpty": {
-    "description": "Web path: ui.appHome.worthEmpty",
-    "x-webPath": "ui.appHome.worthEmpty",
     "x-only": "app"
   },
   "uiAppHomeManageLedgers": "管理帳本",

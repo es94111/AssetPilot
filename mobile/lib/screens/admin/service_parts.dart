@@ -39,7 +39,7 @@ String? serverReason(Object error) => switch (error) {
   _ => null,
 };
 
-/// 架站的人才需要看的設定名稱，平常收起來。這些只能在主機上改。
+/// 架站的人才需要看的設定名稱與指令，平常收起來。這些只能在主機上改，長按可以複製。
 class HowTo extends StatefulWidget {
   const HowTo(this.text, {super.key, required this.names});
 
@@ -115,7 +115,10 @@ class _HowToState extends State<HowTo> {
                     color: p.surface2,
                     borderRadius: BorderRadius.circular(ApCorner.tag),
                   ),
-                  child: Text(name, style: ApType.sub.copyWith(color: p.text)),
+                  child: SelectableText(
+                    name,
+                    style: ApType.sub.copyWith(color: p.text),
+                  ),
                 ),
             ],
           ),

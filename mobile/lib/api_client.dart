@@ -1501,16 +1501,6 @@ class ApiClient {
 
   // ── 報表 ────────────────────────────────────────────────────
 
-  /// [compare] 是 true 時多回傳 `comparison`：和前一段期間比，沒有紀錄時是 null。
-  Future<Map<String, dynamic>> reports({
-    required String type,
-    required String from,
-    required String to,
-    bool compare = false,
-  }) => _getMap(
-    '/api/reports?type=$type&from=$from&to=$to${compare ? '&compare=1' : ''}',
-  );
-
   /// [date] 所在的那個月或那一週，從星期一開始。[view] 是 `month` 或 `week`。
   Future<Map<String, dynamic>> calendar({
     required String date,

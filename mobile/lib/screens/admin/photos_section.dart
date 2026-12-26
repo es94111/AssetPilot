@@ -9,7 +9,7 @@ import '../settings/settings_feed.dart';
 import '../settings/settings_parts.dart';
 import 'admin_attention.dart' show Json;
 import 'admin_parts.dart';
-import 'how_to.dart';
+import 'service_parts.dart';
 
 const _mib = 1024 * 1024;
 

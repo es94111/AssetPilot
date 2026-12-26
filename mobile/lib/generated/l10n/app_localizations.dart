@@ -12192,7 +12192,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.push.closed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個網站還沒有開放手機通知，要由管理員設定。打開 App 還是看得到帳單和預算。'**
+  /// **'這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。'**
   String get uiAppPushClosed;
 
   /// Web path: ui.app.push.closedShort
@@ -12218,6 +12218,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'打開系統設定'**
   String get uiAppPushOpenSettings;
+
+  /// Web path: ui.app.push.ledgerStuck
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有換到「{name}」，所以沒有打開通知的頁面'**
+  String uiAppPushLedgerStuck(Object name);
 
   /// Web path: ui.app.push.kindsHint
   ///

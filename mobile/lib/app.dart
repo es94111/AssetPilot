@@ -256,7 +256,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final DeepLinkService _deepLinks = DeepLinkService.instance;
   StreamSubscription<Uri>? _linkSubscription;
   Timer? _notificationRetryTimer;
-  bool _openingDeepLink = false;
+
+  /// 連結一個一個處理，後按的一定在後面。
+  Future<void> _linkQueue = Future.value();
+
+  /// 連結打開的記帳或邀請畫面，以及是哪個連結。
+  Uri? _formUri;
+  Route<Object?>? _formRoute;
+
+  /// 通知打開的頁面。
+  Route<Object?>? _noticeRoute;
 
   @override
   void initState() {
@@ -276,7 +285,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _scheduleNotificationRetry,
     );
     unawaited(NotificationCapturePlatform.initialize());
-    _linkSubscription = _deepLinks.links.listen(_handleIncomingLink);
+    _linkSubscription = _deepLinks.links.listen(_queueLink);
     // 離線草稿需要知道目前連線狀態，以及草稿所屬的使用者／帳本。
     unawaited(ConnectivityService.instance.start());
     unawaited(_bindOfflineDrafts());
@@ -452,95 +461,131 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       // 若它是在登入前抵達的，會由 [DeepLinkService] 暫存，
       // 這裡取回來處理。
       final uri = await _deepLinks.initialLink() ?? _deepLinks.takePending();
-      if (uri != null) await _handleIncomingLink(uri);
+      if (uri != null) _queueLink(uri);
     } catch (_) {}
   }
 
-  Future<void> _handleIncomingLink(Uri uri) async {
+  void _queueLink(Uri uri) {
     // 這個連結已被接手，不要留在 DeepLinkService 的待處理佇列，
     // 否則登出再登入時會被重複開啟。
     _deepLinks.consume(uri);
-    if (_isLedgerInviteLink(uri) && !_openingDeepLink && mounted) {
-      _openingDeepLink = true;
-      try {
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => LedgerScreen(
-              invitationToken:
-                  uri.queryParameters['token'] ?? uri.queryParameters['invite'],
-            ),
-          ),
-        );
-        if (mounted) _reloadAll();
-      } finally {
-        _openingDeepLink = false;
-      }
-      return;
-    }
-    if (uri.host == 'notification') return _openNotification(uri);
-    if (!_isNewTransactionLink(uri) || _openingDeepLink || !mounted) return;
+    _linkQueue = _linkQueue
+        .then((_) => _handleIncomingLink(uri))
+        .catchError((_) {});
+  }
 
-    // 同步設旗標（await 前），擋掉冷啟動時 getInitialLink 與 uriLinkStream
-    // 對同一連結的重複投遞；但不長存去重，讓 widget 捷徑可重複點擊記帳。
-    _openingDeepLink = true;
-    try {
-      // 唯讀帳本不得經由捷徑／Widget 交接開啟記帳表單（計畫書 4.1／5.4）。
-      // 冷啟動後唯讀旗標尚未載入，連線時先向伺服器重新確認一次角色；
-      // 離線時沿用已知旗標，且逾時即放行，避免拖慢離線草稿流程。
-      final readOnly = ConnectivityService.instance.online
-          ? await ApiClient.instance.refreshLedgerRole().timeout(
-              const Duration(seconds: 4),
-              onTimeout: () => ApiClient.instance.activeLedgerReadOnly,
-            )
-          : ApiClient.instance.activeLedgerReadOnly;
-      if (!mounted) return;
-      if (readOnly) {
-        apToast(
-          context,
-          trKey('ledgerReadOnlyNotice'),
-          kind: ApToastKind.plain,
-        );
-        return;
-      }
-      final changed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => TransactionFormScreen(
-            initialType: _linkTransactionType(uri),
-            initialCategoryShortcut: uri.queryParameters['category'],
-            initialAmount: uri.queryParameters['amount'],
-            initialAccount: uri.queryParameters['account'],
-            initialCategory: uri.queryParameters['category'],
-          ),
+  /// 只等到頁面打開，不等它關掉，所以頁面開著時還是可以打開下一個連結。
+  Future<void> _handleIncomingLink(Uri uri) async {
+    if (!mounted) return;
+    if (uri.host == 'notification') return _openNotification(uri);
+    // 同一個連結的畫面還開著，裡面可能已經填了東西，留著它。
+    // 被通知的頁面蓋住時例外，不然按了像沒有反應。
+    final open =
+        (_formRoute?.isCurrent ?? false) ||
+        (_formRoute?.isActive ?? false) && !(_noticeRoute?.isActive ?? false);
+    if (open && _formUri == uri) return;
+    if (_isLedgerInviteLink(uri)) {
+      final closed = _pushForm<void>(
+        uri,
+        LedgerScreen(
+          invitationToken:
+              uri.queryParameters['token'] ?? uri.queryParameters['invite'],
         ),
       );
-      if (changed == true && mounted) {
+      unawaited(closed.then((_) => _reloadAll()));
+      return;
+    }
+    if (!_isNewTransactionLink(uri)) return;
+
+    // 唯讀帳本不得經由捷徑／Widget 交接開啟記帳表單（計畫書 4.1／5.4）。
+    // 冷啟動後唯讀旗標尚未載入，連線時先向伺服器重新確認一次角色；
+    // 離線時沿用已知旗標，且逾時即放行，避免拖慢離線草稿流程。
+    final readOnly = ConnectivityService.instance.online
+        ? await ApiClient.instance.refreshLedgerRole().timeout(
+            const Duration(seconds: 4),
+            onTimeout: () => ApiClient.instance.activeLedgerReadOnly,
+          )
+        : ApiClient.instance.activeLedgerReadOnly;
+    if (!mounted) return;
+    if (readOnly) {
+      apToast(context, trKey('ledgerReadOnlyNotice'), kind: ApToastKind.plain);
+      return;
+    }
+    final closed = _pushForm<bool>(
+      uri,
+      TransactionFormScreen(
+        initialType: _linkTransactionType(uri),
+        initialCategoryShortcut: uri.queryParameters['category'],
+        initialAmount: uri.queryParameters['amount'],
+        initialAccount: uri.queryParameters['account'],
+        initialCategory: uri.queryParameters['category'],
+      ),
+    );
+    unawaited(
+      closed.then((changed) {
+        if (changed != true || !mounted) return;
         _backToSectionRoot('home');
         setState(() => _section = 'home');
-      }
-    } finally {
-      _openingDeepLink = false;
-    }
+      }),
+    );
+  }
+
+  /// 打開連結的畫面，回傳它關掉時的結果。
+  Future<T?> _pushForm<T>(Uri uri, Widget page) {
+    final route = MaterialPageRoute<T>(builder: (_) => page);
+    _formUri = uri;
+    _formRoute = route;
+    return Navigator.of(context).push<T>(route);
   }
 
   /// 點了手機通知。頁面疊在現在的畫面上，正在填的記帳不會不見。
+  /// 最上面已經是上一則通知打開的頁面時換掉它：不會越疊越多，資料也是新的。
   Future<void> _openNotification(Uri uri) async {
     final target = uri.pathSegments.firstOrNull;
-    if (_openingDeepLink || !mounted || !PushService.targets.contains(target)) {
-      return;
-    }
+    // 首頁不用換：打開 App 就好。不認得的也一樣。
+    if (target == 'home' || !PushService.targets.contains(target)) return;
+    if (target != 'notifications' && !await _usePersonalLedger()) return;
+    if (!mounted) return;
     final page = switch (target) {
-      'accounts' || 'budget' => _destinationPage(target!),
       'dividends' => const StocksScreen(tab: StocksTab.dividends),
       'notifications' => const PhoneNotificationsScreen(),
-      _ => null, // 首頁：打開 App 就好
+      _ => _destinationPage(target!),
     };
-    if (page == null) return;
-    _openingDeepLink = true;
+    final replace = _noticeRoute?.isCurrent ?? false;
+    final route = MaterialPageRoute<void>(builder: (_) => page);
+    _noticeRoute = route;
+    final navigator = Navigator.of(context);
+    unawaited(
+      replace
+          ? navigator.pushReplacement<void, void>(route)
+          : navigator.push<void>(route),
+    );
+  }
+
+  /// 通知說的都是個人帳本的事，在看別本帳時先換回來並說一聲。
+  /// 沒換成就不打開，免得看到另一本帳的數字。
+  Future<bool> _usePersonalLedger() async {
+    final api = ApiClient.instance;
+    if (api.isPersonalLedger) return true;
+    final name = {'name': trKey('ledgerPersonal')};
+    final login = api.loginCount, signedIn = api.isLoggedIn;
     try {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-    } finally {
-      _openingDeepLink = false;
+      await api.setActiveLedgerId('');
+    } catch (_) {
+      if (mounted) {
+        apToast(
+          context,
+          trKey('uiAppPushLedgerStuck', name),
+          kind: ApToastKind.error,
+        );
+      }
+      return false;
     }
+    if (!mounted || login != api.loginCount || signedIn != api.isLoggedIn) {
+      return false; // 換到一半登出了
+    }
+    apToast(context, trKey('uiAppSettingsNowUsing', name));
+    return true;
   }
 
   /// 深層連結帶入的收支類型。Siri 捷徑會帶 `type=expense|income`；

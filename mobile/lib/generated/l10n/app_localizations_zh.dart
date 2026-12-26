@@ -6979,7 +6979,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppPushTestUnsure => '沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。';
 
   @override
-  String get uiAppPushClosed => '這個網站還沒有開放手機通知，要由管理員設定。打開 App 還是看得到帳單和預算。';
+  String get uiAppPushClosed => '這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。';
 
   @override
   String get uiAppPushClosedShort => '沒有開放';
@@ -6992,6 +6992,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppPushOpenSettings => '打開系統設定';
+
+  @override
+  String uiAppPushLedgerStuck(Object name) {
+    return '沒有換到「$name」，所以沒有打開通知的頁面';
+  }
 
   @override
   String get uiAppPushKindsHint => '和網頁版共用，每一台打開通知的裝置都會收到。';
@@ -16545,7 +16550,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppPushTestUnsure => '沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。';
 
   @override
-  String get uiAppPushClosed => '這個網站還沒有開放手機通知，要由管理員設定。打開 App 還是看得到帳單和預算。';
+  String get uiAppPushClosed => '這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。';
 
   @override
   String get uiAppPushClosedShort => '沒有開放';
@@ -16558,6 +16563,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppPushOpenSettings => '打開系統設定';
+
+  @override
+  String uiAppPushLedgerStuck(Object name) {
+    return '沒有換到「$name」，所以沒有打開通知的頁面';
+  }
 
   @override
   String get uiAppPushKindsHint => '和網頁版共用，每一台打開通知的裝置都會收到。';

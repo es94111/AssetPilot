@@ -9,6 +9,8 @@ import 'package:assetpilot/screens/settings_screen.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'steps.dart';
@@ -123,14 +125,19 @@ void main() {
     expect(isOn(tester, phoneSwitch), isTrue);
   });
 
-  testWidgets('網站沒有開放時沒有開關，舊版伺服器只說讀不到', (tester) async {
+  testWidgets('網站沒有開放時沒有開關，舊版伺服器也一樣', (tester) async {
     server.pushSite = {'android': false, 'ios': true, 'firebase': null};
     await openPage(tester, const PhoneNotificationsScreen());
-    expect(has('這個網站還沒有開放手機通知'), findsOneWidget);
+    expect(has('這個網站沒有開放這支手機的通知'), findsOneWidget);
     expect(find.text(phoneSwitch), findsNothing);
     expect(find.text('帳單到期'), findsOneWidget);
 
     server.refused['GET /api/push/device'] = (404, {'error': 'Not found'});
+    await openPage(tester, const PhoneNotificationsScreen());
+    expect(has('這個網站沒有開放這支手機的通知'), findsOneWidget);
+    expect(find.text('讀不到通知的狀態'), findsNothing);
+
+    server.refused['GET /api/push/device'] = (500, {'error': '內部錯誤'});
     await openPage(tester, const PhoneNotificationsScreen());
     expect(find.text('讀不到通知的狀態'), findsOneWidget);
   });
@@ -202,6 +209,70 @@ void main() {
     expect(await push.wanted('u1'), isTrue);
   });
 
+  /// 登記到一半停住，等 [Completer] 完成才拿到識別碼。
+  Completer<String> holdRegister() {
+    final token = Completer<String>();
+    binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      PushService.channel,
+      (call) async => switch (call.method) {
+        'status' => 'granted',
+        'register' => await token.future,
+        _ => null,
+      },
+    );
+    return token;
+  }
+
+  test('登記到一半登出，識別碼不能算到下一個人身上', () async {
+    await push.turnOn('u1');
+    server.requests.clear();
+    final token = holdRegister();
+    final syncing = push.sync('u1');
+    await pumpEventQueue();
+    await ApiClient.instance.logout();
+    token.complete('phone-token-late');
+    await syncing;
+    expect(server.to('PUT /api/push/device'), isEmpty);
+  });
+
+  test('登記到一半換人登入，識別碼不能算到下一個人身上', () async {
+    await push.turnOn('u1');
+    server.requests.clear();
+    final token = holdRegister();
+    final syncing = push.sync('u1');
+    await pumpEventQueue();
+    final before = ApiClient.instance.loginCount;
+    // 登入的最後一步不經過 testClientFactory，要用 zone 換掉。
+    await http.runWithClient(
+      () => ApiClient.instance.exchangeAppAuthTicket('ticket'),
+      () => MockClient(
+        (_) async => http.Response(
+          '{}',
+          200,
+          headers: {'set-cookie': 'authToken=other; Path=/'},
+        ),
+      ),
+    );
+    expect(ApiClient.instance.loginCount, isNot(before));
+    token.complete('phone-token-late');
+    await syncing;
+    expect(server.to('PUT /api/push/device'), isEmpty);
+  });
+
+  test('打開到一半就關掉，不會又登記回去', () async {
+    final token = holdRegister();
+    final turning = expectLater(
+      push.turnOn('u1'),
+      throwsA(isA<PushRegisterFailed>()),
+    );
+    await pumpEventQueue();
+    await push.turnOff('u1');
+    token.complete('phone-token-late');
+    await turning;
+    expect(server.pushPhone, isNull);
+    expect(await push.wanted('u1'), isFalse);
+  });
+
   test('一直等不到 Google 時會放棄', () {
     final before = PushService.patience;
     addTearDown(() => PushService.patience = before);
@@ -212,9 +283,6 @@ void main() {
           ? Future.value('granted')
           : Completer<Object?>().future,
     );
-    return expectLater(
-      push.turnOn('u1'),
-      throwsA(isA<PushRegisterFailed>()),
-    );
+    return expectLater(push.turnOn('u1'), throwsA(isA<PushRegisterFailed>()));
   });
 }

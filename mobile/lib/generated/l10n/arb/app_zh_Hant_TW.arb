@@ -12459,7 +12459,7 @@
     "x-webPath": "ui.app.push.testUnsure",
     "x-only": "app"
   },
-  "uiAppPushClosed": "這個網站還沒有開放手機通知，要由管理員設定。打開 App 還是看得到帳單和預算。",
+  "uiAppPushClosed": "這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。",
   "@uiAppPushClosed": {
     "description": "Web path: ui.app.push.closed",
     "x-webPath": "ui.app.push.closed",
@@ -12487,6 +12487,15 @@
   "@uiAppPushOpenSettings": {
     "description": "Web path: ui.app.push.openSettings",
     "x-webPath": "ui.app.push.openSettings",
+    "x-only": "app"
+  },
+  "uiAppPushLedgerStuck": "沒有換到「{name}」，所以沒有打開通知的頁面",
+  "@uiAppPushLedgerStuck": {
+    "description": "Web path: ui.app.push.ledgerStuck",
+    "x-webPath": "ui.app.push.ledgerStuck",
+    "placeholders": {
+      "name": {}
+    },
     "x-only": "app"
   },
   "uiAppPushKindsHint": "和網頁版共用，每一台打開通知的裝置都會收到。",

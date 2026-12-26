@@ -21,6 +21,39 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 
+/** 登記排在取消登記後面。只在主執行緒使用。 */
+internal class PushLine {
+    private class Waiting(val start: () -> Unit, val dropped: () -> Unit)
+
+    private var leaving = 0
+    private val queue = mutableListOf<Waiting>()
+
+    /** 沒有取消在進行就馬上 [start]，不然等它做完。等的時候又取消了就是 [dropped]。 */
+    fun register(start: () -> Unit, dropped: () -> Unit) {
+        if (leaving == 0) start() else queue.add(Waiting(start, dropped))
+    }
+
+    /** [work] 做完要呼叫交給它的函式。還在排隊的登記都不算了。 */
+    fun unregister(work: (() -> Unit) -> Unit) {
+        take().forEach { it.dropped() }
+        leaving++
+        var done = false
+        fun finished() {
+            if (done) return
+            done = true
+            if (--leaving == 0) take().forEach { it.start() }
+        }
+        try {
+            work(::finished)
+        } catch (e: Exception) {
+            finished()
+            throw e
+        }
+    }
+
+    private fun take() = queue.toList().also { queue.clear() }
+}
+
 /**
  * 手機通知：向 Google 登記這支手機，以及把收到的資料變成通知。
  *
@@ -32,6 +65,7 @@ object PushNotifications {
     private const val PREFERENCES = "assetpilot_push"
     private const val ON = "on"
     private const val ASKED = "asked"
+    private const val TURNED_OFF = "通知已經關掉"
     private val OPTIONS = listOf("projectId", "appId", "apiKey", "senderId")
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
@@ -68,21 +102,38 @@ object PushNotifications {
         )
     }
 
-    /** 登記這支手機。[done] 得到識別碼，或是失敗的原因。 */
+    private val line = PushLine()
+
+    /**
+     * 登記這支手機。[done] 得到識別碼，或是失敗的原因。
+     *
+     * 上一次的取消還沒做完時要排隊：Google 做完才刪掉舊的識別碼，
+     * 現在登記會拿到舊的，然後馬上失效。
+     */
     fun register(context: Context, options: Map<String, String>, done: (String?, String?) -> Unit) {
         if (OPTIONS.any { options[it].isNullOrEmpty() }) return done(null, "缺少 Firebase 設定")
-        try {
+        line.register(start = { begin(context, options, done) }, dropped = { done(null, TURNED_OFF) })
+    }
+
+    private fun begin(context: Context, options: Map<String, String>, done: (String?, String?) -> Unit) =
+        expecting(done) {
             prepare(context, options)
             preferences(context).edit().apply {
                 OPTIONS.forEach { putString(it, options[it]) }
                 putBoolean(ON, true)
             }.apply()
             createChannels(context)
-            waiting.add(done)
             // 識別碼由 PushMessagingService.onRegistered 送回來，這裡只知道有沒有失敗。
             FirebaseMessaging.getInstance().register()
                 .addOnFailureListener { finish(null, it.message ?: "Google 沒有回應") }
                 .addOnSuccessListener { main.postDelayed(::askInstallation, 5_000) }
+        }
+
+    /** 先記下 [done] 才做 [work]，準備時就出錯的原因也要送得回去。 */
+    internal fun expecting(done: (String?, String?) -> Unit, work: () -> Unit) {
+        waiting.add(done)
+        try {
+            work()
         } catch (e: Exception) {
             finish(null, e.message ?: "無法啟用通知")
         }
@@ -112,7 +163,16 @@ object PushNotifications {
         val wasOn = saved.getBoolean(ON, false)
         saved.edit().putBoolean(ON, false).apply()
         NotificationManagerCompat.from(context).cancelAll()
-        if (wasOn && FirebaseApp.getApps(context).isNotEmpty()) FirebaseMessaging.getInstance().unregister()
+        // 還在等識別碼的不用等了，晚到的不能算到下一次登記。
+        finish(null, TURNED_OFF)
+        line.unregister { finished ->
+            if (wasOn && FirebaseApp.getApps(context).isNotEmpty()) {
+                // 沒有成功也算做完：舊的識別碼還在，可以接著用。
+                FirebaseMessaging.getInstance().unregister().addOnCompleteListener { finished() }
+            } else {
+                finished()
+            }
+        }
     }
 
     /** granted：會顯示。unknown：還沒問過。denied：使用者不要，只能到系統設定打開。 */

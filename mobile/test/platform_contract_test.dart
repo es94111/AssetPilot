@@ -245,6 +245,31 @@ void main() {
       expect(plist, contains('<string>assetpilot</string>'));
     });
 
+    test('關掉 Flutter 內建的連結處理，兩個平台都要', () {
+      // 沒寫就是打開的：同一個連結會再被推成一個路由，蓋住剛打開的頁面。
+      final plist = File('ios/Runner/Info.plist').readAsStringSync();
+      expect(
+        plist,
+        matches(RegExp(r'<key>FlutterDeepLinkingEnabled</key>\s*<false/>')),
+      );
+      // Android 只看 <activity> 裡面的，寫在 <application> 底下沒有用。
+      final activity = RegExp(
+        r'<activity\s[^>]*android:name="\.MainActivity".*?</activity>',
+        dotAll: true,
+      ).stringMatch(
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync(),
+      );
+      expect(
+        activity,
+        matches(
+          RegExp(
+            r'<meta-data\s+android:name="flutter_deeplinking_enabled"\s+'
+            r'android:value="false"',
+          ),
+        ),
+      );
+    });
+
     test('擴充的 Info.plist 沒有憑證或網路權限', () {
       // 擴充不應持有憑證；Widget 只讀 App Group 快照。
       for (final path in [

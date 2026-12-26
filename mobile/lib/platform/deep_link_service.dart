@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'app_link_service.dart';
+import 'platform_info.dart';
 
 /// 深層連結入口的共用判斷與暫存。
 ///
@@ -63,6 +64,10 @@ class DeepLinkService {
   /// 最近觀察到的連結及其時間戳（毫秒）。用於 [dedupWindow] 內的去重。
   final Map<String, int> _handled = <String, int>{};
 
+  /// Android 的 app_links 會一直記得第一個連結，不記下來的話，登出再登入會重開一次。
+  /// iPhone 的原生佇列取走就沒有了。
+  bool _initialTaken = false;
+
   /// 連結串流：每次有新的 `assetpilot://` 連結送達時發出。
   final StreamController<Uri> _controller = StreamController<Uri>.broadcast();
 
@@ -74,20 +79,21 @@ class DeepLinkService {
     // 先訂閱 Dart 端的事件串流，再啟動原生端的監聽。
     // 順序很重要：原生層在事件通道訂閱的那一刻就會補送「待處理連結」，
     // 若這時 Dart 端還沒訂閱事件串流，補送的那一筆就會被漏掉。
-    _subscription ??= _appLinks.links.listen(
-      _handle,
-      onError: (_) {},
-    );
+    _subscription ??= _appLinks.links.listen(_handle, onError: (_) {});
     await _appLinks.start();
   }
 
   /// 讀取冷啟動時系統帶來的連結（App 尚未執行就被喚醒）。
   ///
-  /// 冷啟動的連結只會回傳一次，不寫入 [_pending]：此時 App 已經在
+  /// 冷啟動的連結在這次執行只會回傳一次，不寫入 [_pending]：此時 App 已經在
   /// 啟動流程中，呼叫端（主畫面）會直接處理它。
   ///
   /// 只取記帳入口類的連結（[entryHosts]），登入回呼由各自的流程處理。
   Future<Uri?> initialLink() async {
+    if (!PlatformInfo.isIOS) {
+      if (_initialTaken) return null;
+      _initialTaken = true;
+    }
     final uri = await _appLinks.takeInitialLink(hosts: entryHosts);
     if (uri == null || !isSupported(uri)) return null;
     // 若這個連結已經處理過（例如事件串流已先一步送達），就不再重複處理。

@@ -72,6 +72,19 @@ class PushService {
   @visibleForTesting
   static Duration patience = const Duration(seconds: 30);
 
+  /// 關掉或登出的次數，用來分辨登記到一半時是不是已經不要了。
+  int _silenced = 0;
+
+  /// 還是同一個登入，也還沒有關掉。登記要等 Google 或 Apple，途中可能已經換人。
+  bool Function() _sameLogin() {
+    final login = _api.loginCount, signedIn = _api.isLoggedIn;
+    final silenced = _silenced;
+    return () =>
+        login == _api.loginCount &&
+        signedIn == _api.isLoggedIn &&
+        silenced == _silenced;
+  }
+
   /// 這個人在這支手機打開過通知。
   Future<bool> wanted(String userId) async {
     final saved = await SharedPreferences.getInstance();
@@ -80,7 +93,9 @@ class PushService {
 
   Future<void> _want(String userId, bool on) async {
     final saved = await SharedPreferences.getInstance();
-    on ? await saved.setBool(_key(userId), true) : await saved.remove(_key(userId));
+    on
+        ? await saved.setBool(_key(userId), true)
+        : await saved.remove(_key(userId));
   }
 
   Future<PushPermission> permission() async =>
@@ -90,9 +105,19 @@ class PushService {
         _ => PushPermission.denied,
       };
 
+  /// 網站的手機通知設定。還沒有這個功能的舊版伺服器，和沒有開放一樣。
+  Future<Map<String, dynamic>> _site() async {
+    try {
+      return await _api.pushDevice();
+    } on ApiException catch (error) {
+      if (error.statusCode == 404 || error.serverOld) return const {};
+      rethrow;
+    }
+  }
+
   /// 現在的狀態，給設定頁顯示。
   Future<PushState> state(String userId) async {
-    final site = await _api.pushDevice();
+    final site = await _site();
     if (site[_platform] != true) return PushState.siteClosed;
     final permission = await this.permission();
     if (permission == PushPermission.denied) return PushState.blocked;
@@ -105,11 +130,14 @@ class PushService {
 
   /// 打開通知。要由使用者按下去才呼叫，系統只會問一次。
   Future<void> turnOn(String userId) async {
+    final same = _sameLogin();
     final allowed =
         await permission() == PushPermission.granted ||
         await channel.invokeMethod<bool>('request') == true;
     if (!allowed) throw const PushDenied();
-    await _register();
+    if (!await _register(same)) {
+      throw const PushRegisterFailed('登入或設定在途中變了');
+    }
     await _want(userId, true);
   }
 
@@ -126,9 +154,12 @@ class PushService {
   /// 不會收到上一個人的通知。失敗不打擾使用者，下次再試。
   Future<void> sync(String userId) async {
     if (!supported || userId.isEmpty) return;
+    final same = _sameLogin();
     try {
-      if (!await wanted(userId)) return await silence();
-      if (await permission() == PushPermission.granted) await _register();
+      final on = await wanted(userId);
+      if (!same()) return; // 換了人，由他自己的那一次處理
+      if (!on) return await silence();
+      if (await permission() == PushPermission.granted) await _register(same);
     } catch (_) {
       // 沒有網路、網站沒有開放，或舊版伺服器。
     }
@@ -137,6 +168,7 @@ class PushService {
   /// 取消手機的登記，並清掉還掛著的通知。登出時也會呼叫，不需要網路。
   Future<void> silence() async {
     if (!supported) return;
+    _silenced++;
     try {
       await channel.invokeMethod<void>('unregister');
     } on PlatformException {
@@ -146,11 +178,14 @@ class PushService {
     }
   }
 
-  Future<void> _register() async {
-    final site = await _api.pushDevice();
+  /// 登記這支手機。途中登出、換人或關掉就放棄，回傳 false：
+  /// 上一個人的登記不能算到下一個人身上。
+  Future<bool> _register(bool Function() same) async {
+    final site = await _site();
     if (site[_platform] != true) {
       throw const PushRegisterFailed('這個網站沒有開放手機通知');
     }
+    if (!same()) return false;
     final String? token;
     try {
       token = await channel
@@ -164,6 +199,8 @@ class PushService {
     if (token == null || token.isEmpty) {
       throw const PushRegisterFailed('沒有拿到識別碼');
     }
+    if (!same()) return false;
     await _api.registerPushDevice(_platform, token);
+    return true;
   }
 }

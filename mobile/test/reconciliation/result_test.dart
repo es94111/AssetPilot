@@ -193,6 +193,21 @@ void main() {
     await calm(tester);
   });
 
+  testWidgets('以前補記過、內容一樣：不說剛記好，也不能用復原刪掉以前那筆', (tester) async {
+    await open(tester);
+    await press(tester, inRow('利息', '補記這一筆'));
+    await save(tester);
+    await calm(tester);
+    await press(tester, inRow('利息', '取消標示'));
+    await press(tester, inRow('利息', '補記這一筆'));
+    await save(tester);
+    expect(added(), hasLength(1));
+    expect(has('這一筆之前已經補記過，沒有再記一次'), findsOneWidget);
+    expect(find.text('復原'), findsNothing);
+    expect(inRow('利息', '已補記'), findsOneWidget);
+    await calm(tester);
+  });
+
   testWidgets('被拒絕：照伺服器的說明，內容留著，那一列還是沒補記', (tester) async {
     server.refused[_create] = (422, {'error': '這個帳戶不能用'});
     await open(tester);

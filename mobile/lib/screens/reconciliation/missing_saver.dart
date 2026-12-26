@@ -65,8 +65,10 @@ class MissingSaver {
       return (id: id, inserted: reply['inserted'] != false);
     });
     if (inserted) return (id: id, existed: false);
+    // 不是這次打開 App 送的。可能後來又改過，不能蓋掉，也不能讓「復原」刪掉它。
+    if (!unsure) return (id: id, existed: true);
 
-    // 伺服器早就有這一筆，但不會說內容一不一樣，要自己核對。
+    // 上次其實記好了，但伺服器不會說內容一不一樣，要自己核對。
     final Txn booked;
     try {
       booked = Txn.fromJson(await api.transactionDetail(id));
@@ -74,8 +76,6 @@ class MissingSaver {
       throw const PlanUnsure();
     }
     final same = _same(booked, body);
-    // 不是這次打開 App 送的，可能後來又改過，不能蓋掉。
-    if (!same && !unsure) return (id: id, existed: true);
     // 送過別的內容時，帳上看起來一樣也要再送，上次的修改可能還在路上。
     if (!same || _sent.any((one) => jsonEncode(one) != jsonEncode(body))) {
       await _try(

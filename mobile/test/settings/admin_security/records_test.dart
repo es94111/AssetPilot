@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:assetpilot/screens/admin/audit_section.dart';
 import 'package:assetpilot/screens/admin/logins_section.dart';
 import 'package:assetpilot/screens/admin/records.dart';
+import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,6 +38,21 @@ void main() {
   Future<void> audits(WidgetTester tester, {bool canWrite = true}) =>
       openPage(tester, AuditSection(canWrite: canWrite));
   Finder row(int i) => find.byKey(ValueKey('login-la_$i'));
+
+  /// 真的會讀寫檔案，按鈕不再轉才算做完，電腦忙的時候會比較久。
+  Future<void> export(WidgetTester tester, String label) async {
+    await tester.tap(find.text(label));
+    await tester.pump();
+    final working = find.byWidgetPredicate((w) => w is ApButton && w.busy);
+    for (var i = 0; i < 500 && working.evaluate().isNotEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+    }
+    expect(working, findsNothing);
+    await settle(tester);
+  }
 
   group('登入紀錄', () {
     testWidgets('篩選看得到筆數，清除條件就回來', (tester) async {
@@ -152,18 +168,10 @@ void main() {
     testWidgets('匯出篩選後的全部，不是只有看得到的；取消時不說已下載', (tester) async {
       await logins(tester);
       server.files.saves = false;
-      await tester.runAsync(() async {
-        await tester.tap(find.text('匯出 CSV'));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await settle(tester);
+      await export(tester, '匯出 CSV');
       expect(find.text('已下載登入紀錄'), findsNothing);
       server.files.saves = true;
-      await tester.runAsync(() async {
-        await tester.tap(find.text('匯出 CSV'));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await settle(tester);
+      await export(tester, '匯出 CSV');
       expect(find.text('已下載登入紀錄'), findsOneWidget);
       final (:name, :mime, :bytes) = server.files.saved.single;
       expect(name, matches(r'^login-audit-\d+\.csv$'));
@@ -265,11 +273,7 @@ void main() {
       expect(sent['page'], '1');
       expect(sent['action'], contains('api_token_create'));
       expect(find.text('60 筆'), findsOneWidget);
-      await tester.runAsync(() async {
-        await tester.tap(find.text('匯出符合的 60 筆'));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await settle(tester);
+      await export(tester, '匯出符合的 60 筆');
       expect(find.text('已下載操作紀錄'), findsOneWidget);
       final path = server.reads('$_audit/export').single.url;
       expect(path.queryParameters, {'action': sent['action']});
@@ -279,11 +283,7 @@ void main() {
     testWidgets('匯出收到網頁時不存，也不說不確定', (tester) async {
       server.exportMime = 'text/html';
       await audits(tester);
-      await tester.runAsync(() async {
-        await tester.tap(find.text('匯出全部 120 筆'));
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await settle(tester);
+      await export(tester, '匯出全部 120 筆');
       expect(has('檔案沒有下載完'), findsOneWidget);
       expect(server.files.saved, isEmpty);
     });

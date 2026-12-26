@@ -2633,7 +2633,7 @@
     "x-webPath": "public.common.dates.privacy",
     "x-only": "web"
   },
-  "publicCommonDatesTerms": "2026 年 12 月 24 日",
+  "publicCommonDatesTerms": "2026 年 12 月 26 日",
   "@publicCommonDatesTerms": {
     "description": "Web path: public.common.dates.terms",
     "x-webPath": "public.common.dates.terms",

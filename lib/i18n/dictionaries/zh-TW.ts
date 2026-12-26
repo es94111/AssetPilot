@@ -4928,7 +4928,7 @@ export const zhTW = {
       dates: {
         apiCredits: "2026 年 12 月 26 日",
         privacy: "2026 年 12 月 26 日",
-        terms: "2026 年 12 月 24 日",
+        terms: "2026 年 12 月 26 日",
       },
     },
     apiCreditsPage: {

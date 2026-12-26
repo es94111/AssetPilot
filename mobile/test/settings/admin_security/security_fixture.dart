@@ -3,8 +3,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:assetpilot/api/admin_security_api.dart';
 import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/platform/exchange_folder.dart';
 import 'package:assetpilot/platform/file_exchange.dart';
 import 'package:assetpilot/screens/settings/confirm_identity.dart';
 import 'package:flutter/services.dart';
@@ -137,6 +137,9 @@ class SecurityServer {
   final waits = <String, Future<void>>{};
   final requests = <http.Request>[];
   bool down = false;
+
+  /// 匯出回的內容種類，公共 Wi-Fi 的登入頁是 text/html。
+  String exportMime = 'text/csv; charset=utf-8';
   int identityAsked = 0;
   bool identity = true;
 
@@ -182,22 +185,17 @@ class SecurityServer {
       return identity;
     };
     final folder = Directory.systemTemp.createTempSync('ap-security');
+    ExchangeFolder.forget();
     const channel = MethodChannel('plugins.flutter.io/path_provider');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (_) async => folder.path);
     addTearDown(() {
       confirmIdentity = ask;
-      AdminSecurityApi.testDownload = null;
+      ExchangeFolder.forget();
       messenger.setMockMethodCallHandler(channel, null);
       folder.deleteSync(recursive: true);
     });
-    AdminSecurityApi.testDownload = (path) async {
-      requests.add(http.Request('GET', Uri.parse('https://x$path')));
-      final file = File('${folder.path}/download')
-        ..writeAsStringSync('id,action\n');
-      return (file: file, name: 'audit-log-1.csv', mime: 'text/csv');
-    };
   }
 
   http.Response? _answer(http.Request request, String path) {
@@ -244,6 +242,15 @@ class SecurityServer {
           'page': page,
           'totalPages': rows.isEmpty ? 1 : (rows.length / size).ceil(),
         });
+      case 'GET /api/admin/data-audit/export':
+        return http.Response(
+          'id,action\n',
+          200,
+          headers: {
+            'content-type': exportMime,
+            'content-disposition': 'attachment; filename="audit-log-1.csv"',
+          },
+        );
       case 'GET /api/admin/data-audit/retention':
         return reply({'retention_days': retention});
       case 'PUT /api/admin/data-audit/retention':

@@ -2,7 +2,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:assetpilot/api/admin_security_api.dart';
 import 'package:assetpilot/screens/admin/audit_section.dart';
 import 'package:assetpilot/screens/admin/logins_section.dart';
 import 'package:assetpilot/screens/admin/records.dart';
@@ -278,11 +277,7 @@ void main() {
     });
 
     testWidgets('匯出收到網頁時不存，也不說不確定', (tester) async {
-      final download = AdminSecurityApi.testDownload!;
-      AdminSecurityApi.testDownload = (path) async {
-        final got = await download(path);
-        return (file: got.file, name: got.name, mime: 'text/html');
-      };
+      server.exportMime = 'text/html';
       await audits(tester);
       await tester.runAsync(() async {
         await tester.tap(find.text('匯出全部 120 筆'));

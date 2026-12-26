@@ -8,7 +8,7 @@ import { Field } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
 import { ApiResponseError, apiGet } from '@/lib/clientApi';
 import type { SectionProps } from '../AdminClient';
-import { send, useAction } from '../api';
+import { send, sendTest, useAction } from '../api';
 import { API, type NotificationAi } from '../data';
 import { Check, Failure, HowTo, Loaded, Note, Panel, SaveBar, Values } from '../parts';
 import { useFresh } from '../useFresh';
@@ -32,22 +32,25 @@ export function NotificationAiSection({ canWrite }: SectionProps) {
     event.preventDefault();
     if (locked) return;
     void run('save', async () => {
-      const version = theirs?.version ?? data.version;
       try {
         saved.apply(await send('PUT', API.ai, {
-          endpoint: draft.endpoint ?? data.endpoint, model: draft.model ?? data.model, enabled: draft.enabled ?? data.enabled, version,
+          endpoint: draft.endpoint ?? data.endpoint, model: draft.model ?? data.model, enabled: draft.enabled ?? data.enabled, version: data.version,
           apiKey: draft.removeKey ? null : draft.key?.trim() || undefined,
         }));
       } catch (error) {
-        if (error instanceof ApiResponseError && error.status === 409) setTheirs(await apiGet(API.ai));
-        throw error instanceof ApiResponseError && error.status === 409 ? new Error(t('ui.admin.ai.conflict')) : error;
+        if (!(error instanceof ApiResponseError) || error.status !== 409) throw error;
+        // 自己沒改的欄位換成對方存的，再存一次才不會把它們蓋回舊的。
+        const latest: NotificationAi = await apiGet(API.ai);
+        setTheirs(latest);
+        saved.apply(latest);
+        throw new Error(t('ui.admin.ai.conflict'));
       }
       setTheirs(null);
       setDraft({});
       show(t('ui.admin.act.saved'), 'success');
     });
   };
-  const test = () => run('test', async () => { setTested(false); await send('POST', API.ai, undefined, 0); setTested(true); });
+  const test = () => run('test', async () => { setTested(false); await sendTest(API.ai); setTested(true); });
 
   const facts = (data: NotificationAi) => [
     { label: t('ui.admin.ai.open'), value: t(data.enabled ? 'ui.admin.value.aiOn' : 'ui.admin.value.aiOff') },

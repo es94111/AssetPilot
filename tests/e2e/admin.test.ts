@@ -329,6 +329,46 @@ test('a report schedule can be added once, paused and deleted, and an uncertain 
   }
 });
 
+test('a failed test says the reason from the server, and saving again after a conflict keeps what the other admin changed', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  await answers(page);
+  await page.route('**/api/admin/test-email', (route) => route.fulfill({ status: 500, json: { error: '寄信服務拒絕登入' } }), { times: 1 });
+  await page.goto(section('email'));
+  const send = page.getByRole('button', { name: '寄一封測試信給我' });
+  await send.click();
+  await expect(page.getByRole('alert').filter({ hasText: '寄信服務拒絕登入' })).toBeVisible();
+  // 伺服器自己出錯時不知道有沒有寄出，不能當成確定的原因。
+  await page.route('**/api/admin/test-email', (route) => route.fulfill({ status: 500, json: { error: '伺服器發生錯誤，請稍後再試' } }), { times: 1 });
+  await send.click();
+  await expect(page.getByRole('alert').filter({ hasText: '伺服器發生錯誤' })).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: '不確定' })).toBeVisible();
+
+  let saved = { endpoint: 'https://ai.example.com/v1', model: 'old-model', enabled: false, version: 1, hasApiKey: true, canStoreKey: true };
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/admin/notification-ai', (route) => {
+    const method = route.request().method();
+    if (method === 'GET') return route.fulfill({ json: saved });
+    if (method === 'POST') return route.fulfill({ status: 502, json: { error: 'API 服務拒絕授權，請檢查 Key。' } });
+    const body = route.request().postDataJSON();
+    sent.push(body);
+    if (body.version !== saved.version) return route.fulfill({ status: 409, json: { error: '設定已變更' } });
+    saved = { ...saved, endpoint: body.endpoint, model: body.model, enabled: body.enabled, version: saved.version + 1 };
+    return route.fulfill({ json: saved });
+  });
+  await page.goto(section('ai'));
+  await page.getByRole('button', { name: '測試連線' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'API 服務拒絕授權' })).toBeVisible();
+  await page.getByLabel('模型名稱').fill('my-model');
+  saved = { ...saved, endpoint: 'https://new.example.com/v1', version: 2 };
+  await page.getByRole('button', { name: '存好修改' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: '剛剛有人先改過了' })).toBeVisible();
+  await expect(page.getByLabel('服務網址')).toHaveValue('https://new.example.com/v1');
+  await expect(page.getByLabel('模型名稱')).toHaveValue('my-model');
+  await page.getByRole('button', { name: '存好修改' }).click();
+  await expect.poll(() => sent.at(-1)).toMatchObject({ endpoint: 'https://new.example.com/v1', model: 'my-model', version: 2 });
+  await expect(page.getByText('現在存的內容')).toHaveCount(0);
+});
+
 test('pages that cannot be reached explain it with the same look as the public pages', async ({ page }, testInfo) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);

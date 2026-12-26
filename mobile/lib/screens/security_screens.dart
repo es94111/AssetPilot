@@ -11,9 +11,11 @@ import 'ledger_screen.dart';
 import 'plan/plan_widgets.dart' show PlanFailed, PlanStale;
 import 'settings/account_safety.dart';
 import 'settings/delete_account.dart';
+import 'settings/link_google.dart';
 import 'settings/login_devices.dart';
 import 'settings/login_methods.dart';
 import 'settings/profile_settings.dart';
+import 'settings/recovery_codes.dart';
 import 'settings/safety_card.dart';
 import 'settings/settings_feed.dart';
 import 'settings/settings_parts.dart';
@@ -47,7 +49,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen>
   );
   bool _leaving = false;
 
-  /// 去瀏覽器新增 Passkey、產生復原碼了，回來時要重讀。
+  /// 去瀏覽器新增 Passkey 了，回來時要重讀。
   bool _away = false;
 
   List<Feed<Object?>> get _all => [..._feeds.all, _logins];
@@ -74,12 +76,13 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen>
     unawaited(loadAll(_all));
   }
 
-  /// 要在瀏覽器做的事：先說會打開瀏覽器、為什麼，同意才離開 App。
-  Future<void> _onWeb(String title, String body) async {
+  /// 新增 Passkey 只能在瀏覽器做：Passkey 綁在網站的網域，App 要能代辦，網站得先放上
+  /// Android 與 iPhone 的關聯檔。先說會打開瀏覽器、為什麼，同意才離開 App。
+  Future<void> _addPasskey() async {
     final go = await apConfirm(
       context,
-      title: title,
-      message: body,
+      title: trKey('uiSettingsPasskeyAdd'),
+      message: trKey('uiAppSettingsPasskeyWeb'),
       confirmLabel: trKey('uiAppSettingsOpenWeb'),
     );
     if (!go || !mounted) return;
@@ -87,23 +90,17 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen>
     await txOpenWeb(context, '/settings/account?open=security');
   }
 
-  Future<void> _addPasskey() =>
-      _onWeb(trKey('uiSettingsPasskeyAdd'), trKey('uiAppSettingsPasskeyWeb'));
+  Future<void> _makeCodes() => makeRecoveryCodes(
+    context,
+    status: _feeds.codes.data,
+    onChanged: _feeds.codes.load,
+  );
 
-  Future<void> _makeCodes() {
-    final status = _feeds.codes.data;
-    final again = status != null && status.generated && status.remaining > 0;
-    return _onWeb(
-      trKey(again ? 'uiSettingsCodesAgainTitle' : 'uiSettingsCodesMake'),
-      [
-        if (again) trKey('uiAppSettingsCodesOld', {'count': status.remaining}),
-        trKey('uiAppSettingsCodesWeb'),
-      ].join('\n'),
-    );
+  Future<void> _linkGoogle() async {
+    if (!await linkGoogle(context, onUnsure: _feeds.me.load)) return;
+    unawaited(_feeds.me.load());
+    if (mounted) apToast(context, trKey('uiSettingsMethodsLinked'));
   }
-
-  Future<void> _linkGoogle() =>
-      _onWeb(trKey('uiSettingsMethodsLink'), trKey('uiAppSettingsGoogleWeb'));
 
   Future<void> _logOut() async {
     await confirmLogOut(

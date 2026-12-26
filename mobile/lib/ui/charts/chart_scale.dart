@@ -69,10 +69,13 @@ List<double> wholeTicks(
   final rough = (max - min) / math.max(1, count);
   final power = math.pow(10, (math.log(rough) / math.ln10).floor()).toDouble();
   var step = _clean(
-    [1.0, 2.0, 2.5, 5.0, 10.0].firstWhere(
-          (s) => s * power >= rough * 0.999,
-          orElse: () => 10,
-        ) *
+    [
+          1.0,
+          2.0,
+          2.5,
+          5.0,
+          10.0,
+        ].firstWhere((s) => s * power >= rough * 0.999, orElse: () => 10) *
         power,
   );
   if (integer && step != step.roundToDouble()) {
@@ -272,18 +275,26 @@ List<double> cumulative(Iterable<num> daily) {
 /// 每天花費的深淺，0 最淡、4 最深；沒有花錢的日子是 null。
 ///
 /// 只拿有花錢的日子排名，所以付房租那天不會讓其他日子全部變白。
-/// 金額相同的日子一定同一級。
+/// 金額相同的日子一定同一級；金額有高有低時，最高的那天一定最深。和網頁
+/// `lib/chartScale.ts` 的 `rankLevels` 相同。
 List<int?> heatLevels(List<num?> daily) {
   final spent = [
     for (final v in daily)
       if (v != null && v > 0) v,
   ]..sort();
-  return [
-    for (final v in daily)
-      v == null || v <= 0
-          ? null
-          : math.min(4, spent.indexOf(v) * 5 ~/ spent.length),
-  ];
+  // 一整年有三百多天，先記好每個金額第一次與最後一次排在哪裡。
+  final first = <num, int>{}, last = <num, int>{};
+  for (final (i, v) in spent.indexed) {
+    first[v] ??= i;
+    last[v] = i;
+  }
+  int level(num v) {
+    if (v == spent.last && spent.first != v) return 4;
+    final rank = (first[v]! + last[v]! + 1) / 2;
+    return math.max(0, (rank / spent.length * 5).ceil() - 1);
+  }
+
+  return [for (final v in daily) v == null || v <= 0 ? null : level(v)];
 }
 
 /// 時間軸上的一個標記。

@@ -7,10 +7,13 @@ import '../api_client.dart';
 import '../home_preferences.dart';
 import '../l10n.dart';
 import '../ledger_changes.dart';
+import '../ledger_clock.dart';
 import '../ledger_pages.dart';
+import '../models.dart' show Account;
 import '../offline/connectivity_service.dart';
 import '../ui/charts/charts.dart';
 import '../ui/ui.dart';
+import 'accounts/account_form.dart';
 import 'accounts/accounts_store.dart' show parseAccounts;
 import 'accounts/repay_screen.dart';
 import 'accounts_screen.dart';
@@ -34,6 +37,7 @@ import 'stocks_screen.dart';
 import 'transaction_detail_screen.dart';
 import 'transaction_form_screen.dart';
 import 'transactions/tx_drafts.dart';
+import 'transactions/tx_filter.dart';
 import 'transactions_screen.dart';
 import 'transfer/transfer_screen.dart';
 
@@ -90,7 +94,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         saved != null &&
         !_home.loading &&
         DateTime.now().difference(saved) > const Duration(minutes: 10)) {
-      unawaited(_home.load());
+      unawaited(_home.refresh());
     }
   }
 
@@ -111,8 +115,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final side = width >= ApLayout.tablet ? 24.0 : 16.0;
     final barHeight = apIsApple(context) ? 48.0 : 56.0;
     final readOnly = ApiClient.instance.activeLedgerReadOnly;
-    final data = _home.data;
-    final now = TimeOfDay.now();
+    final now = LedgerClock.now();
     return LayoutBuilder(
       builder: (context, box) {
         final margin = math.max(
@@ -120,14 +123,14 @@ class _DashboardScreenState extends State<DashboardScreen>
           (box.maxWidth - ApLayout.content) / 2,
         );
         return RefreshIndicator.adaptive(
-          onRefresh: _home.load,
+          onRefresh: _home.refresh,
           edgeOffset: media.padding.top + barHeight,
           color: context.ap.accentText,
           backgroundColor: context.ap.raised,
           child: ApSkyPage(
             controller: PrimaryScrollController.maybeOf(context),
             physics: const AlwaysScrollableScrollPhysics(),
-            hour: data?.hour ?? now.hour + now.minute / 60,
+            hour: _home.latest?.hour ?? now.hour + now.minute / 60,
             barHeight: barHeight,
             // 頂欄的按鈕自己有 8 的留白，內容再往內 8 對齊。
             horizontal: margin - 8,
@@ -188,26 +191,36 @@ class _DashboardScreenState extends State<DashboardScreen>
   );
 
   // 換帳本會重建首頁，已經打開的清單還在，所以現在就把要通知的對象交給它。
-  void _pushTransactions({
-    ({DateTime month, CashFlowType type})? cashFlow,
-    DateTime? day,
-    String? categoryId,
-  }) => _push(
-    HomeTransactions(
-      cashFlow: cashFlow,
-      day: day,
-      categoryId: categoryId,
-      onLedgerChanged: widget.onLedgerChanged,
-    ),
+  void _pushTransactions([TxFilter? filter]) => _push(
+    HomeTransactions(filter: filter, onLedgerChanged: widget.onLedgerChanged),
   );
+
+  /// 這段期間裡計入統計的，金額加起來和首頁相同。[categoryId] 是空字串代表沒有
+  /// 分類的。
+  void _pushCounted(TxFilter period, CashFlowType? type, [String? categoryId]) {
+    final filter = TxFilter(
+      from: period.from,
+      to: period.to,
+      type: type?.name ?? 'all',
+      statsOnly: true,
+      categoryId: categoryId == null
+          ? ''
+          : categoryId.isEmpty
+          ? txUncategorized
+          : categoryId,
+      // 發票拆成幾類時，支出只算屬於這一類的份額。
+      reportShare: categoryId != null && type == CashFlowType.expense,
+    );
+    _pushTransactions(filter);
+  }
 
   Future<void> _openDrafts() async {
     final opened = await txOpenDrafts(
       context,
       onLedgerChanged: widget.onLedgerChanged,
-      onPosted: _home.load,
+      onPosted: _home.refresh,
     );
-    if (opened && mounted) unawaited(_home.load());
+    if (opened && mounted) unawaited(_home.refresh());
   }
 
   @override
@@ -222,10 +235,17 @@ class _DashboardScreenState extends State<DashboardScreen>
   void openSearch() => openAllTransactions();
 
   @override
-  void openTodos() => unawaited(showHomeTodos(context, _home.todo, this));
+  void openTodos([HomeTodo? todo]) => unawaited(
+    showHomeTodos(
+      context,
+      todo ?? _home.todo,
+      this,
+      readOnly: ApiClient.instance.activeLedgerReadOnly,
+    ),
+  );
 
   @override
-  void openTodo(HomeTodoKind kind) {
+  void openTodo(HomeTodoKind kind, HomeTodo todo) {
     switch (kind) {
       case HomeTodoKind.shortfall:
         openAccounts();
@@ -234,7 +254,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case HomeTodoKind.invoices:
         _push(const InvoicesScreen());
       case HomeTodoKind.uncategorized:
-        _openCategoryId('__uncategorized__');
+        _pushCounted(TxFilter.month(todo.month), null, '');
     }
   }
 
@@ -242,7 +262,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   void shiftMonth(int delta) => _home.shiftMonth(delta);
 
   @override
-  void retry() => unawaited(_home.load());
+  void showCurrentMonth() => _home.showMonth(null);
+
+  @override
+  void retry() => unawaited(_home.refresh());
 
   @override
   void openBreakdown() {
@@ -325,25 +348,22 @@ class _DashboardScreenState extends State<DashboardScreen>
   void openAllTransactions() => _pushTransactions();
 
   @override
+  void openMonthTransactions() =>
+      _pushTransactions(TxFilter.month(_home.month));
+
+  @override
   void openCashFlow(CashFlowType type) =>
-      _pushTransactions(cashFlow: (month: _home.month, type: type));
+      _pushCounted(TxFilter.month(_home.month), type);
 
   @override
-  void openDay(int day) => _pushTransactions(
-    day: DateTime(_home.month.year, _home.month.month, day),
-  );
+  void openDay(int day) {
+    final date = DateTime(_home.month.year, _home.month.month, day);
+    _pushCounted(TxFilter(from: date, to: date), CashFlowType.expense);
+  }
 
   @override
-  void openCategory(HomeCategory? category) => category == null
-      ? openReports()
-      : _openCategoryId(
-          category.id.isEmpty ? '__uncategorized__' : category.id,
-        );
-
-  void _openCategoryId(String id) => _pushTransactions(
-    cashFlow: (month: _home.month, type: CashFlowType.expense),
-    categoryId: id,
-  );
+  void openCategory(HomeCategory category, CashFlowType type) =>
+      _pushCounted(TxFilter.month(_home.month), type, category.id);
 
   @override
   void openReports() {
@@ -367,16 +387,25 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void openAccounts() => _push(const AccountsScreen());
 
-  /// 按「信用卡欠款」直接記還款。帳戶讀不到時改開帳戶頁，那裡會說明原因。
+  /// 按「信用卡欠款」直接記還款。
   @override
   VoidCallback? get openRepay =>
       ApiClient.instance.activeLedgerReadOnly ? null : _repay;
 
-  bool _openingRepay = false;
+  void _repay() =>
+      unawaited(_withAccounts((accounts) => RepayScreen(accounts: accounts)));
 
-  Future<void> _repay() async {
-    if (_openingRepay) return;
-    _openingRepay = true;
+  @override
+  void addAccount() => unawaited(
+    _withAccounts((accounts) => AccountFormScreen(accounts: accounts)),
+  );
+
+  bool _openingForm = false;
+
+  /// 這兩張表單要先知道有哪些帳戶。讀不到時改開帳戶頁，那裡會說明原因。
+  Future<void> _withAccounts(Widget Function(List<Account>) form) async {
+    if (_openingForm) return;
+    _openingForm = true;
     try {
       final accounts = parseAccounts(await ApiClient.instance.accounts());
       if (!mounted) return;
@@ -384,14 +413,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         Navigator.of(context, rootNavigator: true).push<bool>(
           MaterialPageRoute(
             fullscreenDialog: true,
-            builder: (_) => RepayScreen(accounts: accounts),
+            builder: (_) => form(accounts),
           ),
         ),
       );
     } catch (_) {
       if (mounted) openAccounts();
     } finally {
-      _openingRepay = false;
+      _openingForm = false;
     }
   }
 
@@ -407,12 +436,19 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   Future<void> editHome() async {
     final before = _home.layout;
+    final worth = _home.latest?.worth;
     final userId = widget.preferenceUserId;
     final next = await Navigator.of(context, rootNavigator: true)
         .push<HomeLayoutPreference>(
           MaterialPageRoute(
             fullscreenDialog: true,
-            builder: (_) => KeepOpen(child: HomeEditor(initial: before)),
+            builder: (_) => KeepOpen(
+              child: HomeEditor(
+                initial: before,
+                suggestInvest:
+                    worth != null && (worth.stocks > 0 || worth.unpriced > 0),
+              ),
+            ),
           ),
         );
     if (next == null) return;
@@ -430,10 +466,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (!mounted) return;
     apToast(
       context,
-      trKey(synced ? 'uiAppHomeEditSaved' : 'uiAppHomeEditSavedHere'),
+      trKey(synced ? 'uiHomeEditSaved' : 'uiAppHomeEditSavedHere'),
       onAction: () async {
         await _home.saveLayout(before);
-        if (mounted) apToast(context, trKey('uiAppHomeEditRestored'));
+        if (mounted) apToast(context, trKey('uiHomeEditUndone'));
       },
     );
   }

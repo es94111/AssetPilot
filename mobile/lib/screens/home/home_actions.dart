@@ -6,9 +6,14 @@ abstract interface class HomeActions {
   /// 不能切換帳本時是 null。
   void Function()? get openLedgers;
   void openSearch();
-  void openTodos();
-  void openTodo(HomeTodoKind kind);
+
+  /// 沒給 [todo] 就是現在要處理的事。
+  void openTodos([HomeTodo? todo]);
+
+  /// [todo] 是這件事從哪一份來的，「沒有分類」要打開那個月的。
+  void openTodo(HomeTodoKind kind, HomeTodo todo);
   void shiftMonth(int delta);
+  void showCurrentMonth();
   void retry();
 
   /// 「12 月怎麼算的」。
@@ -20,15 +25,18 @@ abstract interface class HomeActions {
   void addTransaction();
   void openTransaction(HomeTxn row);
   void openAllTransactions();
+
+  /// 正在看的那個月的全部交易。
+  void openMonthTransactions();
   void openCashFlow(CashFlowType type);
   void openDay(int day);
   void openCalendar();
 
-  /// [category] 是 null 時打開報表（「其他 N 類」）。
-  void openCategory(HomeCategory? category);
+  void openCategory(HomeCategory category, CashFlowType type);
   void openReports();
   void openRecurring();
   void openAccounts();
+  void addAccount();
 
   /// 記錄信用卡還款。檢視者不能記，是 null。
   void Function()? get openRepay;

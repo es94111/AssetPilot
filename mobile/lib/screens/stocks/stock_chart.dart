@@ -151,10 +151,7 @@ class _StockChartState extends State<StockChart> {
             summary: points == null ? null : _summary(points),
             // 股價是公開的；成本線與股數是自己的，隱藏金額時不畫。
             rule: stock.held && stock.avgCost > 0 && !amountsHidden.value
-                ? ApLineRule(
-                    value: stock.avgCost,
-                    label: investText('MyCost'),
-                  )
+                ? ApLineRule(value: stock.avgCost, label: investText('MyCost'))
                 : null,
             marks: amountsHidden.value ? const [] : _marks(dates),
             state: _loading
@@ -169,7 +166,12 @@ class _StockChartState extends State<StockChart> {
             height: 200,
           ),
           const SizedBox(height: 4),
-          RangePicker(value: _range, onChanged: _pick),
+          RangePicker(
+            values: ChartRange.values,
+            name: rangeName,
+            value: _range,
+            onChanged: _pick,
+          ),
         ],
       ),
     );
@@ -235,17 +237,25 @@ String rangeName(ChartRange range) => investText(switch (range) {
   ChartRange.all => 'RangeAll',
 });
 
-/// 期間切換。六個選項一排，字放大時換行。
-class RangePicker extends StatelessWidget {
-  const RangePicker({super.key, required this.value, required this.onChanged});
+/// 期間切換。六、七個選項一排，字放大時換行。
+class RangePicker<T> extends StatelessWidget {
+  const RangePicker({
+    super.key,
+    required this.values,
+    required this.name,
+    required this.value,
+    required this.onChanged,
+  });
 
-  final ChartRange value;
-  final ValueChanged<ChartRange> onChanged;
+  final List<T> values;
+  final String Function(T range) name;
+  final T value;
+  final ValueChanged<T> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final p = context.ap;
-    Widget option(ChartRange range) {
+    Widget option(T range) {
       final selected = range == value;
       return Semantics(
         button: true,
@@ -267,7 +277,7 @@ class RangePicker extends StatelessWidget {
                 borderRadius: BorderRadius.circular(ApCorner.tag),
               ),
               child: Text(
-                rangeName(range),
+                name(range),
                 style: ApType.body.copyWith(
                   fontSize: 14,
                   height: 20 / 14,
@@ -288,14 +298,13 @@ class RangePicker extends StatelessWidget {
         child: MediaQuery.textScalerOf(context).scale(10) > 12
             ? Wrap(
                 children: [
-                  for (final range in ChartRange.values)
+                  for (final range in values)
                     IntrinsicWidth(child: option(range)),
                 ],
               )
             : Row(
                 children: [
-                  for (final range in ChartRange.values)
-                    Expanded(child: option(range)),
+                  for (final range in values) Expanded(child: option(range)),
                 ],
               ),
       ),

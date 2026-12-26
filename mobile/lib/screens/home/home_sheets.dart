@@ -120,17 +120,20 @@ Future<void> showHomeRouteTable(BuildContext context, HomeData data) =>
 Future<void> showHomeTodos(
   BuildContext context,
   HomeTodo? todo,
-  HomeActions actions,
-) => apShowSheet(
+  HomeActions actions, {
+  required bool readOnly,
+}) => apShowSheet(
   context,
   title: trKey('uiAppHomeTodo'),
   builder: (context) {
-    final kinds = todo == null ? const <HomeTodoKind>[] : todoKinds(todo);
+    final kinds = todo == null
+        ? const <HomeTodoKind>[]
+        : todoKinds(todo, readOnly: readOnly);
     if (kinds.isEmpty) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         child: Text(
-          trKey('uiAppHomeTodoEmpty'),
+          trKey('uiShellTodoEmpty'),
           textAlign: TextAlign.center,
           style: ApType.body.copyWith(color: context.ap.text2),
         ),
@@ -153,7 +156,7 @@ Future<void> showHomeTodos(
               ),
               onTap: () {
                 Navigator.pop(context);
-                actions.openTodo(kind);
+                actions.openTodo(kind, todo);
               },
             ),
       ],

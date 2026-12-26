@@ -75,7 +75,9 @@ Future<bool> askDeleteLedger(
         child: ApButton.outline(
           label: trKey('uiAppSettingsLedgerExport'),
           onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
+            MaterialPageRoute<void>(
+              builder: (_) => TransferScreen(ledgerId: ledger.id),
+            ),
           ),
         ),
       ),

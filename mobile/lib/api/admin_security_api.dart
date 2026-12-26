@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../api_client.dart';
 
 /// 後台的登入紀錄、操作紀錄、金鑰輪替與網站憑證。
@@ -10,10 +8,6 @@ extension AdminSecurityApi on ApiClient {
   static const _audit = '/api/admin/data-audit';
   static const _keys = '/api/admin/keyring-rotation';
   static const _certs = '/api/admin/certs';
-
-  /// 測試時換掉下載。
-  @visibleForTesting
-  static Future<DownloadedFile> Function(String path)? testDownload;
 
   Future<Map<String, dynamic>> _sendMap(
     String method,
@@ -47,11 +41,11 @@ extension AdminSecurityApi on ApiClient {
   Future<Map<String, dynamic>> adminAudit(Map<String, String> params) =>
       getMap('$_audit${_query(params)}');
 
-  Future<DownloadedFile> adminExportAudit(Map<String, String> params) {
-    final path = '$_audit/export${_query(params)}';
-    return testDownload?.call(path) ??
-        download(path, fallbackName: 'audit-log.csv');
-  }
+  Future<DownloadedFile> adminExportAudit(Map<String, String> params) =>
+      download(
+        '$_audit/export${_query(params)}',
+        fallbackName: 'audit-log.csv',
+      );
 
   Future<String> adminAuditRetention() async =>
       (await getMap('$_audit/retention'))['retention_days'] as String;

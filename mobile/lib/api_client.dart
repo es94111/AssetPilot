@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show File, SocketException;
+import 'dart:io'
+    show File, FileMode, FileSystemException, HttpClient, SocketException;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart' show IOClient;
 import 'package:http_parser/http_parser.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +16,8 @@ import 'play_integrity.dart';
 import 'platform/app_link_service.dart' show SignInCancelled;
 import 'platform/platform_info.dart';
 import 'platform/deep_link_service.dart';
+import 'platform/exchange_folder.dart';
+import 'platform/file_exchange.dart' show FileTrouble;
 import 'platform/notification_capture.dart';
 import 'platform/push_service.dart';
 import 'platform/secure_store.dart';
@@ -26,6 +30,7 @@ import 'l10n.dart';
 import 'ledger_changes.dart';
 import 'ledger_clock.dart';
 
+part 'api/renew_login.dart';
 part 'api/transport.dart';
 
 /// API 呼叫失敗時拋出，保留伺服器提供的錯誤訊息。
@@ -352,11 +357,16 @@ class ApiClient {
 
   /// 收下伺服器給的登入。[abandoned] 是使用者已經按了取消：這時不能留在手機上，
   /// 也要請伺服器登出，不然畫面說取消了，之後卻自己登入。
+  /// [renewal] 是同一個人重新確認身分，見 `api/renew_login.dart`。
   Future<void> _acceptLogin(
     http.Response res, {
     required String missing,
     bool Function()? abandoned,
+    LoginRenewal? renewal,
   }) async {
+    if (renewal != null) {
+      return _renew(res, renewal, missing: missing, abandoned: abandoned);
+    }
     final given = _cookieOf(res);
     if (given == null && _cookie == null) throw ApiException(200, missing);
     final cookie = given ?? _cookie!;
@@ -720,6 +730,7 @@ class ApiClient {
     required String bindingToken,
     String? turnstileToken,
     bool Function()? abandoned,
+    LoginRenewal? renewal,
   }) async {
     final integrity = await _integrityFields();
     if (abandoned?.call() ?? false) throw const SignInCancelled();
@@ -747,6 +758,7 @@ class ApiClient {
         res,
         missing: trKey('mobileLegacyTheGoogleSignInResponseDidNotInclude'),
         abandoned: abandoned,
+        renewal: renewal,
       );
     }
     throw ApiException(res.statusCode, _errorMessage(res));
@@ -855,6 +867,7 @@ class ApiClient {
     String ticket, {
     String? deviceNonce,
     bool Function()? abandoned,
+    LoginRenewal? renewal,
   }) async {
     late http.Response res;
     try {
@@ -873,6 +886,7 @@ class ApiClient {
         res,
         missing: trKey('mobileLegacyTheAppSignInResponseDidNotInclude'),
         abandoned: abandoned,
+        renewal: renewal,
       );
     }
     throw ApiException(res.statusCode, _errorMessage(res));
@@ -1486,16 +1500,6 @@ class ApiClient {
       _getMapFromSend('POST', '/api/stock-recurring/process');
 
   // ── 報表 ────────────────────────────────────────────────────
-
-  /// [compare] 是 true 時多回傳 `comparison`：和前一段期間比，沒有紀錄時是 null。
-  Future<Map<String, dynamic>> reports({
-    required String type,
-    required String from,
-    required String to,
-    bool compare = false,
-  }) => _getMap(
-    '/api/reports?type=$type&from=$from&to=$to${compare ? '&compare=1' : ''}',
-  );
 
   /// [date] 所在的那個月或那一週，從星期一開始。[view] 是 `month` 或 `week`。
   Future<Map<String, dynamic>> calendar({

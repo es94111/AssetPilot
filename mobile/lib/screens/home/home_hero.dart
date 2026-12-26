@@ -11,6 +11,7 @@ import 'headline.dart';
 import 'home_actions.dart';
 import 'home_controller.dart';
 import 'home_data.dart';
+import 'home_month.dart';
 
 /// 頂欄：左邊帳本，右邊眼睛、搜尋、待處理。
 class HomeBar extends StatelessWidget {
@@ -58,7 +59,7 @@ class HomeBar extends StatelessWidget {
                 : trKey('uiAppHomeTodo'),
             badge: todoCount,
             color: color,
-            onPressed: actions.openTodos,
+            onPressed: () => actions.openTodos(),
           ),
         ],
       ),
@@ -156,7 +157,7 @@ class _Tag extends StatelessWidget {
   );
 }
 
-/// 天空裡的內容：月份與大數字、一句話、航線。
+/// 天空裡的內容：月份、大數字、一句話、航線。
 class HomeHero extends StatelessWidget {
   const HomeHero({
     super.key,
@@ -178,15 +179,20 @@ class HomeHero extends StatelessWidget {
         ? null
         : homeHeadline(data, hidden: hidden, readOnly: readOnly);
     final label =
-        headline?.label ?? trKey('uiAppHomeMonth', {'month': home.month.month});
+        headline?.label ??
+        trKey(home.isCurrent ? 'uiAppHomeMonth' : 'uiRouteMonthBalance', {
+          'month': home.month.month,
+        });
     final note = headline?.note.map((part) => part.text).join() ?? '';
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeMonthSwitch(home: home, actions: actions),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Semantics(
                 container: true,
@@ -205,83 +211,75 @@ class HomeHero extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: data == null ? null : actions.openBreakdown,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: ApSkyHeadline(
-                      label: label,
-                      value: headline?.value,
-                      hidden: hidden,
-                    ),
+                  child: ApSkyHeadline(
+                    label: label,
+                    value: headline?.value,
+                    hidden: hidden,
                   ),
                 ),
               ),
-              Positioned(
-                top: 0,
-                right: -8,
-                child: _MonthArrows(home: home, actions: actions),
-              ),
-            ],
-          ),
-          Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: ApRoute(
-                  data: data == null ? null : routeDataOf(data),
-                  hidden: hidden,
-                  note: [
-                    ...?headline?.note,
-                    if (headline?.link != null) (text: ' ›', strong: true),
-                  ],
-                  state: home.failed && data == null
-                      ? ApChartState.failed(
-                          message: trKey(
-                            home.serverOld
-                                ? 'uiAppOldServerHome'
-                                : offline
-                                ? 'uiAppHomeFirstOffline'
-                                : 'uiAppHomeFirstFailed',
+              Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: ApRoute(
+                      data: data == null ? null : routeDataOf(data),
+                      hidden: hidden,
+                      note: [
+                        ...?headline?.note,
+                        if (headline?.link != null) (text: ' ›', strong: true),
+                      ],
+                      state: home.failed && data == null
+                          ? ApChartState.failed(
+                              message: trKey(
+                                home.serverOld
+                                    ? 'uiAppOldServerHome'
+                                    : offline
+                                    ? 'uiAppHomeFirstOffline'
+                                    : 'uiAppHomeFirstFailed',
+                              ),
+                              onRetry: actions.retry,
+                            )
+                          : const ApChartState.loading(),
+                      onShowTable: actions.openRouteTable,
+                    ),
+                  ),
+                  if (headline?.link case final link?)
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: Semantics(
+                        button: true,
+                        label: note,
+                        excludeSemantics: true,
+                        onTap: () => _follow(link),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _follow(link),
+                          // 用看不見的同一句話決定可以按多寬。
+                          child: Container(
+                            constraints: BoxConstraints(
+                              minHeight: ApLayout.touch,
+                              maxWidth: math.max(
+                                120,
+                                MediaQuery.sizeOf(context).width - 64,
+                              ),
+                            ),
+                            padding: EdgeInsets.only(top: 2, right: 12 * scale),
+                            child: Opacity(
+                              opacity: 0,
+                              child: Text('$note ›', style: ApType.body),
+                            ),
                           ),
-                          onRetry: actions.retry,
-                        )
-                      : const ApChartState.loading(),
-                  onShowTable: actions.openRouteTable,
-                ),
-              ),
-              if (headline?.link case final link?)
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  child: Semantics(
-                    button: true,
-                    label: note,
-                    excludeSemantics: true,
-                    onTap: () => _follow(link),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _follow(link),
-                      // 用看不見的同一句話決定可以按多寬。
-                      child: Container(
-                        constraints: BoxConstraints(
-                          minHeight: ApLayout.touch,
-                          maxWidth: math.max(
-                            120,
-                            MediaQuery.sizeOf(context).width - 64,
-                          ),
-                        ),
-                        padding: EdgeInsets.only(top: 2, right: 12 * scale),
-                        child: Opacity(
-                          opacity: 0,
-                          child: Text('$note ›', style: ApType.body),
                         ),
                       ),
                     ),
-                  ),
-                ),
+                ],
+              ),
             ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -318,43 +316,4 @@ ApRouteData routeDataOf(HomeData d) {
     fixedByDay: fixed,
     income: d.income,
   );
-}
-
-class _MonthArrows extends StatelessWidget {
-  const _MonthArrows({required this.home, required this.actions});
-
-  final HomeController home;
-  final HomeActions actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = ApSkyScope.of(context).text;
-    Widget arrow(IconData icon, String label, VoidCallback? onTap) =>
-        IconButton(
-          tooltip: label,
-          onPressed: onTap,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-          // 圖示往上靠，和左邊的「12 月還能花」同一條線。
-          alignment: const Alignment(0, -.35),
-          icon: Icon(icon, size: 22),
-          color: color,
-          disabledColor: color.withValues(alpha: .35),
-        );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        arrow(
-          ApIcons.chevronLeft,
-          trKey('dashboardFiltersPreviousMonth'),
-          () => actions.shiftMonth(-1),
-        ),
-        arrow(
-          ApIcons.chevronRight,
-          trKey('dashboardFiltersNextMonth'),
-          home.isCurrent ? null : () => actions.shiftMonth(1),
-        ),
-      ],
-    );
-  }
 }

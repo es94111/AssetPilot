@@ -18,7 +18,7 @@ import 'key_plan.dart';
 import 'key_row.dart';
 import 'key_settings.dart';
 import 'key_words.dart';
-import 'security_parts.dart';
+import 'service_parts.dart' show HowTo;
 
 /// 三種金鑰目前的狀態、輪替停在哪一步，以及自動輪替的設定。
 ///
@@ -118,7 +118,11 @@ class _KeysSectionState extends State<KeysSection> {
               canWrite: widget.canWrite,
             ),
           ],
-        if (!enabled && widget.canWrite) const _HowTo(),
+        if (!enabled && widget.canWrite)
+          HowTo(
+            trKey('uiAdminKeysHowTo'),
+            names: const ['KEYRING_ROOT_KEK', 'KEYRING_ENABLE'],
+          ),
       ],
     );
   }
@@ -157,47 +161,6 @@ class _KeysSectionState extends State<KeysSection> {
           ),
         ]),
       ],
-    );
-  }
-}
-
-/// 部署的人才需要看的設定名稱，平常收起來。
-class _HowTo extends StatelessWidget {
-  const _HowTo();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.ap;
-    return Fold(
-      title: trKey('uiAdminHowTo'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Text(
-            trKey('uiAdminKeysHowTo'),
-            style: ApType.body.copyWith(color: p.text2),
-          ),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final name in const ['KEYRING_ROOT_KEK', 'KEYRING_ENABLE'])
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: p.surface2,
-                    borderRadius: BorderRadius.circular(ApCorner.tag),
-                  ),
-                  child: Text(name, style: ApType.sub),
-                ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

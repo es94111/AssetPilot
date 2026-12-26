@@ -12,11 +12,15 @@ import com.google.android.play.core.integrity.IntegrityTokenRequest
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "assetpilot/play_integrity"
     private val widgetChannelName = "assetpilot/widgets"
     private val pushChannelName = "assetpilot/push"
+
+    /** 要和 Activity 一起建立，系統才能把選好的檔案送回來。 */
+    private val files = FileExchange(this)
 
     /** 等著使用者回答要不要允許通知。 */
     private var permissionAnswer: MethodChannel.Result? = null
@@ -57,6 +61,17 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // 這支手機在哪個時區，以及指定的時區現在和 UTC 差幾秒。Dart 端在 lib/platform/device_zone.dart。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/zone").setMethodCallHandler { call, result ->
+            // 不認得的代號會被當成 GMT，要自己分出來。
+            val asked = (call.arguments as? String)?.takeIf { it in TimeZone.getAvailableIDs() }?.let(TimeZone::getTimeZone)
+            result.success(
+                mapOf(
+                    "local" to TimeZone.getDefault().id,
+                    "seconds" to asked?.let { it.getOffset(System.currentTimeMillis()) / 1000 },
+                ),
+            )
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pushChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(PushNotifications.permission(this))
@@ -79,6 +94,7 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/files").setMethodCallHandler(files)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "updateDashboard" -> {

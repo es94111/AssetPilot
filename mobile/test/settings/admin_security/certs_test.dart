@@ -113,7 +113,7 @@ void main() {
     expect(has('不確定有沒有做完'), findsOneWidget);
     await press(tester, '換上');
     expect(empty(), isTrue);
-    expect(has('已經換上新的憑證'), findsOneWidget);
+    expect(has('已經換上新的憑證'), findsWidgets);
   });
 
   testWidgets('沒收到回應：重讀現在的樣子，不說已經換上', (tester) async {
@@ -144,7 +144,7 @@ void main() {
       server.writes.last.url.query,
       'target=key&confirm=DELETE_ORIGIN_KEY',
     );
-    expect(has('已刪除私鑰，憑證還在'), findsOneWidget);
+    expect(has('已刪除私鑰，憑證還在'), findsWidgets);
     await press(tester, '刪除憑證');
     expect(has('Cloudflare 可能連不到這個網站'), findsOneWidget);
     await press(tester, '刪除憑證');

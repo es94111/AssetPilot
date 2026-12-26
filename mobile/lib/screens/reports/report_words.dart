@@ -1,4 +1,5 @@
 import '../../l10n.dart';
+import '../../ui/money_format.dart';
 import '../plan/plan_widgets.dart' show planMoney;
 import 'report_data.dart';
 import 'report_model.dart';
@@ -81,10 +82,22 @@ String thanText(ReportRange range, ReportComparison comparison, String today) {
   };
 }
 
+/// `2026/12/24 14:32`，[moment] 已經是帳本時區的時間。
+String clockText(DateTime moment) =>
+    '${moment.year}/${moment.month}/${moment.day} '
+    '${'${moment.hour}'.padLeft(2, '0')}:${'${moment.minute}'.padLeft(2, '0')}';
+
+/// 寫出來是 0 就當作相同，不會出現「多 0」。
+bool noChange(num change, String currency) =>
+    !formatMoney(change, currency: currency).contains(RegExp('[1-9]'));
+
 /// 「比上月同期多花 3,590」。
-String changeText(ReportKind kind, String than, num change) {
-  final words = {'than': afterWord(than), 'amount': planMoney(change.abs())};
-  if (change.round() == 0) return trKey('uiReportsChangeSame', words);
+String changeText(ReportKind kind, String than, num change, String currency) {
+  final words = {
+    'than': afterWord(than),
+    'amount': planMoney(change.abs(), currency: currency),
+  };
+  if (noChange(change, currency)) return trKey('uiReportsChangeSame', words);
   final more = change > 0;
   return trKey(switch (kind) {
     ReportKind.expense =>
@@ -95,10 +108,10 @@ String changeText(ReportKind kind, String than, num change) {
 }
 
 /// 「多 2,400」「少 300」「相同」。
-String deltaText(num change) => change.round() == 0
+String deltaText(num change, String currency) => noChange(change, currency)
     ? trKey('uiHomeSpendingSame')
     : trKey(change > 0 ? 'uiReportsMore' : 'uiReportsLess', {
-        'amount': planMoney(change.abs()),
+        'amount': planMoney(change.abs(), currency: currency),
       });
 
 /// 結論說的「主要是哪一類」。結論和下面的清單用同一個，才對得起來。
@@ -109,7 +122,7 @@ String? reasonOf(ReportView view) {
     view.data.comparableTotal(view.range, comparison.through) -
         comparison.total,
   );
-  return change.round() == 0
+  return noChange(change, view.currency)
       ? null
       : mainReason(change, categoryMoves(aligned.categories, comparison));
 }

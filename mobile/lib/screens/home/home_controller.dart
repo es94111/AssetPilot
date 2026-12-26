@@ -7,10 +7,11 @@ import '../../home_preferences.dart';
 import '../../l10n.dart';
 import '../../ledger_changes.dart';
 import '../../ledger_clock.dart';
-import '../../models.dart';
 import '../../offline/connectivity_service.dart';
 import '../../offline/home_cache.dart';
 import '../ledger_screen.dart' show LedgerOption;
+import '../plan/plan_models.dart' show Goal, planRows;
+import '../stocks/invest_models.dart' show Portfolio;
 import 'home_data.dart';
 
 /// 自己另外讀資料的區塊。讀不到只影響這一塊，已經有的內容會留著。
@@ -85,18 +86,22 @@ class HomeController extends ChangeNotifier {
   late final worth = HomeSection<List<HomeWorthPoint>>(
     () async => HomeWorthPoint.list(await _api.netWorth()),
   );
-  late final invest = HomeSection<PortfolioSummary>(() async {
+  late final invest = HomeSection<Portfolio>(() async {
     final json = await _api.stocks();
-    return PortfolioSummary.fromJson(
-      (json['portfolioSummary'] as Map? ?? const {}).cast<String, dynamic>(),
-    );
+    // 回應不是持股資料時當成讀不到，不能說成沒有持股。
+    if (json['stocks'] is! List || json['portfolioSummary'] is! Map) {
+      throw const FormatException('stocks');
+    }
+    return Portfolio.fromJson(json);
   });
-  late final goals = HomeSection<List<HomeGoal>>(
+  late final goals = HomeSection<List<Goal>>(
     () async => [
-      for (final g in await _api.goals())
-        HomeGoal.fromJson((g as Map).cast<String, dynamic>()),
+      for (final row in planRows(await _api.goals())) Goal.fromJson(row),
     ],
   );
+
+  /// 帳目可能變了，上面三塊要重讀。中途換了月份也不能忘記。
+  bool _sectionsStale = false;
 
   /// 畫面上的月份。還沒讀到資料時先用帳本時區的今天。
   DateTime get month {
@@ -106,6 +111,17 @@ class HomeController extends ChangeNotifier {
 
   bool get isCurrent => _month == null;
 
+  /// 最後收到的一份，不管是哪個月。總資產和接下來 7 天都是「現在」的事，換月份
+  /// 還在讀的時候繼續用它，不必整頁變成空框。
+  HomeData? latest;
+  int _sent = 0, _latestSent = 0;
+
+  void _adoptLatest(HomeData next, int sent) {
+    if (sent < _latestSent) return;
+    _latestSent = sent;
+    latest = next;
+  }
+
   /// 要處理的事。這是「現在」的事，看過去的月份時不變。
   HomeTodo? get todo => _current?.todo ?? data?.todo;
   HomeData? _current;
@@ -114,10 +130,10 @@ class HomeController extends ChangeNotifier {
   int get todoCount {
     final todo = this.todo;
     if (todo == null) return 0;
-    return todo.invoices +
-        todo.uncategorized +
-        todo.recurring +
-        (todo.shortfall == null ? 0 : 1);
+    final shortfall = todo.shortfall == null ? 0 : 1;
+    // 檢視者改不了其他的，不叫他去處理。
+    if (_api.activeLedgerReadOnly) return shortfall;
+    return todo.invoices + todo.uncategorized + todo.recurring + shortfall;
   }
 
   static String keyOf(DateTime month) =>
@@ -151,30 +167,35 @@ class HomeController extends ChangeNotifier {
     if (ConnectivityService.instance.online && failed) unawaited(load());
   }
 
-  /// 帳目變了：重讀這個月。正在看過去的月份時，待處理與小工具也要新的。
+  /// 重讀整頁。正在看過去的月份時，待處理與小工具也要新的。
+  Future<void> refresh() =>
+      Future.wait([load(), if (!isCurrent) _loadCurrentQuietly()]);
+
   void _onLedgerChanged() {
     // 版面可能是換帳本以前打開的編輯畫面存的。
     _layoutRead = _loadSavedLayout();
-    unawaited(load());
-    if (!isCurrent) unawaited(_loadCurrentQuietly());
+    unawaited(refresh());
   }
 
-  /// 帳本的「今天」換了一天。沒有自己選月份的人，跟著到新的月份。
+  /// 帳本的「今天」換了一天。沒有自己選月份的人，跟著到新的月份；自己選了的留在
+  /// 原處，只更新「幾天後」這些和今天有關的。
   void _onNewDay() {
     final today = LedgerClock.day.value;
     _currentKey = keyOf(today);
-    if (isCurrent && !loading && data != null && data!.today != today) {
-      unawaited(load());
+    if (!loading && latest != null && latest!.today != today) {
+      unawaited(refresh());
     }
   }
 
   /// 不換畫面，只更新待處理與桌面小工具。
   Future<void> _loadCurrentQuietly() async {
     final request = ++_currentRequest;
+    final sent = ++_sent;
     final ledger = _api.activeLedgerId;
     try {
       final next = HomeData.fromJson(await _api.home());
       if (_disposed || _api.activeLedgerId != ledger) return;
+      _adoptLatest(next, sent);
       if (request == _currentRequest) _adoptCurrent(next, DateTime.now());
       _changed();
     } catch (_) {
@@ -200,6 +221,7 @@ class HomeController extends ChangeNotifier {
     } catch (_) {
       return; // 舊版存的格式，等新的
     }
+    latest ??= data;
     savedAt = saved.savedAt;
     _currentKey = keyOf(data!.month);
     _months[_currentKey!] = (data: data!, savedAt: saved.savedAt);
@@ -216,9 +238,12 @@ class HomeController extends ChangeNotifier {
     _changed();
   }
 
-  /// 讀目前這個月。失敗時留著上次的內容。
-  Future<void> load() async {
+  /// 讀目前這個月。失敗時留著上次的內容。[sections] 是總資產走勢、投資與目標也要
+  /// 重讀，只是換月份時不用。
+  Future<void> load({bool sections = true}) async {
     final request = ++_request;
+    final sent = ++_sent;
+    _sectionsStale |= sections;
     final month = _month;
     final currentRequest = month == null ? ++_currentRequest : 0;
     final ledger = _api.activeLedgerId;
@@ -231,6 +256,7 @@ class HomeController extends ChangeNotifier {
       if (_disposed || _api.activeLedgerId != ledger) return;
       final next = HomeData.fromJson(json);
       final now = DateTime.now();
+      _adoptLatest(next, sent);
       // 比較慢的舊回應，不能蓋掉後來讀到的待處理與內容。
       final newest = month == null && currentRequest == _currentRequest;
       if (newest) _adoptCurrent(next, now);
@@ -244,10 +270,9 @@ class HomeController extends ChangeNotifier {
       if (newest) unawaited(LedgerClock.learn(json, ledgerId: ledger));
       if (request != _request) return;
       _adoptLayout(next.layout);
-      if (next.current) {
-        unawaited(_remember(json, ledger, now));
-        _loadSections(refresh: true);
-      }
+      if (next.current) unawaited(_remember(json, ledger, now));
+      _loadSections(refresh: _sectionsStale);
+      _sectionsStale = false;
     } catch (error) {
       if (_disposed || request != _request) return;
       failed = true;
@@ -267,13 +292,14 @@ class HomeController extends ChangeNotifier {
     showMonth(keyOf(target) == current ? null : target);
   }
 
+  /// null 是回到本月，由伺服器決定是哪個月。
   void showMonth(DateTime? target) {
     _month = target;
     final saved = _months[target == null ? _currentKey : keyOf(target)];
     data = saved?.data;
     savedAt = saved?.savedAt;
-    failed = false;
-    unawaited(load());
+    failed = serverOld = waitingFresh = false;
+    unawaited(load(sections: false));
   }
 
   Future<void> _loadLedgerName() async {
@@ -309,7 +335,7 @@ class HomeController extends ChangeNotifier {
   // ── 另外讀的區塊 ──────────────────────────────────────────
 
   void _loadSections({bool refresh = false}) {
-    if (!isCurrent || data == null) return;
+    if (latest == null) return;
     for (final (id, section) in [
       ('netWorth', worth),
       ('invest', invest),

@@ -17,7 +17,7 @@ List<ReportMove> reportMoves(ReportView view) {
   if (comparison == null || aligned == null) return const [];
   return [
     for (final move in categoryMoves(aligned.categories, comparison))
-      if (move.change.round() != 0) move,
+      if (!noChange(move.change, view.currency)) move,
   ].take(5).toList();
 }
 
@@ -94,9 +94,9 @@ class _ReportMovesState extends State<ReportMoves> {
                       for (final move in moves)
                         [
                           groupName(move.name),
-                          planMoney(move.before),
-                          planMoney(move.after),
-                          deltaText(move.change),
+                          planMoney(move.before, currency: view.currency),
+                          planMoney(move.after, currency: view.currency),
+                          deltaText(move.change, view.currency),
                         ],
                     ],
                   ),
@@ -107,6 +107,7 @@ class _ReportMovesState extends State<ReportMoves> {
             for (final move in moves)
               _MoveRow(
                 move: move,
+                currency: view.currency,
                 zero: down / (up + down),
                 size: move.change.abs() / (up + down),
                 color: expense ? p.expenseChart : p.income,
@@ -121,12 +122,14 @@ class _ReportMovesState extends State<ReportMoves> {
 class _MoveRow extends StatelessWidget {
   const _MoveRow({
     required this.move,
+    required this.currency,
     required this.zero,
     required this.size,
     required this.color,
   });
 
   final ReportMove move;
+  final String currency;
 
   /// 0 在哪裡、這一條多長，都是整個寬度的幾分之幾。
   final double zero, size;
@@ -145,7 +148,7 @@ class _MoveRow extends StatelessWidget {
             children: [
               Text(groupName(move.name), style: ApType.body),
               PlanText(
-                () => deltaText(move.change),
+                () => deltaText(move.change, currency),
                 style: ApType.body.copyWith(fontWeight: FontWeight.w600),
               ),
             ],

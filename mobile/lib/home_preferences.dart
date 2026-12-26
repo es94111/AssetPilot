@@ -117,6 +117,29 @@ class HomeLayoutPreference {
     hidden: const {'invest', 'goals'},
   );
 
+  /// 只打開 [shown]，照這個順序，其他的排在後面。
+  factory HomeLayoutPreference._only(List<String> shown) {
+    final rest = homeModuleIds.where((id) => !shown.contains(id));
+    return HomeLayoutPreference(
+      order: [...shown, ...rest],
+      hidden: rest.toSet(),
+    );
+  }
+
+  /// 三種現成的組合，和網頁相同。
+  static final daily = HomeLayoutPreference.defaults();
+  static final assets = HomeLayoutPreference._only([
+    'netWorth',
+    'invest',
+    'upcoming',
+    'recent',
+  ]);
+  static final simple = HomeLayoutPreference._only(['recent', 'upcoming']);
+
+  /// 看得到的模組和順序都一樣，關掉的那些怎麼排沒有關係。
+  bool looksLike(HomeLayoutPreference other) =>
+      listEquals(visible.toList(), other.visible.toList());
+
   /// 看不懂的編號略過，少掉的補在後面。格式不對時回傳 null。
   static HomeLayoutPreference? tryParse(dynamic json) {
     if (json is! Map || json['order'] is! List || json['hidden'] is! List) {

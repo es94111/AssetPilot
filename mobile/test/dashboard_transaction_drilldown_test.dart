@@ -158,7 +158,8 @@ Future<FakeHomeServer> _openPreviousMonthDashboard(
 }
 
 Future<void> _show(WidgetTester tester, Finder target) async {
-  await tester.ensureVisible(target);
+  // 放在畫面中間，才不會躲在固定的頂欄後面。
+  await Scrollable.ensureVisible(tester.element(target), alignment: .5);
   await tester.pumpAndSettle();
 }
 
@@ -293,6 +294,12 @@ void main() {
     );
     expect(tester.getTopLeft(_day(12)).dy, closeTo(top, 0.1));
     expect(_scrollOffset(tester, DashboardScreen), closeTo(offset, 0.1));
+    // 月份在最上面，捲回去看。
+    await tester.drag(
+      find.byType(CustomScrollView).last,
+      const Offset(0, 5000),
+    );
+    await tester.pumpAndSettle();
     expect(
       find.text(trKey('uiRouteMonthBalance', {'month': 11})),
       findsOneWidget,

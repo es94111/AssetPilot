@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../api/insight_api.dart';
 import '../api_client.dart';
 import '../l10n.dart';
 import '../ui/ui.dart';
@@ -9,7 +10,10 @@ import 'info_board/info_board_screen.dart';
 import 'ledger_title.dart';
 import 'plan/plan_widgets.dart';
 import 'report_schedule_screen.dart';
+import 'reports/export_file.dart';
+import 'reports/no_rate_card.dart';
 import 'reports/report_categories.dart';
+import 'reports/report_currency.dart';
 import 'reports/report_heatmap_screen.dart';
 import 'reports/report_hero.dart';
 import 'reports/report_model.dart';
@@ -36,6 +40,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     null => null,
   });
 
+  bool _exporting = false;
+
   @override
   void initState() {
     super.initState();
@@ -49,17 +55,47 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ApScaffold(
-    titleWidget: LedgerPageTitle(trKey('uiAppReports')),
-    actions: const [ApHideAmountsButton()],
-    body: ListenableBuilder(
-      listenable: Listenable.merge([
-        _source,
-        ApiClient.instance.activeLedgerReadOnlyChanges,
-      ]),
-      builder: (context, _) => LayoutBuilder(builder: _body),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      _source,
+      ApiClient.instance.activeLedgerReadOnlyChanges,
+    ]),
+    builder: (context, _) => ApScaffold(
+      titleWidget: LedgerPageTitle(trKey('uiAppReports')),
+      actions: [
+        ApIconButton(
+          icon: ApIcons.download,
+          label: trKey('featuresReportsExportCsv'),
+          onPressed: _exporting ? null : _export,
+        ),
+        ReportOptionsButton(
+          currency: _source.currency,
+          available: _source.currencies,
+          rate: _source.stale ? null : _source.data?.data.rate,
+          onCurrency: (currency) => _source.show(currency: currency),
+        ),
+        const ApHideAmountsButton(),
+      ],
+      body: LayoutBuilder(builder: _body),
     ),
   );
+
+  /// 匯出目前選的這一段，和畫面上的條件相同。
+  Future<void> _export() async {
+    final query = _source.query;
+    setState(() => _exporting = true);
+    await exportFile(
+      context,
+      types: const ['csv'],
+      download: () => ApiClient.instance.exportReport(
+        type: query.kind.name,
+        from: query.range.from,
+        to: query.range.to,
+        currency: query.currency,
+      ),
+    );
+    if (mounted) setState(() => _exporting = false);
+  }
 
   void _open(Widget page) => unawaited(
     Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page)),
@@ -74,7 +110,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final view = _source.failed ? null : _source.data;
     final children = [
       ReportToolbar(source: _source, wide: wide),
-      if (_source.failed)
+      if (_source.failed && rateMissing(_source.error))
+        NoRateCard(
+          currency: _source.currency,
+          onTwd: () => _source.show(currency: reportCurrency),
+        )
+      else if (_source.failed)
         PlanFailed(error: _source.error, onRetry: _source.load)
       else if (view == null)
         const _Loading()
@@ -136,6 +177,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ReportHero(view, wide: wide),
+        if (ReportRateNote.shows(data.rate))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+            child: ReportRateNote(data.rate),
+          ),
         const SizedBox(height: 16),
         if (wide && !data.isEmpty && categories != null)
           Row(
@@ -194,7 +240,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  /// 不常用的：定期寄送、只有網頁才有的熱力圖與年度月表。
+  /// 不常用的：定期寄送、熱力圖、年度月表。
   Widget _more() => ApCard.rows(
     rows: [
       ApRow(
@@ -213,7 +259,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         title: trKey('uiAppReportsHeatmap'),
         subtitle: trKey('uiAppReportsHeatmapHint'),
         chevron: true,
-        onTap: () => _open(const ReportHeatmapScreen()),
+        onTap: () => _open(ReportHeatmapScreen(currency: _source.currency)),
       ),
       ApRow(
         leading: Icon(ApIcons.table2, size: 22, color: context.ap.text2),

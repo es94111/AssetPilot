@@ -27,6 +27,12 @@ void main() {
     expect(find.text('KEYRING_ROOT_KEK').hitTestable(), findsOneWidget);
   });
 
+  testWidgets('伺服器還沒有這個功能：說要先更新', (tester) async {
+    server.refused['GET $_path'] = (405, {'error': 'Method Not Allowed'});
+    await open(tester);
+    expect(has('伺服器還是舊的版本'), findsOneWidget);
+  });
+
   testWidgets('金鑰設定壞了：寫白話，不能改設定', (tester) async {
     server.keys = keyStatus(
       enabled: false,

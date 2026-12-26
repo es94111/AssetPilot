@@ -163,8 +163,11 @@ class _StocksScreenState extends State<StocksScreen> {
                     : _split
                     ? Center(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: ApLayout.form,
+                          constraints: BoxConstraints(
+                            // 績效有圖也有數字，寬的時候分兩欄。
+                            maxWidth: _tab == StocksTab.performance
+                                ? ApLayout.content
+                                : ApLayout.form,
                           ),
                           child: _content(),
                         ),
@@ -207,7 +210,10 @@ class _StocksScreenState extends State<StocksScreen> {
       query: _search.text,
       onOpen: _open,
     ),
-    StocksTab.performance => PerformanceTab(store: _store),
+    StocksTab.performance => PerformanceTab(
+      store: _store,
+      onHoldings: () => _show(StocksTab.holdings),
+    ),
     StocksTab.plans => PlansTab(store: _store, query: _search.text),
   };
 

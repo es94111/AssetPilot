@@ -22,6 +22,11 @@ import 'settings_rows.dart';
 
 export 'settings_rows.dart';
 
+/// 格式和伺服器產生的相同，不是真的復原碼。
+final recoveryCodes = [
+  for (var i = 0; i < 10; i++) 'TST$i-WXYZ-0123-4567-89AB-CDEF-GHJK-MNP$i',
+];
+
 class SettingsServer {
   Json user = {
     'id': 'u1',
@@ -236,6 +241,13 @@ class SettingsServer {
       return answerCategory(request, path, body);
     }
     if (path.startsWith('/api/admin/')) return answerAdmin(request, path, body);
+    if (path == '/api/account/passkey/challenge') {
+      return reply({
+        'key': 'k',
+        'challenge': 'c',
+        'reauth': staleLogin ? 'passkey' : 'none',
+      });
+    }
     if (path.startsWith('/api/account/passkey/')) {
       final id = path.split('/').last;
       if (!passkeys.any((k) => k['id'] == id)) {
@@ -260,6 +272,8 @@ class SettingsServer {
         return reply({'user': user});
       case 'POST /api/auth/logout':
         return okReply;
+      case 'GET /api/auth/google/state':
+        return reply({'state': 's', 'bindingToken': 'b', 'reauth': 'none'});
       case 'GET /api/config':
         return reply({
           'googleClientId': googleOpen ? 'client.apps' : null,
@@ -271,6 +285,10 @@ class SettingsServer {
         return reply({'passkeys': passkeys});
       case 'GET /api/account/recovery-codes':
         return reply(codes);
+      case 'POST /api/account/recovery-codes':
+        if (staleLogin) return _reauth;
+        codes = {...codes, 'generated': true, 'remaining': 10, 'total': 10};
+        return reply({...codes, 'codes': recoveryCodes});
       case 'GET /api/account/sessions':
         return reply({'sessions': sessions});
       case 'GET /api/user/login-audit':

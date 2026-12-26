@@ -857,6 +857,18 @@ abstract class AppLocalizations {
   /// **'解除綁定'**
   String get uiSettingsMethodsUnlink;
 
+  /// Web path: ui.settings.methods.linked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Google 帳號已綁定'**
+  String get uiSettingsMethodsLinked;
+
+  /// Web path: ui.settings.methods.linkFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有綁定成功，請再試一次。'**
+  String get uiSettingsMethodsLinkFailed;
+
   /// Web path: ui.settings.methods.unlinkTitle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1054,6 +1066,66 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'換一批新的復原碼？'**
   String get uiSettingsCodesAgainTitle;
+
+  /// Web path: ui.settings.codes.againOld
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在這 {count} 組會馬上失效，紙本和檔案都要換掉'**
+  String uiSettingsCodesAgainOld(Object count);
+
+  /// Web path: ui.settings.codes.againNew
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會給你 10 組新的，只顯示一次'**
+  String get uiSettingsCodesAgainNew;
+
+  /// Web path: ui.settings.codes.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應。新的可能已經產生，舊的也可能失效了，但這裡拿不到內容。請再產生一次，以最後看到的那一批為準。'**
+  String get uiSettingsCodesUnsure;
+
+  /// Web path: ui.settings.codes.showTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把復原碼存好'**
+  String get uiSettingsCodesShowTitle;
+
+  /// Web path: ui.settings.codes.showHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請立即妥善保存，這些復原碼只會顯示這一次。'**
+  String get uiSettingsCodesShowHint;
+
+  /// Web path: ui.settings.codes.where
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以印出來，或放進密碼管理工具。不要只存在這台裝置，也不要傳給別人。'**
+  String get uiSettingsCodesWhere;
+
+  /// Web path: ui.settings.codes.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製'**
+  String get uiSettingsCodesCopy;
+
+  /// Web path: ui.settings.codes.copied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已複製'**
+  String get uiSettingsCodesCopied;
+
+  /// Web path: ui.settings.codes.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我存好了'**
+  String get uiSettingsCodesDone;
+
+  /// Web path: ui.settings.codes.closeAnyway
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'抄好了，關掉'**
+  String get uiSettingsCodesCloseAnyway;
 
   /// Web path: ui.settings.sessions.title
   ///
@@ -1283,11 +1355,29 @@ abstract class AppLocalizations {
   /// **'個人帳本的今天、本月和固定收支的日期，都照這個時區算。已經記的帳不會改日期。共用帳本有自己的時區，不受影響。'**
   String get uiSettingsPrefsTimezoneBody;
 
+  /// Web path: ui.settings.prefs.timezoneHere
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這台裝置在 {name}，'**
+  String uiSettingsPrefsTimezoneHere(Object name);
+
+  /// Web path: ui.settings.prefs.timezoneUse
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改成 {name}'**
+  String uiSettingsPrefsTimezoneUse(Object name);
+
   /// Web path: ui.settings.prefs.timezoneSaved
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'時區改好了'**
   String get uiSettingsPrefsTimezoneSaved;
+
+  /// Web path: ui.settings.prefs.timezoneNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name}現在是 {time}'**
+  String uiSettingsPrefsTimezoneNow(Object name, Object time);
 
   /// Web path: ui.settings.prefs.currency
   ///
@@ -1661,6 +1751,18 @@ abstract class AppLocalizations {
   /// **'Passkey 管理'**
   String get settingsAccountPasskeyTitle;
 
+  /// Web path: settings.account.reauth.confirm
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Passkey 確認'**
+  String get settingsAccountReauthConfirm;
+
+  /// Web path: settings.account.reauth.confirmed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已確認是你本人，請在五分鐘內按下面的按鈕繼續。'**
+  String get settingsAccountReauthConfirmed;
+
   /// Web path: settings.account.reauth.relogin
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1732,6 +1834,30 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'下一月'**
   String get dashboardFiltersNextMonth;
+
+  /// Web path: public.common.privacy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'隱私權政策'**
+  String get publicCommonPrivacy;
+
+  /// Web path: public.common.terms
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'服務條款'**
+  String get publicCommonTerms;
+
+  /// Web path: public.common.lastUpdated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後更新日期：{date}'**
+  String publicCommonLastUpdated(Object date);
+
+  /// Web path: public.common.dates.apiCredits
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'2026 年 12 月 24 日'**
+  String get publicCommonDatesApiCredits;
 
   /// Web path: ui.entry.steps
   ///
@@ -2230,6 +2356,120 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'開始使用'**
   String get publicHomeStartUsing;
+
+  /// Web path: public.apiCreditsPage.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 使用與授權'**
+  String get publicApiCreditsPageTitle;
+
+  /// Web path: public.apiCreditsPage.description
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。'**
+  String get publicApiCreditsPageDescription;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.data
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料查詢'**
+  String get publicApiCreditsPageServiceKindsData;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.auth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'身份驗證'**
+  String get publicApiCreditsPageServiceKindsAuth;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.email
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Email 通道'**
+  String get publicApiCreditsPageServiceKindsEmail;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'雲端備份'**
+  String get publicApiCreditsPageServiceKindsBackup;
+
+  /// Web path: public.apiCreditsPage.transparencyText
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。'**
+  String get publicApiCreditsPageTransparencyText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.fx.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯率同步'**
+  String get publicApiCreditsPageUsageNotesFxTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.fx.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只查詢公開匯率資料，不會送出個人財務明細。'**
+  String get publicApiCreditsPageUsageNotesFxText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.stock.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股票資料'**
+  String get publicApiCreditsPageUsageNotesStockTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.stock.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'僅帶股票代號與市場資料，不包含帳戶、持股成本或交易紀錄。'**
+  String get publicApiCreditsPageUsageNotesStockText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.audit.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入稽核'**
+  String get publicApiCreditsPageUsageNotesAuditTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.audit.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。'**
+  String get publicApiCreditsPageUsageNotesAuditText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.login.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第三方登入'**
+  String get publicApiCreditsPageUsageNotesLoginTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.login.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入或綁定帳號時會與 Google 交換驗證資料。'**
+  String get publicApiCreditsPageUsageNotesLoginText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.backup.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'雲端備份'**
+  String get publicApiCreditsPageUsageNotesBackupTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.backup.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。'**
+  String get publicApiCreditsPageUsageNotesBackupText;
+
+  /// Web path: public.apiCreditsPage.serviceSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'此清單共 {total} 項。服務方案與授權條款請查閱各官方網站。'**
+  String publicApiCreditsPageServiceSummary(Object total);
+
+  /// Web path: public.apiCreditsPage.officialSite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'官方網站'**
+  String get publicApiCreditsPageOfficialSite;
 
   /// Web path: features.common.account
   ///
@@ -2843,6 +3083,18 @@ abstract class AppLocalizations {
   /// **'刪除後不能復原。'**
   String get uiPlanNoUndo;
 
+  /// Web path: ui.plan.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。按「再試一次」會先核對，不會存成兩筆。'**
+  String get uiPlanUnsure;
+
+  /// Web path: ui.plan.edit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'編輯'**
+  String get uiPlanEdit;
+
   /// Web path: ui.budget.totalName
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -2980,6 +3232,1806 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'可能是固定收支'**
   String get uiRecurringFoundTitle;
+
+  /// Web path: ui.transfer.adminTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理這個網站的備份'**
+  String get uiTransferAdminTitle;
+
+  /// Web path: ui.transfer.viewer.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你在這本帳本只能查看，所以不能匯入'**
+  String get uiTransferViewerTitle;
+
+  /// Web path: ui.transfer.viewer.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'仍然可以匯出。要匯入資料，請帳本的擁有者把你改成可以編輯。'**
+  String get uiTransferViewerHint;
+
+  /// Web path: ui.transfer.import.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把試算表或別的 App 的資料放進來'**
+  String get uiTransferImportTitle;
+
+  /// Web path: ui.transfer.import.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選好檔案後會先給你看會新增幾筆，按下「匯入」以前都不會改到帳。'**
+  String get uiTransferImportHint;
+
+  /// Web path: ui.transfer.import.choose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇 CSV 檔案'**
+  String get uiTransferImportChoose;
+
+  /// Web path: ui.transfer.import.change
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換一個'**
+  String get uiTransferImportChange;
+
+  /// Web path: ui.transfer.import.another
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再匯入一個檔案'**
+  String get uiTransferImportAnother;
+
+  /// Web path: ui.transfer.import.fileHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'逗號、分號、Tab 分隔和 Big5 都認得。一次最多 10 MB、20,000 筆。'**
+  String get uiTransferImportFileHint;
+
+  /// Web path: ui.transfer.import.rows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆資料'**
+  String uiTransferImportRows(Object count);
+
+  /// Web path: ui.transfer.import.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案沒有可以匯入的資料。第一列要是欄位名稱，第二列開始才是內容。'**
+  String get uiTransferImportEmpty;
+
+  /// Web path: ui.transfer.import.unreadable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案讀不到。確認檔案還在原本的位置，再選一次。'**
+  String get uiTransferImportUnreadable;
+
+  /// Web path: ui.transfer.import.columnsTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案可以有哪些欄位'**
+  String get uiTransferImportColumnsTitle;
+
+  /// Web path: ui.transfer.import.must
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'（必填）'**
+  String get uiTransferImportMust;
+
+  /// Web path: ui.transfer.import.columnsHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從這裡匯出的檔案可以直接匯入。欄位名稱不一樣也沒關係，選好檔案後可以自己對應。'**
+  String get uiTransferImportColumnsHint;
+
+  /// Web path: ui.transfer.import.kind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案裡是什麼資料'**
+  String get uiTransferImportKind;
+
+  /// Web path: ui.transfer.import.kindHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'依欄位名稱猜的，不對就改。'**
+  String get uiTransferImportKindHint;
+
+  /// Web path: ui.transfer.import.go
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入 {count} 筆'**
+  String uiTransferImportGo(Object count);
+
+  /// Web path: ui.transfer.import.goAnyway
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'仍然匯入'**
+  String get uiTransferImportGoAnyway;
+
+  /// Web path: ui.transfer.import.goPlain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入'**
+  String get uiTransferImportGoPlain;
+
+  /// Web path: ui.transfer.import.into
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會存進「{ledger}」。帳上已經有的會略過，不會改到原本的內容。'**
+  String uiTransferImportInto(Object ledger);
+
+  /// Web path: ui.transfer.import.intoShared
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會存進共用帳本「{ledger}」，其他成員也看得到。帳上已經有的會略過。'**
+  String uiTransferImportIntoShared(Object ledger);
+
+  /// Web path: ui.transfer.import.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到完整的回應，不確定有沒有寫入，伺服器可能還在處理。過幾分鐘再匯入同一個檔案，帳上已經有的會自動略過。'**
+  String get uiTransferImportUnsure;
+
+  /// Web path: ui.transfer.import.openQuote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {row} 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆，所以還沒有匯入任何資料。用試算表打開檔案，重新另存成 CSV 再選一次。'**
+  String uiTransferImportOpenQuote(Object row);
+
+  /// Web path: ui.transfer.map.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'欄位對應'**
+  String get uiTransferMapTitle;
+
+  /// Web path: ui.transfer.map.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對應了 {count} 欄'**
+  String uiTransferMapCount(Object count);
+
+  /// Web path: ui.transfer.map.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一格是這裡的欄位，選檔案裡的哪一欄要放進來。'**
+  String get uiTransferMapHint;
+
+  /// Web path: ui.transfer.map.example
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'例如：{text}'**
+  String uiTransferMapExample(Object text);
+
+  /// Web path: ui.transfer.map.pick
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇一欄'**
+  String get uiTransferMapPick;
+
+  /// Web path: ui.transfer.map.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不使用'**
+  String get uiTransferMapNone;
+
+  /// Web path: ui.transfer.map.allExpense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一筆都是支出'**
+  String get uiTransferMapAllExpense;
+
+  /// Web path: ui.transfer.map.allIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一筆都是收入'**
+  String get uiTransferMapAllIncome;
+
+  /// Web path: ui.transfer.map.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案裡找不到{names}，在「欄位對應」選一欄才能匯入。'**
+  String uiTransferMapMissing(Object names);
+
+  /// Web path: ui.transfer.map.renamed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案裡有同名的欄位，後面的加上了編號'**
+  String get uiTransferMapRenamed;
+
+  /// Web path: ui.transfer.map.renamedAs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」，例如：{text}'**
+  String uiTransferMapRenamedAs(Object name, Object text);
+
+  /// Web path: ui.transfer.preview.counting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在和帳上的比對…'**
+  String get uiTransferPreviewCounting;
+
+  /// Web path: ui.transfer.preview.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會新增 {count} 筆'**
+  String uiTransferPreviewTitle(Object count);
+
+  /// Web path: ui.transfer.preview.nothing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有新的可以匯入'**
+  String get uiTransferPreviewNothing;
+
+  /// Web path: ui.transfer.preview.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'大約略過 {count} 筆，帳上已經有一樣的。'**
+  String uiTransferPreviewSkipped(Object count);
+
+  /// Web path: ui.transfer.preview.unknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上已經有的會在匯入時略過，結果會寫幾筆。'**
+  String get uiTransferPreviewUnknown;
+
+  /// Web path: ui.transfer.preview.accounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會自動建立 {count} 個帳戶：{names}'**
+  String uiTransferPreviewAccounts(Object count, Object names);
+
+  /// Web path: ui.transfer.preview.categories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會自動建立 {count} 個分類：{names}'**
+  String uiTransferPreviewCategories(Object count, Object names);
+
+  /// Web path: ui.transfer.preview.andMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **' 等 {count} 個'**
+  String uiTransferPreviewAndMore(Object count);
+
+  /// Web path: ui.transfer.preview.problems
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆有問題，不會匯入'**
+  String uiTransferPreviewProblems(Object count);
+
+  /// Web path: ui.transfer.preview.row
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {row} 列：{reason}'**
+  String uiTransferPreviewRow(Object row, Object reason);
+
+  /// Web path: ui.transfer.preview.moreRows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆'**
+  String uiTransferPreviewMoreRows(Object count);
+
+  /// Web path: ui.transfer.preview.problemsHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以先回去改檔案，也可以先匯入其他的。匯入後能下載沒成功的那幾列。'**
+  String get uiTransferPreviewProblemsHint;
+
+  /// Web path: ui.transfer.preview.sample
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前幾筆長這樣'**
+  String get uiTransferPreviewSample;
+
+  /// Web path: ui.transfer.preview.short
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 列的格子比標題少，少的當成空白：第 {rows} 列'**
+  String uiTransferPreviewShort(Object count, Object rows);
+
+  /// Web path: ui.transfer.preview.unused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有用到、不會匯入的欄位：{names}'**
+  String uiTransferPreviewUnused(Object names);
+
+  /// Web path: ui.transfer.problem.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期看不懂，要像 2026/12/24'**
+  String get uiTransferProblemDate;
+
+  /// Web path: ui.transfer.problem.amount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額看不懂，要是大於 0 的數字'**
+  String get uiTransferProblemAmount;
+
+  /// Web path: ui.transfer.problem.type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'類型看不懂，要是收入、支出、轉出或轉入（股票是買進或賣出）'**
+  String get uiTransferProblemType;
+
+  /// Web path: ui.transfer.problem.name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'名稱是空的'**
+  String get uiTransferProblemName;
+
+  /// Web path: ui.transfer.problem.symbol
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有股票代號'**
+  String get uiTransferProblemSymbol;
+
+  /// Web path: ui.transfer.problem.number
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'數字不對，或彼此不一致'**
+  String get uiTransferProblemNumber;
+
+  /// Web path: ui.transfer.problem.day
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結帳日要是 1 到 31'**
+  String get uiTransferProblemDay;
+
+  /// Web path: ui.transfer.problem.parent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到上層分類'**
+  String get uiTransferProblemParent;
+
+  /// Web path: ui.transfer.problem.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現金股利和股票股利都是空的'**
+  String get uiTransferProblemEmpty;
+
+  /// Web path: ui.transfer.problem.extra
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'格子比標題多，可能是內容裡的逗號沒有加引號'**
+  String get uiTransferProblemExtra;
+
+  /// Web path: ui.transfer.progress.label
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入進度'**
+  String get uiTransferProgressLabel;
+
+  /// Web path: ui.transfer.progress.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在匯入 {count}／{total} 筆'**
+  String uiTransferProgressCount(Object count, Object total);
+
+  /// Web path: ui.transfer.progress.plain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在匯入 {total} 筆…'**
+  String uiTransferProgressPlain(Object total);
+
+  /// Web path: ui.transfer.progress.elsewhere
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一個匯入還在進行'**
+  String get uiTransferProgressElsewhere;
+
+  /// Web path: ui.transfer.progress.elsewhereHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'做完以後才能匯入下一個檔案。'**
+  String get uiTransferProgressElsewhereHint;
+
+  /// Web path: ui.transfer.progress.phase.parsing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在讀檔案'**
+  String get uiTransferProgressPhaseParsing;
+
+  /// Web path: ui.transfer.progress.phase.validating
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在檢查每一筆'**
+  String get uiTransferProgressPhaseValidating;
+
+  /// Web path: ui.transfer.progress.phase.auto_create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在建立帳戶和分類'**
+  String get uiTransferProgressPhaseAuto_create;
+
+  /// Web path: ui.transfer.progress.phase.writing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在存進帳本'**
+  String get uiTransferProgressPhaseWriting;
+
+  /// Web path: ui.transfer.progress.phase.pairing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在配對轉帳'**
+  String get uiTransferProgressPhasePairing;
+
+  /// Web path: ui.transfer.progress.phase.finalizing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'快好了'**
+  String get uiTransferProgressPhaseFinalizing;
+
+  /// Web path: ui.transfer.progress.phase.matching
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在比對發票'**
+  String get uiTransferProgressPhaseMatching;
+
+  /// Web path: ui.transfer.result.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載沒成功的 {count} 列'**
+  String uiTransferResultDownload(Object count);
+
+  /// Web path: ui.transfer.result.downloadHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後多一欄寫原因。改好後可以直接匯入這個檔案。'**
+  String get uiTransferResultDownloadHint;
+
+  /// Web path: ui.transfer.result.reasonColumn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤原因'**
+  String get uiTransferResultReasonColumn;
+
+  /// Web path: ui.transfer.result.failedName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒成功的'**
+  String get uiTransferResultFailedName;
+
+  /// Web path: ui.transfer.result.seeTransactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看交易'**
+  String get uiTransferResultSeeTransactions;
+
+  /// Web path: ui.transfer.result.seeAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看帳戶'**
+  String get uiTransferResultSeeAccounts;
+
+  /// Web path: ui.transfer.result.seeCategories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看分類'**
+  String get uiTransferResultSeeCategories;
+
+  /// Web path: ui.transfer.result.seeStocks
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看持股'**
+  String get uiTransferResultSeeStocks;
+
+  /// Web path: ui.transfer.result.seeDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看股利'**
+  String get uiTransferResultSeeDividends;
+
+  /// Web path: ui.transfer.export.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿去試算表看'**
+  String get uiTransferExportTitle;
+
+  /// Web path: ui.transfer.export.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出目前這本帳本的資料，用 Excel、Numbers 或 Google 試算表打開。'**
+  String get uiTransferExportHint;
+
+  /// Web path: ui.transfer.export.real
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出的檔案一律是真正的金額。畫面上隱藏金額時，檔案裡也不會隱藏，分享以前請先看一下。'**
+  String get uiTransferExportReal;
+
+  /// Web path: ui.transfer.export.hiddenNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你現在隱藏了金額，但匯出的檔案仍然是真正的金額。分享以前請先看一下。'**
+  String get uiTransferExportHiddenNow;
+
+  /// Web path: ui.transfer.export.everything
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從第一筆到現在'**
+  String get uiTransferExportEverything;
+
+  /// Web path: ui.transfer.export.inRange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只有上面選的期間'**
+  String get uiTransferExportInRange;
+
+  /// Web path: ui.transfer.export.noRange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部，不受期間影響'**
+  String get uiTransferExportNoRange;
+
+  /// Web path: ui.transfer.export.backwards
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束日要在起始日之後。'**
+  String get uiTransferExportBackwards;
+
+  /// Web path: ui.transfer.export.actionOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{action}：{name}'**
+  String uiTransferExportActionOf(Object action, Object name);
+
+  /// Web path: ui.transfer.export.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」沒有匯出。確認網路後再試一次。'**
+  String uiTransferExportFailed(Object name);
+
+  /// Web path: ui.transfer.bundle.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換伺服器，或自己留一份'**
+  String get uiTransferBundleTitle;
+
+  /// Web path: ui.transfer.bundle.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。'**
+  String get uiTransferBundleHint;
+
+  /// Web path: ui.transfer.bundle.inside
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'裡面有交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及收據照片。'**
+  String get uiTransferBundleInside;
+
+  /// Web path: ui.transfer.bundle.outside
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。'**
+  String get uiTransferBundleOutside;
+
+  /// Web path: ui.transfer.bundle.merge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補回時只加進缺少的，不會刪除或覆蓋你現在的資料。'**
+  String get uiTransferBundleMerge;
+
+  /// Web path: ui.transfer.bundle.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載我的資料'**
+  String get uiTransferBundleDownload;
+
+  /// Web path: ui.transfer.bundle.restore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從檔案補回'**
+  String get uiTransferBundleRestore;
+
+  /// Web path: ui.transfer.bundle.downloaded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載好了。檔案沒有加密，請收在安全的地方。'**
+  String get uiTransferBundleDownloaded;
+
+  /// Web path: ui.transfer.bundle.downloadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有下載成功。確認網路後再試一次。'**
+  String get uiTransferBundleDownloadFailed;
+
+  /// Web path: ui.transfer.bundle.packing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在打包，照片多的話要幾分鐘。先留在這一頁。'**
+  String get uiTransferBundlePacking;
+
+  /// Web path: ui.transfer.bundle.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。'**
+  String get uiTransferBundleUnsure;
+
+  /// Web path: ui.transfer.bundle.ask
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用這個檔案補回資料？'**
+  String get uiTransferBundleAsk;
+
+  /// Web path: ui.transfer.bundle.askHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」裡有、而你現在沒有的資料會加進個人帳本。現有的不會刪除或覆蓋，但加進來以後不能一次全部拿掉。'**
+  String uiTransferBundleAskHint(Object name);
+
+  /// Web path: ui.transfer.bundle.askYes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補回資料'**
+  String get uiTransferBundleAskYes;
+
+  /// Web path: ui.appTransfer.ledgerSwitched
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本換成「{ledger}」了，剛才選的檔案沒有匯入。要匯入到這一本，請再選一次。'**
+  String uiAppTransferLedgerSwitched(Object ledger);
+
+  /// Web path: ui.appTransfer.toLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入到「{ledger}」'**
+  String uiAppTransferToLedger(Object ledger);
+
+  /// Web path: ui.appTransfer.leave
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以離開這一頁，伺服器會繼續做完。之後回到這裡就看得到結果。'**
+  String get uiAppTransferLeave;
+
+  /// Web path: ui.appTransfer.notSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上伺服器，還沒有送出，什麼都沒有改。連上網路後再按一次就好。'**
+  String get uiAppTransferNotSent;
+
+  /// Web path: ui.appTransfer.checking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，正在向伺服器查這次到底有沒有做完。先不要再送一次。'**
+  String get uiAppTransferChecking;
+
+  /// Web path: ui.appTransfer.checkAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再查一次'**
+  String get uiAppTransferCheckAgain;
+
+  /// Web path: ui.appTransfer.notReceived
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器沒有收到這次匯入，帳本沒有改到。再按一次匯入就好。'**
+  String get uiAppTransferNotReceived;
+
+  /// Web path: ui.appTransfer.fromLog
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'回應沒有收完整，這是伺服器記下的筆數。'**
+  String get uiAppTransferFromLog;
+
+  /// Web path: ui.appTransfer.fromLogErrors
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想看是哪幾列、為什麼，再匯入同一個檔案就會列出來，帳上已經有的會自動略過。'**
+  String get uiAppTransferFromLogErrors;
+
+  /// Web path: ui.appTransfer.reading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在讀檔案…'**
+  String get uiAppTransferReading;
+
+  /// Web path: ui.appTransfer.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好了。'**
+  String get uiAppTransferSaved;
+
+  /// Web path: ui.appTransfer.notCsv
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這不是 CSV 檔案。Excel 的檔案請先另存成 CSV，再選一次。'**
+  String get uiAppTransferNotCsv;
+
+  /// Web path: ui.appTransfer.bundleNotZip
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這不是資料包。請選從「下載我的資料」存下來的 .zip 檔案。'**
+  String get uiAppTransferBundleNotZip;
+
+  /// Web path: ui.appTransfer.exported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出了「{name}」，檔案在你剛才選的位置。'**
+  String uiAppTransferExported(Object name);
+
+  /// Web path: ui.appTransfer.noLimit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不限'**
+  String get uiAppTransferNoLimit;
+
+  /// Web path: ui.appTransfer.clearDay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除{name}'**
+  String uiAppTransferClearDay(Object name);
+
+  /// Web path: ui.appTransfer.onlyLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這裡匯出的是「{ledger}」。'**
+  String uiAppTransferOnlyLedger(Object ledger);
+
+  /// Web path: ui.appTransfer.ledgerBundle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'整本帳本的資料和照片'**
+  String get uiAppTransferLedgerBundle;
+
+  /// Web path: ui.appTransfer.ledgerBundleHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把這本帳本的資料和照片裝成一個檔案。檔案沒有加密，請收在安全的地方。'**
+  String get uiAppTransferLedgerBundleHint;
+
+  /// Web path: ui.appTransfer.ledgerBundleGet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載整本帳本'**
+  String get uiAppTransferLedgerBundleGet;
+
+  /// Web path: ui.appTransfer.ledgerBundleNot
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有存錢目標、貸款、對帳紀錄和報表排程。'**
+  String get uiAppTransferLedgerBundleNot;
+
+  /// Web path: ui.appTransfer.bundleRestoring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在補回，照片多的話最久 30 分鐘。檔案傳完以前不要離開 App，否則會中斷。'**
+  String get uiAppTransferBundleRestoring;
+
+  /// Web path: ui.appTransfer.bundleSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經傳了 {done}／{total} MB'**
+  String uiAppTransferBundleSent(Object done, Object total);
+
+  /// Web path: ui.appTransfer.bundleArrived
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案傳好了，伺服器正在補回。'**
+  String get uiAppTransferBundleArrived;
+
+  /// Web path: ui.appTransfer.bundleGot
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經下載 {done} MB'**
+  String uiAppTransferBundleGot(Object done);
+
+  /// Web path: ui.appTransfer.bundleCut
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。'**
+  String get uiAppTransferBundleCut;
+
+  /// Web path: ui.appTransfer.bundleTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案超過 200 MB，伺服器不收。'**
+  String get uiAppTransferBundleTooLarge;
+
+  /// Web path: ui.appTransfer.bundleNotDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。'**
+  String get uiAppTransferBundleNotDone;
+
+  /// Web path: ui.appTransfer.bundleFromLog
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補好了：新增 {imported} 筆，略過 {skipped} 筆已經有的。'**
+  String uiAppTransferBundleFromLog(Object imported, Object skipped);
+
+  /// Web path: ui.appTransfer.bundlePhotos
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。'**
+  String uiAppTransferBundlePhotos(Object count);
+
+  /// Web path: ui.transfer.database.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份整個網站'**
+  String get uiTransferDatabaseTitle;
+
+  /// Web path: ui.transfer.database.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'包含所有使用者、所有帳本。只有超級管理員可以操作。'**
+  String get uiTransferDatabaseHint;
+
+  /// Web path: ui.transfer.database.downloadTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載一份備份'**
+  String get uiTransferDatabaseDownloadTitle;
+
+  /// Web path: ui.transfer.database.downloadHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案用你設的密語加密，忘記密語就打不開。'**
+  String get uiTransferDatabaseDownloadHint;
+
+  /// Web path: ui.transfer.database.restoreTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用備份還原'**
+  String get uiTransferDatabaseRestoreTitle;
+
+  /// Web path: ui.transfer.database.restoreHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會用備份蓋掉現在的全部資料。可以用 .apb 或舊版的 .sql。'**
+  String get uiTransferDatabaseRestoreHint;
+
+  /// Web path: ui.transfer.database.choose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇備份檔案'**
+  String get uiTransferDatabaseChoose;
+
+  /// Web path: ui.transfer.database.downloaded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份下載好了。把檔案和密語分開保管。'**
+  String get uiTransferDatabaseDownloaded;
+
+  /// Web path: ui.transfer.database.downloadOffline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網路中斷，沒有下載成功。連上網路後再試一次。'**
+  String get uiTransferDatabaseDownloadOffline;
+
+  /// Web path: ui.transfer.passphrase.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載整個網站的備份'**
+  String get uiTransferPassphraseDownload;
+
+  /// Web path: ui.transfer.passphrase.cloud
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳備份到 MEGA S4'**
+  String get uiTransferPassphraseCloud;
+
+  /// Web path: ui.transfer.passphrase.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先設一組密語來加密備份。以後還原要用同一組，忘記就打不開。'**
+  String get uiTransferPassphraseHint;
+
+  /// Web path: ui.transfer.passphrase.rule
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'至少 16 個字。和備份檔分開保管。'**
+  String get uiTransferPassphraseRule;
+
+  /// Web path: ui.transfer.passphrase.downloadGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載備份'**
+  String get uiTransferPassphraseDownloadGo;
+
+  /// Web path: ui.transfer.passphrase.cloudGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳備份'**
+  String get uiTransferPassphraseCloudGo;
+
+  /// Web path: ui.transfer.passphrase.downloadWorking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在準備備份，資料多的話要幾分鐘。先留在這一頁。'**
+  String get uiTransferPassphraseDownloadWorking;
+
+  /// Web path: ui.transfer.passphrase.cloudWorking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在上傳，資料多的話要幾分鐘。先留在這一頁。'**
+  String get uiTransferPassphraseCloudWorking;
+
+  /// Web path: ui.transfer.restore.word
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原'**
+  String get uiTransferRestoreWord;
+
+  /// Web path: ui.transfer.restore.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用備份蓋掉整個網站？'**
+  String get uiTransferRestoreTitle;
+
+  /// Web path: ui.transfer.restore.impact
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'所有使用者現在的帳、帳戶、設定都會換成備份當時的內容。備份之後新增或修改的都會不見。'**
+  String get uiTransferRestoreImpact;
+
+  /// Web path: ui.transfer.restore.file
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要用的備份：'**
+  String get uiTransferRestoreFile;
+
+  /// Web path: ui.transfer.restore.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始以前，伺服器會先用下面的密語把現在的資料另存一份副本。'**
+  String get uiTransferRestoreCopy;
+
+  /// Web path: ui.transfer.restore.others
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原期間所有人都不能使用，最久 30 分鐘。'**
+  String get uiTransferRestoreOthers;
+
+  /// Web path: ui.transfer.restore.after
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成後要重新登入。中途失敗時，伺服器會自動換回現在的資料。'**
+  String get uiTransferRestoreAfter;
+
+  /// Web path: ui.transfer.restore.backupFirst
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先下載現在的備份'**
+  String get uiTransferRestoreBackupFirst;
+
+  /// Web path: ui.transfer.restore.oldPassphrase
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'當時備份用的那一組密語。'**
+  String get uiTransferRestoreOldPassphrase;
+
+  /// Web path: ui.transfer.restore.type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'輸入「{word}」才能繼續'**
+  String uiTransferRestoreType(Object word);
+
+  /// Web path: ui.transfer.restore.go
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原整個網站'**
+  String get uiTransferRestoreGo;
+
+  /// Web path: ui.transfer.restore.identity
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在確認是你本人…'**
+  String get uiTransferRestoreIdentity;
+
+  /// Web path: ui.transfer.restore.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原好了，請重新登入'**
+  String get uiTransferRestoreDone;
+
+  /// Web path: ui.transfer.restore.doneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網站現在是備份當時的內容。'**
+  String get uiTransferRestoreDoneHint;
+
+  /// Web path: ui.transfer.restore.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有還原成功'**
+  String get uiTransferRestoreFailed;
+
+  /// Web path: ui.transfer.mega.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把加密的整站備份放到雲端，主機壞掉時還找得回來。'**
+  String get uiTransferMegaHint;
+
+  /// Web path: ui.transfer.mega.unset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定'**
+  String get uiTransferMegaUnset;
+
+  /// Web path: ui.transfer.mega.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還少 {count} 項設定，補齊以後才能上傳。'**
+  String uiTransferMegaMissing(Object count);
+
+  /// Web path: ui.transfer.mega.upload
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳一份備份'**
+  String get uiTransferMegaUpload;
+
+  /// Web path: ui.transfer.mega.readOnly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只有超級管理員可以上傳或更改設定。'**
+  String get uiTransferMegaReadOnly;
+
+  /// Web path: ui.transfer.mega.keepKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'留空就沿用原本的。'**
+  String get uiTransferMegaKeepKey;
+
+  /// Web path: ui.transfer.mega.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好設定，馬上生效。'**
+  String get uiTransferMegaSaved;
+
+  /// Web path: ui.transfer.mega.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有上傳完成。到 MEGA S4 看有沒有剛剛這個時間的檔案；沒有的話再上傳一次，多一份也不影響舊的。'**
+  String get uiTransferMegaUnsure;
+
+  /// Web path: ui.transfer.mega.saveUnknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好，現在也讀不到設定。連上網路後重新整理，看上面的設定和你填的一不一樣。'**
+  String get uiTransferMegaSaveUnknown;
+
+  /// Web path: ui.transfer.restic.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器自動定期備份整個網站，不必有人在旁邊。'**
+  String get uiTransferResticHint;
+
+  /// Web path: ui.transfer.restic.never
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒備份過'**
+  String get uiTransferResticNever;
+
+  /// Web path: ui.transfer.restic.running
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在備份，可以離開這一頁，伺服器會繼續做完。'**
+  String get uiTransferResticRunning;
+
+  /// Web path: ui.transfer.restic.queued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經排進去，輪到就會開始。可以離開這一頁。'**
+  String get uiTransferResticQueued;
+
+  /// Web path: ui.transfer.restic.notReady
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'主機還沒有準備好備份的位置和密語，要先由管理主機的人設定。'**
+  String get uiTransferResticNotReady;
+
+  /// Web path: ui.transfer.restic.minimumHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'超過天數的會刪除，但至少留這麼多份。'**
+  String get uiTransferResticMinimumHint;
+
+  /// Web path: ui.transfer.restic.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到備份狀態，每十秒會自動再試。'**
+  String get uiTransferResticLoadFailed;
+
+  /// Web path: ui.transfer.restic.stale
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更新不到最新狀態，下面是上次讀到的。每十秒會自動再試。'**
+  String get uiTransferResticStale;
+
+  /// Web path: ui.transfer.restic.saveUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。連上網路後重新整理，看看條件是不是你填的。'**
+  String get uiTransferResticSaveUnsure;
+
+  /// Web path: ui.transfer.restic.notSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器現在還是原本的條件，可能沒有存好。再存一次。'**
+  String get uiTransferResticNotSaved;
+
+  /// Web path: ui.transfer.restic.startUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有排進去。上面的狀態會自動更新，沒有變成「等待執行」或「備份中」再按一次。'**
+  String get uiTransferResticStartUnsure;
+
+  /// Web path: ui.appBackup.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原好了'**
+  String get uiAppBackupDone;
+
+  /// Web path: ui.appBackup.uploading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在上傳備份。傳完以前不要關掉 App，否則會取消。'**
+  String get uiAppBackupUploading;
+
+  /// Web path: ui.appBackup.handling
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份傳完了，伺服器正在還原，最久 30 分鐘。'**
+  String get uiAppBackupHandling;
+
+  /// Web path: ui.appBackup.stay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送出以後讓 App 開著，不要切到別的 App，也不要關掉螢幕。'**
+  String get uiAppBackupStay;
+
+  /// Web path: ui.appBackup.got
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經收到 {size}。'**
+  String uiAppBackupGot(Object size);
+
+  /// Web path: ui.appBackup.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經傳了 {sent}，共 {total}。'**
+  String uiAppBackupSent(Object sent, Object total);
+
+  /// Web path: ui.appBackup.notKept
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你沒有選存放的位置，備份沒有留下來。要留一份就再下載一次。'**
+  String get uiAppBackupNotKept;
+
+  /// Web path: ui.appBackup.notABackup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收到的不是備份檔，所以沒有存下來。可能是公共 Wi-Fi 要先登入，連好以後再試一次。'**
+  String get uiAppBackupNotABackup;
+
+  /// Web path: ui.appBackup.notSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上伺服器，還沒有開始。連上網路後再試一次。'**
+  String get uiAppBackupNotSent;
+
+  /// Web path: ui.appBackup.sending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原還在進行，先不要再還原一次。'**
+  String get uiAppBackupSending;
+
+  /// Web path: ui.appBackup.checking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到伺服器的回應，不確定有沒有還原完成。正在向伺服器查結果，先不要再還原一次。'**
+  String get uiAppBackupChecking;
+
+  /// Web path: ui.appBackup.paused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器現在暫停使用，可能還在還原。先不要再還原一次，有結果會寫在這裡。'**
+  String get uiAppBackupPaused;
+
+  /// Web path: ui.appBackup.unreachable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在連不上伺服器，查不到有沒有還原完成。先不要再還原一次，連上後會自動再查。'**
+  String get uiAppBackupUnreachable;
+
+  /// Web path: ui.appBackup.checkNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在查'**
+  String get uiAppBackupCheckNow;
+
+  /// Web path: ui.appBackup.noTrace
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器沒有這次還原的紀錄，現在也沒有在還原，可能沒有開始。先看看資料是不是備份當時的內容，再決定要不要重來。'**
+  String get uiAppBackupNoTrace;
+
+  /// Web path: ui.appBackup.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中途失敗，已經換回還原前的資料。'**
+  String get uiAppBackupUndone;
+
+  /// Web path: ui.appBackup.stuck
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。'**
+  String get uiAppBackupStuck;
+
+  /// Web path: ui.appBackup.incomplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。'**
+  String get uiAppBackupIncomplete;
+
+  /// Web path: ui.appBackup.wrongPhrase
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'密語不對或檔案不完整，所以沒有還原，資料沒有改變。'**
+  String get uiAppBackupWrongPhrase;
+
+  /// Web path: ui.appBackup.refused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器沒有接受這次還原，資料沒有改變。'**
+  String get uiAppBackupRefused;
+
+  /// Web path: ui.appBackup.signedOut
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入失效了，可能是網站已經還原完成。重新登入後再打開備份的畫面看結果。'**
+  String get uiAppBackupSignedOut;
+
+  /// Web path: ui.appBackup.editRestic
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改備份條件'**
+  String get uiAppBackupEditRestic;
+
+  /// Web path: ui.appBackup.wrongDays
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填 1 到 3,650 的整數。'**
+  String get uiAppBackupWrongDays;
+
+  /// Web path: ui.appBackup.wrongLeast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填 8 到 10,000 的整數。'**
+  String get uiAppBackupWrongLeast;
+
+  /// Web path: ui.appBackup.megaUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。伺服器現在的設定是：{now}。和你填的不同就再存一次。金鑰不會顯示，改過金鑰的話請再存一次。'**
+  String uiAppBackupMegaUnsure(Object now);
+
+  /// Web path: features.dataTransfer.exportStartDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出起始日'**
+  String get featuresDataTransferExportStartDate;
+
+  /// Web path: features.dataTransfer.exportEndDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出結束日'**
+  String get featuresDataTransferExportEndDate;
+
+  /// Web path: features.dataTransfer.exportCsv
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 CSV'**
+  String get featuresDataTransferExportCsv;
+
+  /// Web path: features.dataTransfer.exportFormat
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出格式'**
+  String get featuresDataTransferExportFormat;
+
+  /// Web path: features.dataTransfer.exportFormatCsv
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'CSV（.csv）'**
+  String get featuresDataTransferExportFormatCsv;
+
+  /// Web path: features.dataTransfer.exportFormatXlsx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Excel（.xlsx）'**
+  String get featuresDataTransferExportFormatXlsx;
+
+  /// Web path: features.dataTransfer.exportXlsx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 Excel'**
+  String get featuresDataTransferExportXlsx;
+
+  /// Web path: features.dataTransfer.imported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入成功：{count} 筆'**
+  String featuresDataTransferImported(Object count);
+
+  /// Web path: features.dataTransfer.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'略過（帳本已經有）：{count} 筆'**
+  String featuresDataTransferSkipped(Object count);
+
+  /// Web path: features.dataTransfer.errorCount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤：{count} 筆'**
+  String featuresDataTransferErrorCount(Object count);
+
+  /// Web path: features.dataTransfer.createdCategories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動建立分類：{items}'**
+  String featuresDataTransferCreatedCategories(Object items);
+
+  /// Web path: features.dataTransfer.createdAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動建立帳戶：{items}'**
+  String featuresDataTransferCreatedAccounts(Object items);
+
+  /// Web path: features.dataTransfer.warning
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'警告'**
+  String get featuresDataTransferWarning;
+
+  /// Web path: features.dataTransfer.error
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤'**
+  String get featuresDataTransferError;
+
+  /// Web path: features.dataTransfer.rowIssue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {row} 列：{reason}'**
+  String featuresDataTransferRowIssue(Object row, Object reason);
+
+  /// Web path: features.dataTransfer.moreIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆，全部顯示'**
+  String featuresDataTransferMoreIssues(Object count);
+
+  /// Web path: features.dataTransfer.fewerIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只顯示前 {count} 筆'**
+  String featuresDataTransferFewerIssues(Object count);
+
+  /// Web path: features.dataTransfer.modules.accounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳戶'**
+  String get featuresDataTransferModulesAccounts;
+
+  /// Web path: features.dataTransfer.modules.transactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易記錄'**
+  String get featuresDataTransferModulesTransactions;
+
+  /// Web path: features.dataTransfer.modules.categories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分類'**
+  String get featuresDataTransferModulesCategories;
+
+  /// Web path: features.dataTransfer.modules.stockTransactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股票交易'**
+  String get featuresDataTransferModulesStockTransactions;
+
+  /// Web path: features.dataTransfer.modules.stockDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利紀錄'**
+  String get featuresDataTransferModulesStockDividends;
+
+  /// Web path: features.dataTransfer.messages.importComplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 匯入完成'**
+  String featuresDataTransferMessagesImportComplete(Object name);
+
+  /// Web path: features.dataTransfer.messages.importNotWritten
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。'**
+  String get featuresDataTransferMessagesImportNotWritten;
+
+  /// Web path: features.dataTransfer.messages.importTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。'**
+  String get featuresDataTransferMessagesImportTooLarge;
+
+  /// Web path: features.dataTransfer.messages.restoreDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原完成'**
+  String get featuresDataTransferMessagesRestoreDone;
+
+  /// Web path: features.dataTransfer.messages.dbExportFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫備份失敗'**
+  String get featuresDataTransferMessagesDbExportFailed;
+
+  /// Web path: features.dataTransfer.messages.dbRestoreFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫還原失敗'**
+  String get featuresDataTransferMessagesDbRestoreFailed;
+
+  /// Web path: features.dataTransfer.messages.uploadedTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已上傳至 {bucket}/{key}'**
+  String featuresDataTransferMessagesUploadedTo(Object bucket, Object key);
+
+  /// Web path: features.dataTransfer.messages.megaBackupFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 備份失敗'**
+  String get featuresDataTransferMessagesMegaBackupFailed;
+
+  /// Web path: features.dataTransfer.messages.saveFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定儲存失敗'**
+  String get featuresDataTransferMessagesSaveFailed;
+
+  /// Web path: features.dataTransfer.restic.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Restic 定期備份'**
+  String get featuresDataTransferResticTitle;
+
+  /// Web path: features.dataTransfer.restic.lastResult
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次執行'**
+  String get featuresDataTransferResticLastResult;
+
+  /// Web path: features.dataTransfer.restic.lastSuccess
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近成功快照'**
+  String get featuresDataTransferResticLastSuccess;
+
+  /// Web path: features.dataTransfer.restic.nextRun
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下次執行（臺北時間）'**
+  String get featuresDataTransferResticNextRun;
+
+  /// Web path: features.dataTransfer.restic.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'—'**
+  String get featuresDataTransferResticNone;
+
+  /// Web path: features.dataTransfer.restic.status.queued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等待執行'**
+  String get featuresDataTransferResticStatusQueued;
+
+  /// Web path: features.dataTransfer.restic.status.running
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份中'**
+  String get featuresDataTransferResticStatusRunning;
+
+  /// Web path: features.dataTransfer.restic.status.success
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'成功'**
+  String get featuresDataTransferResticStatusSuccess;
+
+  /// Web path: features.dataTransfer.restic.status.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'失敗'**
+  String get featuresDataTransferResticStatusFailed;
+
+  /// Web path: features.dataTransfer.restic.enabled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用自動備份'**
+  String get featuresDataTransferResticEnabled;
+
+  /// Web path: features.dataTransfer.restic.interval
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份頻率（臺北時間）'**
+  String get featuresDataTransferResticInterval;
+
+  /// Web path: features.dataTransfer.restic.hours
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每 {count} 小時'**
+  String featuresDataTransferResticHours(Object count);
+
+  /// Web path: features.dataTransfer.restic.retention
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留天數'**
+  String get featuresDataTransferResticRetention;
+
+  /// Web path: features.dataTransfer.restic.minimum
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最低保留份數'**
+  String get featuresDataTransferResticMinimum;
+
+  /// Web path: features.dataTransfer.restic.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存備份條件'**
+  String get featuresDataTransferResticSave;
+
+  /// Web path: features.dataTransfer.restic.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已儲存備份條件。'**
+  String get featuresDataTransferResticSaved;
+
+  /// Web path: features.dataTransfer.restic.start
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'立即備份'**
+  String get featuresDataTransferResticStart;
+
+  /// Web path: features.dataTransfer.restic.enqueued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已排入備份。'**
+  String get featuresDataTransferResticEnqueued;
+
+  /// Web path: features.dataTransfer.restic.knownGaps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近成功的快照有 {count} 筆已知歷史缺件，詳情已寫入備份清單。'**
+  String featuresDataTransferResticKnownGaps(Object count);
+
+  /// Web path: features.dataTransfer.restic.maintenanceFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'快照已備份，清理或檢查備份庫時發生錯誤。'**
+  String get featuresDataTransferResticMaintenanceFailed;
+
+  /// Web path: features.dataTransfer.restic.requestFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份操作失敗，請查看容器日誌。'**
+  String get featuresDataTransferResticRequestFailed;
+
+  /// Web path: features.dataTransfer.restic.errors.database_connection_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。'**
+  String get featuresDataTransferResticErrorsDatabase_connection_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.database_export_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫匯出失敗，請檢查維護連線及匯出權限。'**
+  String get featuresDataTransferResticErrorsDatabase_export_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.app_data_read_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法完整讀取應用資料目錄。'**
+  String get featuresDataTransferResticErrorsApp_data_read_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發現的附件原檔缺失，這次快照未列為成功。'**
+  String get featuresDataTransferResticErrorsAttachment_missing;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_read_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法讀取附件原檔，請檢查照片儲存設定。'**
+  String get featuresDataTransferResticErrorsAttachment_read_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_size_changed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。'**
+  String get featuresDataTransferResticErrorsAttachment_size_changed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_decryption_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發現的照片無法解密，請檢查應用金鑰。'**
+  String get featuresDataTransferResticErrorsAttachment_decryption_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.invalid_known_gaps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已知歷史缺件的部署設定格式錯誤。'**
+  String get featuresDataTransferResticErrorsInvalid_known_gaps;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_unavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法完成 MEGA S4 備份庫操作。'**
+  String get featuresDataTransferResticErrorsRepository_unavailable;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_locked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份庫正被其他工作鎖定。'**
+  String get featuresDataTransferResticErrorsRepository_locked;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_credentials_invalid
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份庫密語不正確。'**
+  String get featuresDataTransferResticErrorsRepository_credentials_invalid;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_not_initialized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 的 Restic 備份庫尚未初始化。'**
+  String get featuresDataTransferResticErrorsRepository_not_initialized;
+
+  /// Web path: features.dataTransfer.restic.errors.restic_unavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'執行環境缺少 Restic。'**
+  String get featuresDataTransferResticErrorsRestic_unavailable;
+
+  /// Web path: features.dataTransfer.restic.errors.snapshot_incomplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Restic 建立的快照不完整。'**
+  String get featuresDataTransferResticErrorsSnapshot_incomplete;
+
+  /// Web path: features.dataTransfer.restic.errors.snapshot_verification_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 上的快照或清單驗證失敗。'**
+  String get featuresDataTransferResticErrorsSnapshot_verification_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.restore_in_progress
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫正在還原，請等還原完成後再備份。'**
+  String get featuresDataTransferResticErrorsRestore_in_progress;
+
+  /// Web path: features.dataTransfer.database.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載加密備份'**
+  String get featuresDataTransferDatabaseDownload;
+
+  /// Web path: features.dataTransfer.database.passphraseLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份密語'**
+  String get featuresDataTransferDatabasePassphraseLabel;
+
+  /// Web path: features.dataTransfer.database.passphraseConfirmation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再次輸入密語'**
+  String get featuresDataTransferDatabasePassphraseConfirmation;
+
+  /// Web path: features.dataTransfer.database.passphraseHelp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請使用至少 16 個字元且不超過 1 KiB 的密語。還原時需要原密語，請與備份檔分開保管。'**
+  String get featuresDataTransferDatabasePassphraseHelp;
+
+  /// Web path: features.dataTransfer.database.passphraseMismatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'兩次輸入的密語不一致。'**
+  String get featuresDataTransferDatabasePassphraseMismatch;
+
+  /// Web path: features.dataTransfer.database.legacyPassphraseHelp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請設定一組新密語，保護還原前建立的回復副本。'**
+  String get featuresDataTransferDatabaseLegacyPassphraseHelp;
+
+  /// Web path: features.dataTransfer.database.invalidBackup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。'**
+  String get featuresDataTransferDatabaseInvalidBackup;
+
+  /// Web path: features.dataTransfer.database.uploadTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。'**
+  String get featuresDataTransferDatabaseUploadTooLarge;
+
+  /// Web path: features.dataTransfer.database.snapshotLocation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原前的加密副本位於 {path}。'**
+  String featuresDataTransferDatabaseSnapshotLocation(Object path);
+
+  /// Web path: features.dataTransfer.mega.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 雲端備份'**
+  String get featuresDataTransferMegaTitle;
+
+  /// Web path: features.dataTransfer.mega.state
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'狀態：'**
+  String get featuresDataTransferMegaState;
+
+  /// Web path: features.dataTransfer.mega.configured
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已設定'**
+  String get featuresDataTransferMegaConfigured;
+
+  /// Web path: features.dataTransfer.mega.notConfigured
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'尚未完整設定'**
+  String get featuresDataTransferMegaNotConfigured;
+
+  /// Web path: features.dataTransfer.mega.bucket
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Bucket：'**
+  String get featuresDataTransferMegaBucket;
+
+  /// Web path: features.dataTransfer.mega.configure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定'**
+  String get featuresDataTransferMegaConfigure;
+
+  /// Web path: features.dataTransfer.mega.formHelp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定寫入伺服器持久化設定檔，立即生效。金鑰欄位請重新輸入，不會預填。'**
+  String get featuresDataTransferMegaFormHelp;
+
+  /// Web path: features.dataTransfer.mega.bucketName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Bucket 名稱'**
+  String get featuresDataTransferMegaBucketName;
+
+  /// Web path: features.dataTransfer.mega.prefix
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Prefix（選填）'**
+  String get featuresDataTransferMegaPrefix;
+
+  /// Web path: features.dataTransfer.mega.endpoint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Endpoint（選填，留空自動推算）'**
+  String get featuresDataTransferMegaEndpoint;
+
+  /// Web path: features.dataTransfer.mega.saveSettings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存設定'**
+  String get featuresDataTransferMegaSaveSettings;
 
   /// Web path: features.accounts.typeLabels.securities
   ///
@@ -4724,8 +6776,20 @@ abstract class AppLocalizations {
   /// Web path: ui.appTx.noTagsHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'標籤要先在網頁版建立，之後就能在這裡選。'**
+  /// **'到標籤頁新增，回來就能在這裡選。'**
   String get uiAppTxNoTagsHint;
+
+  /// Web path: ui.appTx.tagsOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標籤都停用了'**
+  String get uiAppTxTagsOff;
+
+  /// Web path: ui.appTx.tagsOffHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到標籤頁打開或新增，回來就能在這裡選。'**
+  String get uiAppTxTagsOffHint;
 
   /// Web path: ui.appTx.tagsFailed
   ///
@@ -7473,6 +9537,18 @@ abstract class AppLocalizations {
   /// **'查詢中...'**
   String get featuresStocksCommonSearching;
 
+  /// Web path: features.stocks.common.buy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'買進'**
+  String get featuresStocksCommonBuy;
+
+  /// Web path: features.stocks.common.sell
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'賣出'**
+  String get featuresStocksCommonSell;
+
   /// Web path: ui.appChart.today
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -8287,6 +10363,360 @@ abstract class AppLocalizations {
   /// **'此卡費率 {rate}%，留空將自動計算'**
   String mobileDynamicCardRateAutoFee(Object rate);
 
+  /// Web path: ui.ai.can.createShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增'**
+  String get uiAiCanCreateShort;
+
+  /// Web path: ui.ai.can.noteShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改備註'**
+  String get uiAiCanNoteShort;
+
+  /// Web path: ui.ai.how.steps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要再連一個，怎麼做'**
+  String get uiAiHowSteps;
+
+  /// Web path: ui.ai.how.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連上 ChatGPT 或 Claude'**
+  String get uiAiHowTitle;
+
+  /// Web path: ui.ai.how.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連好後，可以直接問它「這個月吃飯花了多少」。它會讀這裡的帳來回答。'**
+  String get uiAiHowIntro;
+
+  /// Web path: ui.ai.how.address
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連線位址'**
+  String get uiAiHowAddress;
+
+  /// Web path: ui.ai.how.step1
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製上面的連線位址。'**
+  String get uiAiHowStep1;
+
+  /// Web path: ui.ai.how.step2
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開 ChatGPT 或 Claude 的設定，找「連接器」（Connectors），選新增自訂的，把位址貼上。各家的名稱可能不同，有些方案沒有這個功能。'**
+  String get uiAiHowStep2;
+
+  /// Web path: ui.ai.how.readOnly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛連上時只能看，不能新增或修改。要多給權限，到下面點那個工具。30 天沒有用會自動失效，再連一次就好。'**
+  String get uiAiHowReadOnly;
+
+  /// Web path: ui.ai.list.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在連了哪些'**
+  String get uiAiListTitle;
+
+  /// Web path: ui.ai.list.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有連上任何工具'**
+  String get uiAiListEmpty;
+
+  /// Web path: ui.ai.list.emptyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'照上面的步驟連好後，會出現在這裡。'**
+  String get uiAiListEmptyHint;
+
+  /// Web path: ui.ai.list.partFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有一部分沒有讀到，清單可能不完整。'**
+  String get uiAiListPartFailed;
+
+  /// Web path: ui.ai.list.personal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'個人憑證'**
+  String get uiAiListPersonal;
+
+  /// Web path: ui.ai.can.read
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只能看'**
+  String get uiAiCanRead;
+
+  /// Web path: ui.ai.can.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以新增'**
+  String get uiAiCanCreate;
+
+  /// Web path: ui.ai.can.note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以改備註'**
+  String get uiAiCanNote;
+
+  /// Web path: ui.ai.can.readAnd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以看、{list}'**
+  String uiAiCanReadAnd(Object list);
+
+  /// Web path: ui.ai.sheet.can
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以做什麼'**
+  String get uiAiSheetCan;
+
+  /// Web path: ui.ai.sheet.read
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可用的查詢工具'**
+  String get uiAiSheetRead;
+
+  /// Web path: ui.ai.sheet.readWhat
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寫入開關立即生效。修改期限或勾選下方的查詢工具後，請按儲存。不同工具可能查到相同資料。'**
+  String get uiAiSheetReadWhat;
+
+  /// Web path: ui.ai.sheet.createHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'幫你記一筆交易或信用卡還款。只能新增，不能修改或刪除。'**
+  String get uiAiSheetCreateHint;
+
+  /// Web path: ui.ai.sheet.noteHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只能改交易的備註，金額、日期、分類都不能改。'**
+  String get uiAiSheetNoteHint;
+
+  /// Web path: ui.ai.sheet.never
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不管怎麼設定，它都不能刪除你的資料。'**
+  String get uiAiSheetNever;
+
+  /// Web path: ui.ai.sheet.since
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第一次連上'**
+  String get uiAiSheetSince;
+
+  /// Web path: ui.ai.cut.action
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中斷'**
+  String get uiAiCutAction;
+
+  /// Web path: ui.ai.cut.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中斷這個 AI 工具？'**
+  String get uiAiCutTitle;
+
+  /// Web path: ui.ai.cut.effect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它會立刻不能再讀你的資料。'**
+  String get uiAiCutEffect;
+
+  /// Web path: ui.ai.cut.again
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要再用，得從那個工具重新連線，再允許一次。'**
+  String get uiAiCutAgain;
+
+  /// Web path: ui.ai.cut.keep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它之前幫你記的帳會留著，已經讀過的內容也收不回來。'**
+  String get uiAiCutKeep;
+
+  /// Web path: ui.ai.cut.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已中斷「{name}」'**
+  String uiAiCutDone(Object name);
+
+  /// Web path: ui.ai.pat.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'進階：個人憑證'**
+  String get uiAiPatTitle;
+
+  /// Web path: ui.ai.pat.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有些工具不能用上面的方法登入，要自己貼一串憑證。多數人用不到。'**
+  String get uiAiPatIntro;
+
+  /// Web path: ui.ai.pat.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增憑證'**
+  String get uiAiPatAdd;
+
+  /// Web path: ui.ai.pat.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立憑證'**
+  String get uiAiPatCreate;
+
+  /// Web path: ui.ai.pat.nameHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寫給哪個工具用的，之後才認得出來。'**
+  String get uiAiPatNameHint;
+
+  /// Web path: ui.ai.pat.once
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'憑證建好了，現在就複製'**
+  String get uiAiPatOnce;
+
+  /// Web path: ui.ai.pat.onceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能看你的帳，不要貼給別人。'**
+  String get uiAiPatOnceHint;
+
+  /// Web path: ui.ai.pat.revokeTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷這組憑證？'**
+  String get uiAiPatRevokeTitle;
+
+  /// Web path: ui.ai.pat.revokeEffect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用這組憑證的工具會立刻不能再讀你的資料。'**
+  String get uiAiPatRevokeEffect;
+
+  /// Web path: ui.ai.pat.revokeNoUndo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷後不能恢復，要用就得重新建立一組。'**
+  String get uiAiPatRevokeNoUndo;
+
+  /// Web path: ui.appAi.step3
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它會打開 AssetPilot 的網頁請你登入。看清楚是哪個工具，按「允許連接」就連好了。'**
+  String get uiAppAiStep3;
+
+  /// Web path: ui.appAi.toolLedgers
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢可存取帳本'**
+  String get uiAppAiToolLedgers;
+
+  /// Web path: ui.appAi.toolTransactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢交易明細'**
+  String get uiAppAiToolTransactions;
+
+  /// Web path: ui.appAi.toolSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'彙整收支'**
+  String get uiAppAiToolSummary;
+
+  /// Web path: ui.appAi.toolAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢帳戶'**
+  String get uiAppAiToolAccounts;
+
+  /// Web path: ui.appAi.toolCategories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢收支分類'**
+  String get uiAppAiToolCategories;
+
+  /// Web path: ui.appAi.toolBudgets
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢預算'**
+  String get uiAppAiToolBudgets;
+
+  /// Web path: ui.appAi.toolRecurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢固定收支'**
+  String get uiAppAiToolRecurring;
+
+  /// Web path: ui.appAi.toolHoldings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票持股'**
+  String get uiAppAiToolHoldings;
+
+  /// Web path: ui.appAi.toolTrades
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票交易'**
+  String get uiAppAiToolTrades;
+
+  /// Web path: ui.appAi.toolDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票股利'**
+  String get uiAppAiToolDividends;
+
+  /// Web path: ui.appAi.toolStockPlans
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票定期定額'**
+  String get uiAppAiToolStockPlans;
+
+  /// Web path: ui.appAi.toolRealized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票已實現損益'**
+  String get uiAppAiToolRealized;
+
+  /// Web path: ui.appAi.toolRepayPreview
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'信用卡還款分配試算'**
+  String get uiAppAiToolRepayPreview;
+
+  /// Web path: ui.appAi.toolRepayments
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢信用卡還款紀錄'**
+  String get uiAppAiToolRepayments;
+
+  /// Web path: ui.appAi.toolTags
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢標籤'**
+  String get uiAppAiToolTags;
+
+  /// Web path: ui.appAi.toolGoals
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢儲蓄目標'**
+  String get uiAppAiToolGoals;
+
+  /// Web path: ui.appAi.toolLoans
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢還款計畫'**
+  String get uiAppAiToolLoans;
+
   /// Web path: admin.roleChange.title
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -8503,17 +10933,47 @@ abstract class AppLocalizations {
   /// **'成功和失敗的登入都會記下來，保留 90 天。'**
   String get uiAdminAboutLogins;
 
+  /// Web path: ui.admin.about.email
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'報表、帳本邀請和測試信都從這裡寄出。'**
+  String get uiAdminAboutEmail;
+
+  /// Web path: ui.admin.about.push
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讓瀏覽器和電腦跳出提醒通知。'**
+  String get uiAdminAboutPush;
+
+  /// Web path: ui.admin.about.reports
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'定期把收支報表寄到使用者的信箱。'**
+  String get uiAdminAboutReports;
+
   /// Web path: ui.admin.about.stocks
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'台股開盤時，定時更新所有人持股的現價。'**
   String get uiAdminAboutStocks;
 
+  /// Web path: ui.admin.about.ai
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把 iPhone 收到的消費通知交給辨識服務，變成一筆待確認的草稿。'**
+  String get uiAdminAboutAi;
+
   /// Web path: ui.admin.about.photos
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'記帳時附上的照片放在哪裡，以及怎麼保護。'**
   String get uiAdminAboutPhotos;
+
+  /// Web path: ui.admin.about.backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看上次備份是什麼時候、有沒有成功。'**
+  String get uiAdminAboutBackup;
 
   /// Web path: ui.admin.about.audit
   ///
@@ -8592,6 +11052,48 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'{count} 天'**
   String uiAdminTimeDays(Object count);
+
+  /// Web path: ui.admin.weekday.0
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期日'**
+  String get uiAdminWeekday0;
+
+  /// Web path: ui.admin.weekday.1
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期一'**
+  String get uiAdminWeekday1;
+
+  /// Web path: ui.admin.weekday.2
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期二'**
+  String get uiAdminWeekday2;
+
+  /// Web path: ui.admin.weekday.3
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期三'**
+  String get uiAdminWeekday3;
+
+  /// Web path: ui.admin.weekday.4
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期四'**
+  String get uiAdminWeekday4;
+
+  /// Web path: ui.admin.weekday.5
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期五'**
+  String get uiAdminWeekday5;
+
+  /// Web path: ui.admin.weekday.6
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期六'**
+  String get uiAdminWeekday6;
 
   /// Web path: ui.admin.status.todo
   ///
@@ -9793,6 +12295,420 @@ abstract class AppLocalizations {
   /// **'已刪除 {count} 筆登入紀錄'**
   String uiAdminLoginsDeleted(Object count);
 
+  /// Web path: ui.admin.email.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用什麼寄信'**
+  String get uiAdminEmailTitle;
+
+  /// Web path: ui.admin.email.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先用主要的，寄不出去才換備援。'**
+  String get uiAdminEmailHint;
+
+  /// Web path: ui.admin.email.unset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定寄信服務。報表、帳本邀請和測試信都寄不出去。'**
+  String get uiAdminEmailUnset;
+
+  /// Web path: ui.admin.email.primary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'主要'**
+  String get uiAdminEmailPrimary;
+
+  /// Web path: ui.admin.email.fallback
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備援'**
+  String get uiAdminEmailFallback;
+
+  /// Web path: ui.admin.email.noFallback
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'主要的壞掉時就寄不出去'**
+  String get uiAdminEmailNoFallback;
+
+  /// Web path: ui.admin.email.test
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄一封測試信給我'**
+  String get uiAdminEmailTest;
+
+  /// Web path: ui.admin.email.testHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄到你自己的信箱。'**
+  String get uiAdminEmailTestHint;
+
+  /// Web path: ui.admin.email.sending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在寄，最多可能要幾分鐘。'**
+  String get uiAdminEmailSending;
+
+  /// Web path: ui.admin.email.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經寄到 {to}，用的是 {provider}。沒看到的話，找一下垃圾信。'**
+  String uiAdminEmailSent(Object to, Object provider);
+
+  /// Web path: ui.admin.email.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在主機的環境變數選好主要與備援（填 smtp 或 resend），再填那一種服務的帳號，然後重新啟動伺服器。'**
+  String get uiAdminEmailHowTo;
+
+  /// Web path: ui.admin.push.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'瀏覽器推播'**
+  String get uiAdminPushTitle;
+
+  /// Web path: ui.admin.push.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個人要收哪些通知，在自己的「通知」設定裡選。'**
+  String get uiAdminPushHint;
+
+  /// Web path: ui.admin.push.broken
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'推播不能用。這台伺服器的金鑰和資料庫登記的不同，或還沒有金鑰。'**
+  String get uiAdminPushBroken;
+
+  /// Web path: ui.admin.push.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'推播金鑰'**
+  String get uiAdminPushKey;
+
+  /// Web path: ui.admin.push.noKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不能用'**
+  String get uiAdminPushNoKey;
+
+  /// Web path: ui.admin.push.keyNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換掉金鑰，所有人都要重新打開通知。'**
+  String get uiAdminPushKeyNote;
+
+  /// Web path: ui.admin.push.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'通常第一次啟動時會自動產生。同時執行好幾台伺服器時，每一台都要填相同的兩把金鑰。'**
+  String get uiAdminPushHowTo;
+
+  /// Web path: ui.admin.reports.list
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄送排程'**
+  String get uiAdminReportsList;
+
+  /// Web path: ui.admin.reports.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增報表寄送'**
+  String get uiAdminReportsAdd;
+
+  /// Web path: ui.admin.reports.addHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從下一次到的時間開始寄。'**
+  String get uiAdminReportsAddHint;
+
+  /// Web path: ui.admin.reports.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有寄送排程'**
+  String get uiAdminReportsNone;
+
+  /// Web path: ui.admin.reports.noneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增之後，會定期把收支報表寄到那個人的信箱。'**
+  String get uiAdminReportsNoneHint;
+
+  /// Web path: ui.admin.reports.noMail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定寄信服務，到時間也寄不出去。'**
+  String get uiAdminReportsNoMail;
+
+  /// Web path: ui.admin.reports.to
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄給誰'**
+  String get uiAdminReportsTo;
+
+  /// Web path: ui.admin.reports.state
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'狀態'**
+  String get uiAdminReportsState;
+
+  /// Web path: ui.admin.reports.on
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用中'**
+  String get uiAdminReportsOn;
+
+  /// Web path: ui.admin.reports.paused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已暫停'**
+  String get uiAdminReportsPaused;
+
+  /// Web path: ui.admin.reports.oldChannel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要改用 Email'**
+  String get uiAdminReportsOldChannel;
+
+  /// Web path: ui.admin.reports.lastAt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次寄送'**
+  String get uiAdminReportsLastAt;
+
+  /// Web path: ui.admin.reports.lastResult
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次結果'**
+  String get uiAdminReportsLastResult;
+
+  /// Web path: ui.admin.reports.lastFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次沒有寄成功'**
+  String get uiAdminReportsLastFailed;
+
+  /// Web path: ui.admin.reports.neverSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒寄過'**
+  String get uiAdminReportsNeverSent;
+
+  /// Web path: ui.admin.reports.gone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經刪除的使用者'**
+  String get uiAdminReportsGone;
+
+  /// Web path: ui.admin.reports.daily
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天 {time}'**
+  String uiAdminReportsDaily(Object time);
+
+  /// Web path: ui.admin.reports.weekly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每{day} {time}'**
+  String uiAdminReportsWeekly(Object day, Object time);
+
+  /// Web path: ui.admin.reports.monthly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月 {day} 日 {time}'**
+  String uiAdminReportsMonthly(Object day, Object time);
+
+  /// Web path: ui.admin.reports.monthEnd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月最後一天 {time}'**
+  String uiAdminReportsMonthEnd(Object time);
+
+  /// Web path: ui.admin.reports.often
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多久一次'**
+  String get uiAdminReportsOften;
+
+  /// Web path: ui.admin.reports.freq.daily
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天'**
+  String get uiAdminReportsFreqDaily;
+
+  /// Web path: ui.admin.reports.freq.weekly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每週'**
+  String get uiAdminReportsFreqWeekly;
+
+  /// Web path: ui.admin.reports.freq.monthly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月'**
+  String get uiAdminReportsFreqMonthly;
+
+  /// Web path: ui.admin.reports.weekday
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期幾'**
+  String get uiAdminReportsWeekday;
+
+  /// Web path: ui.admin.reports.day
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'哪一天'**
+  String get uiAdminReportsDay;
+
+  /// Web path: ui.admin.reports.dayOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{day} 日'**
+  String uiAdminReportsDayOf(Object day);
+
+  /// Web path: ui.admin.reports.lastDay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後一天'**
+  String get uiAdminReportsLastDay;
+
+  /// Web path: ui.admin.reports.time
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'幾點'**
+  String get uiAdminReportsTime;
+
+  /// Web path: ui.admin.reports.preview
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{when} 寄出。'**
+  String uiAdminReportsPreview(Object when);
+
+  /// Web path: ui.admin.reports.twin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經有一份一模一樣的（{when}），不用再新增。'**
+  String uiAdminReportsTwin(Object when);
+
+  /// Web path: ui.admin.reports.zoneNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'時間是收件人自己設定的時區。'**
+  String get uiAdminReportsZoneNote;
+
+  /// Web path: ui.admin.reports.monthlyNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'月報一個月只會寄一次，按「馬上寄」也算。時間是收件人自己設定的時區。'**
+  String get uiAdminReportsMonthlyNote;
+
+  /// Web path: ui.admin.reports.added
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已新增報表寄送'**
+  String get uiAdminReportsAdded;
+
+  /// Web path: ui.admin.reports.nowPaused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已暫停寄送'**
+  String get uiAdminReportsNowPaused;
+
+  /// Web path: ui.admin.reports.nowOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已恢復寄送'**
+  String get uiAdminReportsNowOn;
+
+  /// Web path: ui.admin.reports.nowEmail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已改用 Email，按「恢復」就會開始寄'**
+  String get uiAdminReportsNowEmail;
+
+  /// Web path: ui.admin.reports.useEmail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改用 Email'**
+  String get uiAdminReportsUseEmail;
+
+  /// Web path: ui.admin.reports.sendNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'馬上寄'**
+  String get uiAdminReportsSendNow;
+
+  /// Web path: ui.admin.reports.deleteAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這份報表寄送？'**
+  String get uiAdminReportsDeleteAsk;
+
+  /// Web path: ui.admin.reports.deleteStop
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'之後不會再寄給這個人。'**
+  String get uiAdminReportsDeleteStop;
+
+  /// Web path: ui.admin.reports.deleteKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳目和已經寄出的信不受影響。'**
+  String get uiAdminReportsDeleteKeep;
+
+  /// Web path: ui.admin.reports.deleteGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除'**
+  String get uiAdminReportsDeleteGo;
+
+  /// Web path: ui.admin.reports.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除報表寄送'**
+  String get uiAdminReportsDeleted;
+
+  /// Web path: ui.admin.reports.result.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已寄給 {email}：{detail}'**
+  String uiAdminReportsResultSent(Object email, Object detail);
+
+  /// Web path: ui.admin.reports.result.partly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只寄成功一部分：{detail}'**
+  String uiAdminReportsResultPartly(Object detail);
+
+  /// Web path: ui.admin.reports.result.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有寄成功：{detail}'**
+  String uiAdminReportsResultFailed(Object detail);
+
+  /// Web path: ui.admin.reports.result.sending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一份正在寄，等一下再看結果。'**
+  String get uiAdminReportsResultSending;
+
+  /// Web path: ui.admin.reports.result.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份排程已經不在了。'**
+  String get uiAdminReportsResultMissing;
+
+  /// Web path: ui.admin.reports.result.disabled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份排程已經暫停。'**
+  String get uiAdminReportsResultDisabled;
+
+  /// Web path: ui.admin.reports.result.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有寄：{detail}'**
+  String uiAdminReportsResultSkipped(Object detail);
+
   /// Web path: ui.admin.stocks.title
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -9912,6 +12828,120 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'{total} 檔裡更新了 {updated} 檔，{failed} 檔沒有抓到，維持之前的價格。'**
   String uiAdminStocksPartly(Object total, Object updated, Object failed);
+
+  /// Web path: ui.admin.ai.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'辨識服務'**
+  String get uiAdminAiTitle;
+
+  /// Web path: ui.admin.ai.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'使用和 OpenAI 相容的服務。只會送出篩選過、遮掉卡號的通知文字。'**
+  String get uiAdminAiHint;
+
+  /// Web path: ui.admin.ai.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開放 iPhone 使用'**
+  String get uiAdminAiOpen;
+
+  /// Web path: ui.admin.ai.openHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個人還要自己同意才會開始用。'**
+  String get uiAdminAiOpenHint;
+
+  /// Web path: ui.admin.ai.endpoint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'服務網址'**
+  String get uiAdminAiEndpoint;
+
+  /// Web path: ui.admin.ai.endpointHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要用 https 開頭的公開網址。換網址時，金鑰要重新輸入。'**
+  String get uiAdminAiEndpointHint;
+
+  /// Web path: ui.admin.ai.model
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'模型名稱'**
+  String get uiAdminAiModel;
+
+  /// Web path: ui.admin.ai.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 金鑰'**
+  String get uiAdminAiKey;
+
+  /// Web path: ui.admin.ai.keySet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已設定，不會顯示內容。留空就繼續用現在的。'**
+  String get uiAdminAiKeySet;
+
+  /// Web path: ui.admin.ai.keyUnset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定。'**
+  String get uiAdminAiKeyUnset;
+
+  /// Web path: ui.admin.ai.removeKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'移除現在的金鑰'**
+  String get uiAdminAiRemoveKey;
+
+  /// Web path: ui.admin.ai.removeKeyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好後就不能辨識，也會停止開放。'**
+  String get uiAdminAiRemoveKeyHint;
+
+  /// Web path: ui.admin.ai.cannotStore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這台伺服器還不能保存金鑰，要先在主機上設定。'**
+  String get uiAdminAiCannotStore;
+
+  /// Web path: ui.admin.ai.conflict
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛剛有人先改過了，還沒有存。看看下面現在的內容；要用你的內容蓋過去，就再存一次。'**
+  String get uiAdminAiConflict;
+
+  /// Web path: ui.admin.ai.theirs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在存的內容'**
+  String get uiAdminAiTheirs;
+
+  /// Web path: ui.admin.ai.test
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'測試連線'**
+  String get uiAdminAiTest;
+
+  /// Web path: ui.admin.ai.testHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'測試會送出一則假的消費通知，用的是已經存好的設定。'**
+  String get uiAdminAiTestHint;
+
+  /// Web path: ui.admin.ai.tested
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連線成功，範例通知辨識正確。'**
+  String get uiAdminAiTested;
+
+  /// Web path: ui.admin.ai.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在主機的環境變數設定一組加密用的金鑰，重新啟動後就能在這裡保存 API 金鑰。'**
+  String get uiAdminAiHowTo;
 
   /// Web path: ui.admin.photos.title
   ///
@@ -10084,6 +13114,12 @@ abstract class AppLocalizations {
     Object failed,
   );
 
+  /// Web path: ui.admin.photos.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用下面的指令產生一組金鑰，填進主機的環境變數，再重新啟動。金鑰要另外備份，弄丟就打不開照片。'**
+  String get uiAdminPhotosHowTo;
+
   /// Web path: ui.admin.photos.compressTitle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -10148,6 +13184,96 @@ abstract class AppLocalizations {
     Object failed,
     Object size,
   );
+
+  /// Web path: ui.admin.backup.auto
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動備份'**
+  String get uiAdminBackupAuto;
+
+  /// Web path: ui.admin.backup.autoHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Restic 定時把資料庫和照片加密，存到 MEGA S4。'**
+  String get uiAdminBackupAutoHint;
+
+  /// Web path: ui.admin.backup.autoHidden
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動備份的狀態只有超級管理員看得到。'**
+  String get uiAdminBackupAutoHidden;
+
+  /// Web path: ui.admin.backup.autoOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已設定，但沒有打開'**
+  String get uiAdminBackupAutoOff;
+
+  /// Web path: ui.admin.backup.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{time} 那次備份失敗。'**
+  String uiAdminBackupFailed(Object time);
+
+  /// Web path: ui.admin.backup.state
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在'**
+  String get uiAdminBackupState;
+
+  /// Web path: ui.admin.backup.every
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每 {hours} 小時一次'**
+  String uiAdminBackupEvery(Object hours);
+
+  /// Web path: ui.admin.backup.keep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留'**
+  String get uiAdminBackupKeep;
+
+  /// Web path: ui.admin.backup.keepValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{days} 天，至少 {count} 份'**
+  String uiAdminBackupKeepValue(Object days, Object count);
+
+  /// Web path: ui.admin.backup.manual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自己下載或上傳'**
+  String get uiAdminBackupManual;
+
+  /// Web path: ui.admin.backup.manualHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把整個資料庫加密成一個檔案，自己收好，或上傳到 MEGA S4。'**
+  String get uiAdminBackupManualHint;
+
+  /// Web path: ui.admin.backup.lastManual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近一次'**
+  String get uiAdminBackupLastManual;
+
+  /// Web path: ui.admin.backup.neverManual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有紀錄'**
+  String get uiAdminBackupNeverManual;
+
+  /// Web path: ui.admin.backup.byMega
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳到 MEGA S4'**
+  String get uiAdminBackupByMega;
+
+  /// Web path: ui.admin.backup.byDownload
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載'**
+  String get uiAdminBackupByDownload;
 
   /// Web path: ui.admin.audit.who
   ///
@@ -12075,6 +15201,42 @@ abstract class AppLocalizations {
   /// **'到主機上打開自動校時。Linux 執行 timedatectl set-ntp true，Windows 在「日期和時間」打開自動設定時間。容器用的是主機的時鐘，不用另外設定。'**
   String get uiAdminClockHowTo;
 
+  /// Web path: ui.outside.credits.counts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'共 {total} 項：{kinds}。其中 {marked} 項需要標示來源。'**
+  String uiOutsideCreditsCounts(Object total, Object kinds, Object marked);
+
+  /// Web path: ui.outside.credits.kind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} {count}'**
+  String uiOutsideCreditsKind(Object name, Object count);
+
+  /// Web path: ui.outside.credits.when
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'什麼時候會送出什麼'**
+  String get uiOutsideCreditsWhen;
+
+  /// Web path: ui.outside.credits.list
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部的服務'**
+  String get uiOutsideCreditsList;
+
+  /// Web path: ui.appAbout.site
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 的官方網站（打開瀏覽器）'**
+  String uiAppAboutSite(Object name);
+
+  /// Web path: ui.appAbout.mailCopied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手機沒有可以寄信的 App，已經複製 {mail}'**
+  String uiAppAboutMailCopied(Object mail);
+
   /// Web path: ui.shell.nav.home
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12266,6 +15428,36 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'{year} 年 {month} 月'**
   String uiShellMonthLabel(Object year, Object month);
+
+  /// Web path: ui.shell.month.current
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'回到本月'**
+  String get uiShellMonthCurrent;
+
+  /// Web path: ui.shell.todo.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有要處理的事'**
+  String get uiShellTodoEmpty;
+
+  /// Web path: ui.shell.todo.invoices
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 張發票待確認'**
+  String uiShellTodoInvoices(Object count);
+
+  /// Web path: ui.shell.todo.recurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆固定收支需要處理'**
+  String uiShellTodoRecurring(Object count);
+
+  /// Web path: ui.shell.todo.shortfall
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 帳戶餘額可能不夠'**
+  String uiShellTodoShortfall(Object date);
 
   /// Web path: ui.shell.unsent.description
   ///
@@ -12548,6 +15740,168 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'轉出'**
   String get uiCalendarTransferOut;
+
+  /// Web path: settings.apiIntegration.scope.transactionsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取交易'**
+  String get settingsApiIntegrationScopeTransactionsRead;
+
+  /// Web path: settings.apiIntegration.scope.transactionsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增交易'**
+  String get settingsApiIntegrationScopeTransactionsWrite;
+
+  /// Web path: settings.apiIntegration.scope.accountsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取帳戶'**
+  String get settingsApiIntegrationScopeAccountsRead;
+
+  /// Web path: settings.apiIntegration.scope.accountsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增帳戶'**
+  String get settingsApiIntegrationScopeAccountsWrite;
+
+  /// Web path: settings.apiIntegration.scope.categoriesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取分類'**
+  String get settingsApiIntegrationScopeCategoriesRead;
+
+  /// Web path: settings.apiIntegration.scope.categoriesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理分類'**
+  String get settingsApiIntegrationScopeCategoriesWrite;
+
+  /// Web path: settings.apiIntegration.scope.webhooksManage
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理 Webhook'**
+  String get settingsApiIntegrationScopeWebhooksManage;
+
+  /// Web path: settings.apiIntegration.scope.planningRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢預算、儲蓄目標與還款計畫'**
+  String get settingsApiIntegrationScopePlanningRead;
+
+  /// Web path: settings.apiIntegration.scope.planningWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增、修改與刪除預算、儲蓄目標及還款計畫'**
+  String get settingsApiIntegrationScopePlanningWrite;
+
+  /// Web path: settings.apiIntegration.scope.activityRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢轉帳、信用卡還款、帳戶活動與標籤統計'**
+  String get settingsApiIntegrationScopeActivityRead;
+
+  /// Web path: settings.apiIntegration.scope.activityWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'維護轉帳、交易、信用卡還款與分類排序'**
+  String get settingsApiIntegrationScopeActivityWrite;
+
+  /// Web path: settings.apiIntegration.scope.recurringWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'維護與切換固定收支'**
+  String get settingsApiIntegrationScopeRecurringWrite;
+
+  /// Web path: settings.apiIntegration.scope.investmentsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢持股、買賣、股利、績效與定期定額'**
+  String get settingsApiIntegrationScopeInvestmentsRead;
+
+  /// Web path: settings.apiIntegration.scope.investmentsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'維護股票、交易、股利、費率與定期定額（可連動現金）'**
+  String get settingsApiIntegrationScopeInvestmentsWrite;
+
+  /// Web path: settings.apiIntegration.scope.reportsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢首頁、資產淨值、綜合報表與行事曆'**
+  String get settingsApiIntegrationScopeReportsRead;
+
+  /// Web path: settings.apiIntegration.scope.ratesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢帳本匯率'**
+  String get settingsApiIntegrationScopeRatesRead;
+
+  /// Web path: settings.apiIntegration.scope.ratesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'修改及刪除單一幣別匯率'**
+  String get settingsApiIntegrationScopeRatesWrite;
+
+  /// Web path: settings.apiIntegration.scope.reconciliationRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢銀行對帳紀錄與格式'**
+  String get settingsApiIntegrationScopeReconciliationRead;
+
+  /// Web path: settings.apiIntegration.scope.reconciliationWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入對帳單、管理對帳格式'**
+  String get settingsApiIntegrationScopeReconciliationWrite;
+
+  /// Web path: settings.apiIntegration.scope.batchWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'批次修改、刪除與匯入（需搭配各領域權限）'**
+  String get settingsApiIntegrationScopeBatchWrite;
+
+  /// Web path: settings.apiIntegration.scope.filesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取交易照片與附件'**
+  String get settingsApiIntegrationScopeFilesRead;
+
+  /// Web path: settings.apiIntegration.scope.filesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳或刪除交易附件'**
+  String get settingsApiIntegrationScopeFilesWrite;
+
+  /// Web path: settings.apiIntegration.scope.exportRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出帳本檔案（需搭配各領域權限）'**
+  String get settingsApiIntegrationScopeExportRead;
+
+  /// Web path: settings.apiIntegration.scope.receiptsRecognize
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送收據影像給已設定的辨識服務（可能產生費用）'**
+  String get settingsApiIntegrationScopeReceiptsRecognize;
+
+  /// Web path: settings.apiIntegration.event.created
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易新增'**
+  String get settingsApiIntegrationEventCreated;
+
+  /// Web path: settings.apiIntegration.event.updated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易修改'**
+  String get settingsApiIntegrationEventUpdated;
+
+  /// Web path: settings.apiIntegration.event.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易刪除'**
+  String get settingsApiIntegrationEventDeleted;
 
   /// Web path: ui.ledgers.list
   ///
@@ -13317,6 +16671,78 @@ abstract class AppLocalizations {
   /// **'找不到可存取的帳本。'**
   String get ledgerNoLedger;
 
+  /// Web path: ui.reconcile.format.nth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {number} 欄'**
+  String uiReconcileFormatNth(Object number);
+
+  /// Web path: features.reports.baseCurrencyLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'基準幣別'**
+  String get featuresReportsBaseCurrencyLabel;
+
+  /// Web path: features.reports.rateSource
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯率來源：{source}（{time}）'**
+  String featuresReportsRateSource(Object source, Object time);
+
+  /// Web path: features.reports.rateSourceIdentity
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'基準幣別為 TWD，無須換算'**
+  String get featuresReportsRateSourceIdentity;
+
+  /// Web path: features.reports.rateSourceManual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手動輸入匯率'**
+  String get featuresReportsRateSourceManual;
+
+  /// Web path: features.reports.rateSourceApi
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全球即時匯率 API（沿用既有快取）'**
+  String get featuresReportsRateSourceApi;
+
+  /// Web path: features.reports.rateSourceDefault
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'系統預設匯率（尚未設定該幣別）'**
+  String get featuresReportsRateSourceDefault;
+
+  /// Web path: features.reports.exportCsv
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 CSV'**
+  String get featuresReportsExportCsv;
+
+  /// Web path: features.reports.rateTimestampUnavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'未提供時間戳（系統預設匯率）'**
+  String get featuresReportsRateTimestampUnavailable;
+
+  /// Web path: features.reports.heatmap.rangeLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示範圍'**
+  String get featuresReportsHeatmapRangeLabel;
+
+  /// Web path: features.reports.heatmap.rollingYear
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近一年'**
+  String get featuresReportsHeatmapRollingYear;
+
+  /// Web path: features.reports.heatmap.yearOption
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年'**
+  String featuresReportsHeatmapYearOption(Object year);
+
   /// Web path: ui.reports.view.heatmap
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13701,11 +17127,65 @@ abstract class AppLocalizations {
   /// **'和{than}比，差在哪裡'**
   String uiReportsMovesTitleIncome(Object than);
 
+  /// Web path: ui.reports.currencyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額用帳本的匯率換算，只影響這一頁。'**
+  String get uiReportsCurrencyHint;
+
+  /// Web path: ui.reports.inCurrency
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'以 {currency} 計算。'**
+  String uiReportsInCurrency(Object currency);
+
   /// Web path: ui.reports.schedule
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'定期寄送報表'**
   String get uiReportsSchedule;
+
+  /// Web path: ui.reports.noRate.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有 {currency} 的匯率'**
+  String uiReportsNoRateTitle(Object currency);
+
+  /// Web path: ui.reports.noRate.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你的資料都還在，只是算不出這種幣別的金額。到帳戶頁設定匯率，或先用台幣看。'**
+  String get uiReportsNoRateHint;
+
+  /// Web path: ui.reports.noRate.viewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你的資料都還在，只是算不出這種幣別的金額。先用台幣看，或請帳本的擁有者設定匯率。'**
+  String get uiReportsNoRateViewer;
+
+  /// Web path: ui.reports.noRate.useTwd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用台幣看'**
+  String get uiReportsNoRateUseTwd;
+
+  /// Web path: ui.reports.noRate.setRate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去設定匯率'**
+  String get uiReportsNoRateSetRate;
+
+  /// Web path: ui.reports.heatmap.expense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天花多少'**
+  String get uiReportsHeatmapExpense;
+
+  /// Web path: ui.reports.heatmap.income
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天收入多少'**
+  String get uiReportsHeatmapIncome;
 
   /// Web path: ui.appReports.customHint
   ///
@@ -13746,7 +17226,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.reports.heatmapHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'用深淺看一整年哪幾天花得多，也可以匯出成檔案'**
+  /// **'用深淺看一整年哪幾天花得多、哪幾天有收入'**
   String get uiAppReportsHeatmapHint;
 
   /// Web path: ui.appReports.board
@@ -13758,7 +17238,7 @@ abstract class AppLocalizations {
   /// Web path: ui.appReports.boardHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'一整年每個月的收支與資產，放在同一張表'**
+  /// **'今年每個月的收支、資產與負債'**
   String get uiAppReportsBoardHint;
 
   /// Web path: ui.appSend.to
@@ -14217,6 +17697,96 @@ abstract class AppLocalizations {
   /// **'為了安全，要先確認是你本人。請重新登入，五分鐘內回到這裡再做一次。這次什麼都還沒有改。'**
   String get uiAppSettingsReauth;
 
+  /// Web path: ui.appConfirm.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先確認是你本人'**
+  String get uiAppConfirmTitle;
+
+  /// Web path: ui.appCodes.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存成檔案'**
+  String get uiAppCodesSave;
+
+  /// Web path: ui.appCodes.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已存成檔案'**
+  String get uiAppCodesSaved;
+
+  /// Web path: ui.appCodes.copyFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有複製成功，請改存成檔案，或自己抄下來。'**
+  String get uiAppCodesCopyFailed;
+
+  /// Web path: ui.appCodes.wait
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒複製也沒存成檔案。關掉後就看不到了，已經抄下來了嗎？'**
+  String get uiAppCodesWait;
+
+  /// Web path: ui.appLinkGoogle.why
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁定後可以用這個 Google 帳號登入。會打開 Google 的頁面，選好帳號後回到這裡。'**
+  String get uiAppLinkGoogleWhy;
+
+  /// Web path: ui.appLinkGoogle.go
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇 Google 帳號'**
+  String get uiAppLinkGoogleGo;
+
+  /// Web path: ui.appLinkGoogle.wait
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請在瀏覽器選好 Google 帳號，完成後會回到這裡。瀏覽器已經關掉的話，按「取消」再選一次。'**
+  String get uiAppLinkGoogleWait;
+
+  /// Web path: ui.appConfirm.why
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。'**
+  String get uiAppConfirmWhy;
+
+  /// Web path: ui.appConfirm.google
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Google 確認'**
+  String get uiAppConfirmGoogle;
+
+  /// Web path: ui.appConfirm.waitClosed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'瀏覽器已經關掉的話，按「取消」再確認一次。'**
+  String get uiAppConfirmWaitClosed;
+
+  /// Web path: ui.appConfirm.otherTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才登入的是另一個帳號'**
+  String get uiAppConfirmOtherTitle;
+
+  /// Web path: ui.appConfirm.otherHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'App 裡還是原本的帳號，什麼都沒有改。請改用 {email} 這個帳號再確認一次。'**
+  String uiAppConfirmOtherHint(Object email);
+
+  /// Web path: ui.appConfirm.passkeyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可能是取消了，或等超過五分鐘。什麼都沒有改，再確認一次就可以。'**
+  String get uiAppConfirmPasskeyHint;
+
+  /// Web path: ui.appConfirm.unread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還不能確認身分'**
+  String get uiAppConfirmUnread;
+
   /// Web path: ui.appSettings.openWeb
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14229,29 +17799,11 @@ abstract class AppLocalizations {
   /// **'這件事要在瀏覽器裡做，會先離開 App。登入後按「新增 Passkey」，再用指紋、臉部或螢幕鎖確認。做完回到 App 就看得到。'**
   String get uiAppSettingsPasskeyWeb;
 
-  /// Web path: ui.appSettings.codesWeb
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這件事要在瀏覽器裡做，會先離開 App。登入後按「復原碼」那一區的按鈕。內容只會顯示一次，記得先抄下來或下載。'**
-  String get uiAppSettingsCodesWeb;
-
-  /// Web path: ui.appSettings.codesOld
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'產生新的以後，現在這 {count} 組會馬上失效。'**
-  String uiAppSettingsCodesOld(Object count);
-
   /// Web path: ui.appSettings.codesUnread
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'讀不到復原碼的狀態'**
   String get uiAppSettingsCodesUnread;
-
-  /// Web path: ui.appSettings.googleWeb
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這件事要在瀏覽器裡做，會先離開 App。登入後按「綁定 Google 帳號」。做完回到 App 就看得到。'**
-  String get uiAppSettingsGoogleWeb;
 
   /// Web path: ui.appSettings.countries
   ///
@@ -14259,17 +17811,11 @@ abstract class AppLocalizations {
   /// **'TW=台灣,JP=日本,US=美國,CN=中國,HK=香港,MO=澳門,KR=南韓,SG=新加坡,MY=馬來西亞,TH=泰國,VN=越南,PH=菲律賓,ID=印尼,IN=印度,AU=澳洲,NZ=紐西蘭,CA=加拿大,GB=英國,DE=德國,FR=法國,NL=荷蘭,IE=愛爾蘭,CH=瑞士,AT=奧地利,BE=比利時,IT=義大利,ES=西班牙,PT=葡萄牙,SE=瑞典,NO=挪威,FI=芬蘭,DK=丹麥,PL=波蘭,CZ=捷克,TR=土耳其,AE=阿拉伯聯合大公國,BR=巴西,MX=墨西哥,RU=俄羅斯,UA=烏克蘭,IL=以色列,ZA=南非'**
   String get uiAppSettingsCountries;
 
-  /// Web path: ui.appSettings.zones
+  /// Web path: ui.appSettings.zoneSearch
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Asia/Taipei=台北標準時間,Asia/Tokyo=日本標準時間,Asia/Hong_Kong=香港時間,Asia/Shanghai=中國標準時間,Asia/Singapore=新加坡標準時間,Asia/Seoul=韓國標準時間,Asia/Bangkok=中南半島時間,Europe/London=英國時間,Europe/Paris=中歐標準時間,America/Los_Angeles=太平洋時間,America/New_York=東部時間,Australia/Sydney=澳洲東部標準時間'**
-  String get uiAppSettingsZones;
-
-  /// Web path: ui.appSettings.zoneOther
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'其他時區，到網頁版選'**
-  String get uiAppSettingsZoneOther;
+  /// **'搜尋時區，例如日本或 Tokyo'**
+  String get uiAppSettingsZoneSearch;
 
   /// Web path: ui.appSettings.pinnedHint
   ///
@@ -14469,11 +18015,65 @@ abstract class AppLocalizations {
   /// **'這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。'**
   String get uiAppSettingsLedgerHasMembers;
 
-  /// Web path: ui.appAdmin.photosHowTo
+  /// Web path: ui.appAdmin.mailAsk
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'要先在主機上設定照片金鑰，網頁版的「照片」有步驟。'**
-  String get uiAppAdminPhotosHowTo;
+  /// **'寄一封測試信？'**
+  String get uiAppAdminMailAsk;
+
+  /// Web path: ui.appAdmin.mailWhat
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'內容只有兩句話，說明寄信設定正確，沒有任何帳目。'**
+  String get uiAppAdminMailWhat;
+
+  /// Web path: ui.appAdmin.phoneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Android 和 iPhone App 跳出來的通知。'**
+  String get uiAppAdminPhoneHint;
+
+  /// Web path: ui.appAdmin.phoneTry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到「手機通知」試一則'**
+  String get uiAppAdminPhoneTry;
+
+  /// Web path: ui.appAdmin.phoneHowTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在主機的環境變數填好金鑰，再重新啟動伺服器。FCM 開頭的給 Android 用，APNS 開頭的給 iPhone 用，可以只設定一種。'**
+  String get uiAppAdminPhoneHowTo;
+
+  /// Web path: ui.appAdmin.reportAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在就寄一次？'**
+  String get uiAppAdminReportAsk;
+
+  /// Web path: ui.appAdmin.reportUsers
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到使用者名單，要先讀到才能新增。'**
+  String get uiAppAdminReportUsers;
+
+  /// Web path: ui.appAdmin.reportEarlier
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才那一份（{when}）其實已經新增好了，在清單裡。還要再加這一份的話，再按一次。'**
+  String uiAppAdminReportEarlier(Object when);
+
+  /// Web path: ui.appAdmin.aiNeed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一欄要填。'**
+  String get uiAppAdminAiNeed;
+
+  /// Web path: ui.appAdmin.aiTestUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。'**
+  String get uiAppAdminAiTestUnsure;
 
   /// Web path: ui.appAdmin.loginsExported
   ///
@@ -14511,6 +18111,168 @@ abstract class AppLocalizations {
   /// **'貼上後只看得到圓點。'**
   String get uiAppAdminCertsMasked;
 
+  /// Web path: ui.board.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年到現在存下'**
+  String uiBoardSaved(Object year);
+
+  /// Web path: ui.board.overspent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年到現在多花了'**
+  String uiBoardOverspent(Object year);
+
+  /// Web path: ui.board.rate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存下收入的 {rate}'**
+  String uiBoardRate(Object rate);
+
+  /// Web path: ui.board.incomeWithDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入（含現金股利）'**
+  String get uiBoardIncomeWithDividends;
+
+  /// Web path: ui.board.dividendNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入含現金股利。報表和首頁的收入只算記帳的，不含股利。'**
+  String get uiBoardDividendNote;
+
+  /// Web path: ui.board.spentMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出比收入多'**
+  String get uiBoardSpentMore;
+
+  /// Web path: ui.board.noIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年還沒有收入的紀錄'**
+  String get uiBoardNoIncome;
+
+  /// Web path: ui.board.personal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只看你自己的個人帳本，切換帳本也不會變。'**
+  String get uiBoardPersonal;
+
+  /// Web path: ui.board.chart
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月的收入與支出'**
+  String get uiBoardChart;
+
+  /// Web path: ui.board.flow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月收支'**
+  String get uiBoardFlow;
+
+  /// Web path: ui.board.flowLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年每月收支'**
+  String uiBoardFlowLabel(Object year);
+
+  /// Web path: ui.board.savingRate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲蓄率'**
+  String get uiBoardSavingRate;
+
+  /// Web path: ui.board.stock
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月資產與負債'**
+  String get uiBoardStock;
+
+  /// Web path: ui.board.stockNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個月底的金額，最近一個月是現在。'**
+  String get uiBoardStockNote;
+
+  /// Web path: ui.board.stockLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年每月資產與負債'**
+  String uiBoardStockLabel(Object year);
+
+  /// Web path: ui.board.yearChange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年增減'**
+  String get uiBoardYearChange;
+
+  /// Web path: ui.board.yearRatio
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'增減比例'**
+  String get uiBoardYearRatio;
+
+  /// Web path: ui.board.asset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資產，還沒扣欠款'**
+  String get uiBoardAsset;
+
+  /// Web path: ui.board.debt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'負債'**
+  String get uiBoardDebt;
+
+  /// Web path: ui.board.otherAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'證券與其他帳戶'**
+  String get uiBoardOtherAccounts;
+
+  /// Web path: ui.board.growth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總資產月成長'**
+  String get uiBoardGrowth;
+
+  /// Web path: ui.board.expand
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部展開'**
+  String get uiBoardExpand;
+
+  /// Web path: ui.board.collapse
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部收合'**
+  String get uiBoardCollapse;
+
+  /// Web path: ui.board.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年還沒有紀錄'**
+  String get uiBoardEmpty;
+
+  /// Web path: ui.board.emptyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記了收支或新增帳戶，就會看到每個月的變化。'**
+  String get uiBoardEmptyHint;
+
+  /// Web path: ui.board.pricesPending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'＊正在查月底的收盤價，{months}先用現在的股價算，查好會自動更新。'**
+  String uiBoardPricesPending(Object months);
+
+  /// Web path: ui.board.pricesMissing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'＊{months}有股票沒有月底的收盤價，用現在的股價算。'**
+  String uiBoardPricesMissing(Object months);
+
   /// Web path: ui.chart.showTable
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14522,6 +18284,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'看圖'**
   String get uiChartShowChart;
+
+  /// Web path: ui.chart.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有資料'**
+  String get uiChartEmpty;
+
+  /// Web path: ui.chart.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期'**
+  String get uiChartDate;
 
   /// Web path: ui.chart.item
   ///
@@ -14559,17 +18333,93 @@ abstract class AppLocalizations {
   /// **'支出'**
   String get uiChartExpense;
 
+  /// Web path: ui.chart.net
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結餘'**
+  String get uiChartNet;
+
   /// Web path: ui.chart.month
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'{month}月'**
   String uiChartMonth(Object month);
 
+  /// Web path: ui.chart.heatSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有花錢的日子 {count} 天，合計 {total}。最多的是 {day}，{most}'**
+  String uiChartHeatSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  );
+
   /// Web path: ui.chart.spentDays
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'{count} 天有花錢'**
   String uiChartSpentDays(Object count);
+
+  /// Web path: ui.chart.noSpend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有花錢'**
+  String get uiChartNoSpend;
+
+  /// Web path: ui.chart.noSpendYet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有支出'**
+  String get uiChartNoSpendYet;
+
+  /// Web path: ui.chart.notYet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒到'**
+  String get uiChartNotYet;
+
+  /// Web path: ui.chart.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'少'**
+  String get uiChartLess;
+
+  /// Web path: ui.chart.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多'**
+  String get uiChartMore;
+
+  /// Web path: ui.chart.noIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有收入'**
+  String get uiChartNoIncome;
+
+  /// Web path: ui.chart.noIncomeYet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有收入'**
+  String get uiChartNoIncomeYet;
+
+  /// Web path: ui.chart.incomeDays
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 天有收入'**
+  String uiChartIncomeDays(Object count);
+
+  /// Web path: ui.chart.heatIncomeSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有收入的日子 {count} 天，合計 {total}。最多的是 {day}，{most}'**
+  String uiChartHeatIncomeSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  );
 
   /// Web path: ui.chart.now
   ///
@@ -14709,6 +18559,12 @@ abstract class AppLocalizations {
   /// **'沒有分類'**
   String get uiHomeUncategorized;
 
+  /// Web path: ui.home.allHidden
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'模組都關掉了，按下面的「編輯首頁」打開'**
+  String get uiHomeAllHidden;
+
   /// Web path: ui.home.updated
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14721,11 +18577,35 @@ abstract class AppLocalizations {
   /// **'全部交易'**
   String get uiHomeRecentAll;
 
+  /// Web path: ui.home.recent.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月還沒有交易'**
+  String get uiHomeRecentEmpty;
+
+  /// Web path: ui.home.recent.emptyPast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月沒有交易'**
+  String get uiHomeRecentEmptyPast;
+
   /// Web path: ui.home.spending.title
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'花在哪裡'**
   String get uiHomeSpendingTitle;
+
+  /// Web path: ui.home.spending.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記了支出就會出現分類'**
+  String get uiHomeSpendingEmpty;
+
+  /// Web path: ui.home.spending.emptyIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記了收入就會出現分類'**
+  String get uiHomeSpendingEmptyIncome;
 
   /// Web path: ui.home.spending.expenseMoreSame
   ///
@@ -14787,11 +18667,35 @@ abstract class AppLocalizations {
   /// **'和上個月一樣'**
   String get uiHomeSpendingEqualLast;
 
+  /// Web path: ui.home.spending.versus
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'和上月比'**
+  String get uiHomeSpendingVersus;
+
+  /// Web path: ui.home.spending.new
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上月沒有'**
+  String get uiHomeSpendingNew;
+
   /// Web path: ui.home.spending.same
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'相同'**
   String get uiHomeSpendingSame;
+
+  /// Web path: ui.home.netWorth.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總資產'**
+  String get uiHomeNetWorthTitle;
+
+  /// Web path: ui.home.netWorth.stocks
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投資'**
+  String get uiHomeNetWorthStocks;
 
   /// Web path: ui.home.netWorth.debt
   ///
@@ -14799,11 +18703,83 @@ abstract class AppLocalizations {
   /// **'信用卡欠款'**
   String get uiHomeNetWorthDebt;
 
+  /// Web path: ui.home.netWorth.trendFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'走勢暫時讀不到'**
+  String get uiHomeNetWorthTrendFailed;
+
+  /// Web path: ui.home.netWorth.firstMonth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下個月就能看到和上月底的差別'**
+  String get uiHomeNetWorthFirstMonth;
+
+  /// Web path: ui.home.netWorth.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入帳戶，就能看到總共有多少'**
+  String get uiHomeNetWorthEmpty;
+
+  /// Web path: ui.home.netWorth.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增帳戶'**
+  String get uiHomeNetWorthAdd;
+
+  /// Web path: ui.home.netWorth.unpriced
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不含 {count} 檔沒有價格的股票'**
+  String uiHomeNetWorthUnpriced(Object count);
+
+  /// Web path: ui.home.netWorth.noRate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不含 {currencies}，還沒有匯率'**
+  String uiHomeNetWorthNoRate(Object currencies);
+
+  /// Web path: ui.home.balance.net
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月結餘'**
+  String get uiHomeBalanceNet;
+
+  /// Web path: ui.home.balance.income
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月收入'**
+  String get uiHomeBalanceIncome;
+
+  /// Web path: ui.home.balance.expense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月支出'**
+  String get uiHomeBalanceExpense;
+
+  /// Web path: ui.home.balance.incomePast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入'**
+  String get uiHomeBalanceIncomePast;
+
+  /// Web path: ui.home.balance.expensePast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出'**
+  String get uiHomeBalanceExpensePast;
+
   /// Web path: ui.home.upcoming.title
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'接下來 7 天'**
   String get uiHomeUpcomingTitle;
+
+  /// Web path: ui.home.upcoming.link
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'固定收支'**
+  String get uiHomeUpcomingLink;
 
   /// Web path: ui.home.upcoming.count
   ///
@@ -14823,6 +18799,18 @@ abstract class AppLocalizations {
   /// **'會收到 {amount}'**
   String uiHomeUpcomingIn(Object amount);
 
+  /// Web path: ui.home.upcoming.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆'**
+  String uiHomeUpcomingMore(Object count);
+
+  /// Web path: ui.home.upcoming.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'接下來 7 天沒有要付的錢'**
+  String get uiHomeUpcomingEmpty;
+
   /// Web path: ui.home.heatmap.calendar
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14834,6 +18822,120 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'看這天'**
   String get uiHomeHeatmapOpen;
+
+  /// Web path: ui.home.invest.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入持股，就能看到市值和損益'**
+  String get uiHomeInvestEmpty;
+
+  /// Web path: ui.home.invest.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增持股'**
+  String get uiHomeInvestAdd;
+
+  /// Web path: ui.home.goals.link
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部目標'**
+  String get uiHomeGoalsLink;
+
+  /// Web path: ui.home.goals.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'訂一個目標，看每天存到哪裡'**
+  String get uiHomeGoalsEmpty;
+
+  /// Web path: ui.home.goals.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增目標'**
+  String get uiHomeGoalsAdd;
+
+  /// Web path: ui.home.goals.left
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還差 {amount}'**
+  String uiHomeGoalsLeft(Object amount);
+
+  /// Web path: ui.home.goals.days
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {days} 天'**
+  String uiHomeGoalsDays(Object days);
+
+  /// Web path: ui.home.goals.behind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'進度少 {amount}'**
+  String uiHomeGoalsBehind(Object amount);
+
+  /// Web path: ui.home.goals.overdue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已過 {date}'**
+  String uiHomeGoalsOverdue(Object date);
+
+  /// Web path: ui.home.goals.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已達成'**
+  String get uiHomeGoalsDone;
+
+  /// Web path: ui.home.goals.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 個目標'**
+  String uiHomeGoalsMore(Object count);
+
+  /// Web path: ui.home.todo.look
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看帳戶'**
+  String get uiHomeTodoLook;
+
+  /// Web path: ui.home.todo.fix
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去處理'**
+  String get uiHomeTodoFix;
+
+  /// Web path: ui.home.todo.confirm
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去確認'**
+  String get uiHomeTodoConfirm;
+
+  /// Web path: ui.home.todo.sort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去分類'**
+  String get uiHomeTodoSort;
+
+  /// Web path: ui.home.todo.uncategorized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆沒有分類'**
+  String uiHomeTodoUncategorized(Object count);
+
+  /// Web path: ui.home.todo.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 件'**
+  String uiHomeTodoMore(Object count);
+
+  /// Web path: ui.home.stale.offline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上網路，這是 {time} 的內容'**
+  String uiHomeStaleOffline(Object time);
+
+  /// Web path: ui.home.stale.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時讀不到最新的資料，這是 {time} 的內容'**
+  String uiHomeStaleFailed(Object time);
 
   /// Web path: ui.home.welcome.title
   ///
@@ -14864,6 +18966,48 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'這本帳還沒有紀錄'**
   String get uiHomeWelcomeViewer;
+
+  /// Web path: ui.home.preset.daily
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天記帳'**
+  String get uiHomePresetDaily;
+
+  /// Web path: ui.home.preset.assets
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看資產'**
+  String get uiHomePresetAssets;
+
+  /// Web path: ui.home.preset.simple
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'簡單'**
+  String get uiHomePresetSimple;
+
+  /// Web path: ui.home.edit.top
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把{name}移到最上面'**
+  String uiHomeEditTop(Object name);
+
+  /// Web path: ui.home.edit.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'首頁已更新'**
+  String get uiHomeEditSaved;
+
+  /// Web path: ui.home.edit.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已復原'**
+  String get uiHomeEditUndone;
+
+  /// Web path: ui.home.edit.suggestInvest
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你有持股，打開就能看到市值和損益'**
+  String get uiHomeEditSuggestInvest;
 
   /// Web path: features.goals.savingsTitle
   ///
@@ -15033,6 +19177,354 @@ abstract class AppLocalizations {
   /// **'看 {month} 月'**
   String uiTxSeeMonth(Object month);
 
+  /// Web path: features.tags.stats.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'筆數'**
+  String get featuresTagsStatsCount;
+
+  /// Web path: ui.tags.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增標籤'**
+  String get uiTagsAdd;
+
+  /// Web path: ui.tags.edit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'編輯標籤'**
+  String get uiTagsEdit;
+
+  /// Web path: ui.tags.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一筆帳只能有一個分類，但可以貼很多個標籤，例如「家用」「旅行」。只有支出和收入能貼。'**
+  String get uiTagsIntro;
+
+  /// Web path: ui.tags.head
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標籤'**
+  String get uiTagsHead;
+
+  /// Web path: ui.tags.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆'**
+  String uiTagsCount(Object count);
+
+  /// Web path: ui.tags.unused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒用過'**
+  String get uiTagsUnused;
+
+  /// Web path: ui.tags.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已停用'**
+  String get uiTagsOff;
+
+  /// Web path: ui.tags.offHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記帳時選不到，以前貼的都還在。'**
+  String get uiTagsOffHint;
+
+  /// Web path: ui.tags.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有標籤'**
+  String get uiTagsEmpty;
+
+  /// Web path: ui.tags.emptyViewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本的人新增之後，就會出現在這裡。'**
+  String get uiTagsEmptyViewer;
+
+  /// Web path: ui.tags.search
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'搜尋標籤'**
+  String get uiTagsSearch;
+
+  /// Web path: ui.tags.searchNone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到「{keyword}」'**
+  String uiTagsSearchNone(Object keyword);
+
+  /// Web path: ui.tags.form.name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'名稱'**
+  String get uiTagsFormName;
+
+  /// Web path: ui.tags.form.needName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請輸入名稱'**
+  String get uiTagsFormNeedName;
+
+  /// Web path: ui.tags.form.tooLong
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最多 30 個字'**
+  String get uiTagsFormTooLong;
+
+  /// Web path: ui.tags.form.nameUsed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經有「{name}」了，換一個名稱'**
+  String uiTagsFormNameUsed(Object name);
+
+  /// Web path: ui.tags.form.used
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 筆交易貼了它'**
+  String uiTagsFormUsed(Object count);
+
+  /// Web path: ui.tags.form.active
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記帳時可以選'**
+  String get uiTagsFormActive;
+
+  /// Web path: ui.tags.form.activeHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'關掉後選不到，以前貼的都還在。'**
+  String get uiTagsFormActiveHint;
+
+  /// Web path: ui.tags.form.gone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個標籤已經被刪掉了'**
+  String get uiTagsFormGone;
+
+  /// Web path: ui.tags.del.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這個標籤？'**
+  String get uiTagsDelTitle;
+
+  /// Web path: ui.tags.del.used
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會從 {count} 筆交易拿掉這個標籤，交易本身不會刪除。'**
+  String uiTagsDelUsed(Object count);
+
+  /// Web path: ui.tags.del.unused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有交易用到它。'**
+  String get uiTagsDelUnused;
+
+  /// Web path: ui.tags.del.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只是不想再看到它的話，改成停用就好，以前貼的會留著。'**
+  String get uiTagsDelOff;
+
+  /// Web path: ui.tags.stats.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標籤花了多少'**
+  String get uiTagsStatsTitle;
+
+  /// Web path: ui.tags.stats.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'期間'**
+  String get uiTagsStatsPeriod;
+
+  /// Web path: ui.tags.stats.year
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年'**
+  String get uiTagsStatsYear;
+
+  /// Web path: ui.tags.stats.month
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月'**
+  String get uiTagsStatsMonth;
+
+  /// Web path: ui.tags.stats.lastMonth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上個月'**
+  String get uiTagsStatsLastMonth;
+
+  /// Web path: ui.tags.stats.threeMonths
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近三個月'**
+  String get uiTagsStatsThreeMonths;
+
+  /// Web path: ui.tags.stats.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部'**
+  String get uiTagsStatsAll;
+
+  /// Web path: ui.tags.stats.custom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自己選日期'**
+  String get uiTagsStatsCustom;
+
+  /// Web path: ui.tags.stats.from
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從'**
+  String get uiTagsStatsFrom;
+
+  /// Web path: ui.tags.stats.to
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到'**
+  String get uiTagsStatsTo;
+
+  /// Web path: ui.tags.stats.badRange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束日期要在開始日期之後'**
+  String get uiTagsStatsBadRange;
+
+  /// Web path: ui.tags.stats.pick
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只看這些標籤'**
+  String get uiTagsStatsPick;
+
+  /// Web path: ui.tags.stats.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示全部 {count} 個'**
+  String uiTagsStatsMore(Object count);
+
+  /// Web path: ui.tags.stats.mode
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選了好幾個標籤時'**
+  String get uiTagsStatsMode;
+
+  /// Web path: ui.tags.stats.any
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有其中一個'**
+  String get uiTagsStatsAny;
+
+  /// Web path: ui.tags.stats.allOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部都有'**
+  String get uiTagsStatsAllOf;
+
+  /// Web path: ui.tags.stats.total
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'合計（同一筆只算一次）'**
+  String get uiTagsStatsTotal;
+
+  /// Web path: ui.tags.stats.perTag
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個標籤'**
+  String get uiTagsStatsPerTag;
+
+  /// Web path: ui.tags.stats.byMonth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個月用在哪些分類'**
+  String get uiTagsStatsByMonth;
+
+  /// Web path: ui.tags.stats.monthTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年 {month} 月'**
+  String uiTagsStatsMonthTitle(Object year, Object month);
+
+  /// Web path: ui.tags.stats.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有貼標籤的交易'**
+  String get uiTagsStatsNone;
+
+  /// Web path: ui.tags.stats.incomeToo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入'**
+  String get uiTagsStatsIncomeToo;
+
+  /// Web path: ui.tags.stats.note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一筆交易貼了兩個標籤，兩個標籤都會算到，所以加起來可能比合計多。「不計入統計」的交易沒有算進來。'**
+  String get uiTagsStatsNote;
+
+  /// Web path: ui.tags.stats.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有讀到，畫面是剛才的內容。'**
+  String get uiTagsStatsFailed;
+
+  /// Web path: ui.appTags.delUnread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到這個標籤有幾筆交易，先不刪。'**
+  String get uiAppTagsDelUnread;
+
+  /// Web path: ui.appTags.delUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定刪除了沒有。再試一次會先核對。'**
+  String get uiAppTagsDelUnsure;
+
+  /// Web path: features.stocks.performance.filterMarket
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'市場'**
+  String get featuresStocksPerformanceFilterMarket;
+
+  /// Web path: ui.invest.realized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已賣出損益'**
+  String get uiInvestRealized;
+
+  /// Web path: ui.invest.marketValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'市值'**
+  String get uiInvestMarketValue;
+
+  /// Web path: ui.invest.record.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆'**
+  String uiInvestRecordCount(Object count);
+
+  /// Web path: ui.invest.record.dividend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利'**
+  String get uiInvestRecordDividend;
+
+  /// Web path: ui.invest.record.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看全部 {count} 筆'**
+  String uiInvestRecordAll(Object count);
+
+  /// Web path: ui.invest.record.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收起'**
+  String get uiInvestRecordLess;
+
   /// Web path: ui.invest.split.others
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -15129,6 +19621,30 @@ abstract class AppLocalizations {
   /// **'一共 {count} 筆'**
   String uiInvestListTotal(Object count);
 
+  /// Web path: ui.invest.list.export
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 CSV'**
+  String get uiInvestListExport;
+
+  /// Web path: ui.invest.list.exported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出好了'**
+  String get uiInvestListExported;
+
+  /// Web path: ui.invest.list.exportFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時不能匯出，等一下再試一次。紀錄都還在。'**
+  String get uiInvestListExportFailed;
+
+  /// Web path: ui.invest.list.exportOffline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上網路，沒有匯出'**
+  String get uiInvestListExportOffline;
+
   /// Web path: ui.invest.trades.cost
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -15141,6 +19657,12 @@ abstract class AppLocalizations {
   /// **'先加入股票，才能記股利。'**
   String get uiInvestDivEmptyNoStock;
 
+  /// Web path: ui.invest.div.toHoldings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到持股加入股票'**
+  String get uiInvestDivToHoldings;
+
   /// Web path: ui.invest.sold.thisYear
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -15152,6 +19674,390 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'賣出'**
   String get uiInvestSoldCount;
+
+  /// Web path: ui.invest.perf.period.1m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'1月'**
+  String get uiInvestPerfPeriod1m;
+
+  /// Web path: ui.invest.perf.period.3m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'3月'**
+  String get uiInvestPerfPeriod3m;
+
+  /// Web path: ui.invest.perf.period.6m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'6月'**
+  String get uiInvestPerfPeriod6m;
+
+  /// Web path: ui.invest.perf.period.ytd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年'**
+  String get uiInvestPerfPeriodYtd;
+
+  /// Web path: ui.invest.perf.period.1y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'1年'**
+  String get uiInvestPerfPeriod1y;
+
+  /// Web path: ui.invest.perf.period.3y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'3年'**
+  String get uiInvestPerfPeriod3y;
+
+  /// Web path: ui.invest.perf.long.1m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 1 個月'**
+  String get uiInvestPerfLong1m;
+
+  /// Web path: ui.invest.perf.long.3m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 3 個月'**
+  String get uiInvestPerfLong3m;
+
+  /// Web path: ui.invest.perf.long.6m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 6 個月'**
+  String get uiInvestPerfLong6m;
+
+  /// Web path: ui.invest.perf.long.ytd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年到現在'**
+  String get uiInvestPerfLongYtd;
+
+  /// Web path: ui.invest.perf.long.1y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 1 年'**
+  String get uiInvestPerfLong1y;
+
+  /// Web path: ui.invest.perf.long.3y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 3 年'**
+  String get uiInvestPerfLong3y;
+
+  /// Web path: ui.invest.perf.custom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自訂'**
+  String get uiInvestPerfCustom;
+
+  /// Web path: ui.invest.perf.customTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自訂期間'**
+  String get uiInvestPerfCustomTitle;
+
+  /// Web path: ui.invest.perf.customHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一次最多看 3 年'**
+  String get uiInvestPerfCustomHint;
+
+  /// Web path: ui.invest.perf.apply
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看這段期間'**
+  String get uiInvestPerfApply;
+
+  /// Web path: ui.invest.perf.error.reversed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束要在開始之後'**
+  String get uiInvestPerfErrorReversed;
+
+  /// Web path: ui.invest.perf.error.long
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一次最多看 3 年，請縮短一點'**
+  String get uiInvestPerfErrorLong;
+
+  /// Web path: ui.invest.perf.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比 {symbol} 多賺'**
+  String uiInvestPerfMore(Object symbol);
+
+  /// Web path: ui.invest.perf.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比 {symbol} 少賺'**
+  String uiInvestPerfLess(Object symbol);
+
+  /// Web path: ui.invest.perf.points
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{points} 個百分點'**
+  String uiInvestPerfPoints(Object points);
+
+  /// Web path: ui.invest.perf.same
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'和 {symbol} 差不多'**
+  String uiInvestPerfSame(Object symbol);
+
+  /// Web path: ui.invest.perf.earned
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總共賺了'**
+  String get uiInvestPerfEarned;
+
+  /// Web path: ui.invest.perf.lost
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總共賠了'**
+  String get uiInvestPerfLost;
+
+  /// Web path: ui.invest.perf.unknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料還不夠，算不出這段期間的績效'**
+  String get uiInvestPerfUnknown;
+
+  /// Web path: ui.invest.perf.compare
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你 {mine}，{symbol} {theirs}'**
+  String uiInvestPerfCompare(Object mine, Object symbol, Object theirs);
+
+  /// Web path: ui.invest.perf.benchmarkFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時查不到 {symbol} 的股價，所以沒有比較。'**
+  String uiInvestPerfBenchmarkFailed(Object symbol);
+
+  /// Web path: ui.invest.perf.benchmarkMissing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有 {symbol} 的股價，所以沒有比較。'**
+  String uiInvestPerfBenchmarkMissing(Object symbol);
+
+  /// Web path: ui.invest.perf.rates
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'報酬率'**
+  String get uiInvestPerfRates;
+
+  /// Web path: ui.invest.perf.twr
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選股成績'**
+  String get uiInvestPerfTwr;
+
+  /// Web path: ui.invest.perf.twrHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'時間加權報酬率：不管你什麼時候加碼、加了多少，只看選的股票漲多少。和大盤比就是用這個。'**
+  String get uiInvestPerfTwrHint;
+
+  /// Web path: ui.invest.perf.incomplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'少了幾天的收盤價，只算得出一部分'**
+  String get uiInvestPerfIncomplete;
+
+  /// Web path: ui.invest.perf.xirr
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我的錢每年平均賺'**
+  String get uiInvestPerfXirr;
+
+  /// Web path: ui.invest.perf.xirrHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'年化報酬率（XIRR）：把每次投入的時間和金額都算進去，換成一年賺幾 %。期間不到一年時會放大，看看就好。'**
+  String get uiInvestPerfXirrHint;
+
+  /// Web path: ui.invest.perf.xirrMissing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間的買賣算不出來'**
+  String get uiInvestPerfXirrMissing;
+
+  /// Web path: ui.invest.perf.benchmark
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'大盤 {symbol}'**
+  String uiInvestPerfBenchmark(Object symbol);
+
+  /// Web path: ui.invest.perf.benchmarkHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同一段期間拿著不動的漲跌。只算股價，沒有加股利，也沒有扣手續費。'**
+  String get uiInvestPerfBenchmarkHint;
+
+  /// Web path: ui.invest.perf.trend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'市值和投入的錢'**
+  String get uiInvestPerfTrend;
+
+  /// Web path: ui.invest.perf.trendHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投入的錢從開始那天的市值算起，兩條線的差距就是這段期間的賺賠。'**
+  String get uiInvestPerfTrendHint;
+
+  /// Web path: ui.invest.perf.paidIn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投入的錢'**
+  String get uiInvestPerfPaidIn;
+
+  /// Web path: ui.invest.perf.noTrend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間還沒有足夠的資料'**
+  String get uiInvestPerfNoTrend;
+
+  /// Web path: ui.invest.perf.breakdown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間賺賠'**
+  String get uiInvestPerfBreakdown;
+
+  /// Web path: ui.invest.perf.about
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'約當 {currency}'**
+  String uiInvestPerfAbout(Object currency);
+
+  /// Web path: ui.invest.perf.noFx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有 {currency} 的匯率，沒有換算'**
+  String uiInvestPerfNoFx(Object currency);
+
+  /// Web path: ui.invest.perf.bookChange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳面損益的變化'**
+  String get uiInvestPerfBookChange;
+
+  /// Web path: ui.invest.perf.dividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利'**
+  String get uiInvestPerfDividends;
+
+  /// Web path: ui.invest.perf.feesIncluded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經扣掉手續費與稅'**
+  String get uiInvestPerfFeesIncluded;
+
+  /// Web path: ui.invest.perf.startValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始時的市值'**
+  String get uiInvestPerfStartValue;
+
+  /// Web path: ui.invest.perf.putIn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'買進投入'**
+  String get uiInvestPerfPutIn;
+
+  /// Web path: ui.invest.perf.tookOut
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'賣出與股利拿回'**
+  String get uiInvestPerfTookOut;
+
+  /// Web path: ui.invest.perf.netFlow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'淨投入'**
+  String get uiInvestPerfNetFlow;
+
+  /// Web path: ui.invest.perf.endValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束時的市值'**
+  String get uiInvestPerfEndValue;
+
+  /// Web path: ui.invest.perf.flows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錢的進出'**
+  String get uiInvestPerfFlows;
+
+  /// Web path: ui.invest.perf.noFlows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有買賣或股利'**
+  String get uiInvestPerfNoFlows;
+
+  /// Web path: ui.invest.perf.in
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投入'**
+  String get uiInvestPerfIn;
+
+  /// Web path: ui.invest.perf.out
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿回'**
+  String get uiInvestPerfOut;
+
+  /// Web path: ui.invest.perf.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有些日子缺收盤價，選股成績和那幾天的市值可能不準。'**
+  String get uiInvestPerfMissing;
+
+  /// Web path: ui.invest.perf.missingMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等 {count} 筆'**
+  String uiInvestPerfMissingMore(Object count);
+
+  /// Web path: ui.invest.perf.convert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換算成'**
+  String get uiInvestPerfConvert;
+
+  /// Web path: ui.invest.perf.convertHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只換算賺賠的合計，匯出的檔案也會一起換算'**
+  String get uiInvestPerfConvertHint;
+
+  /// Web path: ui.invest.perf.noConvert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不換算'**
+  String get uiInvestPerfNoConvert;
+
+  /// Web path: ui.invest.perf.exportXlsx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 Excel'**
+  String get uiInvestPerfExportXlsx;
+
+  /// Web path: ui.invest.perf.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有股票可以看績效'**
+  String get uiInvestPerfEmpty;
+
+  /// Web path: ui.invest.perf.emptyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記下買進之後，就能和大盤比一比。'**
+  String get uiInvestPerfEmptyHint;
 
   /// Web path: ui.app.stock.noData
   ///
@@ -17130,6 +22036,12 @@ abstract class AppLocalizations {
   /// **'記帳'**
   String get uxBookkeeping;
 
+  /// Web path: ux.reportOptions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'報表選項'**
+  String get uxReportOptions;
+
   /// Web path: ui.app.invest
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -17958,29 +22870,11 @@ abstract class AppLocalizations {
   /// **'待處理，{count} 件'**
   String uiAppHomeTodoCount(Object count);
 
-  /// Web path: ui.appHome.todoEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'目前沒有要處理的事'**
-  String get uiAppHomeTodoEmpty;
-
-  /// Web path: ui.appHome.todoMore
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還有 {count} 件'**
-  String uiAppHomeTodoMore(Object count);
-
   /// Web path: ui.appHome.netWorth
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'總資產'**
   String get uiAppHomeNetWorth;
-
-  /// Web path: ui.appHome.monthExpense
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'本月支出'**
-  String get uiAppHomeMonthExpense;
 
   /// Web path: ui.appHome.unpriced
   ///
@@ -17994,54 +22888,6 @@ abstract class AppLocalizations {
   /// **'{codes} 沒有匯率，沒算進去'**
   String uiAppHomeNoRate(Object codes);
 
-  /// Web path: ui.appHome.invoices
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{count} 張發票待確認'**
-  String uiAppHomeInvoices(Object count);
-
-  /// Web path: ui.appHome.invoicesDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去確認'**
-  String get uiAppHomeInvoicesDo;
-
-  /// Web path: ui.appHome.uncategorized
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{count} 筆還沒分類'**
-  String uiAppHomeUncategorized(Object count);
-
-  /// Web path: ui.appHome.uncategorizedDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去分類'**
-  String get uiAppHomeUncategorizedDo;
-
-  /// Web path: ui.appHome.recurring
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{count} 筆固定收支停住了'**
-  String uiAppHomeRecurring(Object count);
-
-  /// Web path: ui.appHome.recurringDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去修正'**
-  String get uiAppHomeRecurringDo;
-
-  /// Web path: ui.appHome.shortfall
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{date} 銀行餘額可能不夠'**
-  String uiAppHomeShortfall(Object date);
-
-  /// Web path: ui.appHome.shortfallDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'看帳戶'**
-  String get uiAppHomeShortfallDo;
-
   /// Web path: ui.appHome.recent
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -18054,29 +22900,11 @@ abstract class AppLocalizations {
   /// **'全部'**
   String get uiAppHomeAll;
 
-  /// Web path: ui.appHome.recentEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還沒有紀錄'**
-  String get uiAppHomeRecentEmpty;
-
   /// Web path: ui.appHome.spending
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'花在哪裡'**
   String get uiAppHomeSpending;
-
-  /// Web path: ui.appHome.spendingEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還沒有支出'**
-  String get uiAppHomeSpendingEmpty;
-
-  /// Web path: ui.appHome.incomeEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還沒有收入'**
-  String get uiAppHomeIncomeEmpty;
 
   /// Web path: ui.appHome.total
   ///
@@ -18096,23 +22924,11 @@ abstract class AppLocalizations {
   /// **'少 {amount}'**
   String uiAppHomeRowLess(Object amount);
 
-  /// Web path: ui.appHome.rowSame
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'一樣'**
-  String get uiAppHomeRowSame;
-
   /// Web path: ui.appHome.upcoming
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'接下來 {days} 天'**
   String uiAppHomeUpcoming(Object days);
-
-  /// Web path: ui.appHome.upcomingEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'接下來 {days} 天沒有固定收支'**
-  String uiAppHomeUpcomingEmpty(Object days);
 
   /// Web path: ui.appHome.inDays
   ///
@@ -18174,12 +22990,6 @@ abstract class AppLocalizations {
   /// **'點一天看金額，再點一次看明細'**
   String get uiAppHomeHeatmapHint;
 
-  /// Web path: ui.appHome.marketValue
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'總市值'**
-  String get uiAppHomeMarketValue;
-
   /// Web path: ui.appHome.bookProfit
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -18192,41 +23002,11 @@ abstract class AppLocalizations {
   /// **'持股'**
   String get uiAppHomeHoldings;
 
-  /// Web path: ui.appHome.investEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還沒有持股'**
-  String get uiAppHomeInvestEmpty;
-
   /// Web path: ui.appHome.goals
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'目標'**
   String get uiAppHomeGoals;
-
-  /// Web path: ui.appHome.goalsEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還沒有目標'**
-  String get uiAppHomeGoalsEmpty;
-
-  /// Web path: ui.appHome.goalDone
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'達成了'**
-  String get uiAppHomeGoalDone;
-
-  /// Web path: ui.appHome.goalBehind
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'進度落後'**
-  String get uiAppHomeGoalBehind;
-
-  /// Web path: ui.appHome.goalBy
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{date} 前'**
-  String uiAppHomeGoalBy(Object date);
 
   /// Web path: ui.appHome.failed
   ///
@@ -18276,23 +23056,11 @@ abstract class AppLocalizations {
   /// **'拉動{name}'**
   String uiAppHomeEditDrag(Object name);
 
-  /// Web path: ui.appHome.editSaved
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'首頁改好了'**
-  String get uiAppHomeEditSaved;
-
   /// Web path: ui.appHome.editSavedHere
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'先存在這台裝置，連上網路後會同步'**
   String get uiAppHomeEditSavedHere;
-
-  /// Web path: ui.appHome.editRestored
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已改回原本的樣子'**
-  String get uiAppHomeEditRestored;
 
   /// Web path: ui.appHome.stale
   ///
@@ -18335,6 +23103,30 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'伺服器還是舊的版本，還不能這樣做，什麼都沒有改變。請稍後再試，或請管理員更新。'**
   String get uiAppOldServerAct;
+
+  /// Web path: ui.appFile.unreadable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到這個檔案，請重新選一次。'**
+  String get uiAppFileUnreadable;
+
+  /// Web path: ui.appFile.noRoom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案放不進這支手機，可能是空間不夠。清出一些空間後再試一次。'**
+  String get uiAppFileNoRoom;
+
+  /// Web path: ui.appFile.notSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案沒有存好。可能是空間不夠，或那個位置不能存。請換個位置再試一次。'**
+  String get uiAppFileNotSaved;
+
+  /// Web path: ui.appFile.noScreen
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這支手機打不開選檔案的畫面。'**
+  String get uiAppFileNoScreen;
 
   /// Web path: ui.app.old.server.home
   ///
@@ -18390,23 +23182,11 @@ abstract class AppLocalizations {
   /// **'{month} 月'**
   String uiAppHomeMonth(Object month);
 
-  /// Web path: ui.appHome.partial
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'有些沒算進去'**
-  String get uiAppHomePartial;
-
   /// Web path: ui.appHome.worthYear
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'近一年'**
   String get uiAppHomeWorthYear;
-
-  /// Web path: ui.appHome.worthEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'加入帳戶後，就能看到走勢'**
-  String get uiAppHomeWorthEmpty;
 
   /// Web path: ui.appHome.manageLedgers
   ///
@@ -18420,6 +23200,42 @@ abstract class AppLocalizations {
   /// **'編輯常用導覽'**
   String get uxEditPrimaryNavigation;
 
+  /// Web path: public.apiCreditsPage.usageNotes.email.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'電子郵件'**
+  String get publicApiCreditsPageUsageNotesEmailTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.email.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。'**
+  String get publicApiCreditsPageUsageNotesEmailText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.receipt.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收據辨識'**
+  String get publicApiCreditsPageUsageNotesReceiptTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.receipt.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。'**
+  String get publicApiCreditsPageUsageNotesReceiptText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.notifications.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手機通知辨識'**
+  String get publicApiCreditsPageUsageNotesNotificationsTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.notifications.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。'**
+  String get publicApiCreditsPageUsageNotesNotificationsText;
+
   /// Web path: ux.findTool
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -18431,6 +23247,630 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'找不到符合的功能，換個關鍵字試試。'**
   String get uxNoToolMatches;
+
+  /// Web path: settings.apiIntegration.scope.invoicesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取發票'**
+  String get settingsApiIntegrationScopeInvoicesRead;
+
+  /// Web path: settings.apiIntegration.scope.invoicesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁定發票與編輯品項'**
+  String get settingsApiIntegrationScopeInvoicesWrite;
+
+  /// Web path: settings.apiIntegration.scope.invoicesSync
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同步發票'**
+  String get settingsApiIntegrationScopeInvoicesSync;
+
+  /// Web path: settings.apiIntegration.scope.invoicesSettingsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理發票存摺連線與預設分攤'**
+  String get settingsApiIntegrationScopeInvoicesSettingsWrite;
+
+  /// Web path: ui.api.who
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一頁是給會寫程式、或在用自動化工具的人。只想記帳的話用不到，不用設定。'**
+  String get uiApiWho;
+
+  /// Web path: ui.api.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製'**
+  String get uiApiCopy;
+
+  /// Web path: ui.api.copied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已複製'**
+  String get uiApiCopied;
+
+  /// Web path: ui.api.keptMyself
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我已經自己存好了'**
+  String get uiApiKeptMyself;
+
+  /// Web path: ui.api.keptClose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好了，關閉'**
+  String get uiApiKeptClose;
+
+  /// Web path: ui.api.lost
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，所以看不到這次的內容。再試一次會先把剛才可能建好的那一個作廢，再給你新的。'**
+  String get uiApiLost;
+
+  /// Web path: ui.api.name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'名稱'**
+  String get uiApiName;
+
+  /// Web path: ui.api.needName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請輸入名稱'**
+  String get uiApiNeedName;
+
+  /// Web path: ui.api.created
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立'**
+  String get uiApiCreated;
+
+  /// Web path: ui.api.lastUsed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後使用'**
+  String get uiApiLastUsed;
+
+  /// Web path: ui.api.neverUsed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒用過'**
+  String get uiApiNeverUsed;
+
+  /// Web path: ui.api.expires
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到期'**
+  String get uiApiExpires;
+
+  /// Web path: ui.api.noExpiry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不會到期'**
+  String get uiApiNoExpiry;
+
+  /// Web path: ui.api.lastUsedAt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後使用 {time}'**
+  String uiApiLastUsedAt(Object time);
+
+  /// Web path: ui.api.expiresOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 到期'**
+  String uiApiExpiresOn(Object date);
+
+  /// Web path: ui.api.expiresSoon
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{days} 天後到期'**
+  String uiApiExpiresSoon(Object days);
+
+  /// Web path: ui.api.expiresToday
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今天到期'**
+  String get uiApiExpiresToday;
+
+  /// Web path: ui.api.expiredOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 已到期'**
+  String uiApiExpiredOn(Object date);
+
+  /// Web path: ui.api.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以用多久'**
+  String get uiApiPeriod;
+
+  /// Web path: ui.api.days30
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'30 天'**
+  String get uiApiDays30;
+
+  /// Web path: ui.api.days90
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'90 天'**
+  String get uiApiDays90;
+
+  /// Web path: ui.api.days365
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'1 年'**
+  String get uiApiDays365;
+
+  /// Web path: ui.api.custom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自己選日期'**
+  String get uiApiCustom;
+
+  /// Web path: ui.api.until
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用到哪一天'**
+  String get uiApiUntil;
+
+  /// Web path: ui.api.needDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請選今天以後的日期'**
+  String get uiApiNeedDate;
+
+  /// Web path: ui.api.past
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經不能用的（{count}）'**
+  String uiApiPast(Object count);
+
+  /// Web path: ui.api.revoked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷'**
+  String get uiApiRevoked;
+
+  /// Web path: ui.api.revoke
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷'**
+  String get uiApiRevoke;
+
+  /// Web path: ui.api.token.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 權杖'**
+  String get uiApiTokenTitle;
+
+  /// Web path: ui.api.token.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'像一把鑰匙，讓你自己的程式讀寫記帳資料。每把只給需要的權限。'**
+  String get uiApiTokenIntro;
+
+  /// Web path: ui.api.token.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增權杖'**
+  String get uiApiTokenAdd;
+
+  /// Web path: ui.api.token.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有權杖'**
+  String get uiApiTokenEmpty;
+
+  /// Web path: ui.api.token.nameHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寫給誰用的，之後才認得出來，例如「家裡的自動化」。'**
+  String get uiApiTokenNameHint;
+
+  /// Web path: ui.api.token.canRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以看'**
+  String get uiApiTokenCanRead;
+
+  /// Web path: ui.api.token.canWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以改'**
+  String get uiApiTokenCanWrite;
+
+  /// Web path: ui.api.token.needScope
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'至少勾一個'**
+  String get uiApiTokenNeedScope;
+
+  /// Web path: ui.api.token.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立權杖'**
+  String get uiApiTokenCreate;
+
+  /// Web path: ui.api.token.once
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'權杖建好了，現在就複製'**
+  String get uiApiTokenOnce;
+
+  /// Web path: ui.api.token.onceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能讀寫你勾選的資料，不要貼給別人。'**
+  String get uiApiTokenOnceHint;
+
+  /// Web path: ui.api.token.scopes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以做什麼'**
+  String get uiApiTokenScopes;
+
+  /// Web path: ui.api.token.starts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開頭'**
+  String get uiApiTokenStarts;
+
+  /// Web path: ui.api.token.revokeTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷這個權杖？'**
+  String get uiApiTokenRevokeTitle;
+
+  /// Web path: ui.api.token.revokeEffect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用這個權杖的程式會立刻連不上。'**
+  String get uiApiTokenRevokeEffect;
+
+  /// Web path: ui.api.token.revokeKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經記好的帳都不受影響。'**
+  String get uiApiTokenRevokeKeep;
+
+  /// Web path: ui.api.token.revokeNoUndo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷後不能恢復，要用就得重新建立一個。'**
+  String get uiApiTokenRevokeNoUndo;
+
+  /// Web path: ui.api.token.revokeDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷「{name}」'**
+  String uiApiTokenRevokeDone(Object name);
+
+  /// Web path: ui.api.hook.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Webhook'**
+  String get uiApiHookTitle;
+
+  /// Web path: ui.api.hook.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易有變動時，主動通知你的程式。'**
+  String get uiApiHookIntro;
+
+  /// Web path: ui.api.hook.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增 Webhook'**
+  String get uiApiHookAdd;
+
+  /// Web path: ui.api.hook.edit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'編輯 Webhook'**
+  String get uiApiHookEdit;
+
+  /// Web path: ui.api.hook.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有 Webhook'**
+  String get uiApiHookEmpty;
+
+  /// Web path: ui.api.hook.url
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'通知到哪個網址'**
+  String get uiApiHookUrl;
+
+  /// Web path: ui.api.hook.urlHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要用 https:// 開頭，而且從網路上連得到，不能是家裡或公司內部的網址。'**
+  String get uiApiHookUrlHint;
+
+  /// Web path: ui.api.hook.needUrl
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請輸入網址'**
+  String get uiApiHookNeedUrl;
+
+  /// Web path: ui.api.hook.badUrl
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網址要用 https:// 開頭'**
+  String get uiApiHookBadUrl;
+
+  /// Web path: ui.api.hook.events
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'什麼時候通知'**
+  String get uiApiHookEvents;
+
+  /// Web path: ui.api.hook.needEvent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'至少勾一個'**
+  String get uiApiHookNeedEvent;
+
+  /// Web path: ui.api.hook.created
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增交易時'**
+  String get uiApiHookCreated;
+
+  /// Web path: ui.api.hook.updated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'修改交易時'**
+  String get uiApiHookUpdated;
+
+  /// Web path: ui.api.hook.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除交易時'**
+  String get uiApiHookDeleted;
+
+  /// Web path: ui.api.hook.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立 Webhook'**
+  String get uiApiHookCreate;
+
+  /// Web path: ui.api.hook.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已改好'**
+  String get uiApiHookSaved;
+
+  /// Web path: ui.api.hook.once
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Webhook 建好了，現在就複製密鑰'**
+  String get uiApiHookOnce;
+
+  /// Web path: ui.api.hook.onceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'密鑰只會出現這一次。你的程式用它確認通知真的是 AssetPilot 送的。'**
+  String get uiApiHookOnceHint;
+
+  /// Web path: ui.api.hook.secret
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'簽章密鑰'**
+  String get uiApiHookSecret;
+
+  /// Web path: ui.api.hook.how
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'怎麼確認是 AssetPilot 送的'**
+  String get uiApiHookHow;
+
+  /// Web path: ui.api.hook.how1
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每次通知都帶這個標頭：'**
+  String get uiApiHookHow1;
+
+  /// Web path: ui.api.hook.how2
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把 t 的數字、一個半形句點、收到的原始內容接起來，用密鑰算 HMAC-SHA256，結果要和 v1 相同。'**
+  String get uiApiHookHow2;
+
+  /// Web path: ui.api.hook.how3
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'t 和現在差超過 5 分鐘就不要收，避免有人重送舊的通知。'**
+  String get uiApiHookHow3;
+
+  /// Web path: ui.api.hook.ok
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次送到 {time}'**
+  String uiApiHookOk(Object time);
+
+  /// Web path: ui.api.hook.bad
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次沒送到 {time}'**
+  String uiApiHookBad(Object time);
+
+  /// Web path: ui.api.hook.never
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒送過'**
+  String get uiApiHookNever;
+
+  /// Web path: ui.api.hook.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已停用'**
+  String get uiApiHookOff;
+
+  /// Web path: ui.api.hook.on
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送出通知'**
+  String get uiApiHookOn;
+
+  /// Web path: ui.api.hook.onHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'關掉後不再送，排隊中的也會取消。'**
+  String get uiApiHookOnHint;
+
+  /// Web path: ui.api.hook.recent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近送出的'**
+  String get uiApiHookRecent;
+
+  /// Web path: ui.api.hook.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有送過。交易有變動時就會出現在這裡。'**
+  String get uiApiHookNone;
+
+  /// Web path: ui.api.hook.retry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒送到會自動再試，最多 5 次，不用自己重送。'**
+  String get uiApiHookRetry;
+
+  /// Web path: ui.api.hook.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送到了'**
+  String get uiApiHookSent;
+
+  /// Web path: ui.api.hook.waiting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等一下再試'**
+  String get uiApiHookWaiting;
+
+  /// Web path: ui.api.hook.queued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等著送出'**
+  String get uiApiHookQueued;
+
+  /// Web path: ui.api.hook.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒送到'**
+  String get uiApiHookFailed;
+
+  /// Web path: ui.api.hook.tries
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'試了 {count} 次'**
+  String uiApiHookTries(Object count);
+
+  /// Web path: ui.api.hook.why.redirect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方把網址轉到別的地方。請直接填最後的網址。'**
+  String get uiApiHookWhyRedirect;
+
+  /// Web path: ui.api.hook.why.refused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方拒絕，可能是需要登入或沒有權限（{code}）。'**
+  String uiApiHookWhyRefused(Object code);
+
+  /// Web path: ui.api.hook.why.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方說沒有這個網址（{code}）。請檢查網址。'**
+  String uiApiHookWhyMissing(Object code);
+
+  /// Web path: ui.api.hook.why.rejected
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方不接受這個通知（{code}）。'**
+  String uiApiHookWhyRejected(Object code);
+
+  /// Web path: ui.api.hook.why.broken
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方的伺服器出錯（{code}）。'**
+  String uiApiHookWhyBroken(Object code);
+
+  /// Web path: ui.api.hook.why.slow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方太久沒有回應。'**
+  String get uiApiHookWhySlow;
+
+  /// Web path: ui.api.hook.why.host
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到這個網址的主機。請檢查網址。'**
+  String get uiApiHookWhyHost;
+
+  /// Web path: ui.api.hook.why.private
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網址指向內部網路，為了安全不會送出。'**
+  String get uiApiHookWhyPrivate;
+
+  /// Web path: ui.api.hook.why.secret
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'密鑰讀不出來了。請刪除這個 Webhook，再重新建立。'**
+  String get uiApiHookWhySecret;
+
+  /// Web path: ui.api.hook.why.stopped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個 Webhook 停用了，所以沒有送。'**
+  String get uiApiHookWhyStopped;
+
+  /// Web path: ui.api.hook.why.certificate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方網站的安全憑證有問題。'**
+  String get uiApiHookWhyCertificate;
+
+  /// Web path: ui.api.hook.why.unreachable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上對方的伺服器。'**
+  String get uiApiHookWhyUnreachable;
+
+  /// Web path: ui.api.hook.delTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這個 Webhook？'**
+  String get uiApiHookDelTitle;
+
+  /// Web path: ui.api.hook.delEffect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'之後有交易變動，不會再通知這個網址。'**
+  String get uiApiHookDelEffect;
+
+  /// Web path: ui.api.hook.delLog
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送出的紀錄也會一起刪除，不能復原。'**
+  String get uiApiHookDelLog;
+
+  /// Web path: ui.api.hook.delDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除 Webhook'**
+  String get uiApiHookDelDone;
+
+  /// Web path: ui.appApi.copyFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有複製到。請長按上面的文字，選起來自己複製。'**
+  String get uiAppApiCopyFailed;
 
   /// Web path: features.invoices.title
   ///

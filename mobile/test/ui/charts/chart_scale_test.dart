@@ -144,7 +144,7 @@ void main() {
     });
 
     test('金額相同就同一級，全部沒花錢就沒有級數', () {
-      expect(heatLevels([50, 50, 50]), [0, 0, 0]);
+      expect(heatLevels([50, 50, 50]), [2, 2, 2], reason: '每天都一樣就放中間');
       expect(heatLevels([0, null, -20]), [null, null, null]);
       expect(heatLevels([]), isEmpty);
     });

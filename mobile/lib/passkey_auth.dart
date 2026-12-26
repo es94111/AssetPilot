@@ -25,10 +25,13 @@ class PasskeyAuth {
 
   /// 瀏覽器被關掉時 App 不會知道，由使用者按「取消」來完成 [cancelled]，
   /// 這時不再等下去，拋 [SignInCancelled]。
+  ///
+  /// 有 [renewal] 時是同一個人重新確認身分，換成別人會拋 [OtherAccount]。
   static Future<void> signIn({
     required String baseUrl,
     String? turnstileToken,
     Future<void>? cancelled,
+    LoginRenewal? renewal,
   }) async {
     final appLinks = AppLinkService.instance;
     // 還沒開始等就取消時，錯誤留給下面的 await。
@@ -107,6 +110,7 @@ class PasskeyAuth {
       cb.queryParameters['ticket']!,
       deviceNonce: deviceNonce,
       abandoned: () => dropped,
+      renewal: renewal,
     );
   }
 }

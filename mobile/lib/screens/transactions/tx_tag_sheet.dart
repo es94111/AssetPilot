@@ -54,6 +54,9 @@ class _TagSheet extends StatefulWidget {
 class _TagSheetState extends State<_TagSheet> {
   List<TxnTag>? _tags;
   bool _failed = false;
+
+  /// 有標籤，但全部停用了。
+  bool _allOff = false;
   final _changed = <String, bool>{};
 
   @override
@@ -72,15 +75,16 @@ class _TagSheetState extends State<_TagSheet> {
       };
       final known = {for (final tag in all) tag.id};
       if (!mounted) return;
-      setState(
-        () => _tags = [
+      setState(() {
+        _allOff = all.isNotEmpty;
+        _tags = [
           // 停用的標籤只有正在使用時才列出，才拿得掉。
           for (final tag in all)
             if (tag.isActive || used.containsKey(tag.id)) tag,
           for (final tag in used.values)
             if (!known.contains(tag.id)) tag,
-        ],
-      );
+        ];
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -92,7 +96,10 @@ class _TagSheetState extends State<_TagSheet> {
       context,
       rootNavigator: true,
     ).push(MaterialPageRoute<void>(builder: (_) => const TagsScreen()));
-    if (mounted) await _load();
+    if (!mounted) return;
+    // 讀到以前不能還說沒有標籤。
+    setState(() => _tags = null);
+    await _load();
   }
 
   /// true 全部都有、false 都沒有、null 一部分有。
@@ -155,8 +162,10 @@ class _TagSheetState extends State<_TagSheet> {
               ApSkeleton.rows(count: 2)
             else if (empty)
               ApEmptyState(
-                title: trKey('uiAppTxNoTags'),
-                message: trKey('uiAppTxNoTagsHint'),
+                title: trKey(_allOff ? 'uiAppTxTagsOff' : 'uiAppTxNoTags'),
+                message: trKey(
+                  _allOff ? 'uiAppTxTagsOffHint' : 'uiAppTxNoTagsHint',
+                ),
                 actionLabel: trKey('uiShellTabsTags'),
                 onAction: _manage,
               )

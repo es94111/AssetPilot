@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
+import '../../platform/exchange_folder.dart';
 import '../../platform/file_exchange.dart';
 import '../../ui/ui.dart';
 import '../settings/confirm_identity.dart';
@@ -29,15 +29,14 @@ Future<bool> saveText(
   required String name,
   required String mime,
 }) async {
-  final folder = await (await getTemporaryDirectory()).createTemp('export');
+  final file = File('${(await ExchangeFolder.newPlace()).path}/$name');
   try {
-    final file = File('${folder.path}/$name');
     await file.writeAsString(text, flush: true);
-    return await FileExchange.instance.save(file, name: name, mime: mime);
-  } finally {
-    // 紀錄裡有信箱和位址，不留在手機的暫存資料夾。
-    if (folder.existsSync()) folder.deleteSync(recursive: true);
+  } on FileSystemException {
+    await ExchangeFolder.remove(file);
+    throw FileTrouble(trKey('uiAppFileNoRoom'));
   }
+  return FileExchange.instance.save(file, name: name, mime: mime);
 }
 
 /// 平常收起來，按一下才展開的內容。
@@ -58,18 +57,35 @@ class _FoldState extends State<Fold> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Transform.translate(
-          // 按鈕左邊有留白，往左移才和上面的字對齊。
-          offset: const Offset(-12, 0),
-          child: MergeSemantics(
-            child: Semantics(
-              expanded: _open,
-              child: ApButton.text(
-                label: widget.title,
-                icon: _open ? ApIcons.chevronUp : ApIcons.chevronDown,
-                onPressed: () => setState(() => _open = !_open),
+      MergeSemantics(
+        child: Semantics(
+          button: true,
+          expanded: _open,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: () => setState(() => _open = !_open),
+              borderRadius: BorderRadius.circular(ApCorner.control),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: ApLayout.touch),
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.title,
+                        style: ApType.row.copyWith(
+                          color: context.ap.accentText,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      _open ? ApIcons.chevronUp : ApIcons.chevronDown,
+                      size: 18,
+                      color: context.ap.accentText,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

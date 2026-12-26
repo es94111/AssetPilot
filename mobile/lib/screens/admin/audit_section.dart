@@ -6,6 +6,7 @@ import '../../api/admin_security_api.dart';
 import '../../api_client.dart';
 import '../../format.dart' show intFmt;
 import '../../l10n.dart';
+import '../../platform/exchange_folder.dart';
 import '../../platform/file_exchange.dart';
 import '../../ui/ui.dart';
 import '../add/plain_error.dart' show AddRefusal;
@@ -20,6 +21,7 @@ import 'admin_parts.dart';
 import 'audit_details.dart';
 import 'audit_retention.dart';
 import 'audit_rows.dart';
+import 'record_filters.dart';
 import 'records.dart';
 import 'security_parts.dart';
 
@@ -114,11 +116,11 @@ class _AuditSectionState extends State<AuditSection> {
       }
       // 收到的不是 CSV，多半是公共 Wi-Fi 的登入頁，不能存成紀錄。
       if (!file.mime.startsWith('text/csv')) {
-        await PickedFile(file: file.file, name: file.name, size: 0).discard();
+        await ExchangeFolder.remove(file.file);
         throw AddRefusal(exportFailed);
       }
       if (!mounted) {
-        return PickedFile(file: file.file, name: file.name, size: 0).discard();
+        return ExchangeFolder.remove(file.file);
       }
       saved = await FileExchange.instance.save(
         file.file,

@@ -6587,6 +6587,12 @@ abstract class AppLocalizations {
   /// **'照片 {count}'**
   String featuresTransactionsPhotoCount(Object count);
 
+  /// Web path: features.transactions.fxRateLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯率（1 {currency} = ? TWD）'**
+  String featuresTransactionsFxRateLabel(Object currency);
+
   /// Web path: features.transactions.fxRatePlaceholder
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16779,6 +16785,18 @@ abstract class AppLocalizations {
   /// **'這個檔案超過 10 MB。下載短一點的期間再試一次。'**
   String get uiReconcileImportTooLarge;
 
+  /// Web path: ui.reconcile.import.tooMany
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份明細有 {count} 筆，一次最多比對 {max} 筆。回網路銀行分段下載，例如一次下載一個月，再分次比對。'**
+  String uiReconcileImportTooMany(Object count, Object max);
+
+  /// Web path: ui.reconcile.import.tooBig
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份明細送出時有 {size} MB，一次最多 {max} MB。中文在送出時會比原本的檔案大。回網路銀行分段下載，例如一次下載一個月，再分次比對。'**
+  String uiReconcileImportTooBig(Object size, Object max);
+
   /// Web path: ui.reconcile.import.unreadable
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -17469,6 +17487,18 @@ abstract class AppLocalizations {
   /// **'已補記'**
   String get uiReconcileItemAdded;
 
+  /// Web path: ui.reconcile.item.bookedOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上記的是 {amount}，和銀行差 {off}，重新匯入時還是會列出來。'**
+  String uiReconcileItemBookedOff(Object amount, Object off);
+
+  /// Web path: ui.reconcile.item.bookedForeign
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上記的是 {amount}。對帳用換算後的台幣比，重新匯入時還是會列出來。'**
+  String uiReconcileItemBookedForeign(Object amount);
+
   /// Web path: ui.reconcile.item.fixed
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -17510,6 +17540,54 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'金額照銀行明細，存好後會加進帳上。'**
   String get uiReconcileAddHint;
+
+  /// Web path: ui.reconcile.add.currency
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這筆錢的幣別'**
+  String get uiReconcileAddCurrency;
+
+  /// Web path: ui.reconcile.add.pickCurrency
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請選擇'**
+  String get uiReconcileAddPickCurrency;
+
+  /// Web path: ui.reconcile.add.currencyUnknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從明細看不出是哪一種錢，請照銀行的明細選。'**
+  String get uiReconcileAddCurrencyUnknown;
+
+  /// Web path: ui.reconcile.add.needCurrency
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先選這筆錢的幣別。'**
+  String get uiReconcileAddNeedCurrency;
+
+  /// Web path: ui.reconcile.add.needRate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填匯率，要大於 0。'**
+  String get uiReconcileAddNeedRate;
+
+  /// Web path: ui.reconcile.add.foreign
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對帳用換算後的台幣比，這一筆記好以後重新匯入，還是會列出來。'**
+  String get uiReconcileAddForeign;
+
+  /// Web path: ui.reconcile.add.rounded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'台幣帳只記整數，這一筆會記成 {amount}，和銀行差 {off}。'**
+  String uiReconcileAddRounded(Object amount, Object off);
+
+  /// Web path: ui.reconcile.add.tooSmall
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'台幣帳只記整數，這一筆不到 0.5 元，記不進去。可以關掉以後按「標示沒問題」。'**
+  String get uiReconcileAddTooSmall;
 
   /// Web path: ui.reconcile.add.date
   ///
@@ -17607,11 +17685,11 @@ abstract class AppLocalizations {
   /// **'上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。'**
   String get uiAppReconcileAddPending;
 
-  /// Web path: ui.appReconcile.addExists
+  /// Web path: ui.reconcile.add.exists
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。'**
-  String get uiAppReconcileAddExists;
+  String get uiReconcileAddExists;
 
   /// Web path: features.reconciliation.messages.rowError
   ///

@@ -4,6 +4,7 @@ import '../../l10n.dart';
 import '../../ui/ui.dart';
 import '../settings/settings_notice.dart';
 import 'format_fields.dart';
+import 'limits.dart';
 import 'reconcile_parts.dart';
 import 'statement.dart';
 import 'statement_import.dart';
@@ -130,6 +131,17 @@ class _ImportCardState extends State<ImportCard>
               ),
             ),
           ),
+          if (_draft.tooMany)
+            _Inset(
+              child: SettingNotice(
+                trKey('uiReconcileImportTooMany', {
+                  'count': formatMoney(_draft.total),
+                  'max': formatMoney(maxStatementRows),
+                }),
+                kind: NoticeKind.bad,
+                live: true,
+              ),
+            ),
           if (_error(ImportSpot.form) case final error?)
             _Inset(
               child: SettingNotice(

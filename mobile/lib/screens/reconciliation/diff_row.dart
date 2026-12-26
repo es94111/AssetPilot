@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../ui/ui.dart';
-import '../plan/plan_widgets.dart' show PlanText, planMoney;
+import '../plan/plan_widgets.dart' show PlanText;
 import '../reports/report_words.dart' show shortDay;
 import '../settings/settings_parts.dart' show bigText;
 import 'gap.dart';
 import 'missing_saver.dart';
 import 'statement.dart';
+import 'statement_money.dart';
 
 /// 不一樣的一筆：寫什麼、多少錢、哪一天，和可以做的事。
 class DiffRow extends StatelessWidget {
@@ -18,6 +19,7 @@ class DiffRow extends StatelessWidget {
     required this.today,
     required this.lines,
     required this.mark,
+    required this.booked,
     required this.canWrite,
     required this.likely,
     required this.opening,
@@ -30,6 +32,7 @@ class DiffRow extends StatelessWidget {
   final String ledgerId, today;
   final List<int> lines;
   final DiffMark? mark;
+  final Booked? booked;
   final bool canWrite, likely, opening;
   final ValueChanged<DiffMark?> onMark;
   final VoidCallback onAdd, onOpen;
@@ -41,6 +44,23 @@ class DiffRow extends StatelessWidget {
         ? item.ledgerText
         : item.statementText;
     return text.isEmpty ? trKey('uiReconcileItemNoText') : text;
+  }
+
+  /// 補記好了、帳上和銀行卻不完全一樣時，說清楚重新對帳會怎樣。
+  String Function()? get _still {
+    final money = booked;
+    if (mark != DiffMark.added || money == null) return null;
+    final off = leftover(item, money).abs();
+    if (money.currency == 'TWD' && off == 0) return null;
+    final (:currency, amount: value) = money;
+    return () => currency == 'TWD'
+        ? trKey('uiReconcileItemBookedOff', {
+            'amount': exactMoney(value),
+            'off': exactMoney(off),
+          })
+        : trKey('uiReconcileItemBookedForeign', {
+            'amount': exactMoney(value, currency: currency),
+          });
   }
 
   @override
@@ -56,6 +76,7 @@ class DiffRow extends StatelessWidget {
                 ? item.ledgerAmount
                 : item.statementAmount,
             flow,
+            cents: true,
           );
     final details = [
       shortDay(item.date, today),
@@ -116,6 +137,11 @@ class DiffRow extends StatelessWidget {
                 trKey('uiAppReconcileAddPending'),
                 style: ApType.sub.copyWith(color: p.warn),
               ),
+            ),
+          if (_still case final still?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: PlanText(still, style: sub),
             ),
           _actions(context),
         ],
@@ -245,15 +271,18 @@ class _Compare extends StatelessWidget {
     final cells = [
       (
         trKey('uiReconcileItemBank'),
-        ApMoney.flow(item.statementAmount, flow) as Widget,
+        ApMoney.flow(item.statementAmount, flow, cents: true) as Widget,
       ),
-      (trKey('uiReconcileItemLedger'), ApMoney.flow(item.ledgerAmount, flow)),
+      (
+        trKey('uiReconcileItemLedger'),
+        ApMoney.flow(item.ledgerAmount, flow, cents: true),
+      ),
       (
         trKey('uiReconcileItemOff'),
         PlanText(
           () => trKey(
             off < 0 ? 'uiReconcileItemOffLess' : 'uiReconcileItemOffMore',
-            {'amount': planMoney(off.abs())},
+            {'amount': exactMoney(off.abs())},
           ),
           style: ApType.body.copyWith(fontWeight: FontWeight.w600),
         ),

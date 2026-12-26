@@ -16,6 +16,7 @@ class DiffGroup extends StatefulWidget {
     required this.today,
     required this.lines,
     required this.marks,
+    required this.booked,
     required this.canWrite,
     required this.likely,
     required this.opening,
@@ -32,6 +33,7 @@ class DiffGroup extends StatefulWidget {
   final String ledgerId, today;
   final List<int> lines;
   final Marks marks;
+  final Map<String, Booked> booked;
   final bool canWrite;
 
   /// 金額剛好等於差額的那一筆。
@@ -74,6 +76,7 @@ class _DiffGroupState extends State<DiffGroup>
           today: widget.today,
           lines: widget.lines,
           mark: widget.marks[item.id],
+          booked: widget.booked[item.id],
           canWrite: widget.canWrite,
           likely: widget.likely == item.id,
           opening: widget.opening == item.id,

@@ -151,4 +151,46 @@ void main() {
       await tap(tester, find.text('補記這一筆'));
     },
   );
+
+  /// 只有一筆，補記面板打開著。
+  void adding(
+    String name,
+    num bank, {
+    String account = 'bank',
+    String currency = 'TWD',
+    bool save = false,
+  }) => shot(
+    name,
+    looks: one,
+    page: (s) => ReconcileResultScreen(
+      id: s.addSession(
+        accountId: account,
+        currency: currency,
+        diffs: [
+          diff(
+            7001,
+            'statement_only',
+            '2026-12-20',
+            income: true,
+            bank: bank,
+            bankText: '利息',
+          ),
+        ],
+      ),
+    ),
+    act: (tester) async {
+      await tap(tester, find.text('補記這一筆'));
+      if (save) await tap(tester, find.text('存好'));
+    },
+  );
+  adding('add-rounded', 100.5);
+  adding('added-rounded', 100.5, save: true);
+  adding('add-foreign', 12.5, account: 'usd', currency: 'USD');
+  adding('add-unknown', 12.5, account: 'usd', save: true);
+  adding('add-tiny', .3);
+  shot(
+    'too-many',
+    looks: one,
+    act: pick('日期,金額\n${List.filled(20001, '20261201,1').join('\n')}'),
+  );
 }

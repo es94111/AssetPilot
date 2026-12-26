@@ -22,12 +22,16 @@ export interface CreateOptions {
   reload: () => void;
   /** 上次那一筆還不確定、現在又連不上時的說明。 */
   unsureMessage: () => string;
+  /** 固定的識別碼。關掉網頁再來、換到 App，伺服器都認得是同一筆。 */
+  ref?: string;
+  /** 不是這次送出的那一筆就留著原樣，回傳的 existed 是 true。它後來可能又改過，不能蓋掉。 */
+  keepExisting?: boolean;
 }
 
 /** 新增一筆，並保證不會因為沒收到回應而記成兩筆。每次開啟表單用一個新的。 */
-export function createTransactionSender({ reload, unsureMessage }: CreateOptions) {
+export function createTransactionSender({ reload, unsureMessage, ref, keepExisting }: CreateOptions) {
   // 內容沒改時，重按儲存沿用同一個識別碼，伺服器才認得是同一筆。
-  let attempt = newCreateAttempt();
+  let attempt = { ...newCreateAttempt(), ...(ref && { ref }) };
   /** 識別碼是從留下的內容接續來的，別的分頁可能也用它記過。 */
   let resumed = false;
   const renew = () => { attempt = newCreateAttempt(); resumed = false; };
@@ -61,6 +65,7 @@ export function createTransactionSender({ reload, unsureMessage }: CreateOptions
       }
       throw error;
     }
+    if (keepExisting && !unsure && reply.inserted === false) return { ...reply, existed: true };
     if (justInserted(reply, request.body) && (known || !request.body.fromAccountId)) return reply;
     attempt.unsure = request;
     try {

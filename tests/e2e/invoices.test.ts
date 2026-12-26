@@ -133,6 +133,25 @@ test('「已綁定」換到「全部」時，沒綁定的也在，數量跟著�
   await expect(page.getByRole('button', { name: /全聯/ })).toBeVisible();
 });
 
+test('綁定的支出改過金額後，內容沒有改也能重新確認分攤', async ({ authedPage: page, testUser }) => {
+  const tx = await createE2ETransaction(testUser.id, { amount: 185, date: day(1), note: '全聯' });
+  const invoice = await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '全聯', total: 185, items: milk });
+  await callApi(page, 'PATCH', `/api/invoices/${invoice}`, { transactionId: tx });
+  await query('UPDATE transactions SET amount = 170, original_amount = 170, twd_amount = 170 WHERE id = $1', [tx]);
+  await page.goto('/finance/invoices');
+  await page.locator('label').filter({ hasText: /^已綁定/ }).click();
+  await page.getByRole('button', { name: /全聯/ }).click();
+  const detail = page.getByRole('complementary', { name: '發票明細' });
+  await detail.getByText('付款與品項分類', { exact: true }).click();
+  await expect(detail.getByText('請確認各品項實付')).toBeVisible();
+  const save = detail.getByRole('button', { name: '存好修改' });
+  await save.click();
+  await expect(page.getByText('付款與品項分類已存好')).toBeVisible();
+  await expect(detail.getByText('請確認各品項實付')).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  expect((await callApi<{ allocationStatus: string }>(page, 'GET', `/api/invoices/${invoice}`)).allocationStatus).toBe('ready');
+});
+
 test('發票存摺連不上時說沒有更新、沒有存好；沒收到回應才說不確定', async ({ authedPage: page }) => {
   const settings = { configured: true, connected: true, allocationMethod: 'proportional' };
   const refusal = { status: 502, json: { error: '目前無法連線到發票存摺，請稍後再試', code: 'InvoiceProviderUnavailable' } };

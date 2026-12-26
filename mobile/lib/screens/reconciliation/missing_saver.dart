@@ -10,8 +10,9 @@ import '../add/plain_error.dart';
 import '../plan/plan_save.dart' show PlanUnsure, planUncertain;
 import 'gap.dart';
 
-/// 補記好的那一筆。[existed] 是帳上早就有了，這次沒有再記，內容也沒有動。
-typedef AddedMissing = ({String id, bool existed});
+/// 補記好的那一筆，[booked] 是帳上的金額。[existed] 是帳上早就有了，這次沒有再記，
+/// 內容也沒有動。
+typedef AddedMissing = ({String id, bool existed, Booked booked});
 
 /// 把銀行有、帳上沒有的一筆記進帳上，不管重按幾次都只有一筆。
 ///
@@ -58,15 +59,25 @@ class MissingSaver {
 
   Future<AddedMissing> _save(Map<String, dynamic> body) async {
     final api = ApiClient.instance;
-    final (:id, :inserted) = await _try(body, () async {
+    final sent = (
+      currency: '${body['currency']}',
+      amount: body['amount'] as num,
+    );
+    final (:id, :inserted, :twd) = await _try(body, () async {
       final reply = await api.createTransaction({...body, 'clientRef': _ref});
       final id = reply['id'];
       if (id is! String || id.isEmpty) throw const FormatException('add');
-      return (id: id, inserted: reply['inserted'] != false);
+      return (
+        id: id,
+        inserted: reply['inserted'] != false,
+        twd: reply['twdAmount'],
+      );
     });
-    if (inserted) return (id: id, existed: false);
+    if (inserted) return (id: id, existed: false, booked: sent);
     // 不是這次打開 App 送的。可能後來又改過，不能蓋掉，也不能讓「復原」刪掉它。
-    if (!unsure) return (id: id, existed: true);
+    if (!unsure) {
+      return (id: id, existed: true, booked: await _read(id, twd) ?? sent);
+    }
 
     // 上次其實記好了，但伺服器不會說內容一不一樣，要自己核對。
     final Txn booked;
@@ -86,7 +97,21 @@ class MissingSaver {
         }),
       );
     }
-    return (id: id, existed: false);
+    return (id: id, existed: false, booked: sent);
+  }
+
+  /// 帳上那一筆現在是多少錢。讀不到時用伺服器說的台幣。
+  Future<Booked?> _read(String id, Object? twd) async {
+    try {
+      final tx = Txn.fromJson(await ApiClient.instance.transactionDetail(id));
+      final currency = tx.currency.toUpperCase();
+      return (
+        currency: currency,
+        amount: currency == 'TWD' ? tx.amount : tx.originalAmount,
+      );
+    } catch (_) {
+      return twd is num ? (currency: 'TWD', amount: twd) : null;
+    }
   }
 
   /// 送出一次。沒收到可以用的回應時記下內容，下次才知道帳上可能是哪一種。
@@ -105,8 +130,10 @@ class MissingSaver {
 
   static bool _same(Txn booked, Map<String, dynamic> body) =>
       booked.type == body['type'] &&
-      booked.currency.toUpperCase() == 'TWD' &&
-      (booked.amount - (body['amount'] as num)).abs() < .005 &&
+      booked.currency.toUpperCase() == body['currency'] &&
+      (booked.originalAmount - (body['amount'] as num)).abs() < .005 &&
+      (body['fxRate'] == null ||
+          num.tryParse(booked.fxRate) == body['fxRate']) &&
       booked.date == body['date'] &&
       booked.categoryId == (body['categoryId'] ?? '') &&
       booked.accountId == (body['accountId'] ?? '') &&

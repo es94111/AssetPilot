@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import type { Mark, Marks } from './gap';
+import type { Booked, BookedItems, Mark, Marks } from './gap';
 
 /** lines：匯入前整理過列數的檔案，伺服器的第幾列對應原檔的第幾列。 */
-export interface Progress { marks: Marks; done: boolean; lines: number[]; /** 從這裡打開去改的交易，回來時檢查改好了沒有。 */ visited: string[] }
-const EMPTY: Progress = { marks: {}, done: false, lines: [], visited: [] };
+export interface Progress { marks: Marks; /** 補記的在帳上是多少錢。 */ booked: BookedItems; done: boolean; lines: number[]; /** 從這裡打開去改的交易，回來時檢查改好了沒有。 */ visited: string[] }
+const EMPTY: Progress = { marks: {}, booked: {}, done: false, lines: [], visited: [] };
 /** 和伺服器列出的歷次紀錄一樣多，再舊的就清掉。 */
 const KEEP = 60;
 const keyOf = (ledgerId: string) => `assetpilot.reconcile-progress:${ledgerId}`;
@@ -37,7 +37,7 @@ export function useMarks(ledgerId: string, sessionId: string) {
     const saved = { ...EMPTY, ...readAll(ledgerId)[sessionId] };
     saveProgress(ledgerId, sessionId, change(saved));
   }, [ledgerId, sessionId]);
-  const setMark = useCallback((id: string, mark: Mark | null) => update(({ marks: { [id]: _, ...rest } }) => ({ marks: mark ? { ...rest, [id]: mark } : rest, done: false })), [update]);
+  const setMark = useCallback((id: string, mark: Mark | null, money?: Booked) => update(({ marks: { [id]: _, ...rest }, booked: { [id]: __, ...others } }) => ({ marks: mark ? { ...rest, [id]: mark } : rest, booked: money ? { ...others, [id]: money } : others, done: false })), [update]);
   const setDone = useCallback((done: boolean) => update(() => ({ done })), [update]);
   const visit = useCallback((id: string) => update(({ visited }) => ({ visited: visited.includes(id) ? visited : [...visited, id] })), [update]);
   return { ...progress, setMark, setDone, visit };

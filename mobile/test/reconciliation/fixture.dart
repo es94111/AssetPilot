@@ -118,6 +118,9 @@ class ReconcileServer extends FakeHomeServer {
     _tx('t9', '2026-11-12', 1280, '中華電信費', 'phone'),
   ];
 
+  /// 帳本存好的匯率。
+  Map<String, num> rates = {'USD': 31.5};
+
   /// 登入的人有哪些帳本。
   List<Json> ledgers = [];
   final _refs = <String, String>{};
@@ -174,6 +177,7 @@ class ReconcileServer extends FakeHomeServer {
     String? accountId = 'bank',
     List<Json>? diffs,
     Map<String, int> skipped = const {},
+    String currency = 'TWD',
   }) {
     final id = idOf(++_ids);
     final found = diffs ?? nextItems;
@@ -184,7 +188,7 @@ class ReconcileServer extends FakeHomeServer {
       'sourceKind': 'bank',
       'sourceFormat': 'csv',
       'filename': filename,
-      'currency': 'TWD',
+      'currency': currency,
       'periodStart': '2026-12-01',
       'periodEnd': '2026-12-31',
       'statementTotal': 24,
@@ -241,6 +245,12 @@ class ReconcileServer extends FakeHomeServer {
         ),
       }, 201),
       ['reconciliation', 'profiles'] => _formats(request, body),
+      ['exchange-rates', ...] => reply({
+        'rates': [
+          for (final MapEntry(:key, :value) in rates.entries)
+            {'currency': key, 'rateToTwd': value},
+        ],
+      }),
       ['transactions'] when request.method == 'POST' => _create(body),
       ['transactions'] => reply({
         'data': [
@@ -300,6 +310,11 @@ class ReconcileServer extends FakeHomeServer {
       account: '${body['accountId'] ?? ''}',
       type: '${body['type']}',
     ),
+    // 和真的伺服器一樣，台幣只記整數，原本的金額另外留著。
+    'amount': ((body['amount'] as num) * (body['fxRate'] as num? ?? 1)).round(),
+    'originalAmount': body['amount'],
+    'currency': body['currency'],
+    'fxRate': '${body['fxRate'] ?? 1}',
     'updatedAt': ++_clock,
   };
 

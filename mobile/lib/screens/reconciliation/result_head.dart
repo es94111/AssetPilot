@@ -2,10 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../ui/ui.dart';
-import '../plan/plan_widgets.dart' show PlanText, planMoney, planTwoColumns;
+import '../plan/plan_widgets.dart' show PlanText, planTwoColumns;
 import '../settings/settings_parts.dart' show bigText;
 import 'gap.dart';
 import 'reconcile_parts.dart';
+import 'statement_money.dart';
 
 /// 結果頁的外框。平板把「銀行有」和「帳上有」左右並排，方便對照。
 class ResultBody extends StatelessWidget {
@@ -70,6 +71,7 @@ class ResultHead extends StatelessWidget {
     super.key,
     required this.session,
     required this.accountName,
+    required this.foreign,
     required this.summary,
     required this.today,
     required this.done,
@@ -81,6 +83,9 @@ class ResultHead extends StatelessWidget {
   /// 帳戶還沒讀到或已經刪掉時是空字串。
   final String accountName;
   final GapSummary summary;
+
+  /// 明細或帳戶是外幣，比的卻是台幣金額，差額不準。
+  final bool foreign;
   final String today;
   final bool done, canWrite;
 
@@ -93,7 +98,7 @@ class ResultHead extends StatelessWidget {
           : trKey('uiReconcileResultEvenBut', {'count': total - handled});
     }
     return trKey(gap < 0 ? 'uiReconcileResultLess' : 'uiReconcileResultMore', {
-      'amount': planMoney(gap.abs()),
+      'amount': exactMoney(gap.abs()),
     });
   }
 
@@ -123,6 +128,7 @@ class ResultHead extends StatelessWidget {
             ].where((part) => part.isNotEmpty).join(' · '),
             style: body,
           ),
+          if (foreign) Text(trKey('uiReconcileImportForeignHint'), style: body),
           if (known > 0)
             Text(
               trKey('uiReconcileResultKnown', {'count': known}),

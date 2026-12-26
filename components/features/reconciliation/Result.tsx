@@ -15,6 +15,7 @@ import { useWords } from '../accounts/words';
 import { rangeText } from '../transactions/list/filters';
 import type { Category } from '../transactions/list/model';
 import { AddMissing } from './AddMissing';
+import { exact, statementCurrency } from './currency';
 import { DiffGroup } from './DiffGroup';
 import { culprit, inOrder, isFixed, splitByPeriod, summarize, type DiffItem } from './gap';
 import type { AccountOption, Session } from './types';
@@ -24,21 +25,24 @@ import { useMarks } from './useMarks';
 export function Result({ id, ledgerId, canWrite, today, accounts, accountsFailed, onRetryAccounts, categories, onBack }: {
   id: string; ledgerId: string; canWrite: boolean; today: string; accounts: AccountOption[] | null; accountsFailed: boolean; onRetryAccounts: () => void; categories: Category[]; onBack: () => void;
 }) {
-  const { t, say } = useWords();
+  const { t, hidden } = useWords();
   const show = useToast();
   const load = useCallback((): Promise<{ session: Session; items: DiffItem[] }> => apiGet(`/api/reconciliation/sessions/${encodeURIComponent(id)}`), [id]);
   const { data, error, reload } = useApiData(load);
-  const { marks, done, lines, visited, setMark, setDone, visit } = useMarks(ledgerId, id);
+  const { marks, booked, done, lines, visited, setMark, setDone, visit } = useMarks(ledgerId, id);
   const [adding, setAdding] = useState<DiffItem | null>(null);
+  /** 看不出幣別時選的那一種，下一筆沿用。 */
+  const [currency, setCurrency] = useState('');
   const headline = useRef<HTMLHeadingElement>(null);
   const session = data?.session;
 
   const { inside, outside } = useMemo(() => splitByPeriod(inOrder(data?.items ?? []), session?.periodStart ?? '', session?.periodEnd ?? ''), [data, session]);
-  const { gap, known, handled, total } = useMemo(() => summarize(inside, marks), [inside, marks]);
-  const likely = useMemo(() => culprit(inside, marks), [inside, marks]);
+  const { gap, known, handled, total } = useMemo(() => summarize(inside, marks, booked), [inside, marks, booked]);
+  const likely = useMemo(() => culprit(inside, marks, booked), [inside, marks, booked]);
   const of = (kind: DiffItem['kind']) => inside.filter((item) => item.kind === kind);
   const account = accounts?.find((one) => one.id === session?.accountId);
   const left = total - handled;
+  const foreign = (session?.currency || 'TWD') !== 'TWD' || (account?.currency || 'TWD') !== 'TWD';
 
   // 補記的面板關上後，那顆按鈕已經換掉，焦點放回同一列。
   const last = useRef<string | null>(null);
@@ -69,9 +73,9 @@ export function Result({ id, ledgerId, canWrite, today, accounts, accountsFailed
   const now = today || session.periodEnd;
   const title = total === 0 ? t('ui.reconcile.result.same')
     : gap === 0 ? t(left ? 'ui.reconcile.result.evenBut' : 'ui.reconcile.result.settled', { count: left })
-      : t(gap < 0 ? 'ui.reconcile.result.less' : 'ui.reconcile.result.more', { amount: say(Math.abs(gap)) });
+      : t(gap < 0 ? 'ui.reconcile.result.less' : 'ui.reconcile.result.more', { amount: hidden ? '•••••' : exact(Math.abs(gap)) });
   const skipped = Object.entries(session.skippedTypes ?? {});
-  const groups = { ledgerId, today: now, lines, marks, canWrite, likely, onMark: setMark, onAdd: setAdding, onVisit: visit };
+  const groups = { ledgerId, today: now, lines, marks, booked, canWrite, likely, onMark: setMark, onAdd: setAdding, onVisit: visit };
 
   return (
     <>
@@ -82,6 +86,7 @@ export function Result({ id, ledgerId, canWrite, today, accounts, accountsFailed
           <p className="type-body mt-1 text-text2">
             {[account?.name ?? (session.accountId ? '' : t('ui.reconcile.import.allAccounts')), session.periodStart && rangeText(session.periodStart, session.periodEnd, now), session.filename].filter(Boolean).join(' · ')}
           </p>
+          {foreign && <p className="type-body mt-1 text-text2">{t('ui.reconcile.import.foreignHint')}</p>}
           {known > 0 && <p className="type-body mt-1 text-text2">{t('ui.reconcile.result.known', { count: known })}</p>}
         </div>
         {canWrite && total > 0 && (done ? (
@@ -112,7 +117,7 @@ export function Result({ id, ledgerId, canWrite, today, accounts, accountsFailed
         )}
       </div>
       {adding && (
-        <AddMissing item={adding} ledgerId={ledgerId} accountId={session.accountId ?? ''} accounts={accounts} accountsFailed={accountsFailed} onRetryAccounts={onRetryAccounts} categories={categories} onClose={() => setAdding(null)} onAdded={(item) => setMark(item.id, 'added')} onUndone={(item) => setMark(item.id, null)} />
+        <AddMissing item={adding} currency={currency || statementCurrency(session, accounts)} onCurrency={setCurrency} ledgerId={ledgerId} accountId={session.accountId ?? ''} accounts={accounts} accountsFailed={accountsFailed} onRetryAccounts={onRetryAccounts} categories={categories} onClose={() => setAdding(null)} onAdded={(item, money) => setMark(item.id, 'added', money)} onUndone={(item) => setMark(item.id, null)} />
       )}
     </>
   );

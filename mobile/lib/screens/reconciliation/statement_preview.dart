@@ -80,6 +80,7 @@ class StatementPreview extends StatelessWidget {
     final amount = ApMoney.flow(
       row.amount.abs(),
       row.amount > 0 ? ApFlow.income : ApFlow.expense,
+      cents: true,
     );
     if (stacked) {
       return Column(

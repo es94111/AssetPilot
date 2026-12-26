@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { exact, statementCurrency, wholeTwd } from '../../components/features/reconciliation/currency';
+import { bodySize, countOfx, MAX_BODY, megabytes } from '../../components/features/reconciliation/limits';
 import { culprit, effect, isFixed, splitByPeriod, summarize, type DiffItem } from '../../components/features/reconciliation/gap';
 import { checkSettings, fitProfile, guessSettings, headersOf, knownProfile, originalLine, prepare, readAmount, readDate, readStatement, splitRows, toProfile } from '../../components/features/reconciliation/statement';
 
@@ -130,6 +132,43 @@ test('補記的不再算進差額，標示沒問題的仍然算', () => {
   const items = [item({ id: 'a', statementAmount: 0.1 }), item({ id: 'b', statementAmount: 0.2 }), item({ id: 'c', kind: 'ledger_only', ledgerAmount: 0.3 })];
   assert.equal(summarize(items, {}).gap, 0); // 沒有小數誤差
   assert.deepEqual(summarize(items, { a: 'added', c: 'known' }), { gap: -0.1, known: 1, handled: 2, total: 3 });
+});
+
+test('補記取整數以後，差的那幾角仍然算在差額裡；外幣不和台幣相減', () => {
+  const items = [item({ id: 'a', statementAmount: 100.5 }), item({ id: 'b', statementAmount: 100.5, direction: 'credit' }), item({ id: 'c', statementAmount: 12.5 })];
+  const marks = { a: 'added', b: 'added', c: 'added' } as const;
+  assert.equal(summarize(items, marks, { a: { currency: 'TWD', amount: 101 } }).gap, -0.5); // 多扣了 0.5
+  assert.equal(summarize(items, marks, { b: { currency: 'TWD', amount: 101 } }).gap, 0.5);
+  assert.equal(summarize(items, marks, { c: { currency: 'USD', amount: 12.5 } }).gap, 0);
+});
+
+test('台幣帳會記成多少，和伺服器的取整數相同', () => {
+  // 伺服器先取兩位小數再四捨五入，見 server/internal/money 的 Round2 與 ToTWD。
+  assert.deepEqual([100.5, 100.49, 100.495, 0.5, 0.49, 35].map(wholeTwd), [101, 100, 101, 1, 0, 35]);
+  assert.deepEqual([100.5, 1280, 0.07].map(exact), ['100.50', '1,280', '0.07']);
+});
+
+test('明細的幣別：寫了外幣就照寫的，寫台幣還要看帳戶，分不出來就請人選', () => {
+  const accounts = [{ id: 'bank', name: '銀行', currency: 'TWD' }, { id: 'usd', name: '美元', currency: 'USD' }];
+  const of = (currency: string | undefined, accountId: string | null, list = accounts) => statementCurrency({ currency, accountId }, list);
+  assert.equal(of('USD', 'usd'), 'USD');
+  assert.equal(of('usd ', 'bank'), 'USD');
+  assert.equal(of('TWD', 'bank'), 'TWD');
+  assert.equal(of(undefined, 'bank'), 'TWD'); // 以前的伺服器沒有寫
+  assert.equal(of('TWD', 'usd'), '');
+  assert.equal(of('TWD', 'gone'), '');
+  assert.equal(of('NT$', 'bank'), '');
+  assert.equal(of('TWD', null), '');
+  assert.equal(of('TWD', null, accounts.slice(0, 1)), 'TWD');
+  assert.equal(statementCurrency({ currency: 'TWD' }, null), '');
+});
+
+test('送出去有多大、OFX 有幾筆', () => {
+  assert.equal(bodySize({ a: '中"' }), 13);
+  assert.equal(megabytes(MAX_BODY), '10');
+  assert.equal(megabytes(MAX_BODY + 1), '10.1');
+  const row = '<STMTTRN><DTPOSTED>20261201<TRNAMT>-5<FITID>1';
+  assert.equal(countOfx(`<OFX>${row}${row}</STMTTRN><stmttrn><DTPOSTED>壞的<TRNAMT>5`), 2);
 });
 
 test('明細期間以外的帳上交易不算差異', () => {

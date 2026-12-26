@@ -78,6 +78,7 @@ class ReconcileSession {
     : id = '${json['id'] ?? ''}',
       accountId = '${json['accountId'] ?? ''}',
       filename = '${json['filename'] ?? ''}',
+      currency = '${json['currency'] ?? 'TWD'}',
       from = '${json['periodStart'] ?? ''}',
       to = '${json['periodEnd'] ?? ''}',
       statementTotal = _int(json['statementTotal']),
@@ -102,6 +103,9 @@ class ReconcileSession {
   final String accountId;
   final String filename;
 
+  /// 明細寫的幣別。CSV 沒有這一欄，伺服器一律寫台幣。
+  final String currency;
+
   /// 明細的期間，伺服器看不出來時是空字串。
   final String from, to;
   final int statementTotal, ledgerTotal, matched, differences;
@@ -116,7 +120,18 @@ enum DiffMark { added, fixed, known }
 
 typedef Marks = Map<String, DiffMark>;
 
+/// 補記以後帳上真正的幣別與金額。
+typedef Booked = ({String currency, num amount});
+
 int _cents(num value) => (value * 100).round();
+
+/// 補記的那一筆讓帳上比銀行多了多少。台幣只記整數，所以可能差幾角。
+/// 外幣和台幣不能相減，不算。
+num leftover(DiffItem item, Booked? booked) => booked?.currency == 'TWD'
+    ? (_cents(item._signed(booked!.amount)) -
+              _cents(item._signed(item.statementAmount))) /
+          100
+    : 0;
 
 /// 伺服器配對時前後多看幾天，所以帳上會多出明細期間以外的交易。它們本來就不會在
 /// 這份明細裡，不能算成差異。
@@ -139,19 +154,26 @@ int _cents(num value) => (value * 100).round();
   );
 }
 
-/// [gap] 是帳上比銀行多多少，負的是少，已經補記或改好的不算。[known] 是其中幾筆
-/// 標示過沒問題。
+/// [gap] 是帳上比銀行多多少，負的是少。改好的不算，補記的只算取整數差的那一點。
+/// [known] 是其中幾筆標示過沒問題。
 typedef GapSummary = ({num gap, int known, int handled, int total});
 
-GapSummary summarize(List<DiffItem> items, Marks marks) {
+GapSummary summarize(
+  List<DiffItem> items,
+  Marks marks, [
+  Map<String, Booked> booked = const {},
+]) {
   var gap = 0, known = 0, handled = 0;
   for (final item in items) {
     final mark = marks[item.id];
     if (mark != null) handled++;
     if (mark == DiffMark.known) known++;
-    if (mark == DiffMark.added || mark == DiffMark.fixed) continue;
     // 用分來加，小數才不會有誤差。
-    gap += _cents(item.effect);
+    gap += switch (mark) {
+      DiffMark.fixed => 0,
+      DiffMark.added => _cents(leftover(item, booked[item.id])),
+      _ => _cents(item.effect),
+    };
   }
   return (gap: gap / 100, known: known, handled: handled, total: items.length);
 }
@@ -175,8 +197,12 @@ bool isFixed(DiffItem item, Txn? tx, ReconcileSession session) {
 }
 
 /// 金額剛好等於整個差額的那一筆，多半就是答案。只有一筆時才說。
-String? culprit(List<DiffItem> items, Marks marks) {
-  final gap = _cents(summarize(items, marks).gap);
+String? culprit(
+  List<DiffItem> items,
+  Marks marks, [
+  Map<String, Booked> booked = const {},
+]) {
+  final gap = _cents(summarize(items, marks, booked).gap);
   if (gap == 0) return null;
   final open = [
     for (final item in items)

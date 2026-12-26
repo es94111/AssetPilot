@@ -13,11 +13,13 @@ class ReconcileProgress {
     this.done = false,
     this.lines = const [],
     this.visited = const {},
+    this.booked = const {},
   });
 
   factory ReconcileProgress._fromJson(Object? json) {
     if (json is! Map) return const ReconcileProgress();
     final marks = json['marks'], visited = json['visited'];
+    final booked = json['booked'];
     return ReconcileProgress(
       marks: {
         if (marks is Map)
@@ -29,6 +31,15 @@ class ReconcileProgress {
       visited: {
         if (visited is List)
           for (final id in visited) '$id',
+      },
+      booked: {
+        if (booked is Map)
+          for (final MapEntry(:key, :value) in booked.entries)
+            if (value case {
+              'currency': final String currency,
+              'amount': final num amount,
+            })
+              '$key': (currency: currency, amount: amount),
       },
     );
   }
@@ -42,12 +53,20 @@ class ReconcileProgress {
   /// 從這裡打開去改的交易，回來時檢查改好了沒有。
   final Set<String> visited;
 
+  /// 補記的在帳上是多少錢。
+  final Map<String, Booked> booked;
+
   /// 處理過的又有變動時，「對完了」就不算數。
-  ReconcileProgress mark(String id, DiffMark? mark) => _copy(
+  ReconcileProgress mark(String id, DiffMark? mark, [Booked? money]) => _copy(
     marks: {
       for (final MapEntry(:key, :value) in marks.entries)
         if (key != id) key: value,
       id: ?mark,
+    },
+    booked: {
+      for (final MapEntry(:key, :value) in booked.entries)
+        if (key != id) key: value,
+      id: ?money,
     },
     done: false,
   );
@@ -63,11 +82,13 @@ class ReconcileProgress {
     bool? done,
     List<int>? lines,
     Set<String>? visited,
+    Map<String, Booked>? booked,
   }) => ReconcileProgress(
     marks: marks ?? this.marks,
     done: done ?? this.done,
     lines: lines ?? this.lines,
     visited: visited ?? this.visited,
+    booked: booked ?? this.booked,
   );
 
   Map<String, dynamic> _toJson() => {
@@ -75,6 +96,10 @@ class ReconcileProgress {
     'done': done,
     'lines': _pack(lines),
     'visited': visited.toList(),
+    'booked': {
+      for (final MapEntry(:key, :value) in booked.entries)
+        key: {'currency': value.currency, 'amount': value.amount},
+    },
   };
 }
 

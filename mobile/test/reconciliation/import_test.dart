@@ -221,7 +221,53 @@ void main() {
     expect(locked, isTrue);
     expect(draft.reading, isFalse);
     expect(draft.good, hasLength(60000));
-    expect(draft.blocked, isFalse);
+    expect(draft.tooMany, isTrue);
+  });
+
+  test('Big5 的檔案沒有超過 10 MB，換成 UTF-8 超過時先擋，不送出', () async {
+    // 「日」的 Big5 是兩個位元組，UTF-8 是三個。
+    final row = [
+      ...ascii.encode('2026/12/01,-5,'),
+      for (var i = 0; i < 180; i++) ...[0xA4, 0xE9],
+      0x0A,
+    ];
+    final exchange = pickNext(
+      '大.csv',
+      '',
+      bytes: [
+        // 日期,金額,摘要
+        0xA4, 0xE9, 0xB4, 0xC1, 0x2C, 0xAA, 0xF7, 0xC3, 0x42, 0x2C, //
+        0xBA, 0x4B, 0xAD, 0x6E, 0x0A,
+        for (var i = 0; i < 19000; i++) ...row,
+      ],
+    );
+    expect(exchange.next!.size, lessThan(10 * 1024 * 1024));
+    final draft = StatementImport(
+      refs: RefsSource(),
+      formats: FormatsSource(),
+      history: HistorySource(),
+      accountId: StatementImport.all,
+    );
+    addTearDown(draft.dispose);
+    await draft.pick();
+    expect(draft.good, hasLength(19000));
+    expect(await draft.compare(), isNull);
+    expect(draft.problem!.text, contains('送出時有 10.1 MB，一次最多 10 MB'));
+    expect(draft.busy, isFalse);
+    expect(server.requests, isEmpty);
+  });
+
+  testWidgets('超過兩萬筆：說有幾筆、怎麼辦，不能送出', (tester) async {
+    await openPage(tester, _bank);
+    // 每一列都很短，檔案小到不會在背景讀，測試的假時間才等得到。
+    String many(int count) =>
+        '日期,金額\n${List.filled(count, '20261201,1').join('\n')}';
+    await choose(tester, many(20001));
+    expect(has('這份明細有 20,001 筆，一次最多比對 20,000 筆'), findsOneWidget);
+    expect(enabled(tester, '開始比對'), isFalse);
+    await choose(tester, many(20000), button: '換一個');
+    expect(has('一次最多比對'), findsNothing);
+    expect(enabled(tester, '開始比對'), isTrue);
   });
 
   testWidgets('太大、空的、讀不到都說原因，原本選好的檔案留著', (tester) async {

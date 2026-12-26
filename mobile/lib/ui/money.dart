@@ -36,6 +36,7 @@ class ApMoney extends StatelessWidget {
     this.color,
     this.fit = false,
   }) : flow = null,
+       cents = false,
        hero = false;
 
   /// 收入、支出、轉帳。[value] 給正數就好，正負號與顏色由 [flow] 決定。
@@ -48,6 +49,7 @@ class ApMoney extends StatelessWidget {
     this.style = ApType.amountRow,
     this.color,
     this.fit = false,
+    this.cents = false,
   }) : sign = ApSign.auto,
        hero = false;
 
@@ -62,6 +64,7 @@ class ApMoney extends StatelessWidget {
   }) : flow = null,
        symbol = true,
        fit = true,
+       cents = false,
        hero = true;
 
   final num value;
@@ -73,6 +76,9 @@ class ApMoney extends StatelessWidget {
   final bool fit;
   final ApFlow? flow;
   final bool hero;
+
+  /// 台幣有小數也寫出來，給對帳用。平常只寫整數。
+  final bool cents;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
@@ -113,6 +119,7 @@ class ApMoney extends StatelessWidget {
         currency: currency,
         sign: mode,
         symbol: symbol,
+        cents: cents,
       );
       if (!fit) {
         return Text.rich(_span(full, base), maxLines: 1, softWrap: false);

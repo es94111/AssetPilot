@@ -106,5 +106,11 @@ extension TransferApi on ApiClient {
   Future<dynamic> restoreDataBundle(
     File file, {
     void Function(int sent, int total)? onProgress,
-  }) => upload('/api/account/data-bundle', file, onProgress: onProgress);
+  }) => upload(
+    '/api/account/data-bundle',
+    file,
+    onProgress: onProgress,
+    // 伺服器收檔案最久 20 分鐘、排隊 1 分鐘、存照片 30 分鐘。
+    timeout: const Duration(minutes: 60),
+  );
 }

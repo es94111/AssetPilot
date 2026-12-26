@@ -1569,6 +1569,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
 
   @override
+  String get uiRecurringResume => '恢復';
+
+  @override
+  String get uiRecurringPause => '暫停';
+
+  @override
   String get uiRecurringStatsOut => '不計入統計';
 
   @override
@@ -4763,6 +4769,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminUndo => '放棄修改';
 
   @override
+  String get uiAdminHowTo => '怎麼設定';
+
+  @override
   String get uiAdminToTransfer => '到匯入匯出';
 
   @override
@@ -4835,7 +4844,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminAboutLogins => '成功和失敗的登入都會記下來，保留 90 天。';
 
   @override
+  String get uiAdminAboutEmail => '報表、帳本邀請和測試信都從這裡寄出。';
+
+  @override
+  String get uiAdminAboutPush => '讓瀏覽器和電腦跳出提醒通知。';
+
+  @override
+  String get uiAdminAboutReports => '定期把收支報表寄到使用者的信箱。';
+
+  @override
   String get uiAdminAboutStocks => '台股開盤時，定時更新所有人持股的現價。';
+
+  @override
+  String get uiAdminAboutAi => '把 iPhone 收到的消費通知交給辨識服務，變成一筆待確認的草稿。';
 
   @override
   String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
@@ -4845,6 +4866,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminActSaved => '已存好';
+
+  @override
+  String get uiAdminActUnsure => '沒收到回應，不確定有沒有做完。已經重新讀取，先看看現在的狀態，再決定要不要再按一次。';
 
   @override
   String get uiAdminActJobUnsure => '沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。';
@@ -4871,6 +4895,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String uiAdminTimeDays(Object count) {
     return '$count 天';
   }
+
+  @override
+  String get uiAdminWeekday0 => '星期日';
+
+  @override
+  String get uiAdminWeekday1 => '星期一';
+
+  @override
+  String get uiAdminWeekday2 => '星期二';
+
+  @override
+  String get uiAdminWeekday3 => '星期三';
+
+  @override
+  String get uiAdminWeekday4 => '星期四';
+
+  @override
+  String get uiAdminWeekday5 => '星期五';
+
+  @override
+  String get uiAdminWeekday6 => '星期六';
 
   @override
   String uiAdminStatusTodo(Object count) {
@@ -5492,6 +5537,238 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
 
   @override
+  String get uiAdminEmailTitle => '用什麼寄信';
+
+  @override
+  String get uiAdminEmailHint => '先用主要的，寄不出去才換備援。';
+
+  @override
+  String get uiAdminEmailUnset => '還沒設定寄信服務。報表、帳本邀請和測試信都寄不出去。';
+
+  @override
+  String get uiAdminEmailPrimary => '主要';
+
+  @override
+  String get uiAdminEmailFallback => '備援';
+
+  @override
+  String get uiAdminEmailNoFallback => '主要的壞掉時就寄不出去';
+
+  @override
+  String get uiAdminEmailTest => '寄一封測試信給我';
+
+  @override
+  String get uiAdminEmailTestHint => '寄到你自己的信箱。';
+
+  @override
+  String get uiAdminEmailSending => '正在寄，最多可能要幾分鐘。';
+
+  @override
+  String uiAdminEmailSent(Object to, Object provider) {
+    return '已經寄到 $to，用的是 $provider。沒看到的話，找一下垃圾信。';
+  }
+
+  @override
+  String get uiAdminEmailHowTo =>
+      '在主機的環境變數選好主要與備援（填 smtp 或 resend），再填那一種服務的帳號，然後重新啟動伺服器。';
+
+  @override
+  String get uiAdminPushTitle => '瀏覽器推播';
+
+  @override
+  String get uiAdminPushHint => '每個人要收哪些通知，在自己的「通知」設定裡選。';
+
+  @override
+  String get uiAdminPushBroken => '推播不能用。這台伺服器的金鑰和資料庫登記的不同，或還沒有金鑰。';
+
+  @override
+  String get uiAdminPushKey => '推播金鑰';
+
+  @override
+  String get uiAdminPushNoKey => '不能用';
+
+  @override
+  String get uiAdminPushKeyNote => '換掉金鑰，所有人都要重新打開通知。';
+
+  @override
+  String get uiAdminPushHowTo => '通常第一次啟動時會自動產生。同時執行好幾台伺服器時，每一台都要填相同的兩把金鑰。';
+
+  @override
+  String get uiAdminReportsList => '寄送排程';
+
+  @override
+  String get uiAdminReportsAdd => '新增報表寄送';
+
+  @override
+  String get uiAdminReportsAddHint => '從下一次到的時間開始寄。';
+
+  @override
+  String get uiAdminReportsNone => '還沒有寄送排程';
+
+  @override
+  String get uiAdminReportsNoneHint => '新增之後，會定期把收支報表寄到那個人的信箱。';
+
+  @override
+  String get uiAdminReportsNoMail => '還沒設定寄信服務，到時間也寄不出去。';
+
+  @override
+  String get uiAdminReportsTo => '寄給誰';
+
+  @override
+  String get uiAdminReportsState => '狀態';
+
+  @override
+  String get uiAdminReportsOn => '啟用中';
+
+  @override
+  String get uiAdminReportsPaused => '已暫停';
+
+  @override
+  String get uiAdminReportsOldChannel => '要改用 Email';
+
+  @override
+  String get uiAdminReportsLastAt => '上次寄送';
+
+  @override
+  String get uiAdminReportsLastResult => '上次結果';
+
+  @override
+  String get uiAdminReportsLastFailed => '上次沒有寄成功';
+
+  @override
+  String get uiAdminReportsNeverSent => '還沒寄過';
+
+  @override
+  String get uiAdminReportsGone => '已經刪除的使用者';
+
+  @override
+  String uiAdminReportsDaily(Object time) {
+    return '每天 $time';
+  }
+
+  @override
+  String uiAdminReportsWeekly(Object day, Object time) {
+    return '每$day $time';
+  }
+
+  @override
+  String uiAdminReportsMonthly(Object day, Object time) {
+    return '每月 $day 日 $time';
+  }
+
+  @override
+  String uiAdminReportsMonthEnd(Object time) {
+    return '每月最後一天 $time';
+  }
+
+  @override
+  String get uiAdminReportsOften => '多久一次';
+
+  @override
+  String get uiAdminReportsFreqDaily => '每天';
+
+  @override
+  String get uiAdminReportsFreqWeekly => '每週';
+
+  @override
+  String get uiAdminReportsFreqMonthly => '每月';
+
+  @override
+  String get uiAdminReportsWeekday => '星期幾';
+
+  @override
+  String get uiAdminReportsDay => '哪一天';
+
+  @override
+  String uiAdminReportsDayOf(Object day) {
+    return '$day 日';
+  }
+
+  @override
+  String get uiAdminReportsLastDay => '最後一天';
+
+  @override
+  String get uiAdminReportsTime => '幾點';
+
+  @override
+  String uiAdminReportsPreview(Object when) {
+    return '$when 寄出。';
+  }
+
+  @override
+  String uiAdminReportsTwin(Object when) {
+    return '已經有一份一模一樣的（$when），不用再新增。';
+  }
+
+  @override
+  String get uiAdminReportsZoneNote => '時間是收件人自己設定的時區。';
+
+  @override
+  String get uiAdminReportsMonthlyNote => '月報一個月只會寄一次，按「馬上寄」也算。時間是收件人自己設定的時區。';
+
+  @override
+  String get uiAdminReportsAdded => '已新增報表寄送';
+
+  @override
+  String get uiAdminReportsNowPaused => '已暫停寄送';
+
+  @override
+  String get uiAdminReportsNowOn => '已恢復寄送';
+
+  @override
+  String get uiAdminReportsNowEmail => '已改用 Email，按「恢復」就會開始寄';
+
+  @override
+  String get uiAdminReportsUseEmail => '改用 Email';
+
+  @override
+  String get uiAdminReportsSendNow => '馬上寄';
+
+  @override
+  String get uiAdminReportsDeleteAsk => '刪除這份報表寄送？';
+
+  @override
+  String get uiAdminReportsDeleteStop => '之後不會再寄給這個人。';
+
+  @override
+  String get uiAdminReportsDeleteKeep => '帳目和已經寄出的信不受影響。';
+
+  @override
+  String get uiAdminReportsDeleteGo => '刪除';
+
+  @override
+  String get uiAdminReportsDeleted => '已刪除報表寄送';
+
+  @override
+  String uiAdminReportsResultSent(Object email, Object detail) {
+    return '已寄給 $email：$detail';
+  }
+
+  @override
+  String uiAdminReportsResultPartly(Object detail) {
+    return '只寄成功一部分：$detail';
+  }
+
+  @override
+  String uiAdminReportsResultFailed(Object detail) {
+    return '沒有寄成功：$detail';
+  }
+
+  @override
+  String get uiAdminReportsResultSending => '這一份正在寄，等一下再看結果。';
+
+  @override
+  String get uiAdminReportsResultMissing => '這份排程已經不在了。';
+
+  @override
+  String get uiAdminReportsResultDisabled => '這份排程已經暫停。';
+
+  @override
+  String uiAdminReportsResultSkipped(Object detail) {
+    return '這次沒有寄：$detail';
+  }
+
+  @override
   String get uiAdminStocksTitle => '自動更新';
 
   @override
@@ -5554,6 +5831,63 @@ class AppLocalizationsZh extends AppLocalizations {
   String uiAdminStocksPartly(Object total, Object updated, Object failed) {
     return '$total 檔裡更新了 $updated 檔，$failed 檔沒有抓到，維持之前的價格。';
   }
+
+  @override
+  String get uiAdminAiTitle => '辨識服務';
+
+  @override
+  String get uiAdminAiHint => '使用和 OpenAI 相容的服務。只會送出篩選過、遮掉卡號的通知文字。';
+
+  @override
+  String get uiAdminAiOpen => '開放 iPhone 使用';
+
+  @override
+  String get uiAdminAiOpenHint => '每個人還要自己同意才會開始用。';
+
+  @override
+  String get uiAdminAiEndpoint => '服務網址';
+
+  @override
+  String get uiAdminAiEndpointHint => '要用 https 開頭的公開網址。換網址時，金鑰要重新輸入。';
+
+  @override
+  String get uiAdminAiModel => '模型名稱';
+
+  @override
+  String get uiAdminAiKey => 'API 金鑰';
+
+  @override
+  String get uiAdminAiKeySet => '已設定，不會顯示內容。留空就繼續用現在的。';
+
+  @override
+  String get uiAdminAiKeyUnset => '還沒設定。';
+
+  @override
+  String get uiAdminAiRemoveKey => '移除現在的金鑰';
+
+  @override
+  String get uiAdminAiRemoveKeyHint => '存好後就不能辨識，也會停止開放。';
+
+  @override
+  String get uiAdminAiCannotStore => '這台伺服器還不能保存金鑰，要先在主機上設定。';
+
+  @override
+  String get uiAdminAiConflict => '剛剛有人先改過了，還沒有存。看看下面現在的內容；要用你的內容蓋過去，就再存一次。';
+
+  @override
+  String get uiAdminAiTheirs => '現在存的內容';
+
+  @override
+  String get uiAdminAiTest => '測試連線';
+
+  @override
+  String get uiAdminAiTestHint => '測試會送出一則假的消費通知，用的是已經存好的設定。';
+
+  @override
+  String get uiAdminAiTested => '連線成功，範例通知辨識正確。';
+
+  @override
+  String get uiAdminAiHowTo => '在主機的環境變數設定一組加密用的金鑰，重新啟動後就能在這裡保存 API 金鑰。';
 
   @override
   String get uiAdminPhotosTitle => '新照片放哪裡';
@@ -7167,6 +7501,39 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get uiAppSettingsLedgerHasMembers =>
       '這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。';
+
+  @override
+  String get uiAppAdminMailAsk => '寄一封測試信？';
+
+  @override
+  String get uiAppAdminMailWhat => '內容只有兩句話，說明寄信設定正確，沒有任何帳目。';
+
+  @override
+  String get uiAppAdminPhoneHint => 'Android 和 iPhone App 跳出來的通知。';
+
+  @override
+  String get uiAppAdminPhoneTry => '到「手機通知」試一則';
+
+  @override
+  String get uiAppAdminPhoneHowTo =>
+      '在主機的環境變數填好金鑰，再重新啟動伺服器。FCM 開頭的給 Android 用，APNS 開頭的給 iPhone 用，可以只設定一種。';
+
+  @override
+  String get uiAppAdminReportAsk => '現在就寄一次？';
+
+  @override
+  String get uiAppAdminReportUsers => '讀不到使用者名單，要先讀到才能新增。';
+
+  @override
+  String uiAppAdminReportEarlier(Object when) {
+    return '剛才那一份（$when）其實已經新增好了，在清單裡。還要再加這一份的話，再按一次。';
+  }
+
+  @override
+  String get uiAppAdminAiNeed => '這一欄要填。';
+
+  @override
+  String get uiAppAdminAiTestUnsure => '沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。';
 
   @override
   String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
@@ -11125,6 +11492,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
 
   @override
+  String get uiRecurringResume => '恢復';
+
+  @override
+  String get uiRecurringPause => '暫停';
+
+  @override
   String get uiRecurringStatsOut => '不計入統計';
 
   @override
@@ -14319,6 +14692,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminUndo => '放棄修改';
 
   @override
+  String get uiAdminHowTo => '怎麼設定';
+
+  @override
   String get uiAdminToTransfer => '到匯入匯出';
 
   @override
@@ -14391,7 +14767,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminAboutLogins => '成功和失敗的登入都會記下來，保留 90 天。';
 
   @override
+  String get uiAdminAboutEmail => '報表、帳本邀請和測試信都從這裡寄出。';
+
+  @override
+  String get uiAdminAboutPush => '讓瀏覽器和電腦跳出提醒通知。';
+
+  @override
+  String get uiAdminAboutReports => '定期把收支報表寄到使用者的信箱。';
+
+  @override
   String get uiAdminAboutStocks => '台股開盤時，定時更新所有人持股的現價。';
+
+  @override
+  String get uiAdminAboutAi => '把 iPhone 收到的消費通知交給辨識服務，變成一筆待確認的草稿。';
 
   @override
   String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
@@ -14401,6 +14789,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminActSaved => '已存好';
+
+  @override
+  String get uiAdminActUnsure => '沒收到回應，不確定有沒有做完。已經重新讀取，先看看現在的狀態，再決定要不要再按一次。';
 
   @override
   String get uiAdminActJobUnsure => '沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。';
@@ -14427,6 +14818,27 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String uiAdminTimeDays(Object count) {
     return '$count 天';
   }
+
+  @override
+  String get uiAdminWeekday0 => '星期日';
+
+  @override
+  String get uiAdminWeekday1 => '星期一';
+
+  @override
+  String get uiAdminWeekday2 => '星期二';
+
+  @override
+  String get uiAdminWeekday3 => '星期三';
+
+  @override
+  String get uiAdminWeekday4 => '星期四';
+
+  @override
+  String get uiAdminWeekday5 => '星期五';
+
+  @override
+  String get uiAdminWeekday6 => '星期六';
 
   @override
   String uiAdminStatusTodo(Object count) {
@@ -15048,6 +15460,238 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
 
   @override
+  String get uiAdminEmailTitle => '用什麼寄信';
+
+  @override
+  String get uiAdminEmailHint => '先用主要的，寄不出去才換備援。';
+
+  @override
+  String get uiAdminEmailUnset => '還沒設定寄信服務。報表、帳本邀請和測試信都寄不出去。';
+
+  @override
+  String get uiAdminEmailPrimary => '主要';
+
+  @override
+  String get uiAdminEmailFallback => '備援';
+
+  @override
+  String get uiAdminEmailNoFallback => '主要的壞掉時就寄不出去';
+
+  @override
+  String get uiAdminEmailTest => '寄一封測試信給我';
+
+  @override
+  String get uiAdminEmailTestHint => '寄到你自己的信箱。';
+
+  @override
+  String get uiAdminEmailSending => '正在寄，最多可能要幾分鐘。';
+
+  @override
+  String uiAdminEmailSent(Object to, Object provider) {
+    return '已經寄到 $to，用的是 $provider。沒看到的話，找一下垃圾信。';
+  }
+
+  @override
+  String get uiAdminEmailHowTo =>
+      '在主機的環境變數選好主要與備援（填 smtp 或 resend），再填那一種服務的帳號，然後重新啟動伺服器。';
+
+  @override
+  String get uiAdminPushTitle => '瀏覽器推播';
+
+  @override
+  String get uiAdminPushHint => '每個人要收哪些通知，在自己的「通知」設定裡選。';
+
+  @override
+  String get uiAdminPushBroken => '推播不能用。這台伺服器的金鑰和資料庫登記的不同，或還沒有金鑰。';
+
+  @override
+  String get uiAdminPushKey => '推播金鑰';
+
+  @override
+  String get uiAdminPushNoKey => '不能用';
+
+  @override
+  String get uiAdminPushKeyNote => '換掉金鑰，所有人都要重新打開通知。';
+
+  @override
+  String get uiAdminPushHowTo => '通常第一次啟動時會自動產生。同時執行好幾台伺服器時，每一台都要填相同的兩把金鑰。';
+
+  @override
+  String get uiAdminReportsList => '寄送排程';
+
+  @override
+  String get uiAdminReportsAdd => '新增報表寄送';
+
+  @override
+  String get uiAdminReportsAddHint => '從下一次到的時間開始寄。';
+
+  @override
+  String get uiAdminReportsNone => '還沒有寄送排程';
+
+  @override
+  String get uiAdminReportsNoneHint => '新增之後，會定期把收支報表寄到那個人的信箱。';
+
+  @override
+  String get uiAdminReportsNoMail => '還沒設定寄信服務，到時間也寄不出去。';
+
+  @override
+  String get uiAdminReportsTo => '寄給誰';
+
+  @override
+  String get uiAdminReportsState => '狀態';
+
+  @override
+  String get uiAdminReportsOn => '啟用中';
+
+  @override
+  String get uiAdminReportsPaused => '已暫停';
+
+  @override
+  String get uiAdminReportsOldChannel => '要改用 Email';
+
+  @override
+  String get uiAdminReportsLastAt => '上次寄送';
+
+  @override
+  String get uiAdminReportsLastResult => '上次結果';
+
+  @override
+  String get uiAdminReportsLastFailed => '上次沒有寄成功';
+
+  @override
+  String get uiAdminReportsNeverSent => '還沒寄過';
+
+  @override
+  String get uiAdminReportsGone => '已經刪除的使用者';
+
+  @override
+  String uiAdminReportsDaily(Object time) {
+    return '每天 $time';
+  }
+
+  @override
+  String uiAdminReportsWeekly(Object day, Object time) {
+    return '每$day $time';
+  }
+
+  @override
+  String uiAdminReportsMonthly(Object day, Object time) {
+    return '每月 $day 日 $time';
+  }
+
+  @override
+  String uiAdminReportsMonthEnd(Object time) {
+    return '每月最後一天 $time';
+  }
+
+  @override
+  String get uiAdminReportsOften => '多久一次';
+
+  @override
+  String get uiAdminReportsFreqDaily => '每天';
+
+  @override
+  String get uiAdminReportsFreqWeekly => '每週';
+
+  @override
+  String get uiAdminReportsFreqMonthly => '每月';
+
+  @override
+  String get uiAdminReportsWeekday => '星期幾';
+
+  @override
+  String get uiAdminReportsDay => '哪一天';
+
+  @override
+  String uiAdminReportsDayOf(Object day) {
+    return '$day 日';
+  }
+
+  @override
+  String get uiAdminReportsLastDay => '最後一天';
+
+  @override
+  String get uiAdminReportsTime => '幾點';
+
+  @override
+  String uiAdminReportsPreview(Object when) {
+    return '$when 寄出。';
+  }
+
+  @override
+  String uiAdminReportsTwin(Object when) {
+    return '已經有一份一模一樣的（$when），不用再新增。';
+  }
+
+  @override
+  String get uiAdminReportsZoneNote => '時間是收件人自己設定的時區。';
+
+  @override
+  String get uiAdminReportsMonthlyNote => '月報一個月只會寄一次，按「馬上寄」也算。時間是收件人自己設定的時區。';
+
+  @override
+  String get uiAdminReportsAdded => '已新增報表寄送';
+
+  @override
+  String get uiAdminReportsNowPaused => '已暫停寄送';
+
+  @override
+  String get uiAdminReportsNowOn => '已恢復寄送';
+
+  @override
+  String get uiAdminReportsNowEmail => '已改用 Email，按「恢復」就會開始寄';
+
+  @override
+  String get uiAdminReportsUseEmail => '改用 Email';
+
+  @override
+  String get uiAdminReportsSendNow => '馬上寄';
+
+  @override
+  String get uiAdminReportsDeleteAsk => '刪除這份報表寄送？';
+
+  @override
+  String get uiAdminReportsDeleteStop => '之後不會再寄給這個人。';
+
+  @override
+  String get uiAdminReportsDeleteKeep => '帳目和已經寄出的信不受影響。';
+
+  @override
+  String get uiAdminReportsDeleteGo => '刪除';
+
+  @override
+  String get uiAdminReportsDeleted => '已刪除報表寄送';
+
+  @override
+  String uiAdminReportsResultSent(Object email, Object detail) {
+    return '已寄給 $email：$detail';
+  }
+
+  @override
+  String uiAdminReportsResultPartly(Object detail) {
+    return '只寄成功一部分：$detail';
+  }
+
+  @override
+  String uiAdminReportsResultFailed(Object detail) {
+    return '沒有寄成功：$detail';
+  }
+
+  @override
+  String get uiAdminReportsResultSending => '這一份正在寄，等一下再看結果。';
+
+  @override
+  String get uiAdminReportsResultMissing => '這份排程已經不在了。';
+
+  @override
+  String get uiAdminReportsResultDisabled => '這份排程已經暫停。';
+
+  @override
+  String uiAdminReportsResultSkipped(Object detail) {
+    return '這次沒有寄：$detail';
+  }
+
+  @override
   String get uiAdminStocksTitle => '自動更新';
 
   @override
@@ -15110,6 +15754,63 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String uiAdminStocksPartly(Object total, Object updated, Object failed) {
     return '$total 檔裡更新了 $updated 檔，$failed 檔沒有抓到，維持之前的價格。';
   }
+
+  @override
+  String get uiAdminAiTitle => '辨識服務';
+
+  @override
+  String get uiAdminAiHint => '使用和 OpenAI 相容的服務。只會送出篩選過、遮掉卡號的通知文字。';
+
+  @override
+  String get uiAdminAiOpen => '開放 iPhone 使用';
+
+  @override
+  String get uiAdminAiOpenHint => '每個人還要自己同意才會開始用。';
+
+  @override
+  String get uiAdminAiEndpoint => '服務網址';
+
+  @override
+  String get uiAdminAiEndpointHint => '要用 https 開頭的公開網址。換網址時，金鑰要重新輸入。';
+
+  @override
+  String get uiAdminAiModel => '模型名稱';
+
+  @override
+  String get uiAdminAiKey => 'API 金鑰';
+
+  @override
+  String get uiAdminAiKeySet => '已設定，不會顯示內容。留空就繼續用現在的。';
+
+  @override
+  String get uiAdminAiKeyUnset => '還沒設定。';
+
+  @override
+  String get uiAdminAiRemoveKey => '移除現在的金鑰';
+
+  @override
+  String get uiAdminAiRemoveKeyHint => '存好後就不能辨識，也會停止開放。';
+
+  @override
+  String get uiAdminAiCannotStore => '這台伺服器還不能保存金鑰，要先在主機上設定。';
+
+  @override
+  String get uiAdminAiConflict => '剛剛有人先改過了，還沒有存。看看下面現在的內容；要用你的內容蓋過去，就再存一次。';
+
+  @override
+  String get uiAdminAiTheirs => '現在存的內容';
+
+  @override
+  String get uiAdminAiTest => '測試連線';
+
+  @override
+  String get uiAdminAiTestHint => '測試會送出一則假的消費通知，用的是已經存好的設定。';
+
+  @override
+  String get uiAdminAiTested => '連線成功，範例通知辨識正確。';
+
+  @override
+  String get uiAdminAiHowTo => '在主機的環境變數設定一組加密用的金鑰，重新啟動後就能在這裡保存 API 金鑰。';
 
   @override
   String get uiAdminPhotosTitle => '新照片放哪裡';
@@ -16723,6 +17424,39 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get uiAppSettingsLedgerHasMembers =>
       '這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。';
+
+  @override
+  String get uiAppAdminMailAsk => '寄一封測試信？';
+
+  @override
+  String get uiAppAdminMailWhat => '內容只有兩句話，說明寄信設定正確，沒有任何帳目。';
+
+  @override
+  String get uiAppAdminPhoneHint => 'Android 和 iPhone App 跳出來的通知。';
+
+  @override
+  String get uiAppAdminPhoneTry => '到「手機通知」試一則';
+
+  @override
+  String get uiAppAdminPhoneHowTo =>
+      '在主機的環境變數填好金鑰，再重新啟動伺服器。FCM 開頭的給 Android 用，APNS 開頭的給 iPhone 用，可以只設定一種。';
+
+  @override
+  String get uiAppAdminReportAsk => '現在就寄一次？';
+
+  @override
+  String get uiAppAdminReportUsers => '讀不到使用者名單，要先讀到才能新增。';
+
+  @override
+  String uiAppAdminReportEarlier(Object when) {
+    return '剛才那一份（$when）其實已經新增好了，在清單裡。還要再加這一份的話，再按一次。';
+  }
+
+  @override
+  String get uiAppAdminAiNeed => '這一欄要填。';
+
+  @override
+  String get uiAppAdminAiTestUnsure => '沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。';
 
   @override
   String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';

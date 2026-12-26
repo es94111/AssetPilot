@@ -23,9 +23,11 @@ import { useWords } from './useWords';
 const LOOK_BACK = 20;
 
 /** 帳上沒有這筆支出：照發票記成新的一筆，記好就綁上。內容都先填好，通常只要看過分類和帳戶。 */
-export function RecordNew({ detail, reference, referenceFailed, onRetryReference, ledgerId, onCancel, onBound }: {
+export function RecordNew({ detail, reference, referenceFailed, onRetryReference, ledgerId, onCancel, onBound, onUndone }: {
   detail: InvoiceDetail; reference: { accounts: any[]; categories: any[] } | null; referenceFailed: boolean; onRetryReference: () => void;
   ledgerId: string; onCancel: () => void; onBound: (next: InvoiceDetail) => void;
+  /** 剛記的那一筆刪掉了，這張發票又沒有綁定。 */
+  onUndone: () => void;
 }) {
   const { t, say, reason } = useWords();
   const show = useToast();
@@ -103,7 +105,7 @@ export function RecordNew({ detail, reference, referenceFailed, onRetryReference
       announceTransactionsChanged();
       const record = { id, ledgerId, type: 'expense' as const, title: values.note, amount: String(amount), currency: 'TWD', date: values.date, counted: false };
       show(t('ui.invoices.record.done', { name: values.note.trim() || t('ui.invoices.noNote'), amount: say(amount) }), 'success', { action: { label: t('ui.app.undo'), onClick: () => void undoRecord(record).then((outcome) => {
-        if (outcome !== 'failed') forgetSender(source);
+        if (outcome !== 'failed') { forgetSender(source); onUndone(); }
         announceTransactionsChanged();
         show(t(outcome === 'failed' ? 'ui.add.undoFailed' : outcome === 'gone' ? 'ui.add.undoGone' : 'ui.invoices.record.undone'), outcome === 'failed' ? 'error' : 'success');
       }) } });

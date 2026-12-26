@@ -13701,6 +13701,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAddKeyDoubleZero => '兩個零';
 
   @override
+  String get uiAddSuggested => '建議';
+
+  @override
   String get uiAddStillLoading => '資料還在讀取，等一下再按一次。';
 
   @override
@@ -28587,6 +28590,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAddKeyDoubleZero => '兩個零';
+
+  @override
+  String get uiAddSuggested => '建議';
 
   @override
   String get uiAddStillLoading => '資料還在讀取，等一下再按一次。';

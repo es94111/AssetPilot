@@ -36563,8 +36563,7 @@
   "uiAddSuggested": "建議",
   "@uiAddSuggested": {
     "description": "Web path: ui.add.suggested",
-    "x-webPath": "ui.add.suggested",
-    "x-only": "web"
+    "x-webPath": "ui.add.suggested"
   },
   "uiAddQuickKeys": "選分類時按 1、2、3 可以直接選",
   "@uiAddQuickKeys": {

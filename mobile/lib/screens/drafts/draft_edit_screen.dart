@@ -102,6 +102,10 @@ class _DraftEditScreenState extends State<DraftEditScreen> with AddFields {
     setState(() {});
   }
 
+  /// 草稿的內容使用者已經決定好了，也多半沒有網路。
+  @override
+  bool get suggests => false;
+
   @override
   void say(AddNotice? notice) => setState(() => _notice = notice);
 

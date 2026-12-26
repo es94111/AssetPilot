@@ -23959,6 +23959,11 @@
     "description": "Web path: ui.add.keyDoubleZero",
     "x-webPath": "ui.add.keyDoubleZero"
   },
+  "uiAddSuggested": "建議",
+  "@uiAddSuggested": {
+    "description": "Web path: ui.add.suggested",
+    "x-webPath": "ui.add.suggested"
+  },
   "uiAddStillLoading": "資料還在讀取，等一下再按一次。",
   "@uiAddStillLoading": {
     "description": "Web path: ui.add.stillLoading",

@@ -15,6 +15,7 @@
 		A7CB92CE07514ADFAAC694B6 /* NotificationCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7CB92CE07514ADFAAC694A6 /* NotificationCaptureTests.swift */; };
 		0B021D077D65B30EA57012D3 /* DeepLinkQueueLogoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE7FF126B00D15F6C191540D /* DeepLinkQueueLogoutTests.swift */; };
 		7A1C0E52B94D4F6E8D21A3F3 /* PushChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0E52B94D4F6E8D21A3F4 /* PushChannelTests.swift */; };
+		7A1C0E52B94D4F6E8D21A4F3 /* FileExchangeChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0E52B94D4F6E8D21A4F4 /* FileExchangeChannelTests.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		199ADB1E6D34073132BC2DD4 /* AssetPilotWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 39877B5992D76B8DF71D5384 /* AssetPilotWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		2A9DCC0B76FA0EEC17F8BF5A /* AppleAuthChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C973F96D04377B2620ECA325 /* AppleAuthChannelTests.swift */; };
@@ -26,6 +27,7 @@
 		3DD2A6E33A0675305E3AFCA9 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 69ADD268F3C07E272F444DF8 /* SwiftUI.framework */; };
 		598B4DA1E8A41322795E97CA /* DeepLinkChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5060C7C2D9BD7A90FDF3C902 /* DeepLinkChannel.swift */; };
 		7A1C0E52B94D4F6E8D21A3F1 /* PushChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0E52B94D4F6E8D21A3F2 /* PushChannel.swift */; };
+		7A1C0E52B94D4F6E8D21A4F1 /* FileExchangeChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C0E52B94D4F6E8D21A4F2 /* FileExchangeChannel.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -129,6 +131,7 @@
 		4E30D0395670B2EE28A6D65E /* WidgetReloadChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetReloadChannel.swift; sourceTree = "<group>"; };
 		5060C7C2D9BD7A90FDF3C902 /* DeepLinkChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeepLinkChannel.swift; sourceTree = "<group>"; };
 		7A1C0E52B94D4F6E8D21A3F2 /* PushChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PushChannel.swift; sourceTree = "<group>"; };
+		7A1C0E52B94D4F6E8D21A4F2 /* FileExchangeChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FileExchangeChannel.swift; sourceTree = "<group>"; };
 		5209463A2E9B8F7D9B7281B8 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = "<group>"; };
 		57525E24E25B41C1A0D218BE /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = "<group>"; };
 		592D503D43C8575134E54363 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = "<group>"; };
@@ -172,6 +175,7 @@
 		AA559DA2121C99A4CEFB7409 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = "<group>"; };
 		AE7FF126B00D15F6C191540D /* DeepLinkQueueLogoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeepLinkQueueLogoutTests.swift; sourceTree = "<group>"; };
 		7A1C0E52B94D4F6E8D21A3F4 /* PushChannelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PushChannelTests.swift; sourceTree = "<group>"; };
+		7A1C0E52B94D4F6E8D21A4F4 /* FileExchangeChannelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FileExchangeChannelTests.swift; sourceTree = "<group>"; };
 		B0CA880A6AF5036EF784026B /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = "<group>"; };
 		B23659DD131A619F40099967 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = "<group>"; };
 		B286661698B2E473DFE31AE7 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = "<group>"; };
@@ -233,6 +237,7 @@
 				A7CB92CE07514ADFAAC694A6 /* NotificationCaptureTests.swift */,
 				AE7FF126B00D15F6C191540D /* DeepLinkQueueLogoutTests.swift */,
 				7A1C0E52B94D4F6E8D21A3F4 /* PushChannelTests.swift */,
+				7A1C0E52B94D4F6E8D21A4F4 /* FileExchangeChannelTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = SOURCE_ROOT;
@@ -318,6 +323,7 @@
 				A7CB92CE07514ADFAAC694A5 /* Localizable.xcstrings */,
 				5060C7C2D9BD7A90FDF3C902 /* DeepLinkChannel.swift */,
 				7A1C0E52B94D4F6E8D21A3F2 /* PushChannel.swift */,
+				7A1C0E52B94D4F6E8D21A4F2 /* FileExchangeChannel.swift */,
 				1DC802E9A106B8D85D695D2D /* DeepLinkQueue.swift */,
 			);
 			path = Runner;
@@ -570,6 +576,7 @@
 				96ED90F74B5839E8CC90847B /* DeepLinkDeliveryTests.swift in Sources */,
 				0B021D077D65B30EA57012D3 /* DeepLinkQueueLogoutTests.swift in Sources */,
 				7A1C0E52B94D4F6E8D21A3F3 /* PushChannelTests.swift in Sources */,
+				7A1C0E52B94D4F6E8D21A4F3 /* FileExchangeChannelTests.swift in Sources */,
 				9559FB180094A0A5BACDC4B4 /* DeepLinkQueueTests.swift in Sources */,
 				E11FE93FEE1AFAA52DE21C0B /* RunnerTests.swift in Sources */,
 			);
@@ -595,6 +602,7 @@
 				A7CB92CE07514ADFAAC694B4 /* NotificationCaptureChannel.swift in Sources */,
 				598B4DA1E8A41322795E97CA /* DeepLinkChannel.swift in Sources */,
 				7A1C0E52B94D4F6E8D21A3F1 /* PushChannel.swift in Sources */,
+				7A1C0E52B94D4F6E8D21A4F1 /* FileExchangeChannel.swift in Sources */,
 				C443399699BE2BFEACF8E9CD /* DeepLinkQueue.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

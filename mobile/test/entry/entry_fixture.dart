@@ -71,12 +71,16 @@ class LoginServer {
   final opened = <Uri>[];
   final requests = <http.Request>[];
 
+  /// 先看這裡有沒有指定的回答。
+  final others = <String, FutureOr<http.Response> Function(http.Request)>{};
+
   static const state = 'state-1';
 
   late final client = MockClient((request) async {
     requests.add(request);
     http.Response offline() =>
         throw http.ClientException('Failed host lookup', request.url);
+    if (others[request.url.path] case final other?) return other(request);
     if (request.url.path == '/api/auth/google/state') await hold?.future;
     return switch (request.url.path) {
       '/api/config' => config == null ? offline() : reply(config),

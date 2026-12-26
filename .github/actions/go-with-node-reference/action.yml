@@ -11,14 +11,21 @@ inputs:
     description: Set to true to also build its web pages, which the parity run needs.
     required: false
     default: 'false'
+  go-cache:
+    description: Which Go cache to use, see the setup-go action.
+    required: true
+  save-go-cache:
+    description: Set to true in the one job that saves this cache.
+    required: false
+    default: 'false'
 runs:
   using: composite
   steps:
     - name: Setup Go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      uses: ./.github/actions/setup-go
       with:
-        go-version-file: server/go.mod
-        cache-dependency-path: server/go.sum
+        cache: ${{ inputs.go-cache }}
+        save: ${{ inputs.save-go-cache }}
 
     - name: Checkout the Node reference
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,7 +35,7 @@ runs:
         persist-credentials: false
 
     - name: Setup Node
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: ${{ inputs.node-version }}
         cache: npm

@@ -69,19 +69,28 @@ func allScopes() string {
 	return strings.Join(out, " ")
 }
 
-func newRig(t *testing.T) *rig {
-	t.Helper()
+// contract 是照 asset_openapi.yaml 建立的驗證器。內容不變，而建立一次要好幾秒，所以整批測試共用。
+var contract = sync.OnceValues(func() (validator.Validator, error) {
 	source, err := os.ReadFile(filepath.Join("..", "..", "..", "asset_openapi.yaml"))
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	doc, err := libopenapi.NewDocument(source)
 	if err != nil {
-		t.Fatal(err)
+		return nil, err
 	}
 	check, issues := validator.NewValidator(doc, config.WithStandardBodyDecoders())
 	if len(issues) != 0 || check == nil {
-		t.Fatalf("無法建立 OpenAPI 驗證器：%v", issues)
+		return nil, fmt.Errorf("無法建立 OpenAPI 驗證器：%v", issues)
+	}
+	return check, nil
+})
+
+func newRig(t *testing.T) *rig {
+	t.Helper()
+	check, err := contract()
+	if err != nil {
+		t.Fatal(err)
 	}
 	r := &rig{t: t, s: testdb.New(t), check: check, used: map[string]*toolUse{}, out: &outside{}}
 	testdb.User(t, r.s, "evan")

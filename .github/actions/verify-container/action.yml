@@ -78,9 +78,10 @@ runs:
           ASSETPILOT_VERSION=${{ steps.arch.outputs.version }}
         secrets: |
           sentry_auth_token=${{ env.SENTRY_AUTH_TOKEN }}
-        # 每個架構各自一份快取，互不覆蓋。
+        # 每個架構各自一份快取，互不覆蓋。只有 main 會存：PR 存的別人用不到，
+        # 每個 PR 要 500 MB 以上，會把共用的快取擠掉（全部上限 10 GB）。
         cache-from: type=gha,scope=assetpilot-container-go-${{ steps.arch.outputs.arch }}
-        cache-to: type=gha,scope=assetpilot-container-go-${{ steps.arch.outputs.arch }},mode=max
+        cache-to: ${{ github.ref == 'refs/heads/main' && format('type=gha,scope=assetpilot-container-go-{0},mode=max', steps.arch.outputs.arch) || '' }}
 
     - name: Resolve the exact platform manifest
       id: manifest
@@ -122,10 +123,9 @@ runs:
 
     # 檢查用 Go 寫成，在容器外執行。
     - name: Setup Go
-      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      uses: ./.github/actions/setup-go
       with:
-        go-version-file: server/go.mod
-        cache-dependency-path: server/go.sum
+        cache: build
 
     - name: Smoke-test the verified platform
       shell: bash
@@ -134,6 +134,9 @@ runs:
         PLATFORM: ${{ inputs.platform }}
       run: |
         docker pull "$IMAGE"
+        # 容器測試會啟動這兩版 PostgreSQL。
+        mapfile -t postgres < <(grep -oE 'postgres:1[79][^"]+' server/cmd/acceptance/main.go)
+        bash "$GITHUB_ACTION_PATH/../../scripts/pull-image.sh" "${postgres[@]}"
         bash "$GITHUB_ACTION_PATH/../../scripts/container-smoke.sh" "$IMAGE" "$PLATFORM"
 
     - name: Export the verified candidate

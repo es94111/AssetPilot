@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { twdCases } from './check-twd.mjs';
 import { fifoInputs, fifoReference } from './check-fifo.mjs';
-import { caseGroups, runScript } from './gen-cases.mjs';
+import { caseGroups, runScripts } from './gen-cases.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -348,4 +348,4 @@ save('passkey', cases);
 
 // 各群組的案例在 cases/<群組>.mjs，新增時不必修改這個檔案。--base 只產生這些以外的部分。
 const groupScripts = process.argv.includes('--base') ? [] : caseGroups().map((name) => `./cases/${name}.mjs`);
-for (const script of ['./extended.mjs', './foundation.mjs', ...groupScripts]) runScript(script, repo, out);
+await runScripts(['./extended.mjs', './foundation.mjs', ...groupScripts], repo, out);

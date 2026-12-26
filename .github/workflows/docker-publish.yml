@@ -89,9 +89,42 @@ jobs:
     secrets:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
+  # CI 和這個流程同時開始。先把映像建好，等同一個提交的 CI 全部通過才發布，
+  # 沒通過的版本就不會變成 latest，也不會有 Release。
+  # CI 因為網路等原因失敗時，先重跑 CI，再對這個流程按「Re-run failed jobs」。
+  ci:
+    name: CI passed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the CI run of this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          missing=0
+          while true; do
+            # API 偶爾沒有回應時，下一次再問。
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=20" --jq '
+              [.workflow_runs[] | select(.event != "pull_request")][0] // empty | "\(.status) \(.conclusion) \(.html_url)"')" || run='unknown'
+            case "$run" in
+              'completed success '*) echo "CI passed: ${run##* }"; exit 0 ;;
+              'completed '*) echo "::error::CI 沒有通過，不發布：${run##* }"; exit 1 ;;
+              '')
+                missing=$((missing + 1))
+                if [[ "$missing" -ge 20 ]]; then
+                  echo '::error::這個提交沒有執行過 CI。請先手動執行 CI，再重跑這個流程'
+                  exit 1
+                fi
+                ;;
+            esac
+            sleep 15
+          done
+
   publish:
     name: Publish
-    needs: [version, candidate]
+    needs: [version, candidate, ci]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:

@@ -5,7 +5,8 @@ name: CI
 #
 #   改動範圍 ─┬─ Web：型別檢查＋瀏覽器端程式的單元測試
 #             ├─ Go 測試：兩種 Linux 架構，含 Node 參考版本產生的標準答案與資料表；
-#             │           另外用正式站的舊資料庫結構與 PostgreSQL 19 再測一次
+#             │           另外用正式站的舊資料庫結構與 PostgreSQL 19 再測一次。
+#             │           每一種各分成兩份同時跑（.github/scripts/go-test-shard.sh）
 #             ├─ Go 靜態檢查：兩種 Linux 架構的套件、vet、sqlc、lint 與漏洞檢查
 #             ├─ 雙站比對：兩種 Linux 架構，同一批請求送給 Go 與固定的 Node 參考版本
 #             ├─ E2E：Go 送出靜態網頁，跑 Playwright E2E／無障礙／視覺回歸（只改 Flutter 時跳過）
@@ -76,43 +77,32 @@ jobs:
           fi
 
   server:
-    name: Go 測試 (${{ matrix.name }})
+    name: Go 測試 (${{ matrix.target }} ${{ matrix.shard }}/2)
     needs: changes
     if: needs.changes.outputs.server == 'true'
+    # 全部套件用 -race 在一台執行機要二十幾分鐘，所以每一種環境分成兩份同時跑。
     strategy:
       fail-fast: false
       matrix:
+        target: [amd64, arm64, 舊結構與 PostgreSQL 19]
+        shard: [1, 2]
         include:
-          - name: ubuntu-24.04
+          - target: amd64
             runner: ubuntu-24.04
             postgres: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
             schema: fresh
-          - name: ubuntu-24.04-arm
+          - target: arm64
             runner: ubuntu-24.04-arm
             postgres: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
             schema: fresh
           # 和正式站相同：由 SQLite 時代一路升級上來的資料庫結構（server/internal/testdb/legacy.sql），
           # 映像和 server/cmd/acceptance/main.go 的 postgres19 相同。
-          - name: 舊結構、PostgreSQL 19
+          - target: 舊結構與 PostgreSQL 19
             runner: ubuntu-24.04
             postgres: postgres:19.0-alpine3.24@sha256:10a21b9b9a2c810d9624be139ccf1cb597b5a3c502f535185dacc46c321bbb61
             schema: legacy
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    services:
-      postgres:
-        image: ${{ matrix.postgres }}
-        env:
-          POSTGRES_DB: assetpilot_go_test
-          POSTGRES_USER: assetpilot
-          POSTGRES_PASSWORD: assetpilot
-        ports:
-          - "5432:5432"
-        options: >-
-          --health-cmd "psql -X -U assetpilot -d assetpilot_go_test -c 'SELECT 1'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    timeout-minutes: 45
     env:
       TEST_DATABASE_URL: postgres://assetpilot:assetpilot@127.0.0.1:5432/assetpilot_go_test
       TEST_SCHEMA: ${{ matrix.schema }}
@@ -128,9 +118,11 @@ jobs:
         uses: ./.github/actions/go-with-node-reference
         with:
           node-version: ${{ env.REFERENCE_NODE_VERSION }}
+          go-cache: race
+          save-go-cache: ${{ matrix.schema == 'fresh' && matrix.shard == 1 }}
 
       - name: Verify API scenario coverage and benchmark evidence
-        if: matrix.schema == 'fresh' # 和資料庫無關，不必重複
+        if: matrix.schema == 'fresh' && matrix.shard == 1 # 和資料庫無關，不必重複
         working-directory: server
         run: |
           node --import ./testdata/reference-hooks.mjs --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs \
@@ -147,22 +139,32 @@ jobs:
           node testdata/gen.mjs ../.node-reference testdata/golden
           node testdata/compare-golden.mjs testdata/golden
 
-      # 各套件同時測試，預設上限 100 條連線會不夠。
-      - name: Tune the disposable PostgreSQL
+      - name: Start PostgreSQL
         env:
-          CONTAINER: ${{ job.services.postgres.id }}
-        run: bash .github/scripts/tune-test-postgres.sh "$CONTAINER"
+          IMAGE: ${{ matrix.postgres }}
+        run: bash .github/scripts/start-test-postgres.sh "$IMAGE" assetpilot_go_test
 
       # 每個套件預設最多 10 分鐘。最慢的在 4 核心的電腦上要 4 分半，執行機較慢時可能不夠。
       - name: Run Go tests
-        working-directory: server
-        run: go test -race -count=1 -timeout 20m -v ./...
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          packages="$(bash .github/scripts/go-test-shard.sh "$SHARD")"
+          mapfile -t packages <<< "$packages"
+          cd server
+          go test -race -count=1 -timeout 20m -v "${packages[@]}"
 
       # db/schema.sql 要和參考版本的 initDB() 相同，v6 與 v7 才能共用同一個資料庫。
       - name: Check schema files against Node
-        if: matrix.schema == 'fresh'
+        if: matrix.schema == 'fresh' && matrix.shard == 1
         working-directory: server
         run: go run ./cmd/schema drift
+
+      # 這份工作存下的快取要給另一半和 PR 使用，所以編譯全部套件，不執行也不連結。
+      - name: Compile the other half for the shared cache
+        if: github.ref == 'refs/heads/main' && matrix.schema == 'fresh' && matrix.shard == 1
+        working-directory: server
+        run: go list -race -test -deps -export ./... > /dev/null
 
   go-static:
     name: Go 靜態檢查 (${{ matrix.runner }})
@@ -183,10 +185,10 @@ jobs:
           persist-credentials: false
 
       - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          cache: static
+          save: 'true'
 
       - name: Check API contract, tool list and web operation index
         run: /usr/bin/python3 -I -B tools/ledger_contract.py --check
@@ -232,8 +234,13 @@ jobs:
         with:
           node-version: ${{ env.REFERENCE_NODE_VERSION }}
           build: 'true'
+          go-cache: build
+          save-go-cache: 'true'
 
-      # 每一組自己啟動拋棄式的 PostgreSQL，不使用 services。
+      # 每一組自己啟動拋棄式的 PostgreSQL。先下載好映像，Docker Hub 拒絕時會改從備援下載。
+      - name: Pull PostgreSQL
+        run: bash .github/scripts/pull-image.sh "$(grep -oE "postgres:17[^']+" server/testdata/parity/local.mjs)"
+
       - name: Check real responses against OpenAPI and compare both test databases
         run: node server/testdata/parity/local.mjs --go=all
 
@@ -285,24 +292,10 @@ jobs:
         shard: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
-        env:
-          POSTGRES_DB: assetpilot_e2e
-          POSTGRES_USER: assetpilot
-          POSTGRES_PASSWORD: assetpilot
-        ports:
-          - "5432:5432"
-        options: >-
-          --health-cmd "psql -X -U assetpilot -d assetpilot_e2e -c 'SELECT 1'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     # E2E 只用 CI 內建的測試資料庫與 fixtures，不需要任何正式環境帳密
     # （見 tests/e2e/README.md）。
     env:
-      DATABASE_URL: postgres://assetpilot:assetpilot@localhost:5432/assetpilot_e2e
+      DATABASE_URL: postgres://assetpilot:assetpilot@127.0.0.1:5432/assetpilot_e2e
       JWT_SECRET: e2e-ci-jwt-secret-not-for-production-use-0123456789
       PORT: "3000"
       CI: "true"
@@ -322,10 +315,14 @@ jobs:
         run: npm ci
 
       - name: Setup Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        uses: ./.github/actions/setup-go
         with:
-          go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          cache: build
+
+      - name: Start PostgreSQL
+        run: >-
+          bash .github/scripts/start-test-postgres.sh
+          postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 assetpilot_e2e
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
@@ -413,7 +410,8 @@ jobs:
         with:
           channel: stable
           flutter-version: ${{ matrix.flutter }}
-          cache: true
+          # SDK 直接下載只比快取慢約 40 秒，但每版要占 1.6 GB，會把其他快取擠掉（全部上限 10 GB）。
+          pub-cache: true
 
       - name: Install Flutter dependencies
         working-directory: mobile
@@ -450,9 +448,10 @@ jobs:
         working-directory: mobile
         run: flutter analyze
 
+      # 預設會留兩個核心不用，4 核心的執行機只同時跑兩個檔案。
       - name: Test
         working-directory: mobile
-        run: flutter test
+        run: flutter test --concurrency="$(nproc)"
 
       # 與發版相同的 release 建置（含 R8／資源壓縮）。沒有 key.properties 時
       # build.gradle.kts 改用 debug 簽署，不需任何 secret。Gradle／AGP／Flutter

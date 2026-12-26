@@ -80,6 +80,7 @@ void main() {
       WidgetTester tester,
       Future<DownloadedFile> Function() download,
     ) async {
+      var finished = false;
       await tester.pumpWidget(
         MaterialApp(
           theme: buildAssetPilotTheme(Brightness.light),
@@ -90,17 +91,22 @@ void main() {
                   context,
                   download: download,
                   types: const ['csv'],
-                ),
+                ).whenComplete(() => finished = true),
                 child: const Text('go'),
               ),
             ),
           ),
         ),
       );
-      await tester.runAsync(() async {
-        await tester.tap(find.text('go'));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
-      });
+      await tester.tap(find.text('go'));
+      // 真的在讀寫檔案，做完才往下，電腦忙的時候會比較久。
+      for (var i = 0; i < 500 && !finished; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      expect(finished, isTrue);
       await tester.pump(const Duration(milliseconds: 400));
     }
 

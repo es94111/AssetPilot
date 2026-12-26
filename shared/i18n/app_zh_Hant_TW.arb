@@ -24455,6 +24455,24 @@
     "description": "Web path: ui.reconcile.import.tooLarge",
     "x-webPath": "ui.reconcile.import.tooLarge"
   },
+  "uiReconcileImportTooMany": "這份明細有 {count} 筆，一次最多比對 {max} 筆。回網路銀行分段下載，例如一次下載一個月，再分次比對。",
+  "@uiReconcileImportTooMany": {
+    "description": "Web path: ui.reconcile.import.tooMany",
+    "x-webPath": "ui.reconcile.import.tooMany",
+    "placeholders": {
+      "count": {},
+      "max": {}
+    }
+  },
+  "uiReconcileImportTooBig": "這份明細送出時有 {size} MB，一次最多 {max} MB。中文在送出時會比原本的檔案大。回網路銀行分段下載，例如一次下載一個月，再分次比對。",
+  "@uiReconcileImportTooBig": {
+    "description": "Web path: ui.reconcile.import.tooBig",
+    "x-webPath": "ui.reconcile.import.tooBig",
+    "placeholders": {
+      "size": {},
+      "max": {}
+    }
+  },
   "uiReconcileImportUnreadable": "這個檔案讀不到。確認檔案還在原本的位置，再選一次。",
   "@uiReconcileImportUnreadable": {
     "description": "Web path: ui.reconcile.import.unreadable",

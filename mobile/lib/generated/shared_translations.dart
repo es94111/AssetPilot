@@ -2776,6 +2776,8 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiReconcileImportNeedFile': '先選擇銀行明細檔案。',
     'uiReconcileImportNeedAccount': '選擇這份明細是哪個帳戶的。',
     'uiReconcileImportTooLarge': '這個檔案超過 10 MB。下載短一點的期間再試一次。',
+    'uiReconcileImportTooMany': '這份明細有 {count} 筆，一次最多比對 {max} 筆。回網路銀行分段下載，例如一次下載一個月，再分次比對。',
+    'uiReconcileImportTooBig': '這份明細送出時有 {size} MB，一次最多 {max} MB。中文在送出時會比原本的檔案大。回網路銀行分段下載，例如一次下載一個月，再分次比對。',
     'uiReconcileImportUnreadable': '這個檔案讀不到。確認檔案還在原本的位置，再選一次。',
     'uiReconcileImportEmptyFile': '這個檔案是空的。回網路銀行重新下載一次。',
     'uiReconcileImportOfx': '這種檔案的格式是固定的，不必設定欄位。',

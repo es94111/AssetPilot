@@ -15,6 +15,7 @@ import '../../platform/file_exchange.dart';
 import '../add/plain_error.dart';
 import '../plan/plan_save.dart' show planUncertain;
 import 'gap.dart';
+import 'limits.dart';
 import 'reconcile_progress.dart';
 import 'reconcile_sources.dart';
 import 'statement.dart';
@@ -90,6 +91,13 @@ class StatementImport extends ChangeNotifier {
   /// 檔案裡有幾個字讀不出來。
   int garbled = 0;
 
+  /// OFX 裡至少有幾筆。
+  int _trades = 0;
+
+  /// 要比對幾筆，超過伺服器一次收的上限就不能送。
+  int get total => file?.csv == false ? _trades : good.length;
+  bool get tooMany => file != null && total > maxStatementRows;
+
   bool _disposed = false;
 
   @override
@@ -120,6 +128,7 @@ class StatementImport extends ChangeNotifier {
   /// 檔案看不懂，還不能送出。
   bool get blocked =>
       reading ||
+      tooMany ||
       file?.csv == true &&
           (openQuote > 0 ||
               formatProblem != null ||
@@ -259,6 +268,7 @@ class StatementImport extends ChangeNotifier {
   void _open(PickedStatement next, _Opened opened) {
     file = next;
     garbled = opened.garbled;
+    _trades = opened.trades;
     format = null;
     formatId = opened.formatId;
     skipBad = false;
@@ -292,9 +302,6 @@ class StatementImport extends ChangeNotifier {
       _fail(ImportSpot.form, 'uiReconcileImportOffline');
       return null;
     }
-    busy = true;
-    problem = null;
-    _changed();
     final ready = file.csv
         ? prepareStatement(file.text, _rows, format!, _read)
         : null;
@@ -306,6 +313,21 @@ class StatementImport extends ChangeNotifier {
       'profile': ?ready?.format.toJson(),
       'sourceKind': _card ? 'credit_card' : 'bank',
     };
+    // 伺服器收不下的先擋，才不會傳了半天才被拒絕。
+    final size = bodySize(body);
+    if (size > maxRequestBytes) {
+      _failWith(
+        ImportSpot.form,
+        trKey('uiReconcileImportTooBig', {
+          'size': megabytes(size),
+          'max': megabytes(maxRequestBytes),
+        }),
+      );
+      return null;
+    }
+    busy = true;
+    problem = null;
+    _changed();
     try {
       final id = await _api.inLedger(ledgerId, () => _send(body));
       if (ready != null && ready.lines.isNotEmpty) {
@@ -440,6 +462,7 @@ _Reading _readAs(
 typedef _Opened = ({
   String text,
   int garbled,
+  int trades,
   String formatId,
   _Reading? reading,
 });
@@ -452,6 +475,7 @@ _Opened _openFile(String path, List<SavedFormat>? saved, bool card) {
   return (
     text: text,
     garbled: unreadable(text),
+    trades: saved == null ? countOfx(text) : 0,
     formatId: known?.id ?? '',
     reading: csv
         ? _readAs(

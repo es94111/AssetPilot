@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { bodySize, countOfx, MAX_BODY, megabytes } from '../../components/features/reconciliation/limits';
 import { culprit, effect, isFixed, splitByPeriod, summarize, type DiffItem } from '../../components/features/reconciliation/gap';
 import { checkSettings, fitProfile, guessSettings, headersOf, knownProfile, originalLine, prepare, readAmount, readDate, readStatement, splitRows, toProfile } from '../../components/features/reconciliation/statement';
 
@@ -130,6 +131,14 @@ test('補記的不再算進差額，標示沒問題的仍然算', () => {
   const items = [item({ id: 'a', statementAmount: 0.1 }), item({ id: 'b', statementAmount: 0.2 }), item({ id: 'c', kind: 'ledger_only', ledgerAmount: 0.3 })];
   assert.equal(summarize(items, {}).gap, 0); // 沒有小數誤差
   assert.deepEqual(summarize(items, { a: 'added', c: 'known' }), { gap: -0.1, known: 1, handled: 2, total: 3 });
+});
+
+test('送出去有多大、OFX 有幾筆', () => {
+  assert.equal(bodySize({ a: '中"' }), 13);
+  assert.equal(megabytes(MAX_BODY), '10');
+  assert.equal(megabytes(MAX_BODY + 1), '10.1');
+  const row = '<STMTTRN><DTPOSTED>20261201<TRNAMT>-5<FITID>1';
+  assert.equal(countOfx(`<OFX>${row}${row}</STMTTRN><stmttrn><DTPOSTED>壞的<TRNAMT>5`), 2);
 });
 
 test('明細期間以外的帳上交易不算差異', () => {

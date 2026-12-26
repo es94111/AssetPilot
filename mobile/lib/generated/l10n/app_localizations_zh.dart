@@ -9488,6 +9488,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiReconcileImportTooLarge => '這個檔案超過 10 MB。下載短一點的期間再試一次。';
 
   @override
+  String uiReconcileImportTooMany(Object count, Object max) {
+    return '這份明細有 $count 筆，一次最多比對 $max 筆。回網路銀行分段下載，例如一次下載一個月，再分次比對。';
+  }
+
+  @override
+  String uiReconcileImportTooBig(Object size, Object max) {
+    return '這份明細送出時有 $size MB，一次最多 $max MB。中文在送出時會比原本的檔案大。回網路銀行分段下載，例如一次下載一個月，再分次比對。';
+  }
+
+  @override
   String get uiReconcileImportUnreadable => '這個檔案讀不到。確認檔案還在原本的位置，再選一次。';
 
   @override
@@ -24312,6 +24322,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiReconcileImportTooLarge => '這個檔案超過 10 MB。下載短一點的期間再試一次。';
+
+  @override
+  String uiReconcileImportTooMany(Object count, Object max) {
+    return '這份明細有 $count 筆，一次最多比對 $max 筆。回網路銀行分段下載，例如一次下載一個月，再分次比對。';
+  }
+
+  @override
+  String uiReconcileImportTooBig(Object size, Object max) {
+    return '這份明細送出時有 $size MB，一次最多 $max MB。中文在送出時會比原本的檔案大。回網路銀行分段下載，例如一次下載一個月，再分次比對。';
+  }
 
   @override
   String get uiReconcileImportUnreadable => '這個檔案讀不到。確認檔案還在原本的位置，再選一次。';

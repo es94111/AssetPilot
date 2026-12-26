@@ -150,6 +150,23 @@ test('格式存好以後再選信用卡，正負號照存好的', async ({ authe
   await expect(page.getByText('+65', { exact: true })).toBeVisible();
 });
 
+test('超過兩萬筆、送出時超過 10 MB：先說清楚，不送出', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  let sent = 0;
+  page.on('request', (request) => { if (request.url().endsWith('/api/reconciliation/import')) sent += 1; });
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  await pick(page, `日期,金額\n${'2026/11/06,1\n'.repeat(20_001)}`);
+  await expect(page.getByText('這份明細有 20,001 筆，一次最多比對 20,000 筆')).toBeVisible();
+  await expect(page.getByRole('button', { name: '開始比對' })).toBeDisabled();
+  // 「日」的 Big5 是兩個位元組，UTF-8 是三個。檔案 7 MB，送出時超過 10 MB。
+  const row = Buffer.concat([Buffer.from('2026/11/06,1,'), Buffer.from('a4e9'.repeat(180), 'hex'), Buffer.from('\n')]);
+  await page.locator('input[type=file]').first().setInputFiles({ name: '大.csv', mimeType: 'text/csv', buffer: Buffer.concat([Buffer.from('a4e9b4c12caaf7c3422cba4bad6e0a', 'hex'), ...Array<Buffer>(19_000).fill(row)]) });
+  await expect(page.getByRole('heading', { name: '讀到 19,000 筆' }).or(page.getByRole('heading', { name: '讀到 19000 筆' }))).toBeVisible();
+  await compare(page);
+  await expect(page.getByText(/送出時有 10\.\d MB，一次最多 10 MB/)).toBeVisible();
+  expect(sent).toBe(0);
+});
+
 test('檢視者看得到歷次結果，不能匯入也不能標示', async ({ authedPage: page, testUser }) => {
   const ledger = await createSharedLedger(page, '家用');
   const reply = await page.request.post('/api/reconciliation/import', {

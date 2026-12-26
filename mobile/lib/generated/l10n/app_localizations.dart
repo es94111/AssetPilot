@@ -16773,6 +16773,18 @@ abstract class AppLocalizations {
   /// **'這個檔案超過 10 MB。下載短一點的期間再試一次。'**
   String get uiReconcileImportTooLarge;
 
+  /// Web path: ui.reconcile.import.tooMany
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份明細有 {count} 筆，一次最多比對 {max} 筆。回網路銀行分段下載，例如一次下載一個月，再分次比對。'**
+  String uiReconcileImportTooMany(Object count, Object max);
+
+  /// Web path: ui.reconcile.import.tooBig
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份明細送出時有 {size} MB，一次最多 {max} MB。中文在送出時會比原本的檔案大。回網路銀行分段下載，例如一次下載一個月，再分次比對。'**
+  String uiReconcileImportTooBig(Object size, Object max);
+
   /// Web path: ui.reconcile.import.unreadable
   ///
   /// In zh_Hant_TW, this message translates to:

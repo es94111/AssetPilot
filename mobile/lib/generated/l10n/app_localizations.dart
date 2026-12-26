@@ -17679,11 +17679,11 @@ abstract class AppLocalizations {
   /// **'上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。'**
   String get uiAppReconcileAddPending;
 
-  /// Web path: ui.appReconcile.addExists
+  /// Web path: ui.reconcile.add.exists
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。'**
-  String get uiAppReconcileAddExists;
+  String get uiReconcileAddExists;
 
   /// Web path: features.reconciliation.messages.rowError
   ///

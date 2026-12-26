@@ -25395,11 +25395,10 @@
     "x-webPath": "ui.appReconcile.addPending",
     "x-only": "app"
   },
-  "uiAppReconcileAddExists": "這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。",
-  "@uiAppReconcileAddExists": {
-    "description": "Web path: ui.appReconcile.addExists",
-    "x-webPath": "ui.appReconcile.addExists",
-    "x-only": "app"
+  "uiReconcileAddExists": "這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。",
+  "@uiReconcileAddExists": {
+    "description": "Web path: ui.reconcile.add.exists",
+    "x-webPath": "ui.reconcile.add.exists"
   },
   "featuresReconciliationDiffLedgerOnly": "帳本有、對帳單無",
   "@featuresReconciliationDiffLedgerOnly": {

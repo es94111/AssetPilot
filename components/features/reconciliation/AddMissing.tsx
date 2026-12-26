@@ -25,6 +25,13 @@ import type { Booked, DiffItem } from './gap';
 import type { AccountOption } from './types';
 import { useRate } from './useRate';
 
+/** 帳上那一筆現在是多少錢。讀不到時就用伺服器說的台幣。 */
+async function readBooked(id: string, twd: unknown): Promise<Booked> {
+  const row = await apiGet(`/api/transactions/${encodeURIComponent(id)}`).catch(() => null);
+  const currency = String(row?.currency || 'TWD').toUpperCase();
+  return { currency, amount: Number(currency === 'TWD' ? row?.amount ?? twd : row.originalAmount) || 0 };
+}
+
 /** 銀行有、帳上沒有的一筆，照明細補記。金額和方向是銀行的，不能在這裡改。 */
 export function AddMissing({ item, currency: firstCurrency, onCurrency, ledgerId, accountId: firstAccount, accounts, accountsFailed, onRetryAccounts, categories, onClose, onAdded, onUndone }: {
   item: DiffItem;
@@ -56,7 +63,7 @@ export function AddMissing({ item, currency: firstCurrency, onCurrency, ledgerId
   const [wrong, setWrong] = useState<'currency' | 'rate' | ''>('');
   const touched = useRef(false);
   const source = `reconcile:${ledgerId}:${item.id}`;
-  const sender = () => keptSender(source, { reload: () => announceTransactionsChanged(), unsureMessage: () => t('ui.reconcile.add.unsure') });
+  const sender = () => keptSender(source, { reload: () => announceTransactionsChanged(), unsureMessage: () => t('ui.reconcile.add.unsure'), ref: /^[a-f0-9]{32}$/.test(item.id) ? item.id : undefined, keepExisting: true });
   const set = (next: Partial<typeof values>) => { touched.current = true; setValues((before) => ({ ...before, ...next })); };
 
   // 同樣的說明以前記過，分類就先照那樣填。
@@ -86,11 +93,13 @@ export function AddMissing({ item, currency: firstCurrency, onCurrency, ledgerId
       const money = { currency, amount };
       const reply = await sender().create({ url: '/api/transactions', body: { date: values.date, type, amount, categoryId: values.categoryId || null, accountId: accountId || null, note: values.note.trim(), excludeFromStats: false, tagIds: [], currency, ...(foreign && { fxRate: Number(rate), fxFee: 0 }) } });
       const id = bookedId(reply);
-      onAdded(item, money);
+      forgetSender(source);
+      onAdded(item, reply.existed ? await readBooked(id, reply.twdAmount) : money);
       announceTransactionsChanged();
+      if (reply.existed) { show(t('ui.reconcile.add.exists')); onClose(); return; }
       const record = { id, ledgerId, type, title: values.note, amount: String(amount), currency, date: values.date, counted: false };
       show(t('ui.reconcile.add.done', { name: values.note.trim() || t('ui.reconcile.item.noText'), amount: say(amount, currency) }), 'success', { action: { label: t('ui.app.undo'), onClick: () => void undoRecord(record).then((outcome) => {
-        if (outcome !== 'failed') { forgetSender(source); onUndone(item); }
+        if (outcome !== 'failed') onUndone(item);
         announceTransactionsChanged();
         show(t(outcome === 'failed' ? 'ui.add.undoFailed' : outcome === 'gone' ? 'ui.add.undoGone' : 'ui.reconcile.add.undone'), outcome === 'failed' ? 'error' : 'success');
       }) } });

@@ -193,6 +193,27 @@ test('外幣帳戶的明細沒寫幣別：自己選了才記，用外幣和匯�
   expect(await booked(testUser.id)).toEqual([{ amount: 400, original: 12.5, currency: 'USD', rate: 32, account_id: account }]);
 });
 
+test('以前補記過的，重新整理後再按一次也不會多一筆，後來改過的內容留著', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  await pick(page, `${HEAD}2026/11/06,利息,,20\n`);
+  await compare(page);
+  const add = async () => {
+    await page.getByRole('button', { name: '補記這一筆：利息' }).click();
+    await page.getByRole('dialog', { name: '補記一筆收入' }).getByRole('button', { name: '存好' }).click();
+  };
+  await add();
+  await expect(page.getByText('已補記')).toBeVisible();
+  await query("UPDATE transactions SET amount = 25, original_amount = 25, twd_amount = 25 WHERE user_id = $1 AND note = '利息'", [testUser.id]);
+  await page.reload();
+  await page.getByRole('button', { name: '取消標示：利息' }).click();
+  await add();
+  await expect(page.getByText('這一筆之前已經補記過')).toBeVisible();
+  await expect(page.getByText('帳上記的是 25，和銀行差 5')).toBeVisible();
+  await expect(page.getByRole('button', { name: '復原' })).toHaveCount(0);
+  expect(await booked(testUser.id)).toMatchObject([{ amount: 25 }]);
+});
+
 test('超過兩萬筆、送出時超過 10 MB：先說清楚，不送出', async ({ authedPage: page, testUser }) => {
   const account = await seed(page, testUser.id);
   let sent = 0;

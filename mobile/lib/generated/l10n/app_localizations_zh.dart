@@ -10046,7 +10046,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。';
 
   @override
-  String get uiAppReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
+  String get uiReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
 
   @override
   String featuresReconciliationMessagesRowError(Object line, Object reason) {
@@ -24924,7 +24924,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。';
 
   @override
-  String get uiAppReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
+  String get uiReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
 
   @override
   String featuresReconciliationMessagesRowError(Object line, Object reason) {

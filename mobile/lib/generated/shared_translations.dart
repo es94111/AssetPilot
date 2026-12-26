@@ -2927,7 +2927,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiAppReconcileGarbled': '有 {count} 個字讀不出來，會顯示成 �。說明看不懂時，請回網路銀行重新下載，或用試算表另存成 CSV（UTF-8）再選一次。',
     'uiAppReconcileResult': '對帳結果',
     'uiAppReconcileAddPending': '上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。',
-    'uiAppReconcileAddExists': '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。',
+    'uiReconcileAddExists': '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。',
     'featuresReconciliationMessagesRowError': '第 {line} 列：{reason}',
     'featuresReconciliationTemplatesSignedAmount': '單一金額欄（負值為支出）',
     'featuresReconciliationTemplatesDebitCredit': '借方／貸方兩欄',

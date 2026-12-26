@@ -3221,6 +3221,7 @@ export const zhTW = {
         unsure: "網路中斷，不確定有沒有存好。再按一次「存好」，不會記成兩筆。",
         done: "補記「{name}」{amount}",
         undone: "已復原，這一筆還沒補記",
+        exists: "這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。",
       },
     },
     reports: {

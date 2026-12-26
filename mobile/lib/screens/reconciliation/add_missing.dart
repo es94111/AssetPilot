@@ -302,7 +302,7 @@ class _AddMissingState extends State<_AddMissing> {
     if (added.existed) {
       return apToast(
         page,
-        trKey('uiAppReconcileAddExists'),
+        trKey('uiReconcileAddExists'),
         kind: ApToastKind.plain,
       );
     }

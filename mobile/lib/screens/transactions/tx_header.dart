@@ -105,12 +105,31 @@ class TxFilterBar extends StatelessWidget {
     return picked == null ? null : filter.copyWith(categoryId: picked);
   }
 
+  /// 「家用 或 旅行」「家用 和 旅行」。名稱還沒讀到時寫有幾個。
+  String _tagLabel() {
+    final ids = filter.tagIds, names = [for (final id in ids) ?tags[id]];
+    return names.length == ids.length
+        ? names.join(
+            trKey(filter.everyTag ? 'uiTxTagJoinAll' : 'uiTxTagJoinAny'),
+          )
+        : trKey('uiTxTagCount', {'count': ids.length});
+  }
+
   @override
   Widget build(BuildContext context) {
     final account = filter.accountId;
     final category = filter.categoryId;
     final date = filter.chipLabel(txToday());
     final chips = [
+      // 排在最前面，不用往左滑就看得到順序換過了。
+      if (filter.sort.isNotEmpty)
+        ApChip(
+          label: txSortLabel(filter.sort),
+          icon: ApIcons.arrowUpDown,
+          selected: true,
+          onTap: () => _apply(txPickMore(context, filter)),
+          onRemove: () => onChanged(filter.copyWith(sort: '')),
+        ),
       ApChip(
         label: date ?? trKey('uiAppTxAllTime'),
         selected: date != null,
@@ -154,27 +173,24 @@ class TxFilterBar extends StatelessWidget {
           onTap: () => _apply(txPickMore(context, filter)),
           onRemove: () => onChanged(filter.copyWith(type: 'all')),
         ),
+      if (filter.tagIds.isNotEmpty)
+        ConstrainedBox(
+          // 選了很多標籤時換行，不會長到找不到 ✕。
+          constraints: const BoxConstraints(maxWidth: 328),
+          child: ApChip(
+            label: _tagLabel(),
+            icon: ApIcons.tag,
+            selected: true,
+            onTap: () => _apply(txPickMore(context, filter)),
+            onRemove: () => onChanged(filter.copyWith(tagIds: const [])),
+          ),
+        ),
       if (filter.statsOnly)
         ApChip(
           label: trKey('uiAppTxCounted'),
           selected: true,
           onTap: () => _apply(txPickMore(context, filter)),
           onRemove: () => onChanged(filter.copyWith(statsOnly: false)),
-        ),
-      for (final id in filter.tagIds)
-        ApChip(
-          label: tags[id] ?? trKey('uiAppTxTags'),
-          icon: ApIcons.tag,
-          selected: true,
-          onTap: () => _apply(txPickMore(context, filter)),
-          onRemove: () => onChanged(
-            filter.copyWith(
-              tagIds: [
-                for (final other in filter.tagIds)
-                  if (other != id) other,
-              ],
-            ),
-          ),
         ),
     ];
     return SingleChildScrollView(
@@ -189,11 +205,12 @@ extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
 }
 
-/// 篩選下面的一行：左邊共幾筆，右邊「選取」和「行事曆」。
+/// 篩選下面的一行：左邊共幾筆，右邊「匯出」「選取」和「行事曆」。
 class TxListBar extends StatelessWidget {
   const TxListBar({
     super.key,
     this.count,
+    this.export,
     this.canSelect = false,
     this.onSelect,
     this.onCalendar,
@@ -201,6 +218,9 @@ class TxListBar extends StatelessWidget {
 
   /// 全部符合條件的筆數。還沒讀到或一筆都沒有時不寫。
   final int? count;
+
+  /// 匯出的按鈕。
+  final Widget? export;
 
   /// 檢視者不能改，沒有「選取」。
   final bool canSelect;
@@ -226,9 +246,11 @@ class TxListBar extends StatelessWidget {
                 : trKey('uiAppTxCount', {'count': formatMoney(count!)}),
             style: ApType.body.copyWith(color: context.ap.text2),
           ),
-          Row(
-            mainAxisSize: MainAxisSize.min,
+          // 字級很大時放不進同一行。
+          Wrap(
+            alignment: WrapAlignment.end,
             children: [
+              ?export,
               if (canSelect)
                 ApButton.text(label: trKey('uiTxSelect'), onPressed: onSelect),
               if (onCalendar != null)

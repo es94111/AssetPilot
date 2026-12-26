@@ -6935,6 +6935,24 @@ abstract class AppLocalizations {
   /// **'更多（{count}）'**
   String uiAppTxMoreN(Object count);
 
+  /// Web path: ui.appTx.exporting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在匯出'**
+  String get uiAppTxExporting;
+
+  /// Web path: ui.appTx.exportRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已讀取 {done} 筆，共 {total} 筆'**
+  String uiAppTxExportRead(Object done, Object total);
+
+  /// Web path: ui.appTx.exportMoved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'條件或帳本換了，這次沒有匯出'**
+  String get uiAppTxExportMoved;
+
   /// Web path: ui.appTx.aiMade
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -20173,6 +20191,18 @@ abstract class AppLocalizations {
   /// **'辨識失敗，請手動輸入（{message}）'**
   String featuresTransactionsOcrFailed(Object message);
 
+  /// Web path: ui.tx.export
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出'**
+  String get uiTxExport;
+
+  /// Web path: ui.tx.exportHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把目前篩選的結果存成 CSV 檔'**
+  String get uiTxExportHint;
+
   /// Web path: ui.tx.select
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -20190,6 +20220,66 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'全部'**
   String get uiTxTypeAll;
+
+  /// Web path: ui.tx.sortLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'排序'**
+  String get uiTxSortLabel;
+
+  /// Web path: ui.tx.sort.date_desc
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期由新到舊'**
+  String get uiTxSortDate_desc;
+
+  /// Web path: ui.tx.sort.date_asc
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期由舊到新'**
+  String get uiTxSortDate_asc;
+
+  /// Web path: ui.tx.sort.amount_desc
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額由大到小'**
+  String get uiTxSortAmount_desc;
+
+  /// Web path: ui.tx.sort.amount_asc
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額由小到大'**
+  String get uiTxSortAmount_asc;
+
+  /// Web path: ui.tx.tagModeLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標籤的條件'**
+  String get uiTxTagModeLabel;
+
+  /// Web path: ui.tx.tagAny
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有其中一個'**
+  String get uiTxTagAny;
+
+  /// Web path: ui.tx.tagAll
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個都有'**
+  String get uiTxTagAll;
+
+  /// Web path: ui.tx.tagJoinAny
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **' 或 '**
+  String get uiTxTagJoinAny;
+
+  /// Web path: ui.tx.tagJoinAll
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **' 和 '**
+  String get uiTxTagJoinAll;
 
   /// Web path: ui.tx.preset.month
   ///
@@ -20256,6 +20346,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'解除綁定'**
   String get uiTxInvoiceUnbind;
+
+  /// Web path: ui.tx.tagCount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 個標籤'**
+  String uiTxTagCount(Object count);
 
   /// Web path: ui.tx.seeMonth
   ///

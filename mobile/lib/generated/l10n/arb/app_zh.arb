@@ -6716,6 +6716,28 @@
     },
     "x-only": "app"
   },
+  "uiAppTxExporting": "正在匯出",
+  "@uiAppTxExporting": {
+    "description": "Web path: ui.appTx.exporting",
+    "x-webPath": "ui.appTx.exporting",
+    "x-only": "app"
+  },
+  "uiAppTxExportRead": "已讀取 {done} 筆，共 {total} 筆",
+  "@uiAppTxExportRead": {
+    "description": "Web path: ui.appTx.exportRead",
+    "x-webPath": "ui.appTx.exportRead",
+    "placeholders": {
+      "done": {},
+      "total": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTxExportMoved": "條件或帳本換了，這次沒有匯出",
+  "@uiAppTxExportMoved": {
+    "description": "Web path: ui.appTx.exportMoved",
+    "x-webPath": "ui.appTx.exportMoved",
+    "x-only": "app"
+  },
   "uiAppTxAiMade": "建立了這筆",
   "@uiAppTxAiMade": {
     "description": "Web path: ui.appTx.aiMade",
@@ -20039,6 +20061,16 @@
       "message": {}
     }
   },
+  "uiTxExport": "匯出",
+  "@uiTxExport": {
+    "description": "Web path: ui.tx.export",
+    "x-webPath": "ui.tx.export"
+  },
+  "uiTxExportHint": "把目前篩選的結果存成 CSV 檔",
+  "@uiTxExportHint": {
+    "description": "Web path: ui.tx.exportHint",
+    "x-webPath": "ui.tx.exportHint"
+  },
   "uiTxSelect": "選取",
   "@uiTxSelect": {
     "description": "Web path: ui.tx.select",
@@ -20053,6 +20085,56 @@
   "@uiTxTypeAll": {
     "description": "Web path: ui.tx.type.all",
     "x-webPath": "ui.tx.type.all"
+  },
+  "uiTxSortLabel": "排序",
+  "@uiTxSortLabel": {
+    "description": "Web path: ui.tx.sortLabel",
+    "x-webPath": "ui.tx.sortLabel"
+  },
+  "uiTxSortDate_desc": "日期由新到舊",
+  "@uiTxSortDate_desc": {
+    "description": "Web path: ui.tx.sort.date_desc",
+    "x-webPath": "ui.tx.sort.date_desc"
+  },
+  "uiTxSortDate_asc": "日期由舊到新",
+  "@uiTxSortDate_asc": {
+    "description": "Web path: ui.tx.sort.date_asc",
+    "x-webPath": "ui.tx.sort.date_asc"
+  },
+  "uiTxSortAmount_desc": "金額由大到小",
+  "@uiTxSortAmount_desc": {
+    "description": "Web path: ui.tx.sort.amount_desc",
+    "x-webPath": "ui.tx.sort.amount_desc"
+  },
+  "uiTxSortAmount_asc": "金額由小到大",
+  "@uiTxSortAmount_asc": {
+    "description": "Web path: ui.tx.sort.amount_asc",
+    "x-webPath": "ui.tx.sort.amount_asc"
+  },
+  "uiTxTagModeLabel": "標籤的條件",
+  "@uiTxTagModeLabel": {
+    "description": "Web path: ui.tx.tagModeLabel",
+    "x-webPath": "ui.tx.tagModeLabel"
+  },
+  "uiTxTagAny": "有其中一個",
+  "@uiTxTagAny": {
+    "description": "Web path: ui.tx.tagAny",
+    "x-webPath": "ui.tx.tagAny"
+  },
+  "uiTxTagAll": "每個都有",
+  "@uiTxTagAll": {
+    "description": "Web path: ui.tx.tagAll",
+    "x-webPath": "ui.tx.tagAll"
+  },
+  "uiTxTagJoinAny": " 或 ",
+  "@uiTxTagJoinAny": {
+    "description": "Web path: ui.tx.tagJoinAny",
+    "x-webPath": "ui.tx.tagJoinAny"
+  },
+  "uiTxTagJoinAll": " 和 ",
+  "@uiTxTagJoinAll": {
+    "description": "Web path: ui.tx.tagJoinAll",
+    "x-webPath": "ui.tx.tagJoinAll"
   },
   "uiTxPresetMonth": "本月",
   "@uiTxPresetMonth": {
@@ -20111,6 +20193,14 @@
   "@uiTxInvoiceUnbind": {
     "description": "Web path: ui.tx.invoice.unbind",
     "x-webPath": "ui.tx.invoice.unbind"
+  },
+  "uiTxTagCount": "{count} 個標籤",
+  "@uiTxTagCount": {
+    "description": "Web path: ui.tx.tagCount",
+    "x-webPath": "ui.tx.tagCount",
+    "placeholders": {
+      "count": {}
+    }
   },
   "uiTxSeeMonth": "看 {month} 月",
   "@uiTxSeeMonth": {

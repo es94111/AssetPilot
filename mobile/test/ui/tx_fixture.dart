@@ -324,6 +324,31 @@ class TxServer {
     ],
   };
 
+  bool _tagged(Json row, Map<String, String> query) {
+    final wanted = [...?query['tagIds']?.split(',')];
+    final has = {for (final tag in row['tags'] as List) tag['id']};
+    return wanted.isEmpty ||
+        (query['tagMode'] == 'all'
+            ? wanted.every(has.contains)
+            : wanted.any(has.contains));
+  }
+
+  /// 和伺服器一樣：同樣金額的，日期新的在前。測試資料本來就由新到舊。
+  List<Json> _sorted(Iterable<Json> found, String? sort) {
+    final list = [...found.indexed];
+    int by(Json a, Json b) => switch (sort) {
+      'date_asc' => '${a['date']}'.compareTo('${b['date']}'),
+      'amount_desc' => (b['amount'] as num).compareTo(a['amount'] as num),
+      'amount_asc' => (a['amount'] as num).compareTo(b['amount'] as num),
+      _ => 0,
+    };
+    list.sort((a, b) {
+      final order = by(a.$2, b.$2);
+      return order == 0 ? a.$1 - b.$1 : order;
+    });
+    return [for (final (_, row) in list) row];
+  }
+
   Json _list(Map<String, String> query) {
     bool matches(Json row) {
       final date = row['date'] as String;
@@ -345,11 +370,12 @@ class TxServer {
                     item['id'] == row['categoryId'] &&
                     item['parentId'] == query['categoryId'],
               )) &&
+          _tagged(row, query) &&
           (keyword == null ||
               '${row['note']}${row['amount']}'.contains(keyword));
     }
 
-    var found = rows.where(matches).toList();
+    var found = _sorted(rows.where(matches), query['sort']);
     if (query['mergeTransfers'] == '1' && !legacy) {
       final outs = {
         for (final row in found)

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { alsoDeleted, inBatches, planBatch, reconcile, seenVersions } from '../../components/features/transactions/list/batch.ts';
 import { transactionsCsv } from '../../components/features/transactions/list/exportCsv.ts';
@@ -107,6 +108,11 @@ test('匯出：分類寫完整、公式加單引號、手續費寫出原交易',
   ], meta).split('\r\n');
   assert.equal(csv[1], "2026-02-10,支出,餐飲 > 午餐,629,USD,20,31.45,629,9,回饋卡,,否,[],'=1+1,");
   assert.equal(csv[2], '2026-02-10,支出,,9,TWD,9,1,9,0,,,否,[],"手續費, ""自動""",USD 20');
+});
+
+test('匯出的內容和 App 一字不差', () => {
+  const { meta, rows, csv } = JSON.parse(readFileSync('shared/design/transactions-csv-cases.json', 'utf8'));
+  assert.equal(transactionsCsv(rows, meta), csv);
 });
 
 test('交易頁的文字沒有漏譯的動態鍵', () => {

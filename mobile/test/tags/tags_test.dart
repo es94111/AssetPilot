@@ -472,15 +472,14 @@ void main() {
       ),
       size: const Size(900, 1200),
     );
-    expect(find.text('日本旅行'), findsWidgets);
+    expect(find.widgetWithText(ApChip, '日本旅行 或 家人'), findsOneWidget);
     server.edit('japan', {'name': '東京'});
     ledgerChanges.value++;
     await settle(tester);
-    expect(find.widgetWithText(ApChip, '東京'), findsOneWidget);
+    expect(find.widgetWithText(ApChip, '東京 或 家人'), findsOneWidget);
     server.tags = [...server.tags.where((t) => t['id'] != 'japan')];
     ledgerChanges.value++;
     await settle(tester);
-    expect(find.widgetWithText(ApChip, '東京'), findsNothing);
     expect(find.widgetWithText(ApChip, '家人'), findsOneWidget);
     expect(server.tx.lastQuery['tagIds'], 'family');
     expect(ApiClient.instance.activeLedgerId, 'personal:fixture');

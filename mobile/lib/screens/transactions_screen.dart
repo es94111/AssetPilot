@@ -16,6 +16,7 @@ import 'transaction_detail_screen.dart';
 import 'transaction_form_screen.dart';
 import 'transactions/tx_actions.dart';
 import 'transactions/tx_drafts.dart';
+import 'transactions/tx_export_button.dart';
 import 'transactions/tx_filter.dart';
 import 'transactions/tx_header.dart';
 import 'transactions/tx_list.dart';
@@ -132,6 +133,8 @@ class _TransactionsScreenState extends State<TransactionsScreen>
     _store.addListener(_syncCurrent);
     unawaited(_store.load());
     unawaited(_loadRefs());
+    // 從標籤頁點進來時，篩選那一顆要寫得出標籤的名稱。
+    if (_store.filter.tagIds.isNotEmpty) unawaited(_readTagNames());
   }
 
   @override
@@ -503,6 +506,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
                 count: _store.loaded && _store.error == null
                     ? _store.shownTotal
                     : null,
+                export: TxExportButton(store: _store, enabled: !_selecting),
                 canSelect: !readOnly && _store.items.isNotEmpty,
                 onSelect: _selecting
                     ? null

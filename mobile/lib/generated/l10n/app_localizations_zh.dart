@@ -851,6 +851,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAccountPasskeyTitle => 'Passkey 管理';
 
   @override
+  String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
   String get settingsAccountReauthRelogin => '重新登入';
 
   @override
@@ -7009,6 +7012,33 @@ class AppLocalizationsZh extends AppLocalizations {
       '為了安全，要先確認是你本人。請重新登入，五分鐘內回到這裡再做一次。這次什麼都還沒有改。';
 
   @override
+  String get uiAppConfirmTitle => '先確認是你本人';
+
+  @override
+  String get uiAppConfirmWhy =>
+      '這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。';
+
+  @override
+  String get uiAppConfirmGoogle => '用 Google 確認';
+
+  @override
+  String get uiAppConfirmWaitClosed => '瀏覽器已經關掉的話，按「取消」再確認一次。';
+
+  @override
+  String get uiAppConfirmOtherTitle => '剛才登入的是另一個帳號';
+
+  @override
+  String uiAppConfirmOtherHint(Object email) {
+    return 'App 裡還是原本的帳號，什麼都沒有改。請改用 $email 這個帳號再確認一次。';
+  }
+
+  @override
+  String get uiAppConfirmPasskeyHint => '可能是取消了，或等超過五分鐘。什麼都沒有改，再確認一次就可以。';
+
+  @override
+  String get uiAppConfirmUnread => '還不能確認身分';
+
+  @override
   String get uiAppSettingsOpenWeb => '打開瀏覽器';
 
   @override
@@ -9435,6 +9465,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppOldServerAct => '伺服器還是舊的版本，還不能這樣做，什麼都沒有改變。請稍後再試，或請管理員更新。';
+
+  @override
+  String get uiAppFileUnreadable => '讀不到這個檔案，請重新選一次。';
+
+  @override
+  String get uiAppFileNoRoom => '檔案放不進這支手機，可能是空間不夠。清出一些空間後再試一次。';
+
+  @override
+  String get uiAppFileNotSaved => '檔案沒有存好。可能是空間不夠，或那個位置不能存。請換個位置再試一次。';
+
+  @override
+  String get uiAppFileNoScreen => '這支手機打不開選檔案的畫面。';
 
   @override
   String get uiAppOldServerHome =>
@@ -10407,6 +10449,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsAccountPasskeyTitle => 'Passkey 管理';
 
   @override
+  String get settingsAccountReauthConfirm => '用 Passkey 確認';
+
+  @override
   String get settingsAccountReauthRelogin => '重新登入';
 
   @override
@@ -16565,6 +16610,33 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '為了安全，要先確認是你本人。請重新登入，五分鐘內回到這裡再做一次。這次什麼都還沒有改。';
 
   @override
+  String get uiAppConfirmTitle => '先確認是你本人';
+
+  @override
+  String get uiAppConfirmWhy =>
+      '這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。';
+
+  @override
+  String get uiAppConfirmGoogle => '用 Google 確認';
+
+  @override
+  String get uiAppConfirmWaitClosed => '瀏覽器已經關掉的話，按「取消」再確認一次。';
+
+  @override
+  String get uiAppConfirmOtherTitle => '剛才登入的是另一個帳號';
+
+  @override
+  String uiAppConfirmOtherHint(Object email) {
+    return 'App 裡還是原本的帳號，什麼都沒有改。請改用 $email 這個帳號再確認一次。';
+  }
+
+  @override
+  String get uiAppConfirmPasskeyHint => '可能是取消了，或等超過五分鐘。什麼都沒有改，再確認一次就可以。';
+
+  @override
+  String get uiAppConfirmUnread => '還不能確認身分';
+
+  @override
   String get uiAppSettingsOpenWeb => '打開瀏覽器';
 
   @override
@@ -18991,6 +19063,18 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppOldServerAct => '伺服器還是舊的版本，還不能這樣做，什麼都沒有改變。請稍後再試，或請管理員更新。';
+
+  @override
+  String get uiAppFileUnreadable => '讀不到這個檔案，請重新選一次。';
+
+  @override
+  String get uiAppFileNoRoom => '檔案放不進這支手機，可能是空間不夠。清出一些空間後再試一次。';
+
+  @override
+  String get uiAppFileNotSaved => '檔案沒有存好。可能是空間不夠，或那個位置不能存。請換個位置再試一次。';
+
+  @override
+  String get uiAppFileNoScreen => '這支手機打不開選檔案的畫面。';
 
   @override
   String get uiAppOldServerHome =>

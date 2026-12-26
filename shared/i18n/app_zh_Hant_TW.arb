@@ -2499,8 +2499,7 @@
   "settingsAccountReauthConfirm": "用 Passkey 確認",
   "@settingsAccountReauthConfirm": {
     "description": "Web path: settings.account.reauth.confirm",
-    "x-webPath": "settings.account.reauth.confirm",
-    "x-only": "web"
+    "x-webPath": "settings.account.reauth.confirm"
   },
   "settingsAccountReauthConfirmed": "已確認是你本人，請在五分鐘內按下面的按鈕繼續。",
   "@settingsAccountReauthConfirmed": {
@@ -26962,6 +26961,59 @@
     "x-webPath": "ui.appSettings.reauth",
     "x-only": "app"
   },
+  "uiAppConfirmTitle": "先確認是你本人",
+  "@uiAppConfirmTitle": {
+    "description": "Web path: ui.appConfirm.title",
+    "x-webPath": "ui.appConfirm.title",
+    "x-only": "app"
+  },
+  "uiAppConfirmWhy": "這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。",
+  "@uiAppConfirmWhy": {
+    "description": "Web path: ui.appConfirm.why",
+    "x-webPath": "ui.appConfirm.why",
+    "x-only": "app"
+  },
+  "uiAppConfirmGoogle": "用 Google 確認",
+  "@uiAppConfirmGoogle": {
+    "description": "Web path: ui.appConfirm.google",
+    "x-webPath": "ui.appConfirm.google",
+    "x-only": "app"
+  },
+  "uiAppConfirmWaitClosed": "瀏覽器已經關掉的話，按「取消」再確認一次。",
+  "@uiAppConfirmWaitClosed": {
+    "description": "Web path: ui.appConfirm.waitClosed",
+    "x-webPath": "ui.appConfirm.waitClosed",
+    "x-only": "app"
+  },
+  "uiAppConfirmOtherTitle": "剛才登入的是另一個帳號",
+  "@uiAppConfirmOtherTitle": {
+    "description": "Web path: ui.appConfirm.otherTitle",
+    "x-webPath": "ui.appConfirm.otherTitle",
+    "x-only": "app"
+  },
+  "uiAppConfirmOtherHint": "App 裡還是原本的帳號，什麼都沒有改。請改用 {email} 這個帳號再確認一次。",
+  "@uiAppConfirmOtherHint": {
+    "description": "Web path: ui.appConfirm.otherHint",
+    "x-webPath": "ui.appConfirm.otherHint",
+    "x-only": "app",
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAppConfirmPasskeyHint": "可能是取消了，或等超過五分鐘。什麼都沒有改，再確認一次就可以。",
+  "@uiAppConfirmPasskeyHint": {
+    "description": "Web path: ui.appConfirm.passkeyHint",
+    "x-webPath": "ui.appConfirm.passkeyHint",
+    "x-only": "app"
+  },
+  "uiAppConfirmUnread": "還不能確認身分",
+  "@uiAppConfirmUnread": {
+    "description": "Web path: ui.appConfirm.unread",
+    "x-webPath": "ui.appConfirm.unread",
+    "x-only": "app"
+  },
   "uiAppSettingsOpenWeb": "打開瀏覽器",
   "@uiAppSettingsOpenWeb": {
     "description": "Web path: ui.appSettings.openWeb",
@@ -37532,6 +37584,30 @@
   "@uiAppOldServerAct": {
     "description": "Web path: ui.app.old.server.act",
     "x-webPath": "ui.app.old.server.act",
+    "x-only": "app"
+  },
+  "uiAppFileUnreadable": "讀不到這個檔案，請重新選一次。",
+  "@uiAppFileUnreadable": {
+    "description": "Web path: ui.appFile.unreadable",
+    "x-webPath": "ui.appFile.unreadable",
+    "x-only": "app"
+  },
+  "uiAppFileNoRoom": "檔案放不進這支手機，可能是空間不夠。清出一些空間後再試一次。",
+  "@uiAppFileNoRoom": {
+    "description": "Web path: ui.appFile.noRoom",
+    "x-webPath": "ui.appFile.noRoom",
+    "x-only": "app"
+  },
+  "uiAppFileNotSaved": "檔案沒有存好。可能是空間不夠，或那個位置不能存。請換個位置再試一次。",
+  "@uiAppFileNotSaved": {
+    "description": "Web path: ui.appFile.notSaved",
+    "x-webPath": "ui.appFile.notSaved",
+    "x-only": "app"
+  },
+  "uiAppFileNoScreen": "這支手機打不開選檔案的畫面。",
+  "@uiAppFileNoScreen": {
+    "description": "Web path: ui.appFile.noScreen",
+    "x-webPath": "ui.appFile.noScreen",
     "x-only": "app"
   },
   "uiAppOldServerHome": "伺服器還是舊的版本，所以讀不到首頁。請稍後再試，或請管理員更新。記帳和其他頁面照常能用。",

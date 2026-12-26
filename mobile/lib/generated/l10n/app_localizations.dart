@@ -1661,6 +1661,12 @@ abstract class AppLocalizations {
   /// **'Passkey 管理'**
   String get settingsAccountPasskeyTitle;
 
+  /// Web path: settings.account.reauth.confirm
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Passkey 確認'**
+  String get settingsAccountReauthConfirm;
+
   /// Web path: settings.account.reauth.relogin
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12243,6 +12249,54 @@ abstract class AppLocalizations {
   /// **'為了安全，要先確認是你本人。請重新登入，五分鐘內回到這裡再做一次。這次什麼都還沒有改。'**
   String get uiAppSettingsReauth;
 
+  /// Web path: ui.appConfirm.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先確認是你本人'**
+  String get uiAppConfirmTitle;
+
+  /// Web path: ui.appConfirm.why
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。'**
+  String get uiAppConfirmWhy;
+
+  /// Web path: ui.appConfirm.google
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Google 確認'**
+  String get uiAppConfirmGoogle;
+
+  /// Web path: ui.appConfirm.waitClosed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'瀏覽器已經關掉的話，按「取消」再確認一次。'**
+  String get uiAppConfirmWaitClosed;
+
+  /// Web path: ui.appConfirm.otherTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才登入的是另一個帳號'**
+  String get uiAppConfirmOtherTitle;
+
+  /// Web path: ui.appConfirm.otherHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'App 裡還是原本的帳號，什麼都沒有改。請改用 {email} 這個帳號再確認一次。'**
+  String uiAppConfirmOtherHint(Object email);
+
+  /// Web path: ui.appConfirm.passkeyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可能是取消了，或等超過五分鐘。什麼都沒有改，再確認一次就可以。'**
+  String get uiAppConfirmPasskeyHint;
+
+  /// Web path: ui.appConfirm.unread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還不能確認身分'**
+  String get uiAppConfirmUnread;
+
   /// Web path: ui.appSettings.openWeb
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16343,6 +16397,30 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'伺服器還是舊的版本，還不能這樣做，什麼都沒有改變。請稍後再試，或請管理員更新。'**
   String get uiAppOldServerAct;
+
+  /// Web path: ui.appFile.unreadable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到這個檔案，請重新選一次。'**
+  String get uiAppFileUnreadable;
+
+  /// Web path: ui.appFile.noRoom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案放不進這支手機，可能是空間不夠。清出一些空間後再試一次。'**
+  String get uiAppFileNoRoom;
+
+  /// Web path: ui.appFile.notSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案沒有存好。可能是空間不夠，或那個位置不能存。請換個位置再試一次。'**
+  String get uiAppFileNotSaved;
+
+  /// Web path: ui.appFile.noScreen
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這支手機打不開選檔案的畫面。'**
+  String get uiAppFileNoScreen;
 
   /// Web path: ui.app.old.server.home
   ///

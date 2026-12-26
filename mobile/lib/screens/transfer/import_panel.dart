@@ -54,6 +54,7 @@ class ImportPanel extends StatelessWidget {
           title: trKey('uiTransferImportTitle'),
           hint: trKey('uiTransferImportHint'),
           foot: [
+            const SizedBox.shrink(), // 和上面的說明隔開
             if (elsewhere) _ProgressBox(running.value, elsewhere: true),
             if (switched)
               LedgerName(
@@ -65,13 +66,15 @@ class ImportPanel extends StatelessWidget {
                   live: true,
                 ),
               ),
-            if (done)
+            if (done) ...[
+              Divider(height: 8, color: context.ap.line),
               ImportResultView(
                 key: ObjectKey(job.result),
                 order: job.order!,
                 reply: job.result!,
                 fromLog: job.fromLog,
               ),
+            ],
             if (picked == null) ?status,
             if (draft.failure.isNotEmpty)
               SettingNotice(draft.failure, kind: NoticeKind.bad, live: true),

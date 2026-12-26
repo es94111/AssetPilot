@@ -6,6 +6,7 @@ import '../../api/transfer_api.dart';
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../platform/file_exchange.dart';
+import '../add/plain_error.dart';
 import 'csv_rows.dart';
 import 'import_check.dart';
 import 'import_mapping.dart';
@@ -19,12 +20,19 @@ typedef PickedCsv = ({
   List<int> fileRows,
 });
 
+/// Android 選檔案時什麼都選得到，要自己看副檔名。沒有副檔名的不擋。
+bool hasExtension(String name, List<String> extensions) {
+  final dot = name.lastIndexOf('.');
+  return dot < 0 || extensions.contains(name.substring(dot + 1).toLowerCase());
+}
+
 /// 選好、還沒送出的檔案：是什麼資料、欄位怎麼對應、會新增幾筆。送出以前都不會改到帳。
 ///
 /// 一份只屬於一本帳。換了帳本就換新的一份，不會把這本的檔案匯入到別本。
 class ImportDraft extends ChangeNotifier {
   ImportDraft(this.ledgerId);
 
+  static const _extensions = ['csv', 'txt', 'tsv'];
   static const maxBytes = 10 * 1024 * 1024;
   static const maxRows = 20000;
 
@@ -96,11 +104,9 @@ class ImportDraft extends ChangeNotifier {
     final turn = ++_turn;
     final PickedFile? file;
     try {
-      file = await FileExchange.instance.pick(
-        extensions: const ['csv', 'txt', 'tsv'],
-      );
-    } catch (_) {
-      if (turn == _turn) _fail(trKey('uiTransferImportUnreadable'));
+      file = await FileExchange.instance.pick(extensions: _extensions);
+    } catch (error) {
+      if (turn == _turn) _fail(plainError(error));
       return;
     }
     if (file == null) return;
@@ -115,6 +121,9 @@ class ImportDraft extends ChangeNotifier {
   }
 
   Future<void> _read(PickedFile file, int turn) async {
+    if (!hasExtension(file.name, _extensions)) {
+      return _fail(trKey('uiAppTransferNotCsv'));
+    }
     if (file.size > maxBytes) {
       return _fail(trKey('featuresDataTransferMessagesImportTooLarge'));
     }

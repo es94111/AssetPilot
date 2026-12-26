@@ -62,6 +62,30 @@ class ImportPreview extends StatelessWidget {
         )
         .take(6)
         .toList();
+    final lines = [
+      if (!counting && skipped > 0)
+        trKey('uiTransferPreviewSkipped', {'count': skipped}),
+      if (!counting && !draft.known) trKey('uiTransferPreviewUnknown'),
+      if (accounts.isNotEmpty)
+        trKey('uiTransferPreviewAccounts', {
+          'count': accounts.length,
+          'names': _names(accounts),
+        }),
+      if (categories.isNotEmpty)
+        trKey('uiTransferPreviewCategories', {
+          'count': categories.length,
+          'names': _names(categories),
+        }),
+      if (short.isNotEmpty)
+        trKey('uiTransferPreviewShort', {
+          'count': short.length,
+          'rows': _names([for (final row in short) '$row']),
+        }),
+      if (unused.isNotEmpty)
+        trKey('uiTransferPreviewUnused', {
+          'names': _names([for (final name in unused) columnLabel(name)]),
+        }),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
@@ -75,30 +99,7 @@ class ImportPreview extends StatelessWidget {
               : trKey('uiTransferPreviewNothing'),
           live: true,
         ),
-        PartLines([
-          if (!counting && skipped > 0)
-            trKey('uiTransferPreviewSkipped', {'count': skipped}),
-          if (!counting && !draft.known) trKey('uiTransferPreviewUnknown'),
-          if (accounts.isNotEmpty)
-            trKey('uiTransferPreviewAccounts', {
-              'count': accounts.length,
-              'names': _names(accounts),
-            }),
-          if (categories.isNotEmpty)
-            trKey('uiTransferPreviewCategories', {
-              'count': categories.length,
-              'names': _names(categories),
-            }),
-          if (short.isNotEmpty)
-            trKey('uiTransferPreviewShort', {
-              'count': short.length,
-              'rows': _names([for (final row in short) '$row']),
-            }),
-          if (unused.isNotEmpty)
-            trKey('uiTransferPreviewUnused', {
-              'names': _names([for (final name in unused) columnLabel(name)]),
-            }),
-        ]),
+        if (lines.isNotEmpty) PartLines(lines),
         if (problems.isNotEmpty)
           SettingNotice(
             [

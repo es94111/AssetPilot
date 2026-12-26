@@ -54,36 +54,41 @@ class TransferRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.ap;
-    return Semantics(
-      button: true,
-      expanded: expanded,
-      child: Material(
-        color: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(ApCorner.control),
-          side: BorderSide(color: p.line),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: ApLayout.touch),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: ApType.row),
-                      if (hint != null)
-                        Text(hint!, style: ApType.sub.copyWith(color: p.text2)),
-                    ],
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        expanded: expanded,
+        child: Material(
+          color: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ApCorner.control),
+            side: BorderSide(color: p.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: ApLayout.touch),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: ApType.row),
+                        if (hint != null)
+                          Text(
+                            hint!,
+                            style: ApType.sub.copyWith(color: p.text2),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(icon, size: 18, color: p.text2),
-              ],
+                  const SizedBox(width: 8),
+                  Icon(icon, size: 18, color: p.text2),
+                ],
+              ),
             ),
           ),
         ),

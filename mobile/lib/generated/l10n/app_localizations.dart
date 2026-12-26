@@ -3671,11 +3671,17 @@ abstract class AppLocalizations {
   /// **'存好了。'**
   String get uiAppTransferSaved;
 
-  /// Web path: ui.appTransfer.notSaved
+  /// Web path: ui.appTransfer.notCsv
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'檔案沒有存成功。確認手機還有空間，再試一次。'**
-  String get uiAppTransferNotSaved;
+  /// **'這不是 CSV 檔案。Excel 的檔案請先另存成 CSV，再選一次。'**
+  String get uiAppTransferNotCsv;
+
+  /// Web path: ui.appTransfer.bundleNotZip
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這不是資料包。請選從「下載我的資料」存下來的 .zip 檔案。'**
+  String get uiAppTransferBundleNotZip;
 
   /// Web path: ui.appTransfer.exported
   ///
@@ -3718,6 +3724,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'下載整本帳本'**
   String get uiAppTransferLedgerBundleGet;
+
+  /// Web path: ui.appTransfer.ledgerBundleNot
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有存錢目標、貸款、對帳紀錄和報表排程。'**
+  String get uiAppTransferLedgerBundleNot;
 
   /// Web path: ui.appTransfer.bundleRestoring
   ///

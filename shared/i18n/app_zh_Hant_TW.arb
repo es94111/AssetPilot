@@ -8280,10 +8280,16 @@
     "x-webPath": "ui.appTransfer.saved",
     "x-only": "app"
   },
-  "uiAppTransferNotSaved": "檔案沒有存成功。確認手機還有空間，再試一次。",
-  "@uiAppTransferNotSaved": {
-    "description": "Web path: ui.appTransfer.notSaved",
-    "x-webPath": "ui.appTransfer.notSaved",
+  "uiAppTransferNotCsv": "這不是 CSV 檔案。Excel 的檔案請先另存成 CSV，再選一次。",
+  "@uiAppTransferNotCsv": {
+    "description": "Web path: ui.appTransfer.notCsv",
+    "x-webPath": "ui.appTransfer.notCsv",
+    "x-only": "app"
+  },
+  "uiAppTransferBundleNotZip": "這不是資料包。請選從「下載我的資料」存下來的 .zip 檔案。",
+  "@uiAppTransferBundleNotZip": {
+    "description": "Web path: ui.appTransfer.bundleNotZip",
+    "x-webPath": "ui.appTransfer.bundleNotZip",
     "x-only": "app"
   },
   "uiAppTransferExported": "匯出了「{name}」，檔案在你剛才選的位置。",
@@ -8335,6 +8341,12 @@
   "@uiAppTransferLedgerBundleGet": {
     "description": "Web path: ui.appTransfer.ledgerBundleGet",
     "x-webPath": "ui.appTransfer.ledgerBundleGet",
+    "x-only": "app"
+  },
+  "uiAppTransferLedgerBundleNot": "沒有存錢目標、貸款、對帳紀錄和報表排程。",
+  "@uiAppTransferLedgerBundleNot": {
+    "description": "Web path: ui.appTransfer.ledgerBundleNot",
+    "x-webPath": "ui.appTransfer.ledgerBundleNot",
     "x-only": "app"
   },
   "uiAppTransferBundleRestoring": "正在補回，照片多的話最久 30 分鐘。檔案傳完以前不要離開 App，否則會中斷。",

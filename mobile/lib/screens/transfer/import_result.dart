@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../offline/offline_draft_core.dart' show isSameLedger;
+import '../../platform/exchange_folder.dart';
 import '../../platform/file_exchange.dart';
 import '../../ui/ui.dart';
 import '../accounts_screen.dart';
@@ -36,15 +37,6 @@ class ImportResultView extends StatefulWidget {
 }
 
 class _ImportResultViewState extends State<ImportResultView> {
-  @override
-  void initState() {
-    super.initState();
-    // 剛才按的按鈕在很下面，結果出現時要看得到。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Scrollable.ensureVisible(context, alignment: .1);
-    });
-  }
-
   Future<void> _download() async {
     final ImportOrder(:file!, :name) = widget.order;
     final text = failedCsv(file, [
@@ -54,20 +46,19 @@ class _ImportResultViewState extends State<ImportResultView> {
     final stem = name.replaceFirst(RegExp(r'\.[^.]+$'), '');
     var saved = false;
     try {
-      final folder = Directory.systemTemp.createTempSync('transfer');
-      final temp = File('${folder.path}/failed.csv')
-        ..writeAsBytesSync(utf8.encode(text));
+      final folder = await ExchangeFolder.newPlace();
+      final temp = File('${folder.path}/failed.csv');
+      await temp.writeAsBytes(utf8.encode(text));
       saved = await FileExchange.instance.save(
         temp,
         name: '$stem-${trKey('uiTransferResultFailedName')}.csv',
         mime: 'text/csv',
       );
-      if (folder.existsSync()) folder.deleteSync(recursive: true);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       return apToast(
         context,
-        trKey('uiAppTransferNotSaved'),
+        error is ApiException ? error.message : trKey('uiAppFileNotSaved'),
         kind: ApToastKind.error,
       );
     }

@@ -1,5 +1,3 @@
-import 'dart:io' show File;
-
 import 'package:flutter/foundation.dart';
 
 import '../../api/transfer_api.dart';
@@ -14,29 +12,10 @@ import 'import_modules.dart';
 /// 一次匯出的結果。換了帳本，上一本的就不再顯示。
 typedef ExportOutcome = ({String ledgerId, bool good, String text});
 
-/// 下載一個檔案，再請使用者選要存在哪裡。回傳有沒有存；下載時換了人就不存。
-Future<bool> downloadAndSave(Future<DownloadedFile> Function() download) async {
-  final api = ApiClient.instance;
-  final login = api.loginCount;
-  final got = await download();
-  if (!api.isLoggedIn || login != api.loginCount) {
-    await _delete(got.file);
-    return false;
-  }
-  // 公共 Wi-Fi 的登入頁也是 200，不能存成檔案說匯出好了。
-  if (got.mime.contains('text/html')) {
-    await _delete(got.file);
-    throw const FormatException('Not a file');
-  }
+/// 下載一個檔案，再請使用者選要存在哪裡。自己取消時是 false。
+Future<bool> downloadAndSave(Future<DownloadedFile> download) async {
+  final got = await download;
   return FileExchange.instance.save(got.file, name: got.name, mime: got.mime);
-}
-
-Future<void> _delete(File file) async {
-  try {
-    await file.delete();
-  } catch (_) {
-    // 系統會自己清暫存資料夾。
-  }
 }
 
 /// 沒有下載成功的說法。伺服器拒絕時照它的說明，其他的用 [other]。
@@ -76,7 +55,7 @@ class ExportModel extends ChangeNotifier {
       final api = ApiClient.instance;
       final today = LedgerDate.ymd(LedgerClock.today()).replaceAll('-', '');
       final saved = await downloadAndSave(
-        () => api.inLedger(
+        api.inLedger(
           ledgerId,
           () => api.exportSheet(
             module.exportPath,

@@ -1996,7 +1996,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppTransferSaved => '存好了。';
 
   @override
-  String get uiAppTransferNotSaved => '檔案沒有存成功。確認手機還有空間，再試一次。';
+  String get uiAppTransferNotCsv => '這不是 CSV 檔案。Excel 的檔案請先另存成 CSV，再選一次。';
+
+  @override
+  String get uiAppTransferBundleNotZip => '這不是資料包。請選從「下載我的資料」存下來的 .zip 檔案。';
 
   @override
   String uiAppTransferExported(Object name) {
@@ -2025,6 +2028,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppTransferLedgerBundleGet => '下載整本帳本';
+
+  @override
+  String get uiAppTransferLedgerBundleNot => '沒有存錢目標、貸款、對帳紀錄和報表排程。';
 
   @override
   String get uiAppTransferBundleRestoring =>
@@ -12176,7 +12182,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppTransferSaved => '存好了。';
 
   @override
-  String get uiAppTransferNotSaved => '檔案沒有存成功。確認手機還有空間，再試一次。';
+  String get uiAppTransferNotCsv => '這不是 CSV 檔案。Excel 的檔案請先另存成 CSV，再選一次。';
+
+  @override
+  String get uiAppTransferBundleNotZip => '這不是資料包。請選從「下載我的資料」存下來的 .zip 檔案。';
 
   @override
   String uiAppTransferExported(Object name) {
@@ -12205,6 +12214,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppTransferLedgerBundleGet => '下載整本帳本';
+
+  @override
+  String get uiAppTransferLedgerBundleNot => '沒有存錢目標、貸款、對帳紀錄和報表排程。';
 
   @override
   String get uiAppTransferBundleRestoring =>

@@ -6,11 +6,10 @@ import '../../api/transfer_api.dart' show ImportProgress;
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../ledger_changes.dart';
-import '../../ledger_pages.dart';
 import '../../offline/offline_draft_core.dart' show isSameLedger;
 import '../../ui/ui.dart';
 import '../ledger_title.dart';
-import '../plan/plan_widgets.dart' show PlanFailed;
+import '../plan/plan_widgets.dart' show PlanFailed, planTwoColumns;
 import '../settings/settings_feed.dart';
 import '../settings/settings_parts.dart';
 import 'bundle_job.dart';
@@ -20,40 +19,49 @@ import 'export_panel.dart';
 import 'import_draft.dart';
 import 'import_job.dart';
 import 'import_panel.dart';
+import 'ledger_export.dart';
 import 'site_backup.dart';
 import 'tracked_job.dart';
 import 'transfer_parts.dart';
 
 /// 匯入匯出、個人資料包；管理員另外有整站與雲端備份。
-class TransferScreen extends StatefulWidget {
+class TransferScreen extends StatelessWidget {
   const TransferScreen({super.key, this.ledgerId});
 
   /// 只匯出這一本，不管現在用的是哪一本。刪除共用帳本以前用，才不會匯出到別本。
   final String? ledgerId;
 
   @override
-  State<TransferScreen> createState() => _TransferScreenState();
+  Widget build(BuildContext context) => switch (ledgerId) {
+    null => const _TransferPage(),
+    final id => LedgerExport(key: ValueKey(id), ledgerId: id),
+  };
 }
 
-class _TransferScreenState extends State<TransferScreen>
+class _TransferPage extends StatefulWidget {
+  const _TransferPage();
+
+  @override
+  State<_TransferPage> createState() => _TransferPageState();
+}
+
+class _TransferPageState extends State<_TransferPage>
     with WidgetsBindingObserver {
   final _api = ApiClient.instance;
   final _job = ImportJob.instance;
   final _exports = ExportModel();
-  late final _bundle = BundleDownload(ledgerId: widget.ledgerId);
+  final _bundle = BundleDownload();
   late final _me = Feed(_api.me);
   late ImportDraft _draft;
   ImportWatch? _watch;
   final _running = ValueNotifier<ImportProgress?>(null);
   bool _switched = false, _wasBusy = false;
 
-  bool get _single => widget.ledgerId != null;
   String? get _user => _me.data == null ? null : '${_me.data!['id']}';
 
   @override
   void initState() {
     super.initState();
-    if (_single) return;
     _job.dropOthers();
     BundleJob.instance.dropOthers();
     _draft = _draftNow();
@@ -69,17 +77,15 @@ class _TransferScreenState extends State<TransferScreen>
 
   @override
   void dispose() {
-    if (!_single) {
-      _job.removeListener(_onJob);
-      _api.activeLedgerChanges.removeListener(_onLedger);
-      ledgerRevision.removeListener(_onRevision);
-      WidgetsBinding.instance.removeObserver(this);
-      _watch?.dispose();
-      // 看過的結果收起來。還在做的、還不確定的留著，回來時才看得到。
-      for (final TrackedJob job in [_job, BundleJob.instance]) {
-        if (!job.busy && job.phase != JobPhase.unknown) {
-          scheduleMicrotask(job.clear);
-        }
+    _job.removeListener(_onJob);
+    _api.activeLedgerChanges.removeListener(_onLedger);
+    ledgerRevision.removeListener(_onRevision);
+    WidgetsBinding.instance.removeObserver(this);
+    _watch?.dispose();
+    // 看過的結果收起來。還在做的、還不確定的留著，回來時才看得到。
+    for (final TrackedJob job in [_job, BundleJob.instance]) {
+      if (!job.busy && job.phase != JobPhase.unknown) {
+        scheduleMicrotask(job.clear);
       }
     }
     _running.dispose();
@@ -130,6 +136,15 @@ class _TransferScreenState extends State<TransferScreen>
     _wasBusy = _job.busy;
     _follow();
     setState(() {});
+    if (_job.phase == JobPhase.done) _showTop();
+  }
+
+  /// 匯入完卡片會變短，原本的位置已經是下面別的卡片了。結果在最上面，捲回去才看得到。
+  void _showTop() {
+    final list = PrimaryScrollController.maybeOf(context);
+    if (list == null || !list.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) return list.jumpTo(0);
+    unawaited(list.animateTo(0, duration: ApTime.sheet, curve: ApTime.ease));
   }
 
   void _onLedger() {
@@ -165,7 +180,6 @@ class _TransferScreenState extends State<TransferScreen>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.ledgerId case final ledgerId?) return _onlyExport(ledgerId);
     return ApScaffold(
       titleWidget: LedgerTitle(
         canSwitch: !_job.busy,
@@ -179,56 +193,41 @@ class _TransferScreenState extends State<TransferScreen>
         ),
       ),
       actions: const [ApHideAmountsButton()],
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          _me,
-          _api.activeLedgerReadOnlyChanges,
-          _api.activeLedgerChanges,
-        ]),
-        builder: (context, _) {
-          final me = _me.data;
-          final admin = me?['isAdmin'] == true;
-          return SettingsBody(
-            onRefresh: _refresh,
-            first: [_import(_api.activeLedgerReadOnly)],
-            second: [
-              ExportPanel(model: _exports, ledgerId: _api.activeLedgerId),
-              BundlePanel(download: _bundle, user: _user),
-              // 個人的匯入匯出不受影響，只有管理員區塊要等權限確認。
-              if (me == null && _me.error != null)
-                PlanFailed(error: _me.error, onRetry: _load),
-              if (admin) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
-                  child: PartTitle(trKey('uiTransferAdminTitle')),
-                ),
-                SiteBackup(canChange: me?['isSuperAdmin'] == true),
-              ],
-            ],
-          );
-        },
+      body: LayoutBuilder(
+        builder: (context, box) => ListenableBuilder(
+          listenable: Listenable.merge([
+            _me,
+            _api.activeLedgerReadOnlyChanges,
+            _api.activeLedgerChanges,
+          ]),
+          builder: (context, _) =>
+              _body(box.maxWidth >= planTwoColumns && !bigText(context)),
+        ),
       ),
     );
   }
 
-  Widget _onlyExport(String ledgerId) => KeepOpen(
-    child: ApScaffold(
-      title: trKey('uiShellTabsTransfer'),
-      body: SettingsBody(
-        first: [
-          LedgerName(
-            ledgerId: ledgerId,
-            builder: (_, name) => SettingNotice(
-              trKey('uiAppTransferOnlyLedger', {
-                'ledger': name ?? trKey('uiAppLedgerShared'),
-              }),
-              kind: NoticeKind.info,
-            ),
+  Widget _body(bool wide) {
+    final me = _me.data;
+    final bundle = BundlePanel(download: _bundle, user: _user);
+    return SettingsBody(
+      onRefresh: _refresh,
+      // 分兩欄時，資料包放在比較短的那一欄。
+      first: [_import(_api.activeLedgerReadOnly), if (wide) bundle],
+      second: [
+        ExportPanel(model: _exports, ledgerId: _api.activeLedgerId),
+        if (!wide) bundle,
+        // 個人的匯入匯出不受影響，只有管理員區塊要等權限確認。
+        if (me == null && _me.error != null)
+          PlanFailed(error: _me.error, onRetry: _load),
+        if (me?['isAdmin'] == true) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+            child: PartTitle(trKey('uiTransferAdminTitle')),
           ),
-          LedgerBundlePanel(download: _bundle),
+          SiteBackup(canChange: me?['isSuperAdmin'] == true),
         ],
-        second: [ExportPanel(model: _exports, ledgerId: ledgerId)],
-      ),
-    ),
-  );
+      ],
+    );
+  }
 }

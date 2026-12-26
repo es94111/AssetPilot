@@ -5,11 +5,12 @@ import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../platform/file_exchange.dart';
 import '../../ui/ui.dart';
+import '../add/plain_error.dart';
 import '../settings/settings_parts.dart';
 import 'bundle_job.dart';
 import 'export_model.dart' show downloadAndSave, downloadError;
 import 'tracked_job.dart';
-import 'transfer_parts.dart';
+import 'import_draft.dart' show hasExtension;
 
 /// 下載資料包。[ledgerId] 有值時是那本共用帳本的，沒有就是自己的。
 class BundleDownload extends ChangeNotifier {
@@ -46,7 +47,7 @@ class BundleDownload extends ChangeNotifier {
     _tell();
     try {
       final saved = await downloadAndSave(
-        () => ApiClient.instance.dataBundle(
+        ApiClient.instance.dataBundle(
           ledgerId: ledgerId,
           onProgress: (bytes, _) {
             if (bytes >> 20 == received) return;
@@ -70,7 +71,7 @@ class BundleDownload extends ChangeNotifier {
 }
 
 /// 正在打包、下載了多少，和最後的結果。
-List<Widget> _downloadNotes(BundleDownload download) => [
+List<Widget> bundleNotes(BundleDownload download) => [
   if (download.busy)
     SettingNotice(
       [
@@ -102,19 +103,21 @@ class BundlePanel extends StatelessWidget {
     final PickedFile? file;
     try {
       file = await FileExchange.instance.pick(extensions: const ['zip']);
-    } catch (_) {
-      if (context.mounted) _refuse(context, 'uiTransferImportUnreadable');
+    } catch (error) {
+      if (context.mounted) _refuse(context, plainError(error));
       return;
     }
     if (file == null) return;
     if (!context.mounted) return file.discard();
-    if (file.size == 0 || file.size > BundleJob.maxBytes) {
-      _refuse(
-        context,
-        file.size == 0
-            ? 'uiTransferImportUnreadable'
-            : 'uiAppTransferBundleTooLarge',
-      );
+    final problem = !hasExtension(file.name, const ['zip'])
+        ? trKey('uiAppTransferBundleNotZip')
+        : file.size == 0
+        ? trKey('uiTransferImportUnreadable')
+        : file.size > BundleJob.maxBytes
+        ? trKey('uiAppTransferBundleTooLarge')
+        : null;
+    if (problem != null) {
+      _refuse(context, problem);
       return file.discard();
     }
     final go = await apConfirm(
@@ -128,13 +131,8 @@ class BundlePanel extends StatelessWidget {
     await BundleJob.instance.restore(file, user: user);
   }
 
-  void _refuse(BuildContext context, String key) => apToast(
-    context,
-    key == 'uiAppTransferBundleTooLarge'
-        ? trKey('uiAppTransferBundleTooLarge')
-        : trKey('uiTransferImportUnreadable'),
-    kind: ApToastKind.error,
-  );
+  void _refuse(BuildContext context, String problem) =>
+      apToast(context, problem, kind: ApToastKind.error);
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +145,7 @@ class BundlePanel extends StatelessWidget {
           title: trKey('uiTransferBundleTitle'),
           hint: trKey('uiTransferBundleHint'),
           foot: [
-            const SizedBox.shrink(),
+            const SizedBox.shrink(), // 和上面的說明隔開
             EffectList([
               trKey('uiTransferBundleInside'),
               trKey('uiTransferBundleOutside'),
@@ -179,7 +177,7 @@ class BundlePanel extends StatelessWidget {
                 onPressed: busy ? null : () => _restore(context),
               ),
             ),
-            ..._downloadNotes(download),
+            ...bundleNotes(download),
             ..._jobNotes(job),
           ],
         );
@@ -229,34 +227,4 @@ class BundlePanel extends StatelessWidget {
   ];
 
   static String _mb(int bytes) => (bytes / (1 << 20)).toStringAsFixed(1);
-}
-
-/// 刪除共用帳本以前，把整本的資料和照片下載下來。
-class LedgerBundlePanel extends StatelessWidget {
-  const LedgerBundlePanel({super.key, required this.download});
-
-  final BundleDownload download;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: download,
-    builder: (context, _) => SettingGroup(
-      title: trKey('uiAppTransferLedgerBundle'),
-      hint: trKey('uiAppTransferLedgerBundleHint'),
-      foot: [
-        const SizedBox.shrink(),
-        SizedBox(
-          width: double.infinity,
-          child: ApButton.outline(
-            label: trKey('uiAppTransferLedgerBundleGet'),
-            icon: ApIcons.download,
-            busy: download.busy,
-            onPressed: download.start,
-          ),
-        ),
-        ..._downloadNotes(download),
-        PartLines([trKey('uiTransferBundleOutside')]),
-      ],
-    ),
-  );
 }

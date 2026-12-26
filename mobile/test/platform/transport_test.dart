@@ -363,6 +363,36 @@ void main() {
     expect((late! as ApiException).statusCode, 0);
   });
 
+  test('伺服器沒收完就拒絕並斷線：看得到原因，或進度停在一半', () async {
+    // 有些網站限制上傳大小，不等檔案傳完就回答，再把連線關掉。
+    final strict = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(strict.close);
+    strict.listen((socket) async {
+      await socket.first;
+      socket.write(
+        'HTTP/1.1 413 Too Large\r\ncontent-length: 0\r\n'
+        'connection: close\r\n\r\n',
+      );
+      await socket.flush();
+      socket.destroy();
+    });
+    ApiClient.testClientFactory = () => _Local(strict.port);
+    final file = File('${temp.path}/big')
+      ..openSync(mode: FileMode.write).truncateSync(64 << 20);
+    var sent = 0;
+    final error = await failure(
+      api.upload(
+        '/api/database/import',
+        file,
+        field: 'file',
+        onProgress: (done, _) => sent = done,
+      ),
+    ) as ApiException;
+    // 頁面靠進度分辨「一定沒有做」和「不確定」。
+    printOnFailure('$error $sent');
+    expect(error.statusCode == 413 || sent < 64 << 20, isTrue);
+  });
+
   test('檔案已經不在：還沒送出就說清楚', () async {
     answer = (r) => say(r, 200, {});
     final error = await failure(

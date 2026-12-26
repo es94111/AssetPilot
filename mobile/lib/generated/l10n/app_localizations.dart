@@ -4028,13 +4028,13 @@ abstract class AppLocalizations {
   /// Web path: ui.appTransfer.bundleCut
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。'**
+  /// **'檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。'**
   String get uiAppTransferBundleCut;
 
   /// Web path: ui.appTransfer.bundleTooLarge
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個檔案超過 200 MB，伺服器不收。'**
+  /// **'這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。'**
   String get uiAppTransferBundleTooLarge;
 
   /// Web path: ui.appTransfer.bundleNotDone
@@ -4472,7 +4472,7 @@ abstract class AppLocalizations {
   /// Web path: ui.appBackup.incomplete
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。'**
+  /// **'備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。'**
   String get uiAppBackupIncomplete;
 
   /// Web path: ui.appBackup.wrongPhrase

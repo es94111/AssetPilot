@@ -39,9 +39,12 @@ void main() {
     await type(tester, '輸入「還原」才能繼續', '還原');
   }
 
-  /// 送出，回應不見了。
+  /// 整個檔案都送出了，回應不見了。
   Future<void> loseReply(WidgetTester tester) async {
-    server.onRestore = (_) async => throw ApiException(0, '無法連線');
+    server.onRestore = (progress) async {
+      progress(504, 504);
+      throw ApiException(0, '無法連線');
+    };
     await choose(tester);
     await fill(tester);
     await press(tester, '還原整個網站');
@@ -272,6 +275,25 @@ void main() {
     expect(has('還沒有開始'), findsOneWidget);
     expect(server.restores, isEmpty);
     expect(BackupWatch.restore.busy, isFalse);
+  });
+
+  testWidgets('檔案沒有傳完就斷線：一定沒有還原，直接說，填的都還在', (tester) async {
+    await choose(tester);
+    await fill(tester);
+    for (final sent in [null, 100]) {
+      server.onRestore = (progress) async {
+        if (sent != null) progress(sent, 504);
+        throw ApiException(0, '無法連線');
+      };
+      await press(tester, '還原整個網站');
+      expect(has('備份沒有傳完，所以沒有還原，資料沒有改變'), findsOneWidget);
+      expect(BackupWatch.restore.busy, isFalse, reason: '不用再查');
+      expect(enabled(tester, '還原整個網站'), isTrue);
+    }
+    server.onRestore = null;
+    await press(tester, '還原整個網站');
+    expect(server.restores.last, ('site.apb', goodPhrase));
+    expect(find.text('還原好了，請重新登入'), findsOneWidget);
   });
 
   testWidgets('沒收到回應：鎖住還原，自己查到真的結果', (tester) async {

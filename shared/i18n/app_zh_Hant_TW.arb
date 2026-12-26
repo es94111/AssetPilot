@@ -8347,13 +8347,13 @@
     },
     "x-only": "app"
   },
-  "uiAppTransferBundleCut": "檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。",
+  "uiAppTransferBundleCut": "檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。",
   "@uiAppTransferBundleCut": {
     "description": "Web path: ui.appTransfer.bundleCut",
     "x-webPath": "ui.appTransfer.bundleCut",
     "x-only": "app"
   },
-  "uiAppTransferBundleTooLarge": "這個檔案超過 200 MB，伺服器不收。",
+  "uiAppTransferBundleTooLarge": "這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。",
   "@uiAppTransferBundleTooLarge": {
     "description": "Web path: ui.appTransfer.bundleTooLarge",
     "x-webPath": "ui.appTransfer.bundleTooLarge",
@@ -8783,7 +8783,7 @@
     "x-webPath": "ui.appBackup.stuck",
     "x-only": "app"
   },
-  "uiAppBackupIncomplete": "備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。",
+  "uiAppBackupIncomplete": "備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。",
   "@uiAppBackupIncomplete": {
     "description": "Web path: ui.appBackup.incomplete",
     "x-webPath": "ui.appBackup.incomplete",

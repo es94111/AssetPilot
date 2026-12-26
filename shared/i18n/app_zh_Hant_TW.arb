@@ -2648,7 +2648,7 @@
     "x-webPath": "public.common.dates.apiCredits",
     "x-only": "web"
   },
-  "publicCommonDatesPrivacy": "2026 年 12 月 24 日",
+  "publicCommonDatesPrivacy": "2026 年 12 月 26 日",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy",

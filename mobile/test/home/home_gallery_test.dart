@@ -14,6 +14,7 @@ import '../ui/shots.dart';
 import 'fixture.dart';
 
 const _light = Brightness.light, _dark = Brightness.dark;
+late FakeHomeServer _server;
 
 /// 一張看完整頁。
 const _longIos = Device(
@@ -23,6 +24,7 @@ const _longIos = Device(
   59,
   34,
 );
+const _allIos = Device('ios-all', TargetPlatform.iOS, Size(393, 3300), 59, 34);
 const _longPad = Device(
   'pad-full',
   TargetPlatform.iOS,
@@ -75,7 +77,7 @@ void main() {
   }) => testWidgets('$name ${device.name} ${brightness.name} $scale', (
     tester,
   ) async {
-    final server = FakeHomeServer()..install();
+    final server = _server = FakeHomeServer()..install();
     setUp?.call(server);
     await before?.call(tester);
     await shoot(
@@ -192,7 +194,35 @@ void main() {
       'recurring': 1,
       'shortfall': {'date': '2027-01-05', 'balance': -3200},
     },
-    'all': (s) => s.home['layout']['hidden'] = <String>[],
+    'all': (s) => s.home
+      ..['layout']['hidden'] = <String>[]
+      ..['netWorth']['debt'] = -12222
+      ..['upcoming'] = {
+        'days': 7,
+        'expense': 9699,
+        'income': 68500,
+        'items': [
+          for (final (away, title, type, amount) in [
+            (0, '電信費', 'expense', 699),
+            (1, '薪水', 'income', 68500),
+            (4, '健身房', 'expense', 1200),
+            (5, '保險', 'expense', 3800),
+            (7, '孝親費', 'expense', 4000),
+          ])
+            {
+              'id': title,
+              'kind': 'recurring',
+              'date': '2026-12-${24 + away}',
+              'daysAway': away,
+              'title': title,
+              'type': type,
+              'amount': amount,
+              'accountName': '薪轉戶',
+            },
+        ],
+      },
+    'all-hidden': (s) =>
+        s.home['layout']['hidden'] = [...s.home['layout']['order'] as List],
     'broken': (s) {
       s.home['layout']['hidden'] = <String>[];
       s.broken.addAll(['/api/net-worth', '/api/stocks', '/api/goals']);
@@ -204,6 +234,8 @@ void main() {
     shot(name, _longNarrow, scale: 2, setUp: change);
   }
   shot('empty', _longPad, setUp: cases['empty']);
+  shot('all', _allIos, setUp: cases['all']);
+  shot('all', _longPad, setUp: cases['all']);
 
   Future<void> previous(WidgetTester tester) async {
     await tester.tap(find.byIcon(ApIcons.chevronLeft));
@@ -211,6 +243,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  // 今天是 2026/12/24，按 21 次就是 2025 年 3 月。
+  Future<void> lastYear(WidgetTester tester) async {
+    for (var i = 0; i < 21; i++) {
+      await tester.tap(find.byIcon(ApIcons.chevronLeft));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  void inMarch(FakeHomeServer s) => s.past['yearMonth'] = '2025-03';
+
+  shot('last-year', _longIos, setUp: inMarch, act: lastYear);
+  shot('last-year', Device.narrow, scale: 2, setUp: inMarch, act: lastYear);
+  shot('last-year', Device.tablet, setUp: inMarch, act: lastYear);
+  shot('past', _longIos, act: previous);
+  shot('past', _longIos, brightness: _dark, act: previous);
+  shot('past', _longPad, act: previous);
+  shot(
+    'past-failed',
+    Device.iphone,
+    act: (tester) async {
+      // 這個月沒有看過，又連不上：說明原因，和月份無關的留著。
+      _server.down = true;
+      ConnectivityService.instance.isOnline.value = false;
+      await previous(tester);
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
   shot('past', Device.iphone, act: previous);
   shot('past', Device.tablet, act: previous);
   shot('past', _longNarrow, scale: 2, act: previous);

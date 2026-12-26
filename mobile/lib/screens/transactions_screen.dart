@@ -16,13 +16,14 @@ import 'transaction_detail_screen.dart';
 import 'transaction_form_screen.dart';
 import 'transactions/tx_actions.dart';
 import 'transactions/tx_drafts.dart';
+import 'transactions/tx_export_button.dart';
 import 'transactions/tx_filter.dart';
 import 'transactions/tx_header.dart';
 import 'transactions/tx_list.dart';
 import 'transactions/tx_refs.dart';
 import 'transactions/tx_selection_bar.dart';
 import 'transactions/tx_store.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+import 'transfer/transfer_screen.dart';
 
 enum CashFlowType { income, expense }
 
@@ -132,6 +133,8 @@ class _TransactionsScreenState extends State<TransactionsScreen>
     _store.addListener(_syncCurrent);
     unawaited(_store.load());
     unawaited(_loadRefs());
+    // 從標籤頁點進來時，篩選那一顆要寫得出標籤的名稱。
+    if (_store.filter.tagIds.isNotEmpty) unawaited(_readTagNames());
   }
 
   @override
@@ -218,6 +221,8 @@ class _TransactionsScreenState extends State<TransactionsScreen>
 
   Future<void> _refresh({bool quiet = false}) async {
     _seen = ledgerChanges.value;
+    if (_store.filter.tagIds.isNotEmpty) await _refreshTags();
+    if (!mounted) return;
     final (read, _) = await (_store.refresh(), _loadRefs()).wait;
     _stale = !read;
     if (!read && !quiet && mounted && _store.error == null) {
@@ -249,13 +254,28 @@ class _TransactionsScreenState extends State<TransactionsScreen>
   }
 
   Future<void> _loadTagNames(List<String> ids) async {
-    if (ids.every(_tagNames.containsKey)) return;
+    if (!ids.every(_tagNames.containsKey)) await _readTagNames();
+  }
+
+  Future<bool> _readTagNames() async {
     try {
       final tags = TxnTag.listFrom(await ApiClient.instance.tags());
-      if (!mounted) return;
+      if (!mounted) return false;
       setState(() => _tagNames = {for (final tag in tags) tag.id: tag.name});
+      return true;
     } catch (_) {
-      // 標籤那一顆先寫「標籤」。
+      // 標籤那一顆先寫「標籤」，或沿用上次的名稱。
+      return false;
+    }
+  }
+
+  /// 標籤可能改名了。已經刪掉的要從條件拿掉，不然伺服器不接受，整頁讀不到。
+  Future<void> _refreshTags() async {
+    if (!await _readTagNames()) return;
+    final filter = _store.filter;
+    final left = [...filter.tagIds.where(_tagNames.containsKey)];
+    if (left.length < filter.tagIds.length) {
+      _filter(filter.copyWith(tagIds: left));
     }
   }
 
@@ -486,6 +506,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
                 count: _store.loaded && _store.error == null
                     ? _store.shownTotal
                     : null,
+                export: TxExportButton(store: _store, enabled: !_selecting),
                 canSelect: !readOnly && _store.items.isNotEmpty,
                 onSelect: _selecting
                     ? null
@@ -539,7 +560,13 @@ class _TransactionsScreenState extends State<TransactionsScreen>
           onAdd: readOnly ? null : _add,
           onImport: readOnly
               ? null
-              : () => unawaited(txOpenWeb(context, '/settings/export')),
+              : () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TransferScreen(),
+                    ),
+                  ),
+                ),
         ),
       ],
     ),

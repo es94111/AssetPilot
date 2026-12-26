@@ -6,6 +6,7 @@ import '../../api_client.dart';
 import '../../ledger_changes.dart';
 import '../../ledger_clock.dart';
 import '../../offline/connectivity_service.dart';
+import '../../offline/offline_draft_core.dart' show isSameLedger;
 import '../add/plain_error.dart';
 import 'invest_models.dart';
 import 'invest_text.dart';
@@ -23,12 +24,16 @@ class InvestSection<T> {
   bool loading = false;
   int _request = 0;
 
+  /// [data] 是哪一本帳的。換帳本時，還沒讀到新的以前，畫面上仍是上一本。
+  String ledgerId = '';
+
   /// 有人看過才需要更新。
   bool get wanted => _request > 0;
 
   /// [quiet] 給畫面正在建立的時候用，那時不能通知重畫。
   Future<void> load(VoidCallback changed, {bool quiet = false}) async {
     final request = ++_request;
+    final ledger = ApiClient.instance.requestLedgerId;
     loading = true;
     if (!quiet) changed();
     try {
@@ -36,6 +41,7 @@ class InvestSection<T> {
       // 比較慢的舊回應不能蓋掉新的。
       if (request != _request) return;
       data = next;
+      ledgerId = ledger;
       error = null;
     } catch (failure) {
       if (request != _request) return;
@@ -43,6 +49,14 @@ class InvestSection<T> {
     }
     loading = false;
     changed();
+  }
+
+  /// 剛改過帳，先把 [data] 換成 [next]。還在路上的是改以前的內容，不能再放回來；
+  /// 之後 [ledgerRevision] 會通知重讀。
+  void replace(T next) {
+    _request++;
+    data = next;
+    loading = false;
   }
 }
 
@@ -203,6 +217,20 @@ class InvestStore extends ChangeNotifier {
       _syncing = false;
       _changed();
     }
+  }
+
+  /// 剛刪掉的買賣馬上從清單拿掉，不等重讀。
+  void dropTrades(Set<String> ids) {
+    final now = trades.data;
+    // 換了帳本時，正在讀的是新的那一本，不能作廢。
+    if (now == null || !isSameLedger(trades.ledgerId, _api.activeLedgerId)) {
+      return;
+    }
+    trades.replace([
+      for (final t in now)
+        if (!ids.contains(t.id)) t,
+    ]);
+    _changed();
   }
 
   Holding? stock(String id) => portfolio.data?.byId[id];

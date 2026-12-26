@@ -1,7 +1,7 @@
 'use client';
 
 import { Bot, KeyRound, Plus } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import PageHeader from '@/components/layout/PageHeader';
 import { ErrorState } from '@/components/ui/AsyncState';
@@ -45,7 +45,8 @@ export default function McpSettingsClient({ showLinks = false }: { showLinks?: b
   const [secret, setSecret] = useState<Secret | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
 
-  const links = aiLinks(connections.data?.connections ?? [], credentials.data?.credentials ?? []);
+  // 內容沒有重讀就是同一份，打開的那一筆才知道什麼時候換了新的。
+  const links = useMemo(() => aiLinks(connections.data?.connections ?? [], credentials.data?.credentials ?? []), [connections.data, credentials.data]);
   const past = (credentials.data?.credentials ?? []).filter(({ status }) => status !== 'active');
   const both = [connections, credentials], waiting = both.some(({ data, error }) => !data && !error), error = connections.error ?? credentials.error;
   const reload = () => { for (const part of both) if (part.error) part.reload(); };

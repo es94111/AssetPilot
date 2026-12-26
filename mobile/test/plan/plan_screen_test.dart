@@ -88,7 +88,7 @@ void main() {
     server.home['layout'] = {'order': homeModuleIds, 'hidden': <String>[]};
     await open(tester, DashboardScreen(preferenceUserId: 'demo'));
     final all = find.bySemanticsLabel(
-      '${trKey('uiAppHomeGoals')}，${trKey('uiAppHomeAll')}',
+      '${trKey('uiAppHomeGoals')}，${trKey('uiHomeGoalsLink')}',
     );
     await tap(tester, all);
     expect(find.byType(PlanScreen), findsOneWidget);
@@ -111,6 +111,13 @@ void main() {
     await tap(tester, tab(PlanTab.budget));
     expect(says('8,563'), findsOneWidget);
     expect(reads(), 1);
+    await settle(tester);
+  });
+
+  testWidgets('固定收支有不計入統計的，說每月平均沒有算進來', (tester) async {
+    row(server.rules, 'r1')['excludeFromStats'] = true;
+    await openTab(tester, PlanTab.recurring);
+    expect(says('有 1 筆不計入統計，沒有算進來。'), findsOneWidget);
     await settle(tester);
   });
 

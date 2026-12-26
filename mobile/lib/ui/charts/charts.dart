@@ -16,3 +16,4 @@ export 'sky_headline.dart' show ApSkyHeadline;
 export 'sky_hero.dart'
     show ApSkyHero, ApSkyPage, ApSkyScope, apSkyFor, apSkyIsDark, apSkyPalette;
 export 'spark.dart' show ApSpark;
+export 'year_heatmap.dart' show ApYearHeatmap;

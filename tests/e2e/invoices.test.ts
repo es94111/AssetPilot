@@ -64,6 +64,20 @@ test('記成新的一筆：回應遺失後再按一次，不會記成兩筆', as
   expect(await query('SELECT id FROM transactions WHERE user_id = $1', [testUser.id])).toHaveLength(1);
 });
 
+test('在「全部」記成新的一筆再復原，明細不會還寫著已經綁定', async ({ authedPage: page, testUser }) => {
+  const invoice = await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '全聯', total: 185, items: milk });
+  await page.goto('/finance/invoices');
+  await page.locator('label').filter({ hasText: /^全部/ }).click();
+  await page.getByRole('button', { name: /全聯/ }).click();
+  await panel(page).getByRole('button', { name: '記成新的一筆' }).click();
+  await panel(page).getByRole('button', { name: '存好並綁定' }).click();
+  await expect(page.getByRole('button', { name: '解除綁定' })).toBeVisible();
+  await page.getByRole('button', { name: '復原' }).click();
+  await expect(panel(page).getByRole('button', { name: '記成新的一筆' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '解除綁定' })).toHaveCount(0);
+  expect(await linkOf(invoice)).toBeNull();
+});
+
 test('不處理的可以找回來，重新整理後還在', async ({ authedPage: page, testUser }) => {
   await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '停車場', total: 40, items: [] });
   await page.goto('/finance/invoices');
@@ -114,6 +128,62 @@ test('三百張發票：數量是全部的，先列五十張，用搜尋找得�
   await page.getByRole('searchbox', { name: '搜尋店名、號碼、金額' }).fill('1,300');
   await expect(page.locator('[data-invoice]')).toHaveCount(1);
   await expect(page.getByRole('button', { name: /店家300/ })).toBeVisible();
+});
+
+test('「已綁定」換到「全部」時，沒綁定的也在，數量跟著變', async ({ authedPage: page, testUser }) => {
+  const tx = await createE2ETransaction(testUser.id, { amount: 185, date: day(1), note: '全聯' });
+  const invoice = await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '全聯', total: 185, items: milk });
+  await query('UPDATE expense_invoices SET transaction_id = $2 WHERE id = $1', [invoice, tx]);
+  await more(testUser.id, 2);
+  await page.goto('/finance/invoices');
+  const tab = (name: RegExp) => page.locator('label').filter({ hasText: name }).click();
+  await tab(/^已綁定/);
+  await expect(page.getByRole('button', { name: /全聯/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /店家/ })).toHaveCount(0);
+  await tab(/^全部/);
+  await expect(page.getByRole('button', { name: /店家/ })).toHaveCount(2);
+  await tab(/^已綁定/);
+  await expect(page.getByRole('button', { name: /店家/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /全聯/ })).toBeVisible();
+});
+
+test('綁定的支出改過金額後，內容沒有改也能重新確認分攤', async ({ authedPage: page, testUser }) => {
+  const tx = await createE2ETransaction(testUser.id, { amount: 185, date: day(1), note: '全聯' });
+  const invoice = await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '全聯', total: 185, items: milk });
+  await callApi(page, 'PATCH', `/api/invoices/${invoice}`, { transactionId: tx });
+  await query('UPDATE transactions SET amount = 170, original_amount = 170, twd_amount = 170 WHERE id = $1', [tx]);
+  await page.goto('/finance/invoices');
+  await page.locator('label').filter({ hasText: /^已綁定/ }).click();
+  await page.getByRole('button', { name: /全聯/ }).click();
+  const detail = page.getByRole('complementary', { name: '發票明細' });
+  await detail.getByText('付款與品項分類', { exact: true }).click();
+  await expect(detail.getByText('請確認各品項實付')).toBeVisible();
+  const save = detail.getByRole('button', { name: '存好修改' });
+  await save.click();
+  await expect(page.getByText('付款與品項分類已存好')).toBeVisible();
+  await expect(detail.getByText('請確認各品項實付')).toHaveCount(0);
+  await expect(save).toBeDisabled();
+  expect((await callApi<{ allocationStatus: string }>(page, 'GET', `/api/invoices/${invoice}`)).allocationStatus).toBe('ready');
+});
+
+test('發票存摺連不上時說沒有更新、沒有存好；沒收到回應才說不確定', async ({ authedPage: page }) => {
+  const settings = { configured: true, connected: true, allocationMethod: 'proportional' };
+  const refusal = { status: 502, json: { error: '目前無法連線到發票存摺，請稍後再試', code: 'InvoiceProviderUnavailable' } };
+  let down = true;
+  await page.route('**/api/invoices/settings', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: settings }) : route.fulfill(refusal)));
+  await page.route('**/api/invoices/sync', (route) => (down ? route.fulfill(refusal) : route.fulfill({ status: 502, body: '<html></html>' })));
+  await page.goto('/finance/invoices');
+  await page.getByRole('button', { name: '更新發票' }).click();
+  await expect(page.getByText('的發票沒有更新')).toBeVisible();
+  await expect(page.getByText('目前無法連線到發票存摺')).toBeVisible();
+  down = false;
+  await page.getByRole('button', { name: '更新發票' }).click();
+  await expect(page.getByText('不確定有沒有更新完')).toBeVisible();
+
+  await page.getByRole('button', { name: '發票設定' }).click();
+  await page.getByLabel('發票存摺唯讀金鑰').fill('inv_test');
+  await page.getByRole('button', { name: '存好設定' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('目前無法連線到發票存摺');
 });
 
 test('共用帳本說明發票只在個人帳本，讀取失敗可以再試', async ({ authedPage: page }) => {

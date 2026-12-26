@@ -47,15 +47,18 @@ String _signed(num value, String digits, ApSign sign, {String mark = ''}) {
 }
 
 /// `−170`、`+68,500`、`US$12.50`。台幣預設不寫幣別，[symbol] 為 true 時寫 `NT$`；
-/// 外幣一定寫。
+/// 外幣一定寫。[cents] 為 true 時，台幣有小數也寫兩位，和 [formatPrice] 相同。
 String formatMoney(
   num value, {
   String currency = 'TWD',
   ApSign sign = ApSign.auto,
   bool symbol = false,
+  bool cents = false,
 }) {
   final code = currency.trim().isEmpty ? 'TWD' : currency.trim().toUpperCase();
-  final digits = _wholeCurrencies.contains(code)
+  final digits =
+      _wholeCurrencies.contains(code) &&
+          !(cents && (value.abs() * 100).round() % 100 != 0)
       ? _whole.format(value.abs().round())
       : _cents.format(value.abs());
   return _signed(
@@ -64,6 +67,14 @@ String formatMoney(
     sign,
     mark: symbol || code != 'TWD' ? currencyMark(code) : '',
   );
+}
+
+/// 有金額但不到最小單位時寫 `< 1`，不要看起來像 0。換算成大面額的幣別時會遇到，
+/// 和網頁的 `formatTiny` 相同。
+String formatTiny(num value, {String currency = 'TWD'}) {
+  final text = formatMoney(value, currency: currency);
+  if (value <= 0 || text.contains(RegExp('[1-9]'))) return text;
+  return '< ${formatMoney(text.contains('.') ? 0.01 : 1, currency: currency)}';
 }
 
 /// 圖表軸、句子、放不下的地方：`185.9 萬`、`1.23 億`。未滿一萬寫完整。

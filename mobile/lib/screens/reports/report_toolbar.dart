@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../ui/ui.dart';
-import '../plan/plan_widgets.dart';
+import 'custom_range.dart';
 import 'report_model.dart';
 import 'report_source.dart';
 import 'report_words.dart';
@@ -152,71 +152,16 @@ class _PeriodStepper extends StatelessWidget {
     if (chosen.value != ReportPeriod.custom) {
       return source.show(period: chosen.value);
     }
-    final range = await apShowSheet<ReportRange>(
+    final range = await pickCustomRange(
       context,
       title: trKey('uiReportsPeriodCustom'),
-      builder: (_) => _CustomRange(initial: source.range, today: today),
+      doneLabel: trKey('uiAppReportsCustomDone'),
+      initial: source.range,
+      today: today,
+      check: (range) =>
+          range.from.compareTo(range.to) > 0 ? trKey('uiTxReversed') : null,
     );
     if (range == null) return;
     source.show(period: ReportPeriod.custom, range: range);
-  }
-}
-
-/// 自訂的起訖日，先放進目前看的這一段。
-class _CustomRange extends StatefulWidget {
-  const _CustomRange({required this.initial, required this.today});
-
-  final ReportRange initial;
-  final String today;
-
-  @override
-  State<_CustomRange> createState() => _CustomRangeState();
-}
-
-class _CustomRangeState extends State<_CustomRange> {
-  late String _from = widget.initial.from, _to = widget.initial.to;
-
-  Future<void> _pick(String now, ValueChanged<String> onPicked) async {
-    final day = await apPickDate(
-      context,
-      initial: DateTime.parse(now),
-      today: DateTime.parse(widget.today),
-    );
-    if (day != null && mounted) setState(() => onPicked(isoDay(day)));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final reversed = _from.compareTo(_to) > 0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PlanPick(
-            label: trKey('uiTxFrom'),
-            value: fullDay(_from, widget.today),
-            icon: ApIcons.calendarDays,
-            onTap: () => unawaited(_pick(_from, (day) => _from = day)),
-          ),
-          const SizedBox(height: 16),
-          PlanPick(
-            label: trKey('uiTxTo'),
-            value: fullDay(_to, widget.today),
-            icon: ApIcons.calendarDays,
-            error: reversed ? trKey('uiTxReversed') : null,
-            onTap: () => unawaited(_pick(_to, (day) => _to = day)),
-          ),
-          const SizedBox(height: 20),
-          ApButton(
-            label: trKey('uiAppReportsCustomDone'),
-            large: true,
-            onPressed: reversed
-                ? null
-                : () => Navigator.pop(context, ReportRange(_from, _to)),
-          ),
-        ],
-      ),
-    );
   }
 }

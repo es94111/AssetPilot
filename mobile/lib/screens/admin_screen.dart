@@ -7,8 +7,16 @@ import '../ui/ui.dart';
 import 'admin/admin_attention.dart';
 import 'admin/admin_data.dart';
 import 'admin/admin_words.dart';
+import 'admin/ai_section.dart';
+import 'admin/audit_section.dart';
+import 'admin/backup_section.dart';
+import 'admin/certs_section.dart';
+import 'admin/email_section.dart';
+import 'admin/keys_section.dart';
 import 'admin/logins_section.dart';
 import 'admin/photos_section.dart';
+import 'admin/push_section.dart';
+import 'admin/reports_section.dart';
 import 'admin/signup_section.dart';
 import 'admin/stocks_section.dart';
 import 'admin/time_section.dart';
@@ -17,10 +25,9 @@ import 'plan/plan_widgets.dart' show PlanFailed;
 import 'settings/settings_feed.dart';
 import 'settings/settings_parts.dart';
 import 'settings/settings_words.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
 
 /// 管理後台的首頁：先說有沒有事要處理，再列出每一區目前的值。僅管理員可進入，
-/// [canWrite] 是超級管理員。App 沒有的區打開網頁版。
+/// [canWrite] 是超級管理員。
 class AdminScreen extends StatefulWidget {
   final bool canWrite;
 
@@ -52,15 +59,19 @@ class _AdminScreenState extends State<AdminScreen> {
     final page = switch (section) {
       AdminSection.users => UsersSection(canWrite: canWrite),
       AdminSection.signup => SignupSection(canWrite: canWrite),
-      AdminSection.logins => const LoginsSection(),
+      AdminSection.logins => LoginsSection(canWrite: canWrite),
       AdminSection.stocks => StocksSection(canWrite: canWrite),
       AdminSection.photos => PhotosSection(canWrite: canWrite),
       AdminSection.time => TimeSection(canWrite: canWrite),
-      _ => null,
+      AdminSection.email => EmailSection(canWrite: canWrite),
+      AdminSection.push => PushSection(canWrite: canWrite),
+      AdminSection.reports => ReportsSection(canWrite: canWrite),
+      AdminSection.ai => AiSection(canWrite: canWrite),
+      AdminSection.backup => BackupSection(canWrite: canWrite),
+      AdminSection.audit => AuditSection(canWrite: canWrite),
+      AdminSection.keys => KeysSection(canWrite: canWrite),
+      AdminSection.certs => CertsSection(canWrite: canWrite),
     };
-    if (page == null) {
-      return txOpenWeb(context, '/settings/admin?tab=${section.id}');
-    }
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
     // 在裡面改過的，首頁的值要跟著變。
@@ -93,16 +104,7 @@ class _AdminScreenState extends State<AdminScreen> {
             _Status(feeds: _feeds, onReload: _load, onOpen: _open),
             ...groups.take(2),
           ],
-          second: [
-            ...groups.skip(2),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                trKey('uiAppAdminWebHint'),
-                style: ApType.sub.copyWith(color: context.ap.text2),
-              ),
-            ),
-          ],
+          second: [...groups.skip(2)],
         );
       },
     ),
@@ -114,7 +116,6 @@ class _AdminScreenState extends State<AdminScreen> {
     name: sectionName(section),
     // 和網頁的手機版相同，第二行放目前的值，說明在點進去之後。
     hint: _feeds.value(section) ?? trKey('commonLoading'),
-    web: !nativeSections.contains(section),
     onTap: () => _open(section),
   );
 }
@@ -268,7 +269,6 @@ class _Status extends StatelessWidget {
       ),
       name: words.title,
       hint: words.hint,
-      web: !nativeSections.contains(item.section),
       onTap: () => onOpen(item.section),
     );
   }

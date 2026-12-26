@@ -86,7 +86,7 @@ type timedBody struct {
 	until time.Time
 }
 
-// AllowSlowUpload 放寬收取內容的期限，給確認過身分、要收很大檔案的端點使用。
+// AllowSlowUpload 放寬收取內容的期限，給登入檢查通過、要收很大檔案的端點使用。
 //
 // 最多收 total，但超過 idle 沒有收到任何內容就停止，斷線的手機才不會占著位置。
 // 期限到了，讀取會得到 os.ErrDeadlineExceeded。

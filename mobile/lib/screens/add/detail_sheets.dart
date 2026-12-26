@@ -42,6 +42,7 @@ Future<String?> editNote(
   BuildContext context, {
   required String note,
   required Iterable<String> shops,
+  ValueChanged<String>? onTyping,
 }) {
   final controller = TextEditingController(text: note);
   return apShowSheet<String>(
@@ -72,6 +73,7 @@ Future<String?> editNote(
                 controller: controller,
                 autofocus: true,
                 textInputAction: TextInputAction.done,
+                onChanged: onTyping,
                 onSubmitted: (text) => Navigator.pop(context, text),
               ),
               if (hints.isNotEmpty) const SizedBox(height: 8),

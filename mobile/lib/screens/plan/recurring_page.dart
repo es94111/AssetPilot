@@ -34,6 +34,10 @@ class _RecurringPageState extends State<RecurringPage> {
 
   bool get _readOnly => ApiClient.instance.activeLedgerReadOnly;
 
+  /// 換帳本後還沒讀好時，畫面上仍是上一本的，這時不能補記。
+  bool _current(RecurringBook book) =>
+      ApiClient.instance.activeLedgerId == book.ledger;
+
   @override
   Widget build(BuildContext context) => PlanBody<RecurringBook>(
     source: _source,
@@ -56,9 +60,7 @@ class _RecurringPageState extends State<RecurringPage> {
           ApCard(
             child: ApEmptyState(
               title: trKey('uiAppPlanRecurringEmpty'),
-              message: _readOnly
-                  ? null
-                  : trKey('uiAppPlanRecurringEmptyBody'),
+              message: _readOnly ? null : trKey('uiAppPlanRecurringEmptyBody'),
               actionLabel: _readOnly ? null : trKey('featuresRecurringAdd'),
               onAction: () => _form(book),
             ),
@@ -66,12 +68,12 @@ class _RecurringPageState extends State<RecurringPage> {
           ?suggestions,
         ];
       }
-      Widget? group(String title, List<Recurring> items, [String? note]) =>
+      Widget? group(String title, List<Recurring> items, {Widget? action}) =>
           items.isEmpty
           ? null
           : RecurringGroup(
-              title: trKey(title),
-              note: note,
+              title: title,
+              action: action,
               book: book,
               items: items,
               working: _working,
@@ -82,13 +84,24 @@ class _RecurringPageState extends State<RecurringPage> {
                   : (item) => _setActive(book, item, true),
             );
       final left = [
-        ?group('uiAppPlanStuck', book.stuck),
-        ?group('uiAppPlanWithinWeek', book.soon),
-        ?group('uiAppPlanLater', book.later),
+        ?group(
+          trKey('uiRecurringTrouble', {'count': book.trouble.length}),
+          book.trouble,
+          action: _readOnly || !book.canCatchUp || !_current(book)
+              ? null
+              : ApButton.outline(
+                  key: const ValueKey('recurring-catch-up'),
+                  label: trKey('uiRecurringCatchUp'),
+                  busy: _source.catchingUp(book),
+                  onPressed: () => _catchUp(book),
+                ),
+        ),
+        ?group(trKey('uiAppPlanWithinWeek'), book.soon),
+        ?group(trKey('uiAppPlanLater'), book.later),
       ];
       final right = [
         ?suggestions,
-        ?group('uiAppPlanPaused', book.paused),
+        ?group(trKey('uiAppPlanPaused'), book.paused),
         const RecurringAbout(),
       ];
       if (!wide) return [hero, ...left, ...right];
@@ -136,9 +149,12 @@ class _RecurringPageState extends State<RecurringPage> {
       book: book,
       item: item,
       readOnly: _readOnly,
+      catchingUp: _source.catchingUp(book),
     );
     if (!mounted || action == null) return;
     switch (action) {
+      case RecurringAction.catchUp:
+        await _catchUp(book);
       case RecurringAction.edit:
         await _form(book, existing: item);
       case RecurringAction.toggle:
@@ -146,6 +162,34 @@ class _RecurringPageState extends State<RecurringPage> {
       case RecurringAction.delete:
         await _delete(book, item);
     }
+  }
+
+  Future<void> _catchUp(RecurringBook book) async {
+    // 補記時可能切到別的分頁，這一頁已經不在了，結果還是要說。
+    final host = Navigator.of(context).context;
+    String text;
+    var kind = ApToastKind.error;
+    try {
+      final done = await _source.catchUp(book);
+      if (done == null) return;
+      final (:posted, :left) = done;
+      final said = trKey('uiRecurringCaughtUp', {'count': posted});
+      final rest = trKey('uiAppPlanCatchUpLeft', {'count': left});
+      if (left > 0) {
+        text = posted > 0 ? '$said。$rest' : rest;
+      } else if (posted > 0) {
+        (text, kind) = (said, ApToastKind.success);
+      } else {
+        (text, kind) = (trKey('uiRecurringNothing'), ApToastKind.plain);
+      }
+    } catch (error) {
+      text = error is PlanUnsure
+          ? trKey('uiAppPlanCatchUpUnsure')
+          : planSaveError(error);
+    }
+    // 已經換到別本帳時不說，免得以為是眼前這一本。
+    if (!host.mounted || !_current(book)) return;
+    apToast(host, text, kind: kind);
   }
 
   Future<void> _setActive(RecurringBook book, Recurring item, bool on) async {

@@ -91,6 +91,13 @@ extension RecurringDates on Recurring {
     return dates;
   }
 
+  /// 日期過了還沒入帳，也沒有停住。今天的還會自動記，不算。
+  /// 很舊的伺服器不說下一次是哪天，就看不出來。
+  bool missed(DateTime today) =>
+      isActive &&
+      !needsAttention &&
+      (parseDay(nextDate)?.isBefore(today) ?? false);
+
   /// [month] 裡已經入帳幾次。
   int postedIn(DateTime month) {
     final start = this.start, last = parseDay(lastGenerated);

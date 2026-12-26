@@ -15,7 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
-const noPlan = "還款計畫不存在或無權限"
+const noPlan = "貸款不存在或無權限"
 
 // PlanView 是網頁與 MCP 共用的還款計畫摘要，不含逐期攤還表。
 type PlanView struct {

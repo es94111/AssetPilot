@@ -32,10 +32,10 @@ var callPatterns = []struct {
 	method string
 	find   *regexp.Regexp
 }{
-	{"", regexp.MustCompile(`(?:_send|_getMapFromSend)\(\s*'([A-Z]+)',\s*'([^']+)'`)},
+	{"", regexp.MustCompile(`\w\(\s*'(GET|POST|PUT|PATCH|DELETE)',\s*'(/api/[^']+)'`)},
 	{"", regexp.MustCompile(`MultipartRequest\(\s*'([A-Z]+)',\s*_uri\('([^']+)'`)},
 	{"", regexp.MustCompile(`\.(post|get|put|delete)\(\s*_uri\(\s*'([^']+)'`)},
-	{"GET", regexp.MustCompile(`_get(?:Map|List)\(\s*'([^']+)'`)},
+	{"GET", regexp.MustCompile(`\b_?get(?:Map|List)\(\s*'([^']+)'`)},
 	{"GET", regexp.MustCompile(`Uri\(path: '(/api/[^']+)'`)},
 	{"GET", regexp.MustCompile(`'\$_baseUrl(/api/[^']+)'`)},
 	{"GET", regexp.MustCompile(`URL\("\$\w+(/api/[^"]+)"`)},
@@ -45,7 +45,24 @@ var callPatterns = []struct {
 var (
 	interpolated = regexp.MustCompile(`\$\{[^}]*\}|\$\w+`)
 	optionalTail = regexp.MustCompile(`\$\{refresh.*$`)
+	pathConst    = regexp.MustCompile(`const (\w+) = '(/api/[^']+)';`)
+	pathWithID   = regexp.MustCompile(`\b_at\('([^']+)', [\w.]+\)`)
+	pathLiteral  = regexp.MustCompile(`'(/api/[^']+)'`)
+	// 接在路徑後面、沒有斜線的是查詢條件，例如 '$_audit${_query(params)}'。
+	queryTail = regexp.MustCompile(`([^/])\{\}$`)
 )
+
+// anyMethod 是看得到路徑、看不出方法的呼叫，例如路徑先放進變數。至少要有一個方法存在。
+const anyMethod = "ANY"
+
+// inline 把 lib/api/ 裡先取名字的路徑換回原本的文字，下面的規則才找得到。
+func inline(source string) string {
+	for _, c := range pathConst.FindAllStringSubmatch(source, -1) {
+		source = regexp.MustCompile(`([(,?:]\s*)`+c[1]+`\b`).ReplaceAllString(source, "${1}'"+c[2]+"'")
+		source = regexp.MustCompile(`\$`+c[1]+`\b`).ReplaceAllLiteralString(source, c[2])
+	}
+	return pathWithID.ReplaceAllString(source, "'$1/{}'")
+}
 
 // appCalls 找出一個版本呼叫的全部操作，參數一律寫成 {}。
 func appCalls(dir string) ([]string, error) {
@@ -58,14 +75,27 @@ func appCalls(dir string) ([]string, error) {
 		if err != nil {
 			return err
 		}
+		source, known := string(b), map[string]bool{}
+		grouped := strings.Contains(filepath.ToSlash(path), "/lib/api/")
+		if grouped {
+			source = inline(source)
+		}
+		add := func(method, target string) {
+			target, _, _ = strings.Cut(interpolated.ReplaceAllString(optionalTail.ReplaceAllString(target, ""), "{}"), "?")
+			target = queryTail.ReplaceAllString("/"+strings.TrimPrefix(target, "/"), "$1")
+			if method != anyMethod || !known[target] {
+				found = append(found, method+" "+target)
+			}
+			known[target] = true
+		}
 		for _, p := range callPatterns {
-			for _, m := range p.find.FindAllStringSubmatch(string(b), -1) {
-				method, target := p.method, m[len(m)-1]
-				if method == "" {
-					method = strings.ToUpper(m[1])
-				}
-				target, _, _ = strings.Cut(interpolated.ReplaceAllString(optionalTail.ReplaceAllString(target, ""), "{}"), "?")
-				found = append(found, method+" /"+strings.TrimPrefix(target, "/"))
+			for _, m := range p.find.FindAllStringSubmatch(source, -1) {
+				add(cmp.Or(p.method, strings.ToUpper(m[1])), m[len(m)-1])
+			}
+		}
+		if grouped {
+			for _, m := range pathLiteral.FindAllStringSubmatch(source, -1) {
+				add(anyMethod, m[1])
 			}
 		}
 		return nil
@@ -80,7 +110,9 @@ func served() func(call string) bool {
 	routes.Register(rt, &core.Deps{})
 	owned := map[string]bool{}
 	for _, op := range rt.Owned() {
-		owned[regexp.MustCompile(`\{[^}]*\}`).ReplaceAllString(op, "{}")] = true
+		op = regexp.MustCompile(`\{[^}]*\}`).ReplaceAllString(op, "{}")
+		_, path, _ := strings.Cut(op, " ")
+		owned[op], owned[anyMethod+" "+path] = true, true
 	}
 	return func(call string) bool { return owned[call] }
 }

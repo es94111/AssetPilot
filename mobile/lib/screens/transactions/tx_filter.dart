@@ -1,11 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../api/transactions_api.dart';
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../ledger_clock.dart';
 
 /// 分類篩選的「未分類」，和伺服器約定的值。
 const txUncategorized = '__uncategorized__';
+
+/// 排序的選項與順序，和網頁的 `SORTS` 相同。空字串是日期由新到舊。
+const txSorts = ['', 'date_asc', 'amount_desc', 'amount_asc'];
+
+String txSortLabel(String sort) => switch (sort) {
+  'date_asc' => trKey('uiTxSortDate_asc'),
+  'amount_desc' => trKey('uiTxSortAmount_desc'),
+  'amount_asc' => trKey('uiTxSortAmount_asc'),
+  _ => trKey('uiTxSortDate_desc'),
+};
+
+/// `12/24`，不是今年時加上年份。
+String txShortDate(DateTime day, DateTime today) => day.year == today.year
+    ? '${day.month}/${day.day}'
+    : '${day.year}/${day.month}/${day.day}';
 
 String txYmd(DateTime day) =>
     '${day.year}-${day.month.toString().padLeft(2, '0')}-'
@@ -27,10 +43,12 @@ class TxFilter {
     this.accountId = '',
     this.categoryId = '',
     this.tagIds = const [],
+    this.everyTag = false,
     this.statsOnly = false,
     this.keyword = '',
     this.reportShare = false,
     this.exact = false,
+    this.sort = '',
   });
 
   factory TxFilter.month(DateTime month) => TxFilter(
@@ -47,6 +65,9 @@ class TxFilter {
   final String categoryId;
   final List<String> tagIds;
 
+  /// 選了好幾個標籤時，要每個都有。false 是有其中一個就算。
+  final bool everyTag;
+
   /// 只看計入統計的交易。
   final bool statsOnly;
   final String keyword;
@@ -57,13 +78,18 @@ class TxFilter {
   /// 只看直接記在 [categoryId] 的，不包含子分類。
   final bool exact;
 
+  /// [txSorts] 其中一個。只換順序，不算條件。
+  final String sort;
+
   TxFilter copyWith({
     String? type,
     String? accountId,
     String? categoryId,
     List<String>? tagIds,
+    bool? everyTag,
     bool? statsOnly,
     String? keyword,
+    String? sort,
   }) => TxFilter(
     from: from,
     to: to,
@@ -71,10 +97,12 @@ class TxFilter {
     accountId: accountId ?? this.accountId,
     categoryId: categoryId ?? this.categoryId,
     tagIds: tagIds ?? this.tagIds,
+    everyTag: (everyTag ?? this.everyTag) && (tagIds ?? this.tagIds).isNotEmpty,
     statsOnly: statsOnly ?? this.statsOnly,
     keyword: keyword ?? this.keyword,
     reportShare: reportShare,
     exact: exact && (categoryId == null || categoryId == this.categoryId),
+    sort: sort ?? this.sort,
   );
 
   TxFilter withDates(DateTime? from, DateTime? to) => TxFilter(
@@ -84,11 +112,16 @@ class TxFilter {
     accountId: accountId,
     categoryId: categoryId,
     tagIds: tagIds,
+    everyTag: everyTag,
     statsOnly: statsOnly,
     keyword: keyword,
     reportShare: reportShare,
     exact: exact,
+    sort: sort,
   );
+
+  /// 依金額排序時不分日期。
+  bool get byDay => sort.isEmpty || sort == 'date_asc';
 
   bool get hasDates => from != null || to != null;
 
@@ -139,9 +172,7 @@ class TxFilter {
               'month': month.month,
             });
     }
-    String day(DateTime d) => d.year == today.year
-        ? '${d.month}/${d.day}'
-        : '${d.year}/${d.month}/${d.day}';
+    String day(DateTime d) => txShortDate(d, today);
     if (from == null) return trKey('uiAppTxUntil', {'date': day(to!)});
     if (to == null) return trKey('uiAppTxSince', {'date': day(from)});
     if (DateUtils.isSameDay(from, to)) return day(from);
@@ -153,25 +184,37 @@ class TxFilter {
     return '${day(from)}–${day(to)}';
   }
 
-  Future<
-    ({List<dynamic> items, int page, int pages, int total, Object? summary})
-  >
-  fetch({required int page, required int pageSize}) =>
-      ApiClient.instance.transactions(
+  /// 送給伺服器的條件，參數名稱和網頁的網址相同。
+  Map<String, String> get query {
+    final keyword = this.keyword.trim();
+    return {
+      'sort': sort.isEmpty ? 'date_desc' : sort,
+      if (type != 'all') 'type': type,
+      if (from case final from?) 'dateFrom': txYmd(from),
+      if (to case final to?) 'dateTo': txYmd(to),
+      if (accountId.isNotEmpty) 'accountId': accountId,
+      if (categoryId.isNotEmpty) ...{
+        'categoryId': categoryId,
+        if (exact) 'categoryMatch': 'exact',
+      },
+      if (reportShare) 'categorySource': 'report',
+      if (keyword.isNotEmpty) 'keyword': keyword,
+      if (statsOnly) 'includedInStats': '1',
+      if (tagIds.isNotEmpty) 'tagIds': tagIds.join(','),
+      if (everyTag && tagIds.isNotEmpty) 'tagMode': 'all',
+    };
+  }
+
+  /// 清單的一頁，一筆轉帳只列一次。
+  Future<TransactionPage> fetch({required int page, required int pageSize}) =>
+      ApiClient.instance.transactionPage(
+        {
+          ...query,
+          'summary': '1',
+          'mergeTransfers': '1',
+          'includeLinkedInvoice': '1',
+        },
         page: page,
-        pageSize: pageSize,
-        type: type,
-        dateFrom: from == null ? null : txYmd(from!),
-        dateTo: to == null ? null : txYmd(to!),
-        accountId: accountId,
-        categoryId: categoryId,
-        categorySource: reportShare ? 'report' : null,
-        categoryExact: exact,
-        keyword: keyword,
-        includedInStats: statsOnly,
-        includeLinkedInvoice: true,
-        tagIds: tagIds,
-        summary: true,
-        mergeTransfers: true,
+        limit: pageSize,
       );
 }

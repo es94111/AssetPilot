@@ -64,6 +64,11 @@ class RecurringHero extends StatelessWidget {
               }),
               style: ApType.body.copyWith(color: p.text2),
             ),
+          if (book.excluded > 0)
+            Text(
+              trKey('uiRecurringSumExcluded', {'count': book.excluded}),
+              style: ApType.body.copyWith(color: p.text2),
+            ),
         ],
       ),
     );
@@ -78,13 +83,15 @@ class RecurringGroup extends StatelessWidget {
     required this.items,
     required this.working,
     required this.onOpen,
-    this.note,
+    this.action,
     this.onFix,
     this.onResume,
   });
 
   final String title;
-  final String? note;
+
+  /// 標題右邊的按鈕，沒有時寫有幾筆。
+  final Widget? action;
   final RecurringBook book;
   final List<Recurring> items;
   final Set<String> working;
@@ -97,10 +104,12 @@ class RecurringGroup extends StatelessWidget {
   Widget build(BuildContext context) => ApCard.rows(
     header: ApCardHeader(
       title: title,
-      trailing: Text(
-        trKey('uiAppPlanItems', {'count': items.length}),
-        style: ApType.sub.copyWith(color: context.ap.text2),
-      ),
+      trailing:
+          action ??
+          Text(
+            trKey('uiAppPlanItems', {'count': items.length}),
+            style: ApType.sub.copyWith(color: context.ap.text2),
+          ),
     ),
     rows: [for (final item in items) _row(context, item)],
   );
@@ -110,6 +119,7 @@ class RecurringGroup extends StatelessWidget {
     final today = book.today, next = item.next;
     final paused = !item.isActive;
     final stuck = item.needsAttention && !paused;
+    final trouble = stuck || item.missed(today);
     final account = book.refs.accountName(item.accountId);
     final category = book.refs.category(item.categoryId);
     final parent = category == null ? null : book.refs.parentOf(category);
@@ -122,7 +132,7 @@ class RecurringGroup extends StatelessWidget {
     final about = [
       if (paused)
         trKey('uiAppPlanPausedNote')
-      else if (next != null && !stuck) ...[
+      else if (next != null && !trouble) ...[
         planAway(next, today),
         if (daysBetween(today, next) > 1) planSoon(next, today),
       ],
@@ -157,7 +167,7 @@ class RecurringGroup extends StatelessWidget {
       ),
       onTap: () => onOpen(item),
     );
-    if (!stuck && action == null) return row;
+    if (!trouble && action == null) return row;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -167,9 +177,9 @@ class RecurringGroup extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (stuck) PlanNotice(troubleText(book, item)),
+              if (trouble) PlanNotice(troubleText(book, item)),
               if (action != null) ...[
-                if (stuck) const SizedBox(height: 8),
+                if (trouble) const SizedBox(height: 8),
                 ApButton.outline(
                   label: action.$1,
                   busy: working.contains(item.id),
@@ -184,10 +194,17 @@ class RecurringGroup extends StatelessWidget {
   }
 }
 
-/// 為什麼停住、要做什麼、之後會怎樣。
+/// 為什麼停住、要做什麼、之後會怎樣。只是還沒記的，說從哪一期開始。
 String troubleText(RecurringBook book, Recurring item) {
   final next = item.next;
-  final why = trKey(switch (book.trouble(item)) {
+  if (item.missed(book.today)) {
+    final late = item.dueBetween(DateTime(0), book.today);
+    final date = planDay(late.first, book.today);
+    return late.length == 1
+        ? trKey('uiRecurringMissedOne', {'date': date})
+        : trKey('uiRecurringMissedMany', {'date': date, 'count': late.length});
+  }
+  final why = trKey(switch (book.why(item)) {
     RecurringTrouble.category => 'uiAppPlanNoCategory',
     RecurringTrouble.account => 'uiAppPlanNoAccount',
     RecurringTrouble.card => 'uiAppPlanCardOff',

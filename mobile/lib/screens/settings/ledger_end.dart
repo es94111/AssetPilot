@@ -6,7 +6,8 @@ import '../../l10n.dart';
 import '../../ui/ui.dart';
 import '../add/plain_error.dart' show AddRefusal;
 import '../ledger_screen.dart' show LedgerOption;
-import '../transactions/tx_tag_sheet.dart' show txOpenWeb;
+import '../transfer/backup/backup_form.dart' show openOver;
+import '../transfer/transfer_screen.dart';
 import 'confirm_dialog.dart';
 import 'settings_parts.dart';
 
@@ -74,8 +75,8 @@ Future<bool> askDeleteLedger(
         alignment: AlignmentDirectional.centerStart,
         child: ApButton.outline(
           label: trKey('uiAppSettingsLedgerExport'),
-          icon: ApIcons.externalLink,
-          onPressed: () => txOpenWeb(context, '/settings/export'),
+          onPressed: () =>
+              openOver<void>(context, TransferScreen(ledgerId: ledger.id)),
         ),
       ),
       word: ledger.name,

@@ -17,6 +17,30 @@ void main() {
     ]);
   });
 
+  test('三種組合和網頁相同，看得到的一樣就算同一種', () {
+    expect(HomeLayoutPreference.daily, HomeLayoutPreference.defaults());
+    expect(HomeLayoutPreference.assets.visible, [
+      'netWorth',
+      'invest',
+      'upcoming',
+      'recent',
+    ]);
+    expect(HomeLayoutPreference.simple.visible, ['recent', 'upcoming']);
+    for (final layout in [
+      HomeLayoutPreference.assets,
+      HomeLayoutPreference.simple,
+    ]) {
+      expect(layout.order.toSet(), homeModuleIds.toSet());
+      expect(layout.order, hasLength(homeModuleIds.length));
+    }
+    final same = HomeLayoutPreference(
+      order: ['goals', ...homeModuleIds.where((id) => id != 'goals')],
+      hidden: const {'invest', 'goals'},
+    );
+    expect(same.looksLike(HomeLayoutPreference.daily), isTrue);
+    expect(same.looksLike(HomeLayoutPreference.simple), isFalse);
+  });
+
   test('首頁版面：看不懂的編號略過，少掉的補在後面', () {
     final layout = HomeLayoutPreference.tryParse({
       'order': ['goals', 'future', 'recent', 'goals', 7],

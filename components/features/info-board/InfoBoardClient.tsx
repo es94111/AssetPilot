@@ -62,7 +62,9 @@ function Content({ board, asking }: { board: Board; /** 伺服器還在查收盤
     rough.length > 0 && t(asking ? 'ui.board.pricesPending' : 'ui.board.pricesMissing', { months: monthList(rough) }),
     missingRates.length > 0 && t('ui.home.netWorth.noRate', { currencies: missingRates.join('、') }),
     unpricedStocks > 0 && t('ui.home.netWorth.unpriced', { count: unpricedStocks }),
-  ].filter(Boolean);
+  ].filter((text) => typeof text === 'string');
+  // 有的說明自己帶句號，接在一起時只留最後一個。
+  const warning = left.map((text, i) => (i < left.length - 1 ? text.replace(/。$/, '') : text)).join('；');
   return (
     <>
       <div className="ib-hero">
@@ -90,7 +92,7 @@ function Content({ board, asking }: { board: Board; /** 伺服器還在查收盤
       />
       <BoardTable
         title={t('ui.board.stock')} note={t('ui.board.stockNote')} rough={rough}
-        warning={left.join('；') || undefined} label={t('ui.board.stockLabel', { year })} last={last} totalName={t('ui.board.yearChange')} ratioName={t('ui.board.yearRatio')}
+        warning={warning || undefined} label={t('ui.board.stockLabel', { year })} last={last} totalName={t('ui.board.yearChange')} ratioName={t('ui.board.yearRatio')}
         entries={[
           { kind: 'section', line: board.asset, name: t('ui.board.asset') }, { kind: 'section', line: board.debt, name: t('ui.board.debt') },
           { kind: 'result', line: board.worth, name: t('ui.home.netWorth.title') }, { kind: 'ratio', id: 'growth', name: t('ui.board.growth'), values: board.growth, total: null },

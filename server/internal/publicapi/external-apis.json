@@ -79,5 +79,59 @@
     "supportsFree": false,
     "supportsPaid": true,
     "category": "backup"
+  },
+  {
+    "name": "發票存摺（Invos）",
+    "description": "您連上後，用您提供的唯讀金鑰取得電子發票。",
+    "url": "https://apps.apple.com/app/id1276986959",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": false,
+    "category": "data"
+  },
+  {
+    "name": "Firebase Cloud Messaging",
+    "description": "傳送 Android App 的提醒通知，內容不含金額、帳戶、分類或股票名稱。",
+    "url": "https://firebase.google.com/docs/cloud-messaging",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": false,
+    "category": "push"
+  },
+  {
+    "name": "Apple Push Notification service",
+    "description": "傳送 iPhone App 的提醒通知，內容不含金額、帳戶、分類或股票名稱。",
+    "url": "https://developer.apple.com/notifications/",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": false,
+    "category": "push"
+  },
+  {
+    "name": "Cloudflare Turnstile",
+    "description": "啟用時，在登入和救回帳號前確認是真人操作。",
+    "url": "https://www.cloudflare.com/products/turnstile/",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": true,
+    "category": "protect"
+  },
+  {
+    "name": "Google Play Integrity API",
+    "description": "確認 Android App 沒有被改過。",
+    "url": "https://developer.android.com/google/play/integrity",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": false,
+    "category": "protect"
+  },
+  {
+    "name": "Sentry",
+    "description": "收集 App 的當機與效能診斷資料；部署者啟用時，也包含網站與伺服器。",
+    "url": "https://sentry.io",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": true,
+    "category": "protect"
   }
 ]

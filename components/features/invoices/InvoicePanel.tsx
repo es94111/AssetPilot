@@ -160,7 +160,7 @@ export function InvoicePanel({ id, desktop, today, position, onChanged, onDecide
           </header>
 
           {mode === 'record' && deciding ? (
-            <RecordNew detail={detail} reference={reference} referenceFailed={referenceFailed} onRetryReference={retryReference} ledgerId={ledgerId} onCancel={() => setMode('decide')} onBound={(next) => { take(next); setMode('decide'); onDecided(id); }} />
+            <RecordNew detail={detail} reference={reference} referenceFailed={referenceFailed} onRetryReference={retryReference} ledgerId={ledgerId} onCancel={() => setMode('decide')} onBound={(next) => { take(next); setMode('decide'); onDecided(id); }} onUndone={() => { if (shown.current === id) setAttempt((value) => value + 1); }} />
           ) : (
             <>
               {(deciding || mode === 'move') && <Candidates detail={detail} today={today} accounts={reference?.accounts ?? null} busy={busy} onBind={(expense) => void bind(expense)} />}

@@ -10,6 +10,8 @@ export interface RouteInput {
   previousDaily: readonly number[];
   /** 沒有設總預算就是 null。fixedLeft 是到月底以前還沒扣的固定支出。 */
   budget: { total: number; fixedLeft: number } | null;
+  /** 日期在今天以後、已經先記好的支出，不在 daily 裡。錢不能再花，所以和固定支出一起留著。 */
+  later?: number;
   /** 是不是這個月。過去的月份沒有飛機。 */
   current: boolean;
   /** 還沒扣的固定支出在哪一天扣。沒給就平均放進剩下的日子。 */
@@ -35,10 +37,28 @@ export interface RouteModel {
   budget: { total: number; fixedLeft: number; left: number } | null;
   /** ok：預算內。tight：還沒超出，但扣掉固定支出就會超出。over：已經超出。none：沒有預算。 */
   status: 'ok' | 'tight' | 'over' | 'none';
-  /** 超出多少。over 是已花減預算；tight 是扣掉固定支出後會超出多少；其他是 0。 */
+  /** 超出多少。over 是已花（包含先記好的）減預算；tight 是扣掉固定支出後會超出多少；其他是 0。 */
   excess: number;
   /** y 軸最高的數字。 */
   top: number;
+}
+
+export interface MonthBudget {
+  /** 這個月全部的支出，包含日期在今天之後、已經先記好的。 */
+  expense: number;
+  /** left 是伺服器算好的：預算減全部支出，再減還沒扣的固定支出。 */
+  budget: { total: number; left: number } | null;
+  current: boolean;
+}
+
+/**
+ * 主數字用的判斷，和 App 的 `home/headline.dart` 相同。航線只畫到今天，不能拿來判斷：
+ * 先記了下週的支出而超過預算時，會寫出「還能花」負數。
+ */
+export function budgetStatus({ expense, budget, current }: MonthBudget): Pick<RouteModel, 'status' | 'excess'> {
+  if (!budget) return { status: 'none', excess: 0 };
+  if (expense > budget.total) return { status: 'over', excess: expense - budget.total };
+  return current && budget.left < 0 ? { status: 'tight', excess: -budget.left } : { status: 'ok', excess: 0 };
 }
 
 const running = (daily: readonly number[]): RouteDay[] => {
@@ -46,13 +66,14 @@ const running = (daily: readonly number[]): RouteDay[] => {
   return [{ day: 0, value: 0 }, ...daily.map((amount, i) => ({ day: i + 1, value: (value += Number.isFinite(amount) ? amount : 0) }))];
 };
 
-export function routeModel({ days, daily, previousDaily, budget, current, planned = [] }: RouteInput): RouteModel {
+export function routeModel({ days, daily, previousDaily, budget, current, planned = [], later = 0 }: RouteInput): RouteModel {
   const flown = running((daily.length ? daily : [0]).slice(0, days));
   const today = flown.length - 1, spent = flown[today].value;
   const previous = previousDaily.some((v) => v > 0) ? running(previousDaily.slice(0, days)) : [];
-  const fixedLeft = current && budget ? Math.max(0, budget.fixedLeft) : 0;
+  const fixedLeft = current && budget ? Math.max(0, budget.fixedLeft + later) : 0;
   const left = budget ? budget.total - spent - fixedLeft : 0;
-  const status = !budget ? 'none' : spent > budget.total ? 'over' : left < 0 ? 'tight' : 'ok';
+  // 圖上的「超出」和主數字用同一個判斷，才不會一個月出現兩種超出的金額。
+  const { status, excess } = budgetStatus({ expense: spent + (current ? later : 0), budget: budget && { total: budget.total, left }, current });
 
   const plan: RouteDay[] = [];
   if (budget && current && today < days) {
@@ -72,7 +93,7 @@ export function routeModel({ days, daily, previousDaily, budget, current, planne
   const most = Math.max(budget?.total ?? 0, end, ...flown.map((d) => d.value), ...previous.map((d) => d.value));
   // 終點剛好是預算時，圓圈貼著最上緣；其他情況留一點天空。
   const top = budget && most <= budget.total ? budget.total : most * 1.06;
-  return { days, today, current, spent, flown, previous, plan, budget: budget && { ...budget, fixedLeft, left }, status, excess: status === 'over' ? spent - budget!.total : status === 'tight' ? -left : 0, top: top > 0 ? top : 1 };
+  return { days, today, current, spent, flown, previous, plan, budget: budget && { ...budget, fixedLeft, left }, status, excess, top: top > 0 ? top : 1 };
 }
 
 // ── 座標與標籤 ───────────────────────────────────────────────────
@@ -145,7 +166,7 @@ export function routeLayout(model: RouteModel, size: RouteSize, text: RouteText,
 
   if (text.over && budgetY !== null) {
     // 超出的標籤有底色，框要比字大一點。
-    const [ex, ey] = plan.length && model.status === 'tight' ? plan[plan.length - 1] : flown[flown.length - 1];
+    const [ex, ey] = plan.length && model.status !== 'ok' && model.spent <= (model.budget?.total ?? 0) ? plan[plan.length - 1] : flown[flown.length - 1];
     const pill = (anchor: 'start' | 'end', ax: number, topY: number) => {
       const b = box([text.over!], anchor, ax, topY);
       return { ...b, x: b.x - (anchor === 'end' ? 16 * zoom : 0), w: b.w + 16 * zoom, h: line + 6 * zoom };

@@ -15,8 +15,8 @@ import 'settings_words.dart';
 
 /// 登入方式：Google、Apple 與每一把 Passkey。
 ///
-/// 解除與刪除在 App 裡做，伺服器會擋下最後一種。綁定 Google 和新增 Passkey 要在
-/// 瀏覽器完成，由帳號頁先說明再打開。
+/// 解除與刪除時，伺服器會擋下最後一種。綁定 Google 在 [linkGoogle]；
+/// 新增 Passkey 要在瀏覽器完成，由帳號頁先說明再打開。
 class LoginMethods extends StatelessWidget {
   const LoginMethods({
     super.key,

@@ -21,7 +21,7 @@ func TestReviewShellAssetsAreCacheable(t *testing.T) {
 	for _, m := range regexp.MustCompile(`'(/[^']+)'`).FindAllStringSubmatch(list, -1) {
 		assets, files[m[1][1:]] = append(assets, m[1]), "x"
 	}
-	if len(assets) != 7 {
+	if len(assets) != 8 {
 		t.Fatal(assets)
 	}
 	s := newSite(t, export(t, []string{"/offline"}, files))

@@ -94,7 +94,9 @@ func auditFilter(r *http.Request, ownerID string) (where string, args []any) {
 		add("action = ANY($%d::text[])", actions)
 	}
 	switch result := query(r, "result"); result {
-	case "success", "failed", "rolled_back":
+	case "failed": // 有兩種寫法，見各處的 Result
+		add("result = ANY($%d::text[])", []string{"failed", "failure"})
+	case "success", "rolled_back":
 		add("result = $%d", result)
 	}
 	if start := query(r, "start"); start != "" {

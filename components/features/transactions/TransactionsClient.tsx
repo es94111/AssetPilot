@@ -25,7 +25,7 @@ import { useFilters, useIsDesktop, useOpenTransaction } from './list/urlState';
 import { focusRow, useListKeys } from './list/useListKeys';
 import { useMeta } from './list/useMeta';
 import { useSelection } from './list/useSelection';
-import { fetchAll, useTransactionList } from './list/useTransactionList';
+import { fetchWhole, StillChanging, useTransactionList } from './list/useTransactionList';
 
 /** 從明細打開的表單：編輯那一筆，或照著再記一筆。 */
 type FormState = { open: boolean; mode: 'create' | 'edit'; transaction?: Tx };
@@ -82,9 +82,9 @@ export default function TransactionsClient() {
     if (!meta) return;
     setExporting(true);
     try {
-      downloadCsv(transactionsCsv(await fetchAll(filters), meta), `transactions-${today}.csv`);
+      downloadCsv(transactionsCsv(await fetchWhole(filters), meta), `transactions-${today}.csv`);
     } catch (error) {
-      show(error instanceof TypeError ? t('ui.tx.noConnection') : (error as Error).message, 'error');
+      show(error instanceof TypeError ? t('ui.tx.noConnection') : error instanceof StillChanging ? t('ui.tx.exportChanging') : (error as Error).message, 'error');
     }
     setExporting(false);
   }

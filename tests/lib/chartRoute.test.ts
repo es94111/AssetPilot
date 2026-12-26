@@ -41,6 +41,12 @@ test('超出的三種狀態與超出多少', () => {
   assert.deepEqual([tight.status, tight.excess], ['tight', 1236]);
   const exact = routeModel({ ...base, budget: { total: 37736, fixedLeft: 2499 } });
   assert.deepEqual([exact.status, exact.excess], ['ok', 0]);
+  // 先記好的未來支出也算進去，和主數字相同：到今天 35,237，另外先記了 5,000。
+  const later = (total: number) => { const m = routeModel({ ...base, budget: { total, fixedLeft: 1200 }, later: 5000 }); return [m.status, m.excess, m.spent, m.plan.at(-1)!.value]; };
+  assert.deepEqual(later(30000), ['over', 10237, 35237, 41437]);
+  assert.deepEqual(later(40000), ['over', 237, 35237, 41437]);
+  assert.deepEqual(later(41000), ['tight', 437, 35237, 41437]);
+  assert.deepEqual(later(45000), ['ok', 0, 35237, 45000]);
 });
 
 test('資料很少：1 號、完全沒有花錢、沒有上個月、沒有預算、最後一天、過去的月份', () => {

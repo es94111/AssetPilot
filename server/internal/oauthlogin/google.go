@@ -109,7 +109,7 @@ func (s *Service) googleLogin(r *http.Request) (*httpapi.Response, error) {
 		return nil, err
 	}
 	resp, err := s.signIn(r, "google", func(ctx context.Context, tx pgx.Tx) (dbq.User, *refusal, error) {
-		return s.googleUser(ctx, tx, profile)
+		return s.googleUser(ctx, tx, profile, jsin.String(body["sameUser"]))
 	})
 	if err != nil {
 		return nil, err
@@ -220,11 +220,17 @@ func verified(info map[string]any) bool {
 }
 
 // googleUser 找出、更新或建立 Google 登入的帳號。
-func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile) (dbq.User, *refusal, error) {
+//
+// same 是 App 重新確認身分時，現在登入的使用者 ID。選到別的 Google 帳號時只拒絕，
+// 不登入那個帳號，也不替沒用過的 Google 帳號建立新帳號。它只會讓登入變少，不會讓誰多登入。
+func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile, same string) (dbq.User, *refusal, error) {
 	if err := store.LockOwner(ctx, tx, "google-login", p.id); err != nil {
 		return dbq.User{}, nil, err
 	}
 	user, refused, err := findGoogle(ctx, tx, p)
+	if same != "" && (errors.Is(err, pgx.ErrNoRows) || err == nil && refused == nil && user.ID != same) {
+		return dbq.User{}, conflict(p.email, "other_account", "這個 Google 帳號不是現在登入的帳號"), nil
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		if err := lockRegistration(ctx, tx); err != nil {
 			return dbq.User{}, nil, err

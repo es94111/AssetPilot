@@ -1,28 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../models.dart';
 import '../../ui/ui.dart';
-
-/// 在瀏覽器打開網頁版的一頁。
-Future<void> txOpenWeb(BuildContext context, String path) async {
-  final url = Uri.parse('${ApiClient.instance.baseUrl}$path');
-  bool opened;
-  try {
-    opened = await launchUrl(url, mode: LaunchMode.externalApplication);
-  } catch (_) {
-    opened = false;
-  }
-  if (!opened && context.mounted) {
-    apToast(
-      context,
-      trKey('mobileLegacyUnableToOpenBrowser'),
-      kind: ApToastKind.error,
-    );
-  }
-}
+import '../tags/tags_screen.dart';
 
 /// 選標籤，回傳要加上與拿掉的識別碼；取消或沒有變更時是 null。
 ///
@@ -53,6 +35,9 @@ class _TagSheet extends StatefulWidget {
 class _TagSheetState extends State<_TagSheet> {
   List<TxnTag>? _tags;
   bool _failed = false;
+
+  /// 有標籤，但全部停用了。
+  bool _allOff = false;
   final _changed = <String, bool>{};
 
   @override
@@ -71,18 +56,31 @@ class _TagSheetState extends State<_TagSheet> {
       };
       final known = {for (final tag in all) tag.id};
       if (!mounted) return;
-      setState(
-        () => _tags = [
+      setState(() {
+        _allOff = all.isNotEmpty;
+        _tags = [
           // 停用的標籤只有正在使用時才列出，才拿得掉。
           for (final tag in all)
             if (tag.isActive || used.containsKey(tag.id)) tag,
           for (final tag in used.values)
             if (!known.contains(tag.id)) tag,
-        ],
-      );
+        ];
+      });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  /// 去標籤頁新增，回來時重讀。
+  Future<void> _manage() async {
+    await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const TagsScreen()));
+    if (!mounted) return;
+    // 讀到以前不能還說沒有標籤。
+    setState(() => _tags = null);
+    await _load();
   }
 
   /// true 全部都有、false 都沒有、null 一部分有。
@@ -145,10 +143,12 @@ class _TagSheetState extends State<_TagSheet> {
               ApSkeleton.rows(count: 2)
             else if (empty)
               ApEmptyState(
-                title: trKey('uiAppTxNoTags'),
-                message: trKey('uiAppTxNoTagsHint'),
-                actionLabel: trKey('uiAppTxOpenWeb'),
-                onAction: () => txOpenWeb(context, '/finance/tags'),
+                title: trKey(_allOff ? 'uiAppTxTagsOff' : 'uiAppTxNoTags'),
+                message: trKey(
+                  _allOff ? 'uiAppTxTagsOffHint' : 'uiAppTxNoTagsHint',
+                ),
+                actionLabel: trKey('uiShellTabsTags'),
+                onAction: _manage,
               )
             else
               Wrap(

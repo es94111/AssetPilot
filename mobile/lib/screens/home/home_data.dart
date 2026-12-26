@@ -44,7 +44,10 @@ class HomeData {
       recent = [for (final t in _rows(j['recent'])) HomeTxn.fromJson(t)],
       upcoming = HomeUpcoming.fromJson(_map(j['upcoming']) ?? const {}),
       worth = HomeWorth.fromJson(_map(j['netWorth']) ?? const {}),
-      todo = HomeTodo.fromJson(_map(j['todo']) ?? const {}),
+      todo = HomeTodo.fromJson(
+        _map(j['todo']) ?? const {},
+        DateTime.parse('${j['yearMonth']}-01'),
+      ),
       layout = HomeLayoutPreference.tryParse(j['layout']);
 
   static List<num> _numbers(dynamic v) =>
@@ -219,13 +222,15 @@ class HomeWorth {
 }
 
 class HomeTodo {
-  HomeTodo.fromJson(Map<String, dynamic> j)
+  HomeTodo.fromJson(Map<String, dynamic> j, this.month)
     : invoices = _num(j['invoices']).toInt(),
       uncategorized = _num(j['uncategorized']).toInt(),
       recurring = _num(j['recurring']).toInt(),
       shortfall = _date(_map(j['shortfall'])?['date']),
       shortfallBalance = _num(_map(j['shortfall'])?['balance']);
 
+  /// [uncategorized] 只算這個月的，其他都是「現在」的事。
+  final DateTime month;
   final int invoices, uncategorized, recurring;
 
   /// 銀行餘額第一次變成負數的那一天。
@@ -249,21 +254,4 @@ class HomeWorthPoint {
   static List<HomeWorthPoint> list(Map<String, dynamic> j) => [
     for (final p in _rows(j['points'])) HomeWorthPoint.fromJson(p),
   ];
-}
-
-/// `GET /api/goals` 的一列。
-class HomeGoal {
-  HomeGoal.fromJson(Map<String, dynamic> j)
-    : name = _str(j['name']),
-      target = _num(j['targetAmount']),
-      saved = _num(j['contributedAmount']),
-      percent = _num(j['progressPercent']),
-      achieved = j['achieved'] == true,
-      behind = j['behind'] == true || j['overdue'] == true,
-      targetDate = _date(j['targetDate']);
-
-  final String name;
-  final num target, saved, percent;
-  final bool achieved, behind;
-  final DateTime? targetDate;
 }

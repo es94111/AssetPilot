@@ -310,6 +310,7 @@ void main() {
   // ── 固定收支 ───────────────────────────────────────────────
 
   final recurringCases = <String, void Function(PlanServer s)>{
+    'missed': (s) => s.rules.addAll(missedRules()),
     'none': (s) => s.rules = [],
     'suggested': (s) => s.suggestions = [
       {
@@ -346,7 +347,40 @@ void main() {
   for (final MapEntry(:key, :value) in recurringCases.entries) {
     shot('recurring-$key', PlanTab.recurring, longIos, setUp: value);
   }
+  for (final (device, brightness, scale) in [
+    (longNarrow, _light, 2.0),
+    (longIos, _dark, 1.0),
+    (padWide, _light, 1.0),
+  ]) {
+    shot(
+      'recurring-missed',
+      PlanTab.recurring,
+      device,
+      brightness: brightness,
+      scale: scale,
+      setUp: recurringCases['missed'],
+    );
+  }
   for (final (device, scale) in [(longIos, 1.0), (longNarrow, 2.0)]) {
+    shot(
+      'recurring-missed-sheet',
+      PlanTab.recurring,
+      device,
+      scale: scale,
+      setUp: recurringCases['missed'],
+      act: (tester) => tap(tester, find.text('外送訂閱')),
+    );
+    shot(
+      'recurring-missed-left',
+      PlanTab.recurring,
+      device,
+      scale: scale,
+      setUp: (s) {
+        s.rules.addAll(missedRules());
+        s.unpostable.add('m2');
+      },
+      act: (tester) => tap(tester, label('uiRecurringCatchUp')),
+    );
     shot(
       'recurring-sheet',
       PlanTab.recurring,

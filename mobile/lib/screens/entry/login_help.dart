@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../ui/charts/charts.dart';
 import '../../ui/ui.dart';
-import '../transactions/tx_tag_sheet.dart' show txOpenWeb;
+import '../../platform/open_web.dart';
 
 /// 第一次來的人能不能自己建立帳號，讀到伺服器的設定才知道。
 enum LoginFirstTime { open, list, closed }
@@ -87,10 +87,12 @@ class _LoginHelpState extends State<LoginHelp> {
             child: ApCard.rows(
               dividerInset: 16,
               rows: [
+                // 救回帳號一定要建立新的 Passkey，只有網站的網域能建立。復原碼驗證後的
+                // 憑證也只留在驗證的那一邊，不能先在 App 輸入再交給瀏覽器，所以整段都在網頁做。
                 Semantics(
                   link: true,
                   child: InkWell(
-                    onTap: () => txOpenWeb(context, '/login/recovery'),
+                    onTap: () => openWeb(context, '/login/recovery'),
                     child: _Item(
                       title: trKey('uiEntryLoginRecoverTitle'),
                       hint: trKey('uiEntryLoginRecoverHint'),

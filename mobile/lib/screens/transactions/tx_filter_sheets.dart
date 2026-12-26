@@ -40,7 +40,7 @@ Future<String?> txPickAccount(
   return picked?.value;
 }
 
-/// 「更多」：類型、計入統計、標籤與自訂日期。
+/// 「更多」：類型、排序、自訂日期、標籤與計入統計。
 Future<TxFilter?> txPickMore(BuildContext context, TxFilter filter) =>
     showModalBottomSheet<TxFilter>(
       context: context,
@@ -66,6 +66,8 @@ class _MoreSheetState extends State<_MoreSheet> {
   late DateTime? _from = widget.filter.from;
   late DateTime? _to = widget.filter.to;
   late final Set<String> _tagIds = {...widget.filter.tagIds};
+  late bool _everyTag = widget.filter.everyTag;
+  late String _sort = widget.filter.sort;
   List<TxnTag>? _tags;
   bool _tagsFailed = false;
 
@@ -103,13 +105,21 @@ class _MoreSheetState extends State<_MoreSheet> {
     _from = null;
     _to = null;
     _tagIds.clear();
+    _everyTag = false;
+    _sort = '';
   });
 
   void _apply() => Navigator.pop(
     context,
     widget.filter
         .withDates(_from, _to)
-        .copyWith(type: _type, statsOnly: _statsOnly, tagIds: _tagIds.toList()),
+        .copyWith(
+          type: _type,
+          statsOnly: _statsOnly,
+          tagIds: _tagIds.toList(),
+          everyTag: _everyTag,
+          sort: _sort,
+        ),
   );
 
   @override
@@ -118,14 +128,14 @@ class _MoreSheetState extends State<_MoreSheet> {
     final today = txToday();
     final stacked = MediaQuery.textScalerOf(context).scale(16) >= 22;
     final dates = [
-      _DateField(
+      TxDateField(
         label: trKey('mobileLegacyStartDate'),
         date: _from,
         today: today,
         onTap: () => _pickDate(start: true),
         onClear: () => setState(() => _from = null),
       ),
-      _DateField(
+      TxDateField(
         label: trKey('mobileLegacyEndDate'),
         date: _to,
         today: today,
@@ -154,6 +164,15 @@ class _MoreSheetState extends State<_MoreSheet> {
                 // 轉帳本來就不計入統計，兩個條件不能同時成立。
                 if (type == 'transfer') _statsOnly = false;
               }),
+            ),
+            const SizedBox(height: 16),
+            ApSelect<String>(
+              label: trKey('uiTxSortLabel'),
+              value: _sort,
+              options: [
+                for (final sort in txSorts) ApOption(sort, txSortLabel(sort)),
+              ],
+              onChanged: (sort) => setState(() => _sort = sort),
             ),
             const SizedBox(height: 16),
             _Heading(trKey('uiAppTxCustomDate')),
@@ -213,6 +232,21 @@ class _MoreSheetState extends State<_MoreSheet> {
                     )
             else
               const SizedBox(height: ApLayout.touch),
+            // 只選一個時，兩種條件的結果一樣。
+            if (_tagIds.length > 1)
+              Semantics(
+                container: true,
+                explicitChildNodes: true,
+                label: trKey('uiTxTagModeLabel'),
+                child: ApSegmented<bool>(
+                  options: [
+                    (false, trKey('uiTxTagAny')),
+                    (true, trKey('uiTxTagAll')),
+                  ],
+                  value: _everyTag,
+                  onChanged: (every) => setState(() => _everyTag = every),
+                ),
+              ),
             const SizedBox(height: 8),
             ApSwitchRow(
               title: trKey('uiAppTxStatsOnly'),
@@ -264,8 +298,10 @@ class _Heading extends StatelessWidget {
   );
 }
 
-class _DateField extends StatelessWidget {
-  const _DateField({
+/// 一個可以清掉的日期。還沒選時顯示 [label]。
+class TxDateField extends StatelessWidget {
+  const TxDateField({
+    super.key,
     required this.label,
     required this.date,
     required this.today,

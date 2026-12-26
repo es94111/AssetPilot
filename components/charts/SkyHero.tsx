@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
-import { routeModel, type RouteInput } from '@/lib/chartRoute';
+import { budgetStatus, type RouteInput } from '@/lib/chartRoute';
 import { textWidth } from '@/lib/chartScale';
 import { TableToggle } from './ChartFrame';
 import { formatMoney, formatShort, MASK } from './format';
@@ -21,6 +21,8 @@ export interface SkyHeroData {
   income: number;
   expense: number;
   net: number;
+  /** expense 裡日期在今天之後的部分，不在 daily 裡。 */
+  expenseAfterToday?: number;
   budget: { total: number; fixedLeft: number; left: number; perDay: number | null } | null;
   previous: { expense: number } | null;
   daily: readonly number[];
@@ -87,10 +89,12 @@ function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = fals
 
   const month = Number(data.yearMonth.slice(5, 7)), { budget, current } = data;
   const input: RouteInput = {
-    days: data.daysInMonth, daily: data.daily, previousDaily: data.previousDaily, budget, current,
+    days: data.daysInMonth, daily: data.daily, previousDaily: data.previousDaily, current,
+    // 先記好的未來支出和固定支出一樣，還沒到那一天，但已經不能花了。
+    budget, later: data.expenseAfterToday,
     planned: data.upcoming?.items.filter((i) => i.kind === 'recurring' && i.type === 'expense' && i.date.startsWith(data.yearMonth)).map((i) => ({ day: Number(i.date.slice(8, 10)), amount: i.amount })),
   };
-  const { status, excess } = routeModel(input);
+  const { status, excess } = budgetStatus(data);
   const wide = width >= 560, over = status === 'over' || status === 'tight';
 
   // ── 主數字與那句話 ──

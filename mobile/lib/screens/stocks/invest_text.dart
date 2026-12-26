@@ -23,7 +23,9 @@ String sharesText(num shares) =>
 String plainShares(num shares) {
   final text = Exact.of(shares).toString();
   final point = text.indexOf('.');
-  final whole = formatMoney(num.parse(point < 0 ? text : text.substring(0, point)));
+  final whole = formatMoney(
+    num.parse(point < 0 ? text : text.substring(0, point)),
+  );
   return point < 0 ? whole : '$whole${text.substring(point)}';
 }
 
@@ -197,6 +199,10 @@ class InvestErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (title, message) = switch (error) {
+      ApiException(serverOld: true) => (
+        trKey('uiAppOldServerTitle'),
+        trKey('uiAppOldServerBody'),
+      ),
       ApiException(statusCode: 403, :final message) => (
         trKey('asyncStateForbiddenTitle'),
         message,

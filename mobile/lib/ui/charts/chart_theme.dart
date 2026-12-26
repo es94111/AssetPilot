@@ -94,7 +94,7 @@ class ApNumberStyle {
 
   /// 讀數與報讀用的完整寫法。
   String full(num v) => switch (_kind) {
-    0 => formatMoney(v, currency: currency),
+    0 => formatTiny(v, currency: currency),
     1 => formatPrice(v),
     _ =>
       '${v < 0

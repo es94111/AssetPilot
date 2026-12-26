@@ -45,8 +45,8 @@ export async function generateMetadata(): Promise<Metadata> {
       statusBarStyle: "default",
     },
     icons: {
-      icon: "/favicon.svg",
-      apple: "/icons/icon-192.png",
+      icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
+      apple: "/icons/apple-touch-icon-v9.png",
     },
   };
 }

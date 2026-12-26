@@ -7,7 +7,7 @@ import '../../ui/ui.dart';
 import '../home/home_cards.dart';
 import '../transactions/tx_row.dart';
 import '../transactions/tx_source.dart' show TxField;
-import '../transactions/tx_tag_sheet.dart' show txOpenWeb;
+import '../reconciliation/reconciliation_screen.dart';
 import 'account_card_facts.dart';
 import 'account_cycles.dart';
 import 'account_fields.dart' show currencyName;
@@ -268,10 +268,10 @@ class AccountDetailBody extends StatelessWidget {
             canWrite ? 'uiAppAccReconcileHint' : 'uiAppAccReconcileViewer',
           ),
           chevron: true,
-          onTap: () => txOpenWeb(
-            context,
-            '/finance/reconciliation'
-            '?accountId=${Uri.encodeQueryComponent(account.id)}',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ReconciliationScreen(accountId: account.id),
+            ),
           ),
         ),
       ],

@@ -14,6 +14,6 @@ export const readTools = [
   { value: 'get_credit_card_repayment_preview', label: '信用卡還款分配試算' },
   { value: 'list_credit_card_repayments', label: '查詢信用卡還款紀錄' },
   { value: 'list_tags', label: '查詢標籤' },
-  { value: 'list_goals', label: '查詢儲蓄目標' },
-  { value: 'list_repayment_plans', label: '查詢還款計畫' },
+  { value: 'list_goals', label: '查詢目標' },
+  { value: 'list_repayment_plans', label: '查詢貸款' },
 ] as const;

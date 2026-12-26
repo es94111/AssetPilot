@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../api/transactions_api.dart';
 import '../../models.dart';
 import 'tx_filter.dart';
 
@@ -149,13 +150,7 @@ class TxStore extends ChangeNotifier {
     _notify();
   }
 
-  void _replace(
-    List<
-      ({List<dynamic> items, int page, int pages, int total, Object? summary})
-    >
-    results, {
-    required int pages,
-  }) {
+  void _replace(List<TransactionPage> results, {required int pages}) {
     final seen = <String>{};
     items = [
       for (final result in results)

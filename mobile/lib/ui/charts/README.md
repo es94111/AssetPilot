@@ -45,6 +45,7 @@ ApSkyPage(
 | `today` | `current` 為 true 時是 `today` 的日；過去的月份給 null，就沒有飛機 |
 | `previousExpense` | `previous.expense` |
 | `budget`、`fixedLeft` | `budget.total`、`budget.fixedLeft`；沒設預算給 null |
+| `later` | `expenseAfterToday`，日期在今天以後、已經先記好的支出 |
 | `fixedByDay` | 知道扣款日的固定支出（幾號 → 金額），點線在那天往上一階。沒給就平均放進剩下的日子 |
 | `net` | `net`，沒設預算時顯示 |
 
@@ -60,6 +61,7 @@ ApSkyPage(
 | `ApBars` | 月收支（並排）、股利（`stacked: true`，預估那組 `hatched: true`） | `labels`、`series` |
 | `ApSegments` | 花在哪裡、持股分布 | `items` |
 | `ApHeatmap` | 每日消費 | `year`、`month`、`daily` |
+| `ApYearHeatmap` | 一整年每天的收支 | `from`、`to`、`amounts`、`today` |
 | `ApSpark` | 清單裡的迷你線 | `values` |
 
 共用的參數：
@@ -77,6 +79,9 @@ ApSkyPage(
 - `ApLine(monthly: true)` 每月一點，橫軸和讀數寫月份。
 - `ApLine.rule` 是成本線；`marks` 是買、賣、除息。
 - `ApBars.onOpen`、`ApHeatmap.onOpenDay`：第一下看讀數，再點一次才打開。
+  頁面要記住選了哪一天時，另外給 `ApHeatmap.selected` 和 `onSelectDay`。
+- `ApBars.extra` 是算出來的數字（例如結餘），只寫在讀數與表格。
+- `ApYearHeatmap` 放不下時切成好幾段，不左右捲；`onSelected` 把選到的那天交給外面，放手後還看得到。
 - 顏色從 `ApChartTheme` 或目前主題的深淺來，字型跟著 `DefaultTextStyle`。
 
 ## 操作

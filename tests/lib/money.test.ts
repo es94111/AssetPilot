@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { formatMoney, formatPercent, formatPrice, formatShort, moneyParts, type MoneyOptions } from '@/lib/money';
+import { formatTiny } from '@/components/charts/format';
 import cases from '@/shared/design/money-cases.json';
 
 for (const [value, options, expected] of cases.formatMoney as [number, MoneyOptions, string][]) {
@@ -8,6 +9,10 @@ for (const [value, options, expected] of cases.formatMoney as [number, MoneyOpti
     assert.equal(formatMoney(value, options), expected);
     assert.equal(formatMoney(String(value), options), expected);
   });
+}
+
+for (const [value, options, expected] of cases.formatTiny as [number, MoneyOptions, string][]) {
+  test(`formatTiny(${value}, ${JSON.stringify(options)}) = ${expected}`, () => assert.equal(formatTiny(value, options.currency), expected));
 }
 
 for (const [name, format] of Object.entries({ formatShort, formatPrice, formatPercent })) {

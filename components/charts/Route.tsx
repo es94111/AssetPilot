@@ -34,8 +34,8 @@ export function Route({ month, previousExpense, hidden = false, idle, idleText =
   const { ref, width, zoom } = useBox<HTMLDivElement>();
   const entering = useEntrance();
   const id = useId();
-  const { days, daily, previousDaily, budget, current, planned } = input;
-  const model = useMemo(() => routeModel({ days, daily, previousDaily, budget, current, planned }), [days, daily, previousDaily, budget, current, planned]);
+  const { days, daily, previousDaily, budget, current, planned, later } = input;
+  const model = useMemo(() => routeModel({ days, daily, previousDaily, budget, current, planned, later }), [days, daily, previousDaily, budget, current, planned, later]);
   const money = (value: number) => (hidden ? MASK : formatMoney(value));
   const short = (value: number) => (hidden ? MASK : formatShort(value));
   const compact = width < 600 * Math.min(zoom, 1.25);

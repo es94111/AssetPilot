@@ -11,7 +11,7 @@ export const ACTION_GROUPS: Record<string, readonly string[]> = {
   people: ['admin.user.create', 'admin.user.role_change', 'admin.user.delete', 'account.self_delete', 'recovery_session_start', 'recovery_complete'],
   settings: ['admin.system_settings.update', 'admin.notification_ai.update', 'admin.server_time.update', 'admin.audit.retention_update', 'mega_s4_config_update', 'restic_backup_settings_update'],
   backup: ['download_backup', 'restore_backup', 'restore_failed', 'mega_s4_backup', 'restic_backup_requested', 'export_data_bundle', 'restore_data_bundle'],
-  security: ['admin.keyring_rotation.settings_update', 'admin.keyring_rotation.pause', 'admin.keyring_rotation.resume', 'keyring.rotation.completed', 'keyring.rotation.paused', 'admin.cert.deploy', 'admin.cert.delete', 'api_token_create', 'api_token_revoke'],
+  security: ['admin.keyring_rotation.settings_update', 'admin.keyring_rotation.pause', 'admin.keyring_rotation.resume', 'keyring.rotation.completed', 'keyring.rotation.paused', 'admin.cert.deploy', 'admin.cert.delete', 'api_token_create', 'api_token_update', 'api_token_revoke'],
   purge: ['admin.audit.purge', 'admin.login_audit.delete', 'admin.login_audit.batch_delete'],
 };
 export const RETENTIONS = ['30', '90', '180', '365', 'forever'] as const;

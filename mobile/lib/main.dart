@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -6,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'api_client.dart';
 import 'app.dart';
 import 'l10n.dart';
+import 'platform/exchange_folder.dart';
 import 'sentry_config.dart';
 import 'ui/platform.dart';
 import 'ui/preferences.dart';
@@ -30,6 +33,7 @@ Future<void> main() async {
       await loadUiPreferences();
       await ApTransparency.refresh();
       await ApiClient.instance.init();
+      unawaited(ExchangeFolder.sweep());
       // SentryWidget 是 Session Replay 擷取畫面所需的根節點包裝。
       runApp(SentryWidget(child: const AssetPilotApp()));
     },

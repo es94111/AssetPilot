@@ -56,12 +56,14 @@ export function Allocation({ detail, categories, locked, onSave }: {
     notifyDataChanged('transactions');
   }
 
-  const summary = detail.allocationStatus === 'pending' ? t('ui.invoices.pay.pending') : undefined;
+  /** 支出的金額改過之後要重新確認，內容沒有改也能存。 */
+  const pending = detail.allocationStatus === 'pending';
+  const summary = pending ? t('ui.invoices.pay.pending') : undefined;
   return (
     <Disclosure title={t('ui.invoices.pay.title')} hint={summary} className="inv-pay">
       <form onSubmit={save} noValidate>
         <fieldset disabled={saving || locked} className="grid min-w-0 grid-cols-1 gap-5">
-          {detail.allocationStatus === 'pending' && <Note tone="warn">{t('features.invoices.pendingAllocation')}{detail.unallocatedAmount > 0 && <> {t('ui.invoices.pay.unallocated')} <Money value={detail.unallocatedAmount} /></>}</Note>}
+          {pending && <Note tone="warn">{t('features.invoices.pendingAllocation')}{detail.unallocatedAmount > 0 && <> {t('ui.invoices.pay.unallocated')} <Money value={detail.unallocatedAmount} /></>}</Note>}
           <Field label={t('features.invoices.voucherAmount')} optional inputMode="numeric" autoComplete="off" value={covered ? String(detail.invoiceTotal) : voucher} disabled={covered} hint={t('ui.invoices.pay.voucherHint')} onChange={(event) => setVoucher(event.target.value)} />
           {!detail.transactionId && detail.invoiceTotal > 0 && (
             <label className="inv-check">
@@ -78,7 +80,7 @@ export function Allocation({ detail, categories, locked, onSave }: {
                   <li key={item.id} className="inv-item">
                     <p className="type-body font-semibold [overflow-wrap:anywhere]">{item.name}<span className="type-sub ms-2 font-normal text-text2">{item.subtotal !== null && <Money value={item.subtotal} />}</span></p>
                     <SelectField label={<span className="sr-only">{t('ui.tx.invoice.itemCategory', { name: item.name })}</span>} value={lines[index]?.categoryId ?? ''} disabled={!categories} onChange={(event) => change(item.id, { categoryId: event.target.value })}>
-                      <CategoryOptions categories={categories ?? []} empty={t('ui.tx.invoice.sameCategory')} value={lines[index]?.categoryId ?? ''} />
+                      <CategoryOptions parents categories={categories ?? []} empty={t('ui.tx.invoice.sameCategory')} value={lines[index]?.categoryId ?? ''} />
                     </SelectField>
                     {byHand && <Field label={<span className="sr-only">{t('features.invoices.itemAmountInput', { name: item.name })}</span>} inputMode="numeric" autoComplete="off" value={lines[index]?.amount ?? ''} onChange={(event) => change(item.id, { amount: event.target.value })} />}
                   </li>
@@ -88,7 +90,7 @@ export function Allocation({ detail, categories, locked, onSave }: {
             </>
           )}
           {error && <p role="alert" className="type-body font-medium text-danger">{error}</p>}
-          <Button type="submit" variant="outline" className="justify-self-start" loading={saving} disabled={!dirty}>{t('ui.invoices.pay.save')}</Button>
+          <Button type="submit" variant="outline" className="justify-self-start" loading={saving} disabled={!dirty && !pending}>{t('ui.invoices.pay.save')}</Button>
         </fieldset>
       </form>
     </Disclosure>

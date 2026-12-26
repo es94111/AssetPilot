@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import '../l10n.dart';
 import '../ui/ui.dart';
+import 'ledger_title.dart';
 import 'stock_settings_screen.dart';
 import 'stocks/dividends_tab.dart';
 import 'stocks/holdings_tab.dart';
@@ -12,15 +14,19 @@ import 'stocks/invest_models.dart';
 import 'stocks/invest_store.dart';
 import 'stocks/invest_text.dart';
 import 'stocks/invest_title.dart';
+import 'stocks/performance_tab.dart';
 import 'stocks/plans_tab.dart';
 import 'stocks/profit_tab.dart';
 import 'stocks/return_sheet.dart';
 import 'stocks/stock_body.dart';
+import 'stocks/trade_list.dart';
+import 'stocks/trade_selection.dart';
 import 'stocks/trades_tab.dart';
+import 'transactions/tx_selection_bar.dart' show TxNavCover;
 
-enum StocksTab { holdings, trades, dividends, profit, plans }
+enum StocksTab { holdings, trades, dividends, profit, performance, plans }
 
-/// 投資：持股、交易、股利、損益、定期定額。
+/// 投資：持股、交易、股利、損益、績效、定期定額。
 ///
 /// 寬度夠時，持股分頁左邊是清單、右邊是個股。
 class StocksScreen extends StatefulWidget {
@@ -38,6 +44,7 @@ class _StocksScreenState extends State<StocksScreen> {
   static const _splitWidth = 700.0;
 
   final _store = InvestStore();
+  late final _trades = TradeList(_store);
   final _search = TextEditingController();
   late StocksTab _tab = widget.tab;
   bool _searching = false;
@@ -55,6 +62,7 @@ class _StocksScreenState extends State<StocksScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _trades.dispose();
     _store.dispose();
     super.dispose();
   }
@@ -95,85 +103,140 @@ class _StocksScreenState extends State<StocksScreen> {
   void _show(StocksTab tab) => setState(() {
     // 在交易分頁打了字再換到別頁，搜尋框要跟著打開，才知道為什麼只剩幾檔。
     if (_search.text.trim().isNotEmpty) _searching = true;
+    // 離開交易分頁，條件和選取都不留著。
+    if (tab != _tab) _trades.clear();
     _tab = tab;
   });
 
   void _toggleSearch() => setState(() {
     _searching = !_searching;
-    _search.clear();
+    _clearSearch();
   });
+
+  void _clearSearch() {
+    _search.clear();
+    _trades.search('');
+  }
+
+  void _onSearch(String text) => setState(() => _trades.search(text));
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       _store,
+      _trades,
       // 股數和百分比的隱藏不在金額元件裡，整頁一起換。
       amountsHidden,
       ApiClient.instance.activeLedgerReadOnlyChanges,
     ]),
-    builder: (context, _) => ApScaffold(
-      titleWidget: InvestTitle(readOnly: _store.readOnly),
-      actions: [
-        // 交易分頁的搜尋框一直都在，不用再按一次。
-        if (_tab != StocksTab.trades)
-          ApIconButton(
-            icon: _searching ? ApIcons.searchX : ApIcons.search,
-            label: investText(_searching ? 'SearchClose' : 'Search'),
-            onPressed: _toggleSearch,
-          ),
-        const ApHideAmountsButton(),
-        if (!_store.readOnly)
-          ApIconButton(
-            icon: ApIcons.plus,
-            label: investText('AddTitle'),
-            onPressed: () => showInvestAdd(context, _store),
-          ),
-      ],
-      body: LayoutBuilder(
-        builder: (context, box) {
-          _split = box.maxWidth >= _splitWidth;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ApTabs(
-                labels: [
-                  for (final tab in StocksTab.values)
-                    investText(switch (tab) {
-                      StocksTab.holdings => 'Holdings',
-                      StocksTab.trades => 'Trades',
-                      StocksTab.dividends => 'Dividends',
-                      StocksTab.profit => 'ProfitTab',
-                      StocksTab.plans => 'Plans',
-                    }),
-                ],
-                index: _tab.index,
-                onChanged: (index) => _show(StocksTab.values[index]),
-              ),
-              if (_searching && _tab != StocksTab.trades)
-                InvestSearchBox(
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                ),
-              Expanded(
-                child: _split && _tab == StocksTab.holdings
-                    ? _twoPanes(context, box.maxWidth)
-                    : _split
-                    ? Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            maxWidth: ApLayout.form,
-                          ),
-                          child: _content(),
-                        ),
-                      )
-                    : _content(),
-              ),
-            ],
-          );
+    builder: (context, _) {
+      final picking = _tab == StocksTab.trades && _trades.picking;
+      return PopScope(
+        // 多選中按返回，是離開多選。
+        canPop: !picking,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _trades.stop();
         },
-      ),
-    ),
+        child: Builder(builder: (context) => _page(context, picking)),
+      );
+    },
   );
+
+  Widget _page(BuildContext context, bool picking) {
+    final covers = TxNavCover.applies(context);
+    final bar = picking
+        ? TradePickBar(
+            list: _trades,
+            onDelete: () => deletePicked(context, _store, _trades),
+          )
+        : null;
+    return TxNavCover(
+      bar: covers ? bar : null,
+      child: ApScaffold(
+        titleWidget: picking
+            ? LedgerTitle(
+                canSwitch: false,
+                child: TradePickTitle(_trades.picked),
+              )
+            : InvestTitle(readOnly: _store.readOnly),
+        actions: picking
+            ? [
+                ApIconButton(
+                  icon: ApIcons.x,
+                  label: trKey('uiInvestTradesStop'),
+                  onPressed: _trades.stop,
+                ),
+              ]
+            : _actions(),
+        bottom: bar == null || covers
+            ? null
+            : ApCard(padding: const EdgeInsets.all(4), child: bar),
+        body: LayoutBuilder(
+          builder: (context, box) {
+            _split = box.maxWidth >= _splitWidth;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ApTabs(
+                  labels: [
+                    for (final tab in StocksTab.values)
+                      switch (tab) {
+                        StocksTab.holdings => investText('Holdings'),
+                        StocksTab.trades => investText('Trades'),
+                        StocksTab.dividends => investText('Dividends'),
+                        StocksTab.profit => investText('ProfitTab'),
+                        StocksTab.performance => trKey(
+                          'uiShellTabsPerformance',
+                        ),
+                        StocksTab.plans => investText('Plans'),
+                      },
+                  ],
+                  index: _tab.index,
+                  onChanged: (index) => _show(StocksTab.values[index]),
+                ),
+                if (_searching && _tab != StocksTab.trades)
+                  InvestSearchBox(controller: _search, onChanged: _onSearch),
+                Expanded(
+                  child: _split && _tab == StocksTab.holdings
+                      ? _twoPanes(context, box.maxWidth)
+                      : _split
+                      ? Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              // 績效有圖也有數字，寬的時候分兩欄。
+                              maxWidth: _tab == StocksTab.performance
+                                  ? ApLayout.content
+                                  : ApLayout.form,
+                            ),
+                            child: _content(),
+                          ),
+                        )
+                      : _content(),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _actions() => [
+    // 交易分頁的搜尋框一直都在，不用再按一次。
+    if (_tab != StocksTab.trades)
+      ApIconButton(
+        icon: _searching ? ApIcons.searchX : ApIcons.search,
+        label: investText(_searching ? 'SearchClose' : 'Search'),
+        onPressed: _toggleSearch,
+      ),
+    const ApHideAmountsButton(),
+    if (!_store.readOnly)
+      ApIconButton(
+        icon: ApIcons.plus,
+        label: investText('AddTitle'),
+        onPressed: () => showInvestAdd(context, _store),
+      ),
+  ];
 
   Widget _content() => switch (_tab) {
     StocksTab.holdings => HoldingsTab(
@@ -190,19 +253,23 @@ class _StocksScreenState extends State<StocksScreen> {
     ),
     StocksTab.trades => TradesTab(
       store: _store,
-      query: _search.text,
+      list: _trades,
       search: InvestSearchBox(
         controller: _search,
         autofocus: false,
-        onChanged: (_) => setState(() {}),
+        onChanged: _onSearch,
       ),
-      onClear: () => setState(_search.clear),
+      onClear: () => setState(_clearSearch),
     ),
     StocksTab.dividends => DividendsTab(store: _store, query: _search.text),
     StocksTab.profit => ProfitTab(
       store: _store,
       query: _search.text,
       onOpen: _open,
+    ),
+    StocksTab.performance => PerformanceTab(
+      store: _store,
+      onHoldings: () => _show(StocksTab.holdings),
     ),
     StocksTab.plans => PlansTab(store: _store, query: _search.text),
   };

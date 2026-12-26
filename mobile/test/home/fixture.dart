@@ -20,8 +20,40 @@ final Json _demo =
 /// 每次都是新的一份，可以直接改。
 Json demo(String name) => jsonDecode(jsonEncode(_demo[name])) as Json;
 
-const demoStocks = {
-  'stocks': <Object>[],
+Json _stock(
+  String symbol,
+  String name,
+  num value,
+  num rate, {
+  String currency = 'TWD',
+  num? fx = 1,
+  num price = 100,
+}) => {
+  'id': symbol,
+  'symbol': symbol,
+  'name': name,
+  'market': currency == 'TWD' ? 'TW' : 'US',
+  'currency': currency,
+  'totalShares': 1000,
+  'currentPrice': price,
+  'totalCost': value / (1 + rate / 100),
+  'totalCostTwd': value / (1 + rate / 100),
+  'marketValueTwd': value,
+  'estimatedProfitTwd': value - value / (1 + rate / 100),
+  'returnRate': rate,
+  'fxRateToTwd': fx,
+};
+
+/// 四檔算得出來，一檔沒有股價，一檔沒有匯率。
+final demoStocks = {
+  'stocks': [
+    _stock('0050', '元大台灣50', 412000, 24.1),
+    _stock('2330', '台積電', 586000, 41.55),
+    _stock('00679B', '元大美債20年', 61000, -8.2),
+    _stock('AAPL', 'Apple', 114000, 12, currency: 'USD', fx: 32.1),
+    _stock('6488', '環球晶', 0, 0, price: 0),
+    _stock('MSFT', 'Microsoft', 13000, 5, currency: 'USD', fx: null),
+  ],
   'portfolioSummary': {
     'totalMarketValue': 1173000,
     'totalCost': 895000,
@@ -36,6 +68,9 @@ const demoGoals = [
     'targetAmount': 80000,
     'contributedAmount': 52300,
     'progressPercent': 65.3,
+    'remainingAmount': 27700,
+    'shortfallAmount': 0,
+    'daysRemaining': 98,
     'behind': false,
     'achieved': false,
     'overdue': false,
@@ -45,6 +80,7 @@ const demoGoals = [
     'name': '緊急預備金',
     'targetAmount': 300000,
     'contributedAmount': 300000,
+    'remainingAmount': 0,
     'progressPercent': 100,
     'behind': false,
     'achieved': true,

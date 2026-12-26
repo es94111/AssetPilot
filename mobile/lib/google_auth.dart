@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:url_launcher/url_launcher.dart';
 
+import 'api/login_api.dart';
 import 'api_client.dart';
 import 'l10n.dart';
 import 'platform/app_link_service.dart';
@@ -28,23 +29,74 @@ class GoogleAuth {
   ///
   /// 瀏覽器被關掉時 App 不會知道，由使用者按「取消」來完成 [cancelled]，
   /// 這時不再等下去，拋 [SignInCancelled]。
+  ///
+  /// 有 [renewal] 時是同一個人重新確認身分，換成別人會拋 [OtherAccount]。
+  /// [email] 讓 Google 先選好那個帳號。
   static Future<void> signIn({
     required String clientId,
     required String baseUrl,
     String? turnstileToken,
     Future<void>? cancelled,
+    LoginRenewal? renewal,
+    String? email,
   }) async {
-    final redirectUri = '$baseUrl$callbackPath';
     final stateData = await ApiClient.instance.googleState();
     final state = stateData['state'] ?? '';
     final bindingToken = stateData['bindingToken'] ?? '';
+    if (bindingToken.isEmpty) throw _mismatch();
+    final answer = await _authorize(
+      clientId: clientId,
+      baseUrl: baseUrl,
+      state: state,
+      email: email,
+      cancelled: cancelled,
+    );
+    await ApiClient.instance.googleLogin(
+      code: answer.code,
+      redirectUri: '$baseUrl$callbackPath',
+      state: state,
+      bindingToken: bindingToken,
+      turnstileToken: turnstileToken,
+      abandoned: answer.dropped,
+      renewal: renewal,
+    );
+  }
 
-    if (state.isEmpty || bindingToken.isEmpty) {
-      throw ApiException(
-        0,
-        trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'),
-      );
-    }
+  /// 把 Google 帳號綁到現在登入的帳號。[state] 要用 `purpose=link` 取得，
+  /// 伺服器只接受同一個人的同一個登入送回來，別人的授權結果綁不進來。
+  static Future<void> link({
+    required String clientId,
+    required String baseUrl,
+    required String state,
+    Future<void>? cancelled,
+  }) async {
+    final answer = await _authorize(
+      clientId: clientId,
+      baseUrl: baseUrl,
+      state: state,
+      cancelled: cancelled,
+    );
+    if (answer.dropped()) throw const SignInCancelled();
+    await ApiClient.instance.linkGoogle(
+      code: answer.code,
+      redirectUri: '$baseUrl$callbackPath',
+      state: state,
+    );
+  }
+
+  static ApiException _mismatch() =>
+      ApiException(0, trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'));
+
+  /// 打開 Google 的授權頁，等它帶著授權碼回來。`dropped` 說使用者後來有沒有按取消。
+  static Future<({String code, bool Function() dropped})> _authorize({
+    required String clientId,
+    required String baseUrl,
+    required String state,
+    String? email,
+    Future<void>? cancelled,
+  }) async {
+    if (state.isEmpty) throw _mismatch();
+    final redirectUri = '$baseUrl$callbackPath';
     final redirect = Uri.parse(redirectUri);
     final authUrl = Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
       'client_id': clientId,
@@ -53,6 +105,7 @@ class GoogleAuth {
       'scope': 'openid email profile',
       'state': state,
       'prompt': 'select_account',
+      'login_hint': ?email,
     });
 
     final appLinks = AppLinkService.instance;
@@ -145,12 +198,7 @@ class GoogleAuth {
     }
 
     final returnedState = cb.queryParameters['state'] ?? '';
-    if (returnedState != state) {
-      throw ApiException(
-        0,
-        trKey('mobileLegacyGoogleSignInStateMismatchTryAgain'),
-      );
-    }
+    if (returnedState != state) throw _mismatch();
     final code = cb.queryParameters['code'];
     if (code == null) {
       throw ApiException(
@@ -159,13 +207,6 @@ class GoogleAuth {
       );
     }
     if (dropped) throw const SignInCancelled();
-    await ApiClient.instance.googleLogin(
-      code: code,
-      redirectUri: redirectUri,
-      state: state,
-      bindingToken: bindingToken,
-      turnstileToken: turnstileToken,
-      abandoned: () => dropped,
-    );
+    return (code: code, dropped: () => dropped);
   }
 }

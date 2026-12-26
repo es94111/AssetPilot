@@ -75,6 +75,9 @@ class PushService {
   /// 關掉或登出的次數，用來分辨登記到一半時是不是已經不要了。
   int _silenced = 0;
 
+  /// 正在關掉通知的人。沒收到回應時留著，等讀到伺服器其實刪好了再收尾。
+  String? _leaving;
+
   /// 還是同一個登入，也還沒有關掉。登記要等 Google 或 Apple，途中可能已經換人。
   bool Function() _sameLogin() {
     final login = _api.loginCount, signedIn = _api.isLoggedIn;
@@ -118,6 +121,8 @@ class PushService {
   /// 現在的狀態，給設定頁顯示。
   Future<PushState> state(String userId) async {
     final site = await _site();
+    // 不收尾的話，下次打開 App 會照原本的選擇又登記回去。
+    if (_leaving == userId && site['registered'] == false) await _left(userId);
     if (site[_platform] != true) return PushState.siteClosed;
     final permission = await this.permission();
     if (permission == PushPermission.denied) return PushState.blocked;
@@ -130,6 +135,7 @@ class PushService {
 
   /// 打開通知。要由使用者按下去才呼叫，系統只會問一次。
   Future<void> turnOn(String userId) async {
+    _leaving = null;
     final same = _sameLogin();
     final allowed =
         await permission() == PushPermission.granted ||
@@ -143,7 +149,13 @@ class PushService {
 
   /// 關掉這支手機的通知。先請伺服器刪除，再取消手機的登記。
   Future<void> turnOff(String userId) async {
+    _leaving = userId;
     await _api.removePushDevice();
+    await _left(userId);
+  }
+
+  Future<void> _left(String userId) async {
+    _leaving = null;
     await _want(userId, false);
     await silence();
   }

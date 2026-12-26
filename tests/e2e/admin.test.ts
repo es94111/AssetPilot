@@ -268,6 +268,58 @@ test('photo maintenance asks first, keeps going when leaving the section and rep
   expect(calls).toBe(1);
 });
 
+test('the audit list does not call people deleted when the user list cannot be read', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  await answers(page, { '/api/admin/users': 'fail', '/api/admin/data-audit': { data: [{ id: 'a', timestamp: Date.now(), user_id: 'user-1', role: 'super', action: 'admin.user.create', result: 'success', metadata: '{}' }], total: 1, totalPages: 1 } });
+  await page.goto(section('audit'));
+  await expect(page.getByText('user-1').first()).toBeVisible();
+  await expect(page.getByText('已經刪除的使用者')).toHaveCount(0);
+});
+
+test('clearing stops when someone else has just changed how long records are kept', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  let days = '365', offline = false, purged = 0;
+  await page.route('**/api/admin/data-audit/retention', (route) => (offline ? route.abort() : route.fulfill({ json: { retention_days: days } })));
+  await page.route('**/api/admin/data-audit/purge', (route) => { purged += 1; return route.fulfill({ json: { ok: true, deleted: 3, retention_days: days, cutoff: '2026-11-01T00:00:00.000Z' } }); });
+  await page.goto(section('audit'));
+  const ask = page.getByRole('button', { name: '清除過期的紀錄' });
+  const dialog = page.getByRole('dialog', { name: '清除過期的操作紀錄？' }), go = dialog.getByRole('button', { name: '清除過期的紀錄' });
+  await ask.click();
+  await expect(dialog).toContainText('刪掉超過 365 天');
+  days = '30';
+  await go.click();
+  await expect(dialog.getByRole('alert')).toContainText('保留時間剛剛改成「30 天」');
+  // 視窗上寫的還是同意時的內容，再按一次也不能照新的時間刪。
+  await expect(dialog).toContainText('刪掉超過 365 天');
+  await go.click();
+  await expect(dialog.getByRole('alert')).toContainText('保留時間剛剛改成「30 天」');
+  expect(purged).toBe(0);
+  await dialog.getByRole('button', { name: '取消' }).click();
+
+  await ask.click();
+  await expect(dialog).toContainText('刪掉超過 30 天');
+  offline = true;
+  await go.click();
+  await expect(dialog.getByRole('alert')).toContainText('什麼都沒有改');
+  expect(purged).toBe(0);
+  offline = false;
+  await go.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('已刪除 3 筆')).toBeVisible();
+  expect(purged).toBe(1);
+});
+
+test('the audit list names every kind of record and marks both kinds of failure', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  const rows = [['ledger.delete', 'success', { ledger_name: '旅行' }], ['keyring.rotation.paused', 'failure', {}, 'system'], ['export_transactions', 'cancelled', {}]] as const;
+  await answers(page, { '/api/admin/data-audit': { data: rows.map(([action, result, metadata, user = ''], index) => ({ id: `a${index}`, timestamp: Date.now(), user_id: user, role: 'system', action, result, metadata })), total: rows.length, totalPages: 1 } });
+  await page.goto(section('audit'));
+  for (const text of ['刪除共用帳本', '金鑰輪替停止', '已取消']) await expect(page.getByText(text).first()).toBeVisible();
+  await expect(page.getByText('帳本 旅行').first()).toBeVisible();
+  await expect(page.getByText('已經刪除的使用者')).toHaveCount(0);
+  await expect(page.getByText('失敗', { exact: true }).locator('visible=true').first()).toHaveClass(/text-danger/);
+});
+
 test('clearing expired records uses the saved period, and a private key needs a typed confirmation', async ({ authedPage: page, testUser }) => {
   await setAdminRole(testUser.id, 'super');
   await page.goto(section('audit'));
@@ -327,6 +379,46 @@ test('a report schedule can be added once, paused and deleted, and an uncertain 
   } finally {
     await query('DELETE FROM report_schedules WHERE user_id = $1', [testUser.id]);
   }
+});
+
+test('a failed test says the reason from the server, and saving again after a conflict keeps what the other admin changed', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  await answers(page);
+  await page.route('**/api/admin/test-email', (route) => route.fulfill({ status: 500, json: { error: '寄信服務拒絕登入' } }), { times: 1 });
+  await page.goto(section('email'));
+  const send = page.getByRole('button', { name: '寄一封測試信給我' });
+  await send.click();
+  await expect(page.getByRole('alert').filter({ hasText: '寄信服務拒絕登入' })).toBeVisible();
+  // 伺服器自己出錯時不知道有沒有寄出，不能當成確定的原因。
+  await page.route('**/api/admin/test-email', (route) => route.fulfill({ status: 500, json: { error: '伺服器發生錯誤，請稍後再試' } }), { times: 1 });
+  await send.click();
+  await expect(page.getByRole('alert').filter({ hasText: '伺服器發生錯誤' })).toHaveCount(0);
+  await expect(page.getByRole('alert').filter({ hasText: '不確定' })).toBeVisible();
+
+  let saved = { endpoint: 'https://ai.example.com/v1', model: 'old-model', enabled: false, version: 1, hasApiKey: true, canStoreKey: true };
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/admin/notification-ai', (route) => {
+    const method = route.request().method();
+    if (method === 'GET') return route.fulfill({ json: saved });
+    if (method === 'POST') return route.fulfill({ status: 502, json: { error: 'API 服務拒絕授權，請檢查 Key。' } });
+    const body = route.request().postDataJSON();
+    sent.push(body);
+    if (body.version !== saved.version) return route.fulfill({ status: 409, json: { error: '設定已變更' } });
+    saved = { ...saved, endpoint: body.endpoint, model: body.model, enabled: body.enabled, version: saved.version + 1 };
+    return route.fulfill({ json: saved });
+  });
+  await page.goto(section('ai'));
+  await page.getByRole('button', { name: '測試連線' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'API 服務拒絕授權' })).toBeVisible();
+  await page.getByLabel('模型名稱').fill('my-model');
+  saved = { ...saved, endpoint: 'https://new.example.com/v1', version: 2 };
+  await page.getByRole('button', { name: '存好修改' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: '剛剛有人先改過了' })).toBeVisible();
+  await expect(page.getByLabel('服務網址')).toHaveValue('https://new.example.com/v1');
+  await expect(page.getByLabel('模型名稱')).toHaveValue('my-model');
+  await page.getByRole('button', { name: '存好修改' }).click();
+  await expect.poll(() => sent.at(-1)).toMatchObject({ endpoint: 'https://new.example.com/v1', model: 'my-model', version: 2 });
+  await expect(page.getByText('現在存的內容')).toHaveCount(0);
 });
 
 test('pages that cannot be reached explain it with the same look as the public pages', async ({ page }, testInfo) => {

@@ -1,10 +1,12 @@
 // 首頁的規則：大數字、讀資料、版面。
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show SocketException;
 
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/home_preferences.dart';
 import 'package:assetpilot/l10n.dart';
+import 'package:assetpilot/ledger_clock.dart';
 import 'package:assetpilot/offline/home_cache.dart';
 import 'package:assetpilot/screens/home/headline.dart';
 import 'package:assetpilot/screens/home/home_controller.dart';
@@ -172,6 +174,45 @@ void main() {
       expect(server.to('/api/home').last.url.query, isEmpty);
     });
 
+    test('本月還沒讀到就先看上個月，往後也不會走到未來', () async {
+      server.others['/api/home'] = (request) {
+        final month = request.url.queryParameters['yearMonth'];
+        if (month == null) throw const SocketException('offline');
+        return {
+          ...demo(month == '2026-12' ? 'home' : 'past'),
+          'yearMonth': month,
+        };
+      };
+      final home = await open();
+      expect(home.data, isNull);
+      LedgerClock.overrideUtcNow = () => DateTime.utc(2026, 12, 24, 4);
+      addTearDown(() => LedgerClock.overrideUtcNow = null);
+      home.shiftMonth(-1);
+      await pumpEventQueue();
+      expect(home.month, DateTime(2026, 11));
+      server.others.clear();
+      home.shiftMonth(1);
+      expect(home.isCurrent, isTrue, reason: '本月不用再「回到本月」');
+      await pumpEventQueue();
+      home.shiftMonth(1);
+      expect(home.month, DateTime(2026, 12));
+    });
+
+    test('手機的日期比帳本快一個月時，往前一個月就是本月', () async {
+      server.others['/api/home'] = (request) =>
+          request.url.queryParameters['yearMonth'] == null
+          ? throw const SocketException('offline')
+          : demo('home');
+      LedgerClock.overrideUtcNow = () => DateTime.utc(2027, 1, 1, 12);
+      addTearDown(() => LedgerClock.overrideUtcNow = null);
+      final home = await open();
+      expect(home.month, DateTime(2027));
+      home.shiftMonth(-1);
+      await pumpEventQueue();
+      expect(home.data!.month, DateTime(2026, 12));
+      expect(home.isCurrent, isTrue);
+    });
+
     test('更新失敗留著上次的內容，再讀成功就恢復', () async {
       final home = await open();
       final before = home.savedAt;
@@ -183,6 +224,30 @@ void main() {
       server.broken.clear();
       await home.load();
       expect((home.failed, home.data!.expense), (false, 1));
+    });
+
+    test('已經不能看這本帳時，之前的內容也拿掉', () async {
+      final home = await open();
+      await HomeCache.write(
+        ledgerId: 'personal:test',
+        ledger: '',
+        savedAt: DateTime(2026, 12, 24),
+        body: demo('home'),
+      );
+      server.rejected['/api/home'] = 403;
+      await home.refresh();
+      expect(home.failed, isTrue);
+      expect((home.data, home.latest, home.todo), (null, null, null));
+      expect(home.worth.data, isNull);
+      expect(await HomeCache.read('personal:test'), isNull);
+      home.shiftMonth(-1);
+      expect(home.data, isNull);
+
+      server.rejected.clear();
+      home.showMonth(null);
+      await pumpEventQueue();
+      expect(home.data!.expense, 35237);
+      expect(home.worth.data, isNotEmpty);
     });
 
     test('比較慢的舊月份不會蓋掉後來選的月份', () async {
@@ -301,6 +366,23 @@ void main() {
           hasLength(greaterThan(1)),
         );
         expect((await store.loadHomeLayout(userId: 'demo'))!.pending, isFalse);
+      });
+
+      test('存好以前就送出的讀取比較晚回來，不能換回舊的版面', () async {
+        final home = await open();
+        final slow = Completer<void>();
+        ApiClient.testClientFactory = () => MockClient((request) async {
+          final reply = await server.handle(request);
+          if (request.url.path == '/api/home') await slow.future;
+          return reply;
+        });
+        final reading = home.refresh();
+        await pumpEventQueue();
+        expect(await home.saveLayout(mine), isTrue);
+        slow.complete();
+        await reading;
+        expect(home.layout, mine);
+        expect((await store.loadHomeLayout(userId: 'demo'))!.layout, mine);
       });
 
       test('連續改兩次，最後送出的是後面那次', () async {

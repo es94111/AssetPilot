@@ -1,11 +1,15 @@
 // 設定首頁、帳號與安全的圖。平常只檢查不溢出，設了 AP_SHOTS 才存圖。
 import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/platform/platform_info.dart';
+import 'package:assetpilot/platform/push_service.dart';
 import 'package:assetpilot/screens/security_screens.dart';
+import 'package:assetpilot/screens/settings/phone_notifications_screen.dart';
 import 'package:assetpilot/screens/settings_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../reports/report_shell.dart';
+import 'fake_phone.dart';
 import 'settings_fixture.dart';
 
 /// 看得完整頁的手機。
@@ -222,5 +226,69 @@ void main() {
         await tapText(tester, '永久刪除帳號');
       },
     );
+  });
+
+  testWidgets('手機通知：裝置清單、確認與各種情況', (tester) async {
+    PhoneNotificationsScreen page() => const PhoneNotificationsScreen();
+    PlatformInfo.override = AppPlatform.android;
+    addTearDown(() => PlatformInfo.override = null);
+    FakePhone(tester.binding);
+    await PushService.instance.turnOn('u1');
+    server.browsers = pushBrowsers();
+    await draw(tester, 'push', page, looks);
+    Future<void> scrollTo(Finder target) => tester.scrollUntilVisible(
+      target,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final sizes = [looks.first, looks.last];
+    for (final (name, take) in [
+      ('phone', 'AssetPilot App（Android）'),
+      ('browser', 'Windows · Chrome'),
+    ]) {
+      await draw(
+        tester,
+        'push-remove-$name',
+        page,
+        sizes,
+        act: () async {
+          final button = find.bySemanticsLabel('拿掉 $take');
+          await scrollTo(button);
+          await tester.tap(button);
+          await settle(tester);
+        },
+      );
+    }
+    await draw(
+      tester,
+      'push-tested',
+      page,
+      sizes,
+      act: () async {
+        await scrollTo(find.text('傳送測試通知到瀏覽器'));
+        await tapText(tester, '傳送測試通知到瀏覽器');
+      },
+    );
+    server.browsers = [
+      for (var i = 0; i < 20; i++)
+        pushBrowser(
+          'b$i',
+          'Mozilla/5.0 (Linux; Android 14) SamsungBrowser/27.0 Chrome/125',
+          Duration(days: i + 1),
+        ),
+    ];
+    await draw(tester, 'push-many', page, looks.take(1));
+    server.admin['push'] = {'enabled': false, 'publicKey': ''};
+    await draw(tester, 'push-closed', page, looks.take(1));
+    server
+      ..pushPhone = null
+      ..admin['push'] = {'enabled': true, 'publicKey': 'x'}
+      ..browsers = [];
+    await draw(tester, 'push-none', page, looks.take(1));
+    server.broken.add('/api/push/subscriptions');
+    await draw(tester, 'push-unread', page, looks.take(1));
+    server.broken.clear();
+    server.refused['GET /api/push/subscriptions'] = (404, {'error': 'x'});
+    await draw(tester, 'push-old', page, looks.take(1));
   });
 }

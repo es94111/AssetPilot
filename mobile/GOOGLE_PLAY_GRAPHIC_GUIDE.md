@@ -17,7 +17,7 @@ AssetPilot 是個人資產管理 App，使用者透過 Android App 登入並管�
 | 用途                        | 檔案                                                         | 規格                        | 狀態   |
 | --------------------------- | ------------------------------------------------------------ | --------------------------- | ------ |
 | Google Play Feature Graphic | `mobile/assets/google-play-feature-graphic.png`            | PNG, 1024 x 500 px, < 15 MB | 已產生 |
-| App icon                    | `mobile/assets/icon/app_icon.png`                          | PNG                         | 已存在 |
+| App icon                    | `mobile/assets/play-store/icon-512.png`                    | PNG, 512 x 512 px, 沒有透明度，由 `npm run icons` 產生 | 已產生 |
 | Android launcher icons      | `mobile/android/app/src/main/res/mipmap-*/ic_launcher.png` | PNG, 多密度                 | 已存在 |
 
 ## Feature Graphic 規格

@@ -8,6 +8,7 @@ import 'package:assetpilot/format.dart';
 import 'package:assetpilot/ui/category_style.dart';
 import 'package:assetpilot/ui/category_table.dart';
 import 'package:assetpilot/ui/charts/chart_scale.dart';
+import 'package:assetpilot/ui/charts/chart_theme.dart';
 import 'package:assetpilot/ui/money_format.dart';
 import 'package:assetpilot/ui/preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +33,16 @@ void main() {
         expected,
         reason: 'formatMoney($value, $o)',
       );
+    }
+    for (final [num value, Map<String, dynamic> o, String expected]
+        in cases['formatTiny'] as List) {
+      final currency = o['currency'] as String? ?? 'TWD';
+      expect(
+        formatTiny(value, currency: currency),
+        expected,
+        reason: 'formatTiny($value, $o)',
+      );
+      expect(ApNumberStyle.money(currency: currency).full(value), expected);
     }
     for (final (name, format) in [
       ('formatShort', (num v) => formatShort(v)),

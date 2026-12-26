@@ -25,12 +25,16 @@ class SectionPage extends StatelessWidget {
     this.dirty = false,
     this.busy = false,
     required this.children,
+    this.second = const [],
   });
 
   final String title, about;
   final bool canWrite, dirty, busy;
   final Future<void> Function() onRefresh;
   final List<Widget> children;
+
+  /// 平板放在右邊那一欄的卡片，手機接在 [children] 後面。
+  final List<Widget> second;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -61,6 +65,7 @@ class SectionPage extends StatelessWidget {
               ),
             ...children,
           ],
+          second: second,
         ),
       ),
     ),
@@ -251,11 +256,18 @@ class CheckRow extends StatelessWidget {
 
 /// 要做好幾分鐘的工作。離開這一區再回來，還看得到正在做或做完的結果。
 class AdminJob extends ChangeNotifier {
-  AdminJob._();
+  AdminJob._() {
+    // 結果裡可能有信箱，換人登入後不能看到上一位的。
+    ApiClient.instance.authState.addListener(() {
+      if (!ApiClient.instance.isLoggedIn) reset();
+    });
+  }
 
   static final stocks = AdminJob._(),
       encrypt = AdminJob._(),
-      compress = AdminJob._();
+      compress = AdminJob._(),
+      mail = AdminJob._(),
+      report = AdminJob._();
 
   bool running = false;
   ({NoticeKind kind, String text})? result;

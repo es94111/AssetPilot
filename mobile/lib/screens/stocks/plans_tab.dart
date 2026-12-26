@@ -9,8 +9,8 @@ import 'invest_text.dart';
 import 'plan_text.dart';
 import 'recurring_plan.dart';
 import 'section_slivers.dart';
+import 'trade_filter.dart' show matchesStock;
 import 'trade_summary.dart';
-import 'trades_tab.dart';
 
 /// 定期定額：接下來要扣多少、每一個下次是什麼時候，可以直接暫停。
 class PlansTab extends StatefulWidget {

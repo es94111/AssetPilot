@@ -4,6 +4,7 @@ import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../models.dart';
 import '../../ui/ui.dart';
+import 'receipt_parts.dart';
 import 'tx_actions.dart';
 import 'tx_category_picker.dart';
 import 'tx_paper.dart';
@@ -151,41 +152,18 @@ class _TxReceiptState extends State<TxReceipt> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.ap;
     final invoice = _detail?.invoice ?? widget.invoice;
     final seller = invoice.sellerName.isEmpty
         ? trKey('featuresInvoicesUnknownSeller')
         : invoice.sellerName;
     return TxPaper(
-      header: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 12,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  trKey('featuresInvoicesTitle'),
-                  style: ApType.section,
-                ),
-              ),
-              Text(
-                invoice.invoiceNumber,
-                style: ApType.body.copyWith(color: p.text2),
-              ),
-            ],
-          ),
-          Text(
-            [
-              seller,
-              if (_detail case final detail? when detail.issueDate.isNotEmpty)
-                trKey('featuresInvoicesIssueDate', {'date': detail.issueDate}),
-            ].join(' · '),
-            style: ApType.sub.copyWith(color: p.text3),
-          ),
-        ],
+      header: ReceiptHeader(
+        number: invoice.invoiceNumber,
+        detail: [
+          seller,
+          if (_detail case final detail? when detail.issueDate.isNotEmpty)
+            trKey('featuresInvoicesIssueDate', {'date': detail.issueDate}),
+        ].join(' · '),
       ),
       body: switch (_status) {
         _Status.loading => Padding(
@@ -219,7 +197,6 @@ class _TxReceiptState extends State<TxReceipt> {
 
   Widget _items(BuildContext context, TransactionInvoiceDetail detail) {
     final p = context.ap;
-    final voucher = detail.voucherAmount ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -240,31 +217,13 @@ class _TxReceiptState extends State<TxReceipt> {
             ),
           ),
         for (final item in detail.items) _item(context, item),
-        Divider(height: 17, color: p.line),
-        for (final (key, amount, strong) in [
-          if (detail.items.isNotEmpty || detail.invoiceTotal != null)
-            ('featuresInvoicesInvoiceTotal', detail.invoiceTotal, voucher <= 0),
-          if (voucher > 0) ('featuresInvoicesVoucherAmount', -voucher, false),
-          if (voucher > 0 || detail.paidAmount != detail.invoiceTotal)
-            ('featuresInvoicesPaidAmount', detail.paidAmount, true),
-        ])
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    key == 'featuresInvoicesInvoiceTotal' &&
-                            detail.items.isNotEmpty
-                        ? '${trKey(key)}（${trKey('uiAppTxItemCount', {'count': detail.items.length})}）'
-                        : trKey(key),
-                    style: ApType.body.copyWith(color: p.text2),
-                  ),
-                ),
-                TxPrice(amount, style: strong ? ApType.amountRow : ApType.row),
-              ],
-            ),
-          ),
+        ReceiptTotals(
+          count: detail.items.length,
+          total: detail.invoiceTotal,
+          voucher: detail.voucherAmount ?? 0,
+          paid: detail.paidAmount,
+          linked: true,
+        ),
       ],
     );
   }
@@ -280,95 +239,38 @@ class _TxReceiptState extends State<TxReceipt> {
     final category = categoryId == null
         ? trKey('featuresInvoicesUseTransactionCategory')
         : widget.refs.categoryPath(categoryId).ifEmpty(categoryId);
-    final quantity = num.tryParse(item.quantity ?? '') ?? 1;
-    // 折抵後實付和原價不同時，兩個都寫。
-    final paid = item.netAmount ?? item.subtotal;
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.name, style: ApType.body),
-                Wrap(
-                  spacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      category,
-                      style: ApType.sub.copyWith(
-                        color: categoryId == null ? p.text3 : p.text2,
-                      ),
-                    ),
-                    if (editable)
-                      Icon(ApIcons.chevronDown, size: 14, color: p.text3),
-                    if (saving)
-                      Text(
-                        trKey('commonSaving'),
-                        style: ApType.sub.copyWith(color: p.text3),
-                      )
-                    else if (_savedId == item.id)
-                      Text(
-                        trKey('featuresInvoicesSaved'),
-                        style: ApType.sub.copyWith(color: p.text3),
-                      ),
-                  ],
-                ),
-                if (_errorId == item.id)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      _error,
-                      style: ApType.sub.copyWith(color: p.danger),
-                    ),
-                  ),
-              ],
+    final row = ReceiptLine(
+      item,
+      below: [
+        Wrap(
+          spacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              category,
+              style: ApType.sub.copyWith(
+                color: categoryId == null ? p.text3 : p.text2,
+              ),
             ),
+            if (editable) Icon(ApIcons.chevronDown, size: 14, color: p.text3),
+            if (saving)
+              Text(
+                trKey('commonSaving'),
+                style: ApType.sub.copyWith(color: p.text3),
+              )
+            else if (_savedId == item.id)
+              Text(
+                trKey('featuresInvoicesSaved'),
+                style: ApType.sub.copyWith(color: p.text3),
+              ),
+          ],
+        ),
+        if (_errorId == item.id)
+          Semantics(
+            liveRegion: true,
+            child: Text(_error, style: ApType.sub.copyWith(color: p.danger)),
           ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              TxPrice(paid, style: ApType.row),
-              if (quantity != 1 && item.unitPrice != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Text(
-                      '${item.quantity} ×',
-                      style: ApType.sub.copyWith(color: p.text3),
-                    ),
-                    TxPrice(
-                      item.unitPrice,
-                      style: ApType.sub.copyWith(color: p.text3),
-                    ),
-                  ],
-                ),
-              if (item.netAmount != null &&
-                  item.subtotal != null &&
-                  item.netAmount != item.subtotal)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 4,
-                  children: [
-                    Text(
-                      trKey('uiAppTxOriginalPrice'),
-                      style: ApType.sub.copyWith(color: p.text3),
-                    ),
-                    TxPrice(
-                      item.subtotal,
-                      style: ApType.sub.copyWith(color: p.text3),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-        ],
-      ),
+      ],
     );
     if (!editable) return MergeSemantics(child: row);
     return MergeSemantics(

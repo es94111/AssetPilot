@@ -7,56 +7,13 @@ import 'package:assetpilot/platform/push_service.dart';
 import 'package:assetpilot/screens/settings/phone_notifications_screen.dart';
 import 'package:assetpilot/screens/settings_screen.dart';
 import 'package:assetpilot/ui/ui.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_phone.dart';
 import 'steps.dart';
-
-/// 手機系統的替身。
-class FakePhone {
-  FakePhone(TestWidgetsFlutterBinding binding) {
-    binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      PushService.channel,
-      (call) async {
-        calls.add(call.method);
-        switch (call.method) {
-          case 'status':
-            return status;
-          case 'request':
-            status = answer ? 'granted' : 'denied';
-            return answer;
-          case 'register':
-            options = call.arguments;
-            if (broken != null) {
-              throw PlatformException(code: 'REGISTER_FAILED', message: broken);
-            }
-            registered = true;
-            return token;
-          case 'unregister':
-            registered = false;
-        }
-        return null;
-      },
-    );
-    addTearDown(
-      () => binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        PushService.channel,
-        null,
-      ),
-    );
-  }
-
-  String status = 'unknown';
-  String token = 'phone-token-1';
-  bool answer = true;
-  bool registered = false;
-  String? broken;
-  Object? options;
-  final calls = <String>[];
-}
 
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();

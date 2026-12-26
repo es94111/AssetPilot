@@ -5,22 +5,31 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 import '../api_client.dart';
 import '../l10n.dart';
 import '../ui/ui.dart';
+import 'about/credits_screen.dart';
+import 'about/legal_screen.dart';
 import 'accounts_screen.dart';
 import 'budgets_screen.dart';
 import 'calendar/calendar_screen.dart';
 import 'categories_screen.dart';
 import 'changelog_screen.dart';
 import 'entry/log_out.dart';
+import 'info_board/info_board_screen.dart';
+import 'invoices/invoices_screen.dart';
 import 'ledger_screen.dart';
 import 'offline_drafts_screen.dart';
 import 'onboarding_screen.dart';
 import 'plan/plan_screen.dart';
+import 'reconciliation/reconciliation_screen.dart';
 import 'recurring_screen.dart';
+import 'reports/report_heatmap_screen.dart';
 import 'reports_screen.dart';
+import 'settings/ai/ai_tools_screen.dart';
+import 'settings/api/api_screen.dart';
 import 'settings_screen.dart';
 import 'stocks_screen.dart';
+import 'tags/tags_screen.dart';
 import 'transactions/tx_drafts.dart' show TxDraftCount, TxDraftWatcher;
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+import 'transfer/transfer_screen.dart';
 
 /// 更多：全部功能，分組與順序和網頁相同。
 /// 最上面是切換帳本和隱藏金額，最下面是登出。
@@ -51,7 +60,6 @@ typedef _Tool = ({
   String key,
   IconData icon,
   List<String> also,
-  bool web,
   VoidCallback open,
 });
 
@@ -103,7 +111,6 @@ class _MoreScreenState extends State<MoreScreen> {
     key: key,
     icon: icon,
     also: also,
-    web: false,
     open: () {
       final go = widget.onNavigate;
       if (go != null && widget.pinnedDestinationIds.contains(pin)) {
@@ -111,19 +118,6 @@ class _MoreScreenState extends State<MoreScreen> {
       }
       _push(page());
     },
-  );
-
-  _Tool _web(
-    String key,
-    IconData icon,
-    String path, {
-    List<String> also = const [],
-  }) => (
-    key: key,
-    icon: icon,
-    also: also,
-    web: true,
-    open: () => txOpenWeb(context, path),
   );
 
   /// 首頁、明細、投資要帶著目前的狀態開，交給導覽處理。
@@ -134,7 +128,7 @@ class _MoreScreenState extends State<MoreScreen> {
     List<String> also = const [],
   ]) => [
     if (widget.onNavigate case final go?)
-      (key: key, icon: icon, also: also, web: false, open: () => go(id)),
+      (key: key, icon: icon, also: also, open: () => go(id)),
   ];
 
   /// 投資的各個分頁。釘在導覽上時切到投資那一格，其他時候直接打開那一頁。
@@ -146,7 +140,7 @@ class _MoreScreenState extends State<MoreScreen> {
     also: const ['uiShellNavInvest', 'featuresCommonStock'],
   );
 
-  /// 分組與順序和網頁的「更多」相同；App 沒有的頁面集中在「在網頁版使用」。
+  /// 分組與順序和網頁的「更多」相同。
   Map<String, List<_Tool>> _groups() => {
     'uxBookkeeping': [
       ..._tab('home', 'uiShellNavHome', ApIcons.house),
@@ -157,6 +151,16 @@ class _MoreScreenState extends State<MoreScreen> {
         'uiAppMoreCalendar',
         ApIcons.calendarDays,
         () => const CalendarScreen(),
+      ),
+      _app(
+        'featuresInvoicesTitle',
+        ApIcons.receiptText,
+        () => const InvoicesScreen(),
+      ),
+      _app(
+        'uiAppMoreReconcile',
+        ApIcons.fileCheck,
+        () => const ReconciliationScreen(),
       ),
       _app(
         'uiShellNavAccounts',
@@ -171,6 +175,11 @@ class _MoreScreenState extends State<MoreScreen> {
       _invest(StocksTab.trades, 'uiShellTabsTrades', ApIcons.arrowLeftRight),
       _invest(StocksTab.dividends, 'uiShellTabsDividends', ApIcons.coins),
       _invest(StocksTab.profit, 'uiShellTabsRealized', ApIcons.trendingUp),
+      _invest(
+        StocksTab.performance,
+        'uiShellTabsPerformance',
+        ApIcons.chartLine,
+      ),
       _invest(StocksTab.plans, 'uiShellTabsPlans', ApIcons.calendarClock),
     ],
     'uiShellNavPlanning': [
@@ -199,6 +208,12 @@ class _MoreScreenState extends State<MoreScreen> {
         pin: 'reports',
         also: ['navReports'],
       ),
+      _app('uiShellTabsYearly', ApIcons.table2, () => const InfoBoardScreen()),
+      _app(
+        'uiReportsViewHeatmap',
+        ApIcons.grid3x3,
+        () => const ReportHeatmapScreen(),
+      ),
     ],
     'uiShellNavSettings': [
       _app(
@@ -226,45 +241,47 @@ class _MoreScreenState extends State<MoreScreen> {
         () => const CategoriesScreen(),
         also: ['navCategories'],
       ),
-    ],
-    'uiAppMoreWeb': [
-      _web('featuresInvoicesTitle', ApIcons.receiptText, '/finance/invoices'),
-      _web('uiAppMoreReconcile', ApIcons.fileCheck, '/finance/reconciliation'),
-      _web(
-        'uiShellTabsPerformance',
-        ApIcons.chartLine,
-        '/stocks/performance',
-        also: const ['uiShellNavInvest'],
+      _app('uiShellTabsTags', ApIcons.tag, () => const TagsScreen()),
+      _app('uiShellTabsAi', ApIcons.bot, () => const AiToolsScreen()),
+      _app(
+        'uiShellTabsApi',
+        ApIcons.webhook,
+        () => const ApiIntegrationScreen(),
       ),
-      _web('uiShellTabsYearly', ApIcons.table2, '/finance/info-board'),
-      _web(
-        'uiReportsViewHeatmap',
-        ApIcons.grid3x3,
-        '/finance/reports?tab=heatmap',
+      _app(
+        'uiShellTabsTransfer',
+        ApIcons.download,
+        () => const TransferScreen(),
       ),
-      _web('uiShellTabsTags', ApIcons.tag, '/finance/tags'),
-      _web('uiShellTabsAi', ApIcons.bot, '/settings/mcp'),
-      _web('uiShellTabsApi', ApIcons.webhook, '/settings/api-integration'),
-      _web('uiShellTabsTransfer', ApIcons.download, '/settings/export'),
     ],
     'uiShellMoreAbout': [
       (
         key: 'mobileLegacyGettingStarted',
         icon: ApIcons.bookOpen,
         also: const [],
-        web: false,
         open: () => OnboardingScreen.show(context),
       ),
       _app('shellVersionInfo', ApIcons.history, () => const ChangelogScreen()),
-      _web('uiShellMoreCredits', ApIcons.circleQuestionMark, '/api-credits'),
-      _web('uiShellMorePrivacy', ApIcons.shieldCheck, '/privacy'),
-      _web('uiShellMoreTerms', ApIcons.fileText, '/terms'),
+      _app(
+        'uiShellMoreCredits',
+        ApIcons.circleQuestionMark,
+        () => const CreditsScreen(),
+      ),
+      _app(
+        'uiShellMorePrivacy',
+        ApIcons.shieldCheck,
+        () => const LegalScreen(LegalDocument.privacy),
+      ),
+      _app(
+        'uiShellMoreTerms',
+        ApIcons.fileText,
+        () => const LegalScreen(LegalDocument.terms),
+      ),
       if (kDebugMode)
         (
           key: 'mobileLegacyTestSentryConfiguration',
           icon: ApIcons.bug,
           also: const [],
-          web: false,
           open: _testSentry,
         ),
     ],
@@ -361,13 +378,7 @@ class _MoreScreenState extends State<MoreScreen> {
               ],
               for (final group in groups) ...[
                 const SizedBox(height: 16),
-                _GroupCard(
-                  title: trKey(group.key),
-                  hint: group.key == 'uiAppMoreWeb'
-                      ? trKey('uiAppMoreWebHint')
-                      : null,
-                  tools: group.tools,
-                ),
+                _GroupCard(title: trKey(group.key), tools: group.tools),
               ],
               if (logout) ...[
                 const SizedBox(height: 24),
@@ -429,12 +440,9 @@ class _MoreScreenState extends State<MoreScreen> {
 
 /// 一組功能。窄畫面兩欄、寬畫面四欄，字放大時改成一欄。
 class _GroupCard extends StatelessWidget {
-  const _GroupCard({required this.title, this.hint, required this.tools});
+  const _GroupCard({required this.title, required this.tools});
 
   final String title;
-
-  /// 整組都會打開瀏覽器時，標題下說一次就好，不必每一格都放圖示。
-  final String? hint;
   final List<_Tool> tools;
 
   @override
@@ -450,14 +458,6 @@ class _GroupCard extends StatelessWidget {
             child: Text(title, style: ApType.section),
           ),
         ),
-        if (hint != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-            child: Text(
-              hint!,
-              style: ApType.sub.copyWith(color: context.ap.text2),
-            ),
-          ),
         LayoutBuilder(
           builder: (context, box) {
             final least = MediaQuery.textScalerOf(context).scale(150);
@@ -469,7 +469,7 @@ class _GroupCard extends StatelessWidget {
                 for (final tool in tools)
                   SizedBox(
                     width: box.maxWidth / columns,
-                    child: _ToolButton(tool, showsLink: hint == null),
+                    child: _ToolButton(tool),
                   ),
               ],
             );
@@ -481,18 +481,16 @@ class _GroupCard extends StatelessWidget {
 }
 
 class _ToolButton extends StatelessWidget {
-  const _ToolButton(this.tool, {required this.showsLink});
+  const _ToolButton(this.tool);
 
   final _Tool tool;
-  final bool showsLink;
 
   @override
   Widget build(BuildContext context) {
     final p = context.ap;
     return MergeSemantics(
       child: Semantics(
-        button: !tool.web,
-        link: tool.web,
+        button: true,
         child: InkWell(
           onTap: tool.open,
           borderRadius: BorderRadius.circular(ApCorner.control),
@@ -505,10 +503,6 @@ class _ToolButton extends StatelessWidget {
                   Icon(tool.icon, size: 20, color: p.text2),
                   const SizedBox(width: 10),
                   Expanded(child: Text(trKey(tool.key), style: ApType.row)),
-                  if (tool.web && showsLink) ...[
-                    const SizedBox(width: 2),
-                    Icon(ApIcons.externalLink, size: 14, color: p.text3),
-                  ],
                 ],
               ),
             ),

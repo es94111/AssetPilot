@@ -1,6 +1,6 @@
 {
   "name": "bookkeeping-app",
-  "version": "8.2.0",
+  "version": "8.3.0",
   "private": true,
   "scripts": {
     "dev": "node tools/dev.mjs",
@@ -15,11 +15,13 @@
     "test:e2e:ui": "playwright test --ui",
     "test:a11y": "playwright test tests/e2e/accessibility.test.ts",
     "test:visual": "playwright test tests/e2e/visual.test.ts",
-    "i18n:generate": "node tools/i18n-usage.mjs --write && node tools/generate-shared-i18n.mjs && cd mobile && flutter gen-l10n && cd .. && node tools/generate-shared-i18n.mjs --normalize-flutter-dart",
+    "i18n:generate": "node tools/i18n-usage.mjs --write && node tools/generate-shared-i18n.mjs && cd mobile && flutter gen-l10n && cd .. && node tools/generate-shared-i18n.mjs --normalize-flutter-dart && npm run app:content",
+    "app:content": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/setup/register.mjs tools/generate-app-content.mjs",
     "design:generate": "node tools/generate-design-tokens.mjs",
+    "icons": "node tools/generate-icons.mjs",
     "email:sky": "node --import ./tests/setup/register.mjs tools/generate-email-sky.mjs",
     "check:design": "node tools/generate-design-tokens.mjs --check",
-    "check:i18n": "node tools/i18n-usage.mjs --check && node tools/generate-shared-i18n.mjs --check && node tools/check-i18n-parity.ts",
+    "check:i18n": "node tools/i18n-usage.mjs --check && node tools/generate-shared-i18n.mjs --check && node tools/check-i18n-parity.ts && npm run app:content -- --check",
     "reference": "node tools/node-reference.mjs"
   },
   "engines": {

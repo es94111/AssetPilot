@@ -229,7 +229,8 @@ class ApChip extends StatelessWidget {
     final ink = selected ? p.accentText : p.text2;
     final removable = selected && onRemove != null;
     final body = Padding(
-      padding: EdgeInsetsDirectional.only(start: 12, end: removable ? 4 : 12),
+      // 名稱很長時會換行，上下要留白才不會碰到外框。
+      padding: EdgeInsetsDirectional.fromSTEB(12, 10, removable ? 4 : 12, 10),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

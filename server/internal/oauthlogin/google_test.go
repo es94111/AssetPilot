@@ -201,6 +201,40 @@ func TestGoogleRegister(t *testing.T) {
 	decode(t, f.googleSignIn(t, "a")) // 既有帳號不受註冊設定影響
 }
 
+// App 重新確認身分時選到別的 Google 帳號：不建立帳號，也不登入別人。
+func TestGoogleSameUser(t *testing.T) {
+	f := setup(t, nil, nil)
+	ready(t, f.db)
+	f.provider.profiles["mine"] = person("g1", "person@example.test", true)
+	f.provider.profiles["new"] = person("g2", "new@example.test", true)
+	f.provider.profiles["friend"] = person("g3", "friend@example.test", true)
+	decode(t, f.googleSignIn(t, "mine"))
+	decode(t, f.googleSignIn(t, "friend"))
+	id := testdb.One[string](t, f.db, "SELECT id FROM users WHERE google_id = 'g1'")
+	again := func(code string) *httptest.ResponseRecorder {
+		body := f.googleBody(code)
+		body["sameUser"] = id
+		return f.do(t, "POST", "/api/auth/google", "", body)
+	}
+	lastFailure(t, f.db)
+	sessions := count(t, f.db, "login_sessions")
+	for code, email := range map[string]string{"new": "new@example.test", "friend": "friend@example.test"} {
+		w := again(code)
+		if w.Code != 409 || w.Body.String() != `{"error":"這個 Google 帳號不是現在登入的帳號","code":"other_account"}` || w.Header().Get("Set-Cookie") != "" {
+			t.Errorf("%s：得到 %d %s", code, w.Code, w.Body)
+		}
+		if got := lastFailure(t, f.db); got != "google "+email+" other_account" {
+			t.Errorf("%s：失敗紀錄 %q", code, got)
+		}
+	}
+	if users, now := count(t, f.db, "users"), count(t, f.db, "login_sessions"); users != 2 || now != sessions {
+		t.Errorf("不應多出帳號或登入：%d 個帳號、%d 個登入（原本 %d）", users, now, sessions)
+	}
+	if user, _ := decode(t, again("mine"))["user"].(fields); user["id"] != id {
+		t.Errorf("同一個人應該可以重新確認：%v", user)
+	}
+}
+
 // 只有 Google 保證已驗證的信箱才能找到既有帳號。
 func TestGoogleEmailMatch(t *testing.T) {
 	for _, c := range []struct {

@@ -1,19 +1,24 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show File, SocketException;
+import 'dart:io'
+    show File, FileMode, FileSystemException, HttpClient, SocketException;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart' show IOClient;
 import 'package:http_parser/http_parser.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api/transactions_api.dart';
 import 'app_widget_sync.dart';
 import 'play_integrity.dart';
 import 'platform/app_link_service.dart' show SignInCancelled;
 import 'platform/platform_info.dart';
 import 'platform/deep_link_service.dart';
+import 'platform/exchange_folder.dart';
+import 'platform/file_exchange.dart' show FileTrouble;
 import 'platform/notification_capture.dart';
 import 'platform/push_service.dart';
 import 'platform/secure_store.dart';
@@ -26,6 +31,9 @@ import 'l10n.dart';
 import 'ledger_changes.dart';
 import 'ledger_clock.dart';
 
+part 'api/renew_login.dart';
+part 'api/transport.dart';
+
 /// API 呼叫失敗時拋出，保留伺服器提供的錯誤訊息。
 class ApiException implements Exception {
   final int statusCode;
@@ -34,11 +42,20 @@ class ApiException implements Exception {
   /// 伺服器給程式看的原因，例如 `ledger_has_members`。沒有時是空字串。
   final String code;
 
+  /// 帳本已經刪掉，或自己被移出。這時 [statusCode] 是 403。
+  static const ledgerGone = 'LedgerGone';
+
   /// 要先確認是本人（五分鐘內登入過）才能做，這一次什麼都還沒做。
   final bool reauthRequired;
 
   /// 伺服器還沒有這個功能：App 比伺服器新。不是資料不見，也不是沒有權限。
   final bool serverOld;
+
+  /// 還原整站做到一半失敗時，還原以前的副本放在伺服器的哪裡。
+  final String? snapshotPath;
+
+  /// 送出的檔案裡，伺服器看不懂的每一列。
+  final List<({int? line, String reason})> badRows;
 
   ApiException(
     this.statusCode,
@@ -46,6 +63,8 @@ class ApiException implements Exception {
     this.code = '',
     this.reauthRequired = false,
     this.serverOld = false,
+    this.snapshotPath,
+    this.badRows = const [],
   });
 
   @override
@@ -98,6 +117,7 @@ class ApiClient {
     '/api/stock-recurring',
     '/api/stock-realized',
     '/api/stock-realized-pl',
+    '/api/stock-performance',
     '/api/stock-settings',
     '/api/exchange-rates',
     // 010-bank-broker-reconciliation（issue #251）：對帳匯入讀寫帳本交易，
@@ -350,11 +370,16 @@ class ApiClient {
 
   /// 收下伺服器給的登入。[abandoned] 是使用者已經按了取消：這時不能留在手機上，
   /// 也要請伺服器登出，不然畫面說取消了，之後卻自己登入。
+  /// [renewal] 是同一個人重新確認身分，見 `api/renew_login.dart`。
   Future<void> _acceptLogin(
     http.Response res, {
     required String missing,
     bool Function()? abandoned,
+    LoginRenewal? renewal,
   }) async {
+    if (renewal != null) {
+      return _renew(res, renewal, missing: missing, abandoned: abandoned);
+    }
     final given = _cookieOf(res);
     if (given == null && _cookie == null) throw ApiException(200, missing);
     final cookie = given ?? _cookie!;
@@ -610,12 +635,22 @@ class ApiClient {
               _newPaths.contains(path.split('?').first) &&
                   !'${body['error']}'.contains('帳本'));
 
+  /// 不是成員時，伺服器回的也是 404，只有說明不同。各頁刪除時把 404 當成「那一筆
+  /// 已經不在了」，照原樣交出去就會說成「已刪除」，其實什麼都沒有做，所以改成 403。
+  static const _notMember = '找不到帳本或沒有存取權';
+
   ApiException _failure(http.Response res, [String path = '']) {
     Object? body;
     try {
       body = jsonDecode(utf8.decode(res.bodyBytes));
     } catch (_) {
       // 不是 JSON 時只有狀態碼。
+    }
+    if (res.statusCode == 404 &&
+        isLedgerDataPath(path) &&
+        body is Map &&
+        body['error'] == _notMember) {
+      return ApiException(403, _notMember, code: ApiException.ledgerGone);
     }
     final code = body is Map ? body['code'] ?? body['error'] : null;
     return ApiException(
@@ -624,6 +659,19 @@ class ApiClient {
       code: code is String && code.runes.every((c) => c < 0x80) ? code : '',
       reauthRequired: body is Map && body['reauthRequired'] == true,
       serverOld: _missingApi(res.statusCode, body, path),
+      snapshotPath: switch (body) {
+        {'beforeRestorePath': final String at} => at,
+        _ => null,
+      },
+      badRows: [
+        if (body case {'errors': final List<dynamic> rows})
+          for (final row in rows)
+            if (row case {'reason': final String reason})
+              (
+                line: row['line'] is int ? row['line'] as int : null,
+                reason: reason,
+              ),
+      ],
     );
   }
 
@@ -718,6 +766,7 @@ class ApiClient {
     required String bindingToken,
     String? turnstileToken,
     bool Function()? abandoned,
+    LoginRenewal? renewal,
   }) async {
     final integrity = await _integrityFields();
     if (abandoned?.call() ?? false) throw const SignInCancelled();
@@ -733,6 +782,8 @@ class ApiClient {
               'state': state,
               'bindingToken': bindingToken,
               'turnstileToken': ?turnstileToken,
+              // 選到別的 Google 帳號時，伺服器只會拒絕，不會建立新帳號。
+              'sameUser': ?renewal?.userId,
               ...integrity,
             }),
           )
@@ -745,7 +796,11 @@ class ApiClient {
         res,
         missing: trKey('mobileLegacyTheGoogleSignInResponseDidNotInclude'),
         abandoned: abandoned,
+        renewal: renewal,
       );
+    }
+    if (renewal != null && res.body.contains('"other_account"')) {
+      throw const OtherAccount();
     }
     throw ApiException(res.statusCode, _errorMessage(res));
   }
@@ -853,6 +908,7 @@ class ApiClient {
     String ticket, {
     String? deviceNonce,
     bool Function()? abandoned,
+    LoginRenewal? renewal,
   }) async {
     late http.Response res;
     try {
@@ -871,6 +927,7 @@ class ApiClient {
         res,
         missing: trKey('mobileLegacyTheAppSignInResponseDidNotInclude'),
         abandoned: abandoned,
+        renewal: renewal,
       );
     }
     throw ApiException(res.statusCode, _errorMessage(res));
@@ -1001,33 +1058,22 @@ class ApiClient {
 
   // ── 交易 ────────────────────────────────────────────────────
 
-  /// [summary] 是全部符合條件的合計，要帶 `summary: true` 才有。
-  Future<
-    ({List<dynamic> items, int page, int pages, int total, Object? summary})
-  >
-  transactions({
+  /// 符合條件的交易，新的在前。交易清單的條件比較多，用 `TxFilter`。
+  Future<TransactionPage> transactions({
     String? dateFrom,
     String? dateTo,
     String? type,
     String? accountId,
     String? categoryId,
-    String? categorySource,
-    bool categoryExact = false,
     String? keyword,
     int page = 1,
     int pageSize = 100,
-    bool includedInStats = false,
     bool includeLinkedInvoice = false,
-    List<String> tagIds = const [],
-    bool summary = false,
     bool mergeTransfers = false,
-  }) async {
-    final q = <String, String>{'limit': '$pageSize', 'sort': 'date_desc'};
+  }) {
+    final q = {'sort': 'date_desc'};
     if (mergeTransfers) q['mergeTransfers'] = '1';
-    if (includedInStats) q['includedInStats'] = '1';
     if (includeLinkedInvoice) q['includeLinkedInvoice'] = '1';
-    if (summary) q['summary'] = '1';
-    if (tagIds.isNotEmpty) q['tagIds'] = tagIds.join(',');
     if (dateFrom != null) q['dateFrom'] = dateFrom;
     if (dateTo != null) q['dateTo'] = dateTo;
     if (type != null && type != 'all') q['type'] = type;
@@ -1035,42 +1081,10 @@ class ApiClient {
     if (categoryId != null && categoryId.isNotEmpty) {
       q['categoryId'] = categoryId;
     }
-    if (categorySource != null && categorySource.isNotEmpty) {
-      q['categorySource'] = categorySource;
-    }
-    // 只看直接記在這個分類的，不包含子分類。
-    if (categoryExact) q['categoryMatch'] = 'exact';
     if (keyword != null && keyword.trim().isNotEmpty) {
       q['keyword'] = keyword.trim();
     }
-    while (true) {
-      q['page'] = '$page';
-      final path = Uri(path: '/api/transactions', queryParameters: q);
-      final response = await _send('GET', path.toString());
-      if (response is List) {
-        return (
-          items: response,
-          page: 1,
-          pages: 1,
-          total: response.length,
-          summary: null,
-        );
-      }
-      final items = response['data'] as List;
-      final pages = (response['totalPages'] as int?) ?? 1;
-      final last = pages < 1 ? 1 : pages;
-      if (page <= last) {
-        return (
-          items: items,
-          page: page,
-          pages: last,
-          total: (response['total'] as num?)?.toInt() ?? items.length,
-          summary: response['summary'],
-        );
-      }
-      // A deletion on the final page can move the last record to an earlier page.
-      page = last;
-    }
+    return transactionPage(q, page: page, limit: pageSize);
   }
 
   Future<Map<String, dynamic>> createTransaction(Map<String, dynamic> body) =>
@@ -1484,16 +1498,6 @@ class ApiClient {
       _getMapFromSend('POST', '/api/stock-recurring/process');
 
   // ── 報表 ────────────────────────────────────────────────────
-
-  /// [compare] 是 true 時多回傳 `comparison`：和前一段期間比，沒有紀錄時是 null。
-  Future<Map<String, dynamic>> reports({
-    required String type,
-    required String from,
-    required String to,
-    bool compare = false,
-  }) => _getMap(
-    '/api/reports?type=$type&from=$from&to=$to${compare ? '&compare=1' : ''}',
-  );
 
   /// [date] 所在的那個月或那一週，從星期一開始。[view] 是 `month` 或 `week`。
   Future<Map<String, dynamic>> calendar({

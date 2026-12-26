@@ -1,8 +1,18 @@
 // 「更多」：全部功能、切換帳本、隱藏金額、登出。
 import 'package:assetpilot/api_client.dart';
-import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/offline/offline_draft_service.dart';
+import 'package:assetpilot/screens/about/credits_screen.dart';
+import 'package:assetpilot/screens/about/legal_screen.dart';
 import 'package:assetpilot/screens/budgets_screen.dart';
+import 'package:assetpilot/screens/info_board/info_board_screen.dart';
+import 'package:assetpilot/screens/invoices/invoices_screen.dart';
+import 'package:assetpilot/screens/reconciliation/reconciliation_screen.dart';
+import 'package:assetpilot/screens/reports/report_heatmap_screen.dart';
+import 'package:assetpilot/screens/settings/ai/ai_tools_screen.dart';
+import 'package:assetpilot/screens/settings/api/api_screen.dart';
+import 'package:assetpilot/screens/stocks_screen.dart';
+import 'package:assetpilot/screens/tags/tags_screen.dart';
+import 'package:assetpilot/screens/transfer/transfer_screen.dart';
 import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,18 +51,16 @@ void main() {
       '規劃',
       '分析',
       '設定',
-      '在網頁版使用',
       '關於',
       '登出',
     ].map((text) => tester.getTopLeft(find.text(text)).dy).toList();
     expect(headings, [...headings]..sort());
     for (final text in [
-      ...['首頁', '明細', '行事曆', '帳戶'],
-      ...['持股', '交易', '股利', '損益', '定期定額'],
-      ...['預算', '目標與貸款', '固定收支', '報表'],
-      ...['帳號與偏好', '分類'],
-      ...['發票', '對帳', '績效', '年度月表', '熱力圖', '標籤', 'AI 工具'],
-      ...['API 與 Webhook', '匯入匯出'],
+      ...['首頁', '明細', '行事曆', '發票', '對帳', '帳戶'],
+      ...['持股', '交易', '股利', '損益', '績效', '定期定額'],
+      ...['預算', '目標與貸款', '固定收支'],
+      ...['報表', '年度月表', '熱力圖'],
+      ...['帳號與偏好', '分類', '標籤', 'AI 工具', 'API 與 Webhook', '匯入匯出'],
       ...['使用教學', '版本資訊', '資料來源與授權', '隱私權政策', '服務條款'],
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
@@ -99,30 +107,36 @@ void main() {
     expect(find.text('找不到符合的功能，換個關鍵字試試。'), findsOneWidget);
   });
 
-  testWidgets('關於與網頁功能打開正確的網址，打不開會說', (tester) async {
+  testWidgets('每一項都在 App 裡打開，不會離開去瀏覽器', (tester) async {
     await signIn(tester);
-    var opened = catchLinks(tester);
+    final opened = catchLinks(tester);
     await open(tester, morePage());
-    for (final (text, path) in [
-      ('績效', '/stocks/performance'),
-      ('年度月表', '/finance/info-board'),
-      ('熱力圖', '/finance/reports?tab=heatmap'),
-      ('標籤', '/finance/tags'),
-      ('AI 工具', '/settings/mcp'),
-      ('API 與 Webhook', '/settings/api-integration'),
-      ('匯入匯出', '/settings/export'),
-      ('資料來源與授權', '/api-credits'),
-      ('隱私權政策', '/privacy'),
-      ('服務條款', '/terms'),
+    for (final (text, page) in [
+      ('發票', InvoicesScreen),
+      ('對帳', ReconciliationScreen),
+      ('績效', StocksScreen),
+      ('年度月表', InfoBoardScreen),
+      ('熱力圖', ReportHeatmapScreen),
+      ('標籤', TagsScreen),
+      ('AI 工具', AiToolsScreen),
+      ('API 與 Webhook', ApiIntegrationScreen),
+      ('匯入匯出', TransferScreen),
+      ('資料來源與授權', CreditsScreen),
+      ('隱私權政策', LegalScreen),
+      ('服務條款', LegalScreen),
     ]) {
       await tester.tap(find.text(text));
-      await tester.pumpAndSettle();
-      expect(opened.last, '${ApiClient.instance.baseUrl}$path');
+      // 頁面讀不到資料會自己再試，不等到它停下來。
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(page), findsOneWidget, reason: text);
+      Navigator.of(tester.element(find.byType(page))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(page), findsNothing, reason: text);
     }
-    opened = catchLinks(tester, opens: false);
-    await tester.tap(find.text('標籤'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text(trKey('mobileLegacyUnableToOpenBrowser')), findsOneWidget);
+    expect(opened, isEmpty);
+    await waitForRetries(tester);
   });
 
   testWidgets('寫出目前的帳本，檢視者看得到只能查看', (tester) async {

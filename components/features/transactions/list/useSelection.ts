@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Filters } from './filters';
 import type { Tx } from './model';
 import { reconcile } from './batch';
-import { fetchAll, MERGED, type useTransactionList } from './useTransactionList';
+import { fetchAll, type useTransactionList } from './useTransactionList';
 
 type Selected = ReadonlyMap<string, Tx>;
 type State = { key: string; selected: Selected; selecting: boolean };
@@ -60,7 +60,7 @@ export function useSelection(filters: Filters, filterKey: string, list: Pick<Ret
   const readAll = useCallback(async () => {
     for (let tries = 1; ; tries += 1) {
       const before = latest.current.revision;
-      const rows = await fetchAll(filters, MERGED);
+      const rows = await fetchAll(filters);
       if (tries === 3 || latest.current.revision === before) return rows;
     }
   }, [filters]);

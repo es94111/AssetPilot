@@ -26,10 +26,16 @@ class CategoryGrid extends StatelessWidget {
   /// 沒選分類就按了存好幾次，每次晃一下。
   final int missed;
 
+  /// 建議的在最前面，總數不變，不會多出一排。
   /// 從「全部分類」選的不在十個裡時，放在第一排最後一格，其他位置不動。
   List<String> _ids(bool single) {
     final order = form.arrangement;
-    final ids = single ? [...order.likely] : [...order.now, ...order.fixed];
+    final first = form.suggested;
+    final usual = single ? order.likely : [...order.now, ...order.fixed];
+    final ids = {
+      ...first,
+      ...usual,
+    }.take(math.max(first.length, usual.length)).toList();
     final picked = form.categoryId;
     if (picked == null || form.category == null || ids.contains(picked)) {
       return ids;
@@ -37,7 +43,12 @@ class CategoryGrid extends StatelessWidget {
     if (ids.isEmpty) return [picked];
     // 只有一排時放最前面，不用滑就看得到。
     if (single) return [picked, ...ids];
-    ids[math.max(0, order.now.length - 1)] = picked;
+    final last = math.max(first.length, math.max(0, order.now.length - 1));
+    if (last < ids.length) {
+      ids[last] = picked;
+    } else {
+      ids.add(picked);
+    }
     return ids;
   }
 
@@ -89,6 +100,8 @@ class CategoryGrid extends StatelessWidget {
                         trKey(
                           wrong
                               ? 'uiAddNeedCategory'
+                              : form.suggested.isNotEmpty
+                              ? 'uiAddSuggested'
                               : form.arrangement.personal
                               ? 'uiAddNowCommon'
                               : 'uiAddCommon',
@@ -120,6 +133,8 @@ class CategoryGrid extends StatelessWidget {
             times: missed,
             child: single
                 ? SingleChildScrollView(
+                    // 滑到後面時來了新的建議，回到最前面才看得到。
+                    key: ValueKey(form.suggested.join('、')),
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [

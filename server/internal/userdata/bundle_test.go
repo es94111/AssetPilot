@@ -233,6 +233,24 @@ func TestBundleHandler(t *testing.T) {
 	}
 }
 
+// 照片讀不到時檔案照樣給，但要說少了幾張，才不會以為備份是完整的。
+func TestMissingPhotosAreReported(t *testing.T) {
+	t.Parallel()
+	const header = "X-AssetPilot-Missing-Photos"
+	s, photos := source(t)
+	testdb.Exec(t, s, "DELETE FROM transaction_attachments WHERE id <> $1", photoID) // 其他的本來就沒有檔案
+	a := testapp.New(t, s, testapp.Options{Env: map[string]string{"TRANSACTION_PHOTO_LOCAL_DIR": photos}})
+	if w := a.Do("source", "GET", bundlePath, nil); w.Code != 200 || w.Header().Get(header) != "" {
+		t.Errorf("照片都在時得到 %d %q", w.Code, w.Header().Get(header))
+	}
+	if err := os.Remove(filepath.Join(photos, "source", photoTx, "a.png")); err != nil {
+		t.Fatal(err)
+	}
+	if w := a.Do("source", "GET", bundlePath, nil); w.Code != 200 || w.Header().Get(header) != "1" {
+		t.Errorf("少一張照片時得到 %d %q", w.Code, w.Header().Get(header))
+	}
+}
+
 // 20 個伺服器同時還原同一份備份，全部成功，每一列只新增一次。
 // 同一個伺服器會自己排隊，所以要用各自獨立的伺服器，才測得到資料庫的鎖。
 func TestRestoreTogether(t *testing.T) {

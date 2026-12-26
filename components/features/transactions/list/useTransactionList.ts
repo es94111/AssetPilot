@@ -18,7 +18,7 @@ type Loaded = { key: string; rows: Tx[]; pages: number; total: number; totals: T
 };
 
 /** 一筆轉帳只列一次。匯出不加，轉出與轉入兩筆都要在檔案裡。 */
-export const MERGED = '&mergeTransfers=1';
+const MERGED = '&mergeTransfers=1';
 
 async function fetchPage(key: string, page: number, limit: number, extra = ''): Promise<Omit<Loaded, 'key' | 'pages' | 'revision'>> {
   const data = await apiGet(`/api/transactions?page=${page}&limit=${limit}&includeLinkedInvoice=1${extra}${key && `&${key}`}`);
@@ -49,15 +49,31 @@ async function fetchPages(key: string, pages: number): Promise<Loaded> {
   return result;
 }
 
-/** 全部符合條件的交易。匯出用原本的；「選取全部」加上 MERGED，和清單上看到的筆數相同。 */
-export async function fetchAll(filters: Filters, extra = ''): Promise<Tx[]> {
+/** 全部符合條件的交易。讀到一半有人記帳或刪帳，頁與頁之間會錯開而漏掉幾筆，這時 whole 是 false。 */
+async function readAll(filters: Filters, extra: string): Promise<{ rows: Tx[]; whole: boolean }> {
   const key = writeFilters(filters).toString();
+  const totals = new Set<number>();
   let rows: Tx[] = [];
   for (let page = 1; ; page += 1) {
     const next = await fetchPage(key, page, MAX_PAGE, extra);
+    totals.add(next.total);
     rows = merge(rows, next.rows);
-    if (next.rows.length === 0 || page * MAX_PAGE >= next.total) return rows;
+    if (next.rows.length === 0 || page * MAX_PAGE >= next.total) return { rows, whole: totals.size === 1 && rows.length === next.total };
   }
+}
+
+/** 「選取全部」用的，加上 MERGED，和清單上看到的筆數相同。 */
+export const fetchAll = async (filters: Filters) => (await readAll(filters, MERGED)).rows;
+
+/** 讀了三次，每次都有人在改。 */
+export class StillChanging extends Error {}
+/** 匯出用的，一定是完整的。轉出與轉入兩筆都在。 */
+export async function fetchWhole(filters: Filters): Promise<Tx[]> {
+  for (let tries = 0; tries < 3; tries += 1) {
+    const { rows, whole } = await readAll(filters, '');
+    if (whole) return rows;
+  }
+  throw new StillChanging();
 }
 
 /** 網址指定的那一筆不在清單裡時，用它的日期去找，才拿得到和清單相同的欄位。 */

@@ -102,18 +102,25 @@ class _TxListState extends State<TxList> {
   }
 
   List<Txn>? _grouped;
+  bool? _groupedByDay;
   Map<String, List<Txn>> _byDay = const {};
 
-  /// 依日期分組。舊的伺服器會把一筆轉帳回成轉出、轉入兩筆，只留先出現的那一筆。
+  /// 依日期分組，依金額排序時全部放在同一組。舊的伺服器會把一筆轉帳回成轉出、轉入兩筆，只留先出現的那一筆。
   Map<String, List<Txn>> _days() {
-    if (identical(_grouped, _store.items)) return _byDay;
+    final byDay = _store.filter.byDay;
+    if (identical(_grouped, _store.items) && _groupedByDay == byDay) {
+      return _byDay;
+    }
     final shown = <String>{};
     final days = <String, List<Txn>>{};
     for (final item in _store.items) {
       if (item.isTransfer && shown.contains(item.linkedId)) continue;
-      if (shown.add(item.id)) (days[item.date] ??= []).add(item);
+      if (shown.add(item.id)) {
+        (days[byDay ? item.date : ''] ??= []).add(item);
+      }
     }
     _grouped = _store.items;
+    _groupedByDay = byDay;
     return _byDay = days;
   }
 
@@ -175,11 +182,13 @@ class _TxListState extends State<TxList> {
                 ),
               SliverOpacity(
                 opacity: dim,
-                sliver: TxDays(
-                  dates: days.keys.toList(),
-                  rowsOf: (date) => days[date]!.length,
-                  builder: (date) => _day(date, days[date]!, refs),
-                ),
+                sliver: _store.filter.byDay
+                    ? TxDays(
+                        dates: days.keys.toList(),
+                        rowsOf: (date) => days[date]!.length,
+                        builder: (date) => _day(date, days[date]!, refs),
+                      )
+                    : _flat(days[''] ?? const [], refs),
               ),
               if (days.isNotEmpty) SliverToBoxAdapter(child: _footer()),
             ],
@@ -192,8 +201,27 @@ class _TxListState extends State<TxList> {
     );
   }
 
+  bool get _selecting => widget.selecting || widget.selected.isNotEmpty;
+
+  /// 不分日期的一張卡，每一列自己寫日期。
+  Widget _flat(List<Txn> items, TxRefs refs) {
+    final today = txToday();
+    return TxCard(
+      count: items.length,
+      row: (index) {
+        final item = items[index], day = DateTime.tryParse(item.date);
+        return _row(
+          item,
+          refs,
+          _selecting,
+          date: day == null ? item.date : txShortDate(day, today),
+        );
+      },
+    );
+  }
+
   Widget _day(String date, List<Txn> items, TxRefs refs) {
-    final selecting = widget.selecting || widget.selected.isNotEmpty;
+    final selecting = _selecting;
     final expense = _store.dayExpenses[date] ?? 0;
     return TxDay(
       date: DateTime.tryParse(date) ?? txToday(),
@@ -204,7 +232,7 @@ class _TxListState extends State<TxList> {
     );
   }
 
-  Widget _row(Txn item, TxRefs refs, bool selecting) => TxSwipe(
+  Widget _row(Txn item, TxRefs refs, bool selecting, {String? date}) => TxSwipe(
     key: ValueKey(item.id),
     id: item.id,
     open: _open,
@@ -236,6 +264,7 @@ class _TxListState extends State<TxList> {
               widget.current != null &&
               txSameGroup(item, widget.current!)),
       signed: _store.filter.accountId.isNotEmpty,
+      date: date,
       onTap: () => selecting ? widget.onSelect(item) : widget.onOpen(item),
       onLongPress: widget.readOnly ? null : () => widget.onSelect(item),
     ),

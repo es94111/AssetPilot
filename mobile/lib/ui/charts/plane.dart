@@ -1,4 +1,4 @@
-// 俯視的小飛機，金色翅膀和標誌上那對一樣。
+// 俯視的小飛機，金色翅膀和標誌同一組顏色。
 import 'package:flutter/widgets.dart';
 
 import '../../generated/design_tokens.dart';

@@ -54,6 +54,14 @@ class TradeFilter {
   };
 }
 
+/// 名稱或代號有這幾個字。
+bool matchesStock(String query, String name, String symbol) {
+  final words = query.trim().toLowerCase();
+  return words.isEmpty ||
+      name.toLowerCase().contains(words) ||
+      symbol.toLowerCase().contains(words);
+}
+
 /// 「股票」「日期」兩個篩選，選過的可以直接按掉。
 class TradeFilterChips extends StatelessWidget {
   const TradeFilterChips({
@@ -244,10 +252,18 @@ List<TradeSum> sumTrades(Iterable<StockTrade> trades) {
 
 /// 目前條件一共買了、賣了多少。外幣把幣別寫在名稱裡，才不會看到兩個「買進」。
 class TradeSums extends StatelessWidget {
-  const TradeSums({super.key, required this.trades, required this.filtered});
+  const TradeSums({
+    super.key,
+    required this.trades,
+    required this.filtered,
+    this.action,
+  });
 
   final List<StockTrade> trades;
   final bool filtered;
+
+  /// 筆數右邊的按鈕，例如「選取」。
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -296,11 +312,18 @@ class TradeSums extends StatelessWidget {
               ],
             ),
           ),
-        Text(
-          trKey(filtered ? 'uiInvestListFound' : 'uiInvestListTotal', {
-            'count': formatMoney(trades.length),
-          }),
-          style: quiet,
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                trKey(filtered ? 'uiInvestListFound' : 'uiInvestListTotal', {
+                  'count': formatMoney(trades.length),
+                }),
+                style: quiet,
+              ),
+            ),
+            ?action,
+          ],
         ),
       ],
     );

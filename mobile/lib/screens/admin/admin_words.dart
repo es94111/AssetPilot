@@ -140,16 +140,6 @@ IconData sectionIcon(AdminSection section) => switch (section) {
   AdminSection.time => ApIcons.clock,
 };
 
-/// App 裡有的區。其他的打開網頁版。
-const nativeSections = {
-  AdminSection.users,
-  AdminSection.signup,
-  AdminSection.logins,
-  AdminSection.stocks,
-  AdminSection.photos,
-  AdminSection.time,
-};
-
 const _people = [AdminSection.users, AdminSection.signup, AdminSection.logins];
 const _service = [
   AdminSection.email,
@@ -210,6 +200,14 @@ String loginReasonWords(String reason) => switch (reason) {
   'google_account_mismatch' => trKey(
     'uiAdminLoginsReasonGoogleAccountMismatch',
   ),
+  'other_account' => trKey('uiAdminLoginsReasonOtherAccount'),
+  'binding_mismatch' => trKey('uiAdminLoginsReasonBindingMismatch'),
+  'invalid_redirect_uri' => trKey('uiAdminLoginsReasonInvalidRedirectUri'),
+  'email_already_registered' => trKey(
+    'uiAdminLoginsReasonEmailAlreadyRegistered',
+  ),
+  'invalid_identity_token' => trKey('uiAdminLoginsReasonInvalidIdentityToken'),
+  'unknown' => trKey('uiAdminLoginsReasonUnknown'),
   _ when reason.startsWith('integrity_') => trKey(
     'uiAdminLoginsReasonIntegrity',
   ),

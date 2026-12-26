@@ -1,4 +1,4 @@
-/** 俯視的小飛機，金色翅膀和標誌上那對一樣。畫在 48×48 的格子裡，中心 (24,24)，機頭朝右。 */
+/** 俯視的小飛機，金色翅膀和標誌同一組顏色。畫在 48×48 的格子裡，中心 (24,24)，機頭朝右。 */
 export function Plane() {
   const shade = 'color-mix(in srgb, var(--plane-wing), var(--plane-line) 14%)';
   return (

@@ -1,4 +1,4 @@
-import { ApiResponseError, isNetworkError } from '@/lib/clientApi';
+import { ApiResponseError, isNetworkError, LEDGER_GONE } from '@/lib/clientApi';
 import { newQueueId } from '@/lib/offlineQueueCore';
 
 /**
@@ -37,6 +37,9 @@ const pause = () => new Promise<void>((resolve) => { setTimeout(resolve, 1500); 
 
 /** 伺服器看過內容後拒絕，確定沒有存。說明直接給使用者看。 */
 export const isRefused = (error: unknown) => error instanceof ApiResponseError && error.status >= 400 && error.status < 500 && error.status !== 408;
+
+/** 只能看、不能改的帳本。帳本不在了也是 403，但要照伺服器的說明寫。 */
+export const isReadOnly = (error: unknown) => error instanceof ApiResponseError && error.status === 403 && error.code !== LEDGER_GONE;
 
 /** 每次打開表單用一個新的。 */
 export function createSaveOnce({ online, wait }: SaveOnceOptions = { online: () => navigator.onLine !== false, wait: pause }) {

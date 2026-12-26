@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../ui/ui.dart';
-import '../transactions_screen.dart' show CashFlowType;
 import 'home_actions.dart';
 import 'home_data.dart';
 
@@ -11,7 +10,10 @@ const homeHeaderPadding = EdgeInsets.fromLTRB(16, 0, 4, 0);
 
 /// 同一個區塊裡只有一小塊讀不到時的說明，其他內容不受影響。
 class HomeSectionFailed extends StatelessWidget {
-  const HomeSectionFailed({super.key, required this.onRetry});
+  const HomeSectionFailed({super.key, this.text, required this.onRetry});
+
+  /// 沒給就寫「這一塊暫時讀不到」。
+  final String? text;
 
   final VoidCallback onRetry;
 
@@ -23,7 +25,7 @@ class HomeSectionFailed extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          trKey('uiAppHomeFailed'),
+          text ?? trKey('uiAppHomeFailed'),
           style: ApType.body.copyWith(color: context.ap.text2),
         ),
         ApButton.text(label: trKey('uiAppRetry'), onPressed: onRetry),
@@ -56,6 +58,26 @@ class HomeEmptyLine extends StatelessWidget {
         ),
         if (action != null) ApButton.text(label: action!, onPressed: onAction),
       ],
+    ),
+  );
+}
+
+/// 還在讀的兩行灰底。
+class HomeLoadingLines extends StatelessWidget {
+  const HomeLoadingLines({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
+    child: ApSkeleton(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ApBone(width: 180, height: 18),
+          SizedBox(height: 10),
+          ApBone(width: 120),
+        ],
+      ),
     ),
   );
 }
@@ -108,93 +130,36 @@ class HomeStaleNotice extends StatelessWidget {
   }
 }
 
-/// 大數字下面的小卡。手機兩格，寬的時候四格。
-class HomeSummaryCard extends StatelessWidget {
-  const HomeSummaryCard({super.key, required this.data, required this.actions});
+/// 一件要處理的事怎麼寫。
+({IconData icon, String text, String action}) todoText(
+  HomeTodoKind kind,
+  HomeTodo todo,
+) => switch (kind) {
+  HomeTodoKind.shortfall => (
+    icon: ApIcons.triangleAlert,
+    text: trKey('uiShellTodoShortfall', {
+      'date': '${todo.shortfall!.month}/${todo.shortfall!.day}',
+    }),
+    action: trKey('uiHomeTodoLook'),
+  ),
+  HomeTodoKind.recurring => (
+    icon: ApIcons.repeat,
+    text: trKey('uiShellTodoRecurring', {'count': todo.recurring}),
+    action: trKey('uiHomeTodoFix'),
+  ),
+  HomeTodoKind.invoices => (
+    icon: ApIcons.receiptText,
+    text: trKey('uiShellTodoInvoices', {'count': todo.invoices}),
+    action: trKey('uiHomeTodoConfirm'),
+  ),
+  HomeTodoKind.uncategorized => (
+    icon: ApIcons.tag,
+    text: trKey('uiHomeTodoUncategorized', {'count': todo.uncategorized}),
+    action: trKey('uiHomeTodoSort'),
+  ),
+};
 
-  final HomeData data;
-  final HomeActions actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final income = _Cell(
-      label: trKey('featuresCommonIncome'),
-      value: data.income,
-      onTap: () => actions.openCashFlow(CashFlowType.income),
-    );
-    final expense = _Cell(
-      label: trKey(
-        data.current ? 'uiAppHomeMonthExpense' : 'featuresCommonExpense',
-      ),
-      value: data.expense,
-      onTap: () => actions.openCashFlow(CashFlowType.expense),
-    );
-    final net = _Cell(
-      label: trKey(data.current ? 'uiRouteBalance' : 'uiAppHomeBalance'),
-      value: data.net,
-      onTap: actions.openBreakdown,
-    );
-    final worth = _Cell(
-      label: trKey('uiAppHomeNetWorth'),
-      value: data.worth.total,
-      // 少算了什麼寫在下面的總資產卡片，這裡放不下。
-      note: data.worth.complete ? null : trKey('uiAppHomePartial'),
-      onTap: actions.openAccounts,
-    );
-    return LayoutBuilder(
-      builder: (context, box) {
-        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-        final cells = !data.current
-            ? [income, expense]
-            : box.maxWidth >= ApLayout.tablet && scale < 1.3
-            ? [income, expense, net, worth]
-            : data.budget == null
-            // 大數字已經是本月結餘，這裡改放支出。
-            ? [expense, worth]
-            : [net, worth];
-        final line = context.ap.line;
-        return ApCard(
-          padding: EdgeInsets.zero,
-          child: scale >= 1.4
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (index, cell) in cells.indexed) ...[
-                      if (index > 0)
-                        Divider(
-                          height: 1,
-                          color: line,
-                          indent: 16,
-                          endIndent: 16,
-                        ),
-                      cell,
-                    ],
-                  ],
-                )
-              : IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (index, cell) in cells.indexed) ...[
-                        if (index > 0)
-                          VerticalDivider(
-                            width: 1,
-                            color: line,
-                            indent: 9,
-                            endIndent: 9,
-                          ),
-                        Expanded(child: cell),
-                      ],
-                    ],
-                  ),
-                ),
-        );
-      },
-    );
-  }
-}
-
-/// 總資產少算了什麼；都有算到就是 null。
+/// 總資產少算了什麼；都有算到就是 null。帳戶頁用。
 String? worthNote(HomeWorth worth) {
   final parts = [
     if (worth.missingRates.isNotEmpty)
@@ -205,115 +170,34 @@ String? worthNote(HomeWorth worth) {
   return parts.isEmpty ? null : parts.join('；');
 }
 
-class _Cell extends StatelessWidget {
-  const _Cell({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.note,
-  });
-
-  final String label;
-  final num value;
-  final String? note;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.ap;
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 11, 8, 11),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: ApType.sub.copyWith(color: p.text2)),
-                const SizedBox(height: 2),
-                SizedBox(width: double.infinity, child: _FitAmount(value)),
-                if (note != null)
-                  Text(note!, style: ApType.sub.copyWith(color: p.warn)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 20 級的金額。`ApMoney` 的 `fit` 要 `LayoutBuilder`，不能放進要量高度的地方，
-/// 所以放不下時改成整個縮小。
-class _FitAmount extends StatelessWidget {
-  const _FitAmount(this.value);
-
-  final num value;
-
-  @override
-  Widget build(BuildContext context) => FittedBox(
-    fit: BoxFit.scaleDown,
-    alignment: AlignmentDirectional.centerStart,
-    child: ApMoney(
-      value,
-      style: ApType.section.copyWith(
-        fontSize: 21,
-        height: 28 / 21,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
-}
-
-/// 一件要處理的事怎麼寫。
-({IconData icon, String text, String action}) todoText(
-  HomeTodoKind kind,
-  HomeTodo todo,
-) => switch (kind) {
-  HomeTodoKind.shortfall => (
-    icon: ApIcons.triangleAlert,
-    text: trKey('uiAppHomeShortfall', {
-      'date': '${todo.shortfall!.month}/${todo.shortfall!.day}',
-    }),
-    action: trKey('uiAppHomeShortfallDo'),
-  ),
-  HomeTodoKind.recurring => (
-    icon: ApIcons.repeat,
-    text: trKey('uiAppHomeRecurring', {'count': todo.recurring}),
-    action: trKey('uiAppHomeRecurringDo'),
-  ),
-  HomeTodoKind.invoices => (
-    icon: ApIcons.receiptText,
-    text: trKey('uiAppHomeInvoices', {'count': todo.invoices}),
-    action: trKey('uiAppHomeInvoicesDo'),
-  ),
-  HomeTodoKind.uncategorized => (
-    icon: ApIcons.tag,
-    text: trKey('uiAppHomeUncategorized', {'count': todo.uncategorized}),
-    action: trKey('uiAppHomeUncategorizedDo'),
-  ),
-};
-
-List<HomeTodoKind> todoKinds(HomeTodo todo) => [
+/// 檢視者不能改，叫他去處理沒有用，只提醒餘額。
+List<HomeTodoKind> todoKinds(HomeTodo todo, {required bool readOnly}) => [
   if (todo.shortfall != null) HomeTodoKind.shortfall,
-  if (todo.recurring > 0) HomeTodoKind.recurring,
-  if (todo.invoices > 0) HomeTodoKind.invoices,
-  if (todo.uncategorized > 0) HomeTodoKind.uncategorized,
+  if (!readOnly) ...[
+    if (todo.recurring > 0) HomeTodoKind.recurring,
+    if (todo.invoices > 0) HomeTodoKind.invoices,
+    if (todo.uncategorized > 0) HomeTodoKind.uncategorized,
+  ],
 ];
 
 /// 待處理的一列：最急的那件，其他件數打開面板看。沒有事就不要放。
 class HomeTodoRow extends StatelessWidget {
-  const HomeTodoRow({super.key, required this.todo, required this.actions});
+  const HomeTodoRow({
+    super.key,
+    required this.todo,
+    required this.kinds,
+    required this.actions,
+  });
 
   final HomeTodo todo;
+
+  /// [todoKinds] 的結果，至少一件。
+  final List<HomeTodoKind> kinds;
   final HomeActions actions;
 
   @override
   Widget build(BuildContext context) {
     final p = context.ap;
-    final kinds = todoKinds(todo);
     final first = todoText(kinds.first, todo);
     // 不只一件時整列打開清單，一列只有一個去處。
     final more = kinds.length - 1;
@@ -331,8 +215,8 @@ class HomeTodoRow extends StatelessWidget {
         child: ApCard(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           onTap: more > 0
-              ? actions.openTodos
-              : () => actions.openTodo(kinds.first),
+              ? () => actions.openTodos(todo)
+              : () => actions.openTodo(kinds.first, todo),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 34),
             child: Row(
@@ -347,7 +231,7 @@ class HomeTodoRow extends StatelessWidget {
                       Text(first.text, style: ApType.row),
                       if (more > 0)
                         Text(
-                          trKey('uiAppHomeTodoMore', {'count': more}),
+                          trKey('uiHomeTodoMore', {'count': more}),
                           style: ApType.sub.copyWith(color: p.text2),
                         ),
                       if (stacked) action,

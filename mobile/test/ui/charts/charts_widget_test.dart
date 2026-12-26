@@ -403,6 +403,40 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('月曆格：頁面記住選了哪一天，過了讀數的時間再點也會打開', (t) async {
+    int? chosen, opened;
+    await t.pumpWidget(
+      app(
+        StatefulBuilder(
+          builder: (context, setState) => ApHeatmap(
+            year: 2026,
+            month: 12,
+            daily: const [18185, 0, 268],
+            today: 3,
+            selected: chosen,
+            onSelectDay: (d) => setState(() => chosen = d),
+            onOpenDay: (d) => opened = d,
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('9'), warnIfMissed: false);
+    await t.pump();
+    expect((chosen, opened), (9, null), reason: '還沒到的也能選');
+    await t.tap(find.text('9'), warnIfMissed: false);
+    expect(opened, isNull, reason: '還沒到的不打開');
+    await t.tap(find.text('1'), warnIfMissed: false);
+    await t.pump(const Duration(seconds: 3));
+    expect((chosen, opened), (1, null));
+    await t.tap(find.text('1'), warnIfMissed: false);
+    expect(opened, 1);
+    await t.pump(const Duration(seconds: 3));
+    await t.tap(find.text('看表格'));
+    await t.pump();
+    expect(find.text('12/1 週二'), findsOneWidget);
+    expect(find.text('12/2 週三'), findsNothing, reason: '只列有花錢的');
+  });
+
   group('前 5 名加其他', () {
     ApSegment s(String id, num v, [Color c = _a]) =>
         ApSegment(id: id, name: id, value: v, color: c);

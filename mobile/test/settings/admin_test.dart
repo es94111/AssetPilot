@@ -1,4 +1,5 @@
 // 管理後台：先說有沒有事、只送改過的欄位、危險的事先問、沒做完不說做好了。
+import 'package:assetpilot/screens/admin/backup_section.dart';
 import 'package:assetpilot/screens/admin_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +26,6 @@ void main() {
   Json lastSettings() => server.sent('PUT /api/admin/system-settings').last;
 
   testWidgets('都正常、有事、沒讀到，三種說法', (tester) async {
-    final opened = catchLinks(tester);
     await open(tester);
     expect(find.text('都正常'), findsOneWidget);
     server.admin['push'] = {'enabled': false};
@@ -39,7 +39,7 @@ void main() {
     await press(tester, find.byTooltip('重新檢查'));
     expect(find.text('有 2 件事要處理'), findsOneWidget);
     await press(tester, '自動備份失敗');
-    expect(opened.single, endsWith('/settings/admin?tab=backup'));
+    expect(find.byType(BackupSection), findsOneWidget);
 
     server
       ..admin = adminReplies()
@@ -52,14 +52,7 @@ void main() {
     server.beAdmin(superAdmin: false);
     await open(tester, null, false);
     expect(server.to('GET /api/database/restic'), isEmpty);
-    for (final section in [
-      '使用者與權限',
-      '註冊與登入',
-      '登入紀錄',
-      '股價更新',
-      '照片',
-      '伺服器時間',
-    ]) {
+    for (final section in ['使用者與權限', '註冊與登入', '登入紀錄', '股價更新', '照片', '伺服器時間']) {
       await press(tester, section);
       for (final word in ['存好', '現在更新', '加密以前', '壓縮照片', '比對']) {
         expect(
@@ -211,10 +204,13 @@ void main() {
     };
     await open(tester, '登入紀錄');
     expect(find.text('再看 20 筆'), findsOneWidget);
+    await press(tester, '篩選');
+    await press(tester, '全部結果');
     await press(tester, '只看失敗');
+    await press(tester, '看結果');
     expect(find.text('沒有對應的帳號'), findsOneWidget);
     await press(tester, '沒有對應的帳號');
-    expect(has('沒有通過真人驗證'), findsOneWidget);
+    expect(find.text('失敗・沒有通過真人驗證'), findsOneWidget);
     await press(tester, find.byTooltip('關閉'));
     await press(tester, find.byTooltip('返回'));
 

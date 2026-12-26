@@ -9,6 +9,7 @@ import '../../ui/ui.dart';
 import 'add_form.dart';
 import 'add_loader.dart';
 import 'add_notice.dart';
+import 'add_suggestions.dart';
 import 'category_picker.dart';
 import 'detail_sheets.dart';
 import 'photo_sheet.dart';
@@ -17,6 +18,22 @@ import 'photo_sheet.dart';
 mixin AddFields<T extends StatefulWidget> on State<T> {
   AddForm get form;
   AddLoader get loader;
+
+  /// 打店名時要不要建議分類。修改已經在帳上的不用。
+  bool get suggests => !form.isEdit;
+  AddSuggestions? _suggestions;
+
+  @override
+  void initState() {
+    super.initState();
+    if (suggests) _suggestions = AddSuggestions(form);
+  }
+
+  @override
+  void dispose() {
+    _suggestions?.close();
+    super.dispose();
+  }
 
   /// 在鍵盤上方說一句話，null 是收起來。
   void say(AddNotice? notice);
@@ -68,8 +85,11 @@ mixin AddFields<T extends StatefulWidget> on State<T> {
       context,
       note: form.note,
       shops: loader.shops.keys.toList().reversed,
+      onTyping: _suggestions?.typing,
     );
+    if (!mounted) return;
     if (text != null) form.setNote(text);
+    _suggestions?.typing(null);
   }
 
   Future<void> pickAnyCategory() async {

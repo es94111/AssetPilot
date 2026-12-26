@@ -59,7 +59,7 @@ class FirstEntryCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 ApButton.text(
                   label: trKey('uiHomeWelcomeImport'),
-                  icon: ApIcons.externalLink,
+                  icon: ApIcons.download,
                   onPressed: onImport,
                 ),
               ],

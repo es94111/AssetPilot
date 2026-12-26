@@ -19,9 +19,16 @@ String homeModuleName(String id) => switch (id) {
 
 /// 編輯首頁：開關、排序、預覽。按「儲存」才會套用，回傳新的版面。
 class HomeEditor extends StatefulWidget {
-  const HomeEditor({super.key, required this.initial});
+  const HomeEditor({
+    super.key,
+    required this.initial,
+    this.suggestInvest = false,
+  });
 
   final HomeLayoutPreference initial;
+
+  /// 這個人有持股。投資還關著時，說打開會看到什麼。
+  final bool suggestInvest;
 
   @override
   State<HomeEditor> createState() => _HomeEditorState();
@@ -84,8 +91,31 @@ class _HomeEditorState extends State<HomeEditor> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Center(child: _Preview(layout: _layout)),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final (name, layout) in [
+                      (trKey('uiHomePresetDaily'), HomeLayoutPreference.daily),
+                      (
+                        trKey('uiHomePresetAssets'),
+                        HomeLayoutPreference.assets,
+                      ),
+                      (
+                        trKey('uiHomePresetSimple'),
+                        HomeLayoutPreference.simple,
+                      ),
+                    ])
+                      ApChip(
+                        label: name,
+                        selected: _layout.looksLike(layout),
+                        onTap: () => setState(() => _layout = layout),
+                      ),
+                  ],
+                ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
+                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
                   child: Text(
                     trKey('uiAppHomeEditHint'),
                     style: ApType.body.copyWith(color: p.text2),
@@ -109,6 +139,12 @@ class _HomeEditorState extends State<HomeEditor> {
               last: index == order.length - 1,
               name: homeModuleName(order[index]),
               visible: _layout.isVisible(order[index]),
+              hint:
+                  widget.suggestInvest &&
+                      order[index] == 'invest' &&
+                      !_layout.isVisible('invest')
+                  ? trKey('uiHomeEditSuggestInvest')
+                  : null,
               onMove: (to) => _move(index, to),
               onShow: (value) => _show(order[index], value),
             ),
@@ -126,6 +162,7 @@ class _EditRow extends StatelessWidget {
     required this.last,
     required this.name,
     required this.visible,
+    this.hint,
     required this.onMove,
     required this.onShow,
   });
@@ -133,6 +170,9 @@ class _EditRow extends StatelessWidget {
   final int index;
   final bool last, visible;
   final String name;
+
+  /// 寫在名稱下面的一句話。
+  final String? hint;
   final ValueChanged<int> onMove;
   final ValueChanged<bool> onShow;
 
@@ -144,9 +184,17 @@ class _EditRow extends StatelessWidget {
       name,
       style: ApType.row.copyWith(color: visible ? p.text : p.text3),
     );
+    final note = hint == null
+        ? null
+        : Text(hint!, style: ApType.sub.copyWith(color: p.text2));
     final buttons = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        ApIconButton(
+          icon: ApIcons.arrowUpToLine,
+          label: trKey('uiHomeEditTop', {'name': name}),
+          onPressed: index == 0 ? null : () => onMove(0),
+        ),
         ApIconButton(
           icon: ApIcons.chevronUp,
           label: trKey('uiAppHomeEditUp', {'name': name}),
@@ -187,9 +235,17 @@ class _EditRow extends StatelessWidget {
               child: stacked
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [const SizedBox(height: 8), title, buttons],
+                      children: [
+                        const SizedBox(height: 8),
+                        title,
+                        ?note,
+                        buttons,
+                      ],
                     )
-                  : title,
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [title, ?note],
+                    ),
             ),
             if (!stacked) buttons,
           ],

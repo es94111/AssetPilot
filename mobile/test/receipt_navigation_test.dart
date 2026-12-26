@@ -4,8 +4,10 @@ import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/models.dart';
 import 'package:assetpilot/screens/calendar/calendar_screen.dart';
+import 'package:assetpilot/screens/invoices/invoices_screen.dart';
 import 'package:assetpilot/screens/more_screen.dart';
 import 'package:assetpilot/screens/plan/plan_screen.dart';
+import 'package:assetpilot/screens/reconciliation/reconciliation_screen.dart';
 import 'package:assetpilot/screens/transaction_detail_screen.dart';
 import 'package:assetpilot/screens/transactions/tx_receipt.dart';
 import 'package:flutter/services.dart';
@@ -99,7 +101,7 @@ void main() {
         find.descendant(of: receipt, matching: find.textContaining(text));
 
     await show();
-    expect(inReceipt('AB00150120'), findsOneWidget);
+    expect(inReceipt('AB-00150120'), findsOneWidget);
     expect(inReceipt(trKey('featuresInvoicesUnknownSeller')), findsOneWidget);
     expect(
       inReceipt(trKey('featuresInvoicesDetailUnavailable')),
@@ -271,7 +273,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     Future<void> show(double width, double scale) async {
-      await tester.binding.setSurfaceSize(Size(width, 900));
+      await tester.binding.setSurfaceSize(Size(width, 1600));
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) => MediaQuery(
@@ -315,7 +317,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('App 還沒有的頁面從「更多」開啟網頁版', (tester) async {
+  testWidgets('發票、對帳、目標都在 App 裡打開', (tester) async {
     final opened = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('plugins.flutter.io/url_launcher'),
@@ -330,9 +332,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final (key, path) in [
-      ('featuresInvoicesTitle', '/finance/invoices'),
-      ('uiAppMoreReconcile', '/finance/reconciliation'),
+    for (final (key, page) in [
+      ('featuresInvoicesTitle', InvoicesScreen),
+      ('uiAppMoreReconcile', ReconciliationScreen),
     ]) {
       await tester.scrollUntilVisible(
         find.text(trKey(key)),
@@ -340,12 +342,14 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(find.text(trKey(key)));
-      await tester.pumpAndSettle();
-      expect(opened.last, endsWith(path));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(page), findsOneWidget);
+      Navigator.of(tester.element(find.byType(page))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
     }
 
-    // 目標與貸款已經是 App 的頁面，不再開網頁版。
-    final before = opened.length;
     final goals = find.text(trKey('uiShellTabsGoals'));
     await tester.scrollUntilVisible(
       goals,
@@ -358,7 +362,7 @@ void main() {
       tester.widget<PlanScreen>(find.byType(PlanScreen)).tab,
       PlanTab.goals,
     );
-    expect(opened, hasLength(before));
+    expect(opened, hasLength(0));
 
     // 行事曆也是。
     Navigator.of(tester.element(find.byType(PlanScreen))).pop();
@@ -372,6 +376,6 @@ void main() {
     await tester.tap(calendar);
     await tester.pumpAndSettle();
     expect(find.byType(CalendarScreen), findsOneWidget);
-    expect(opened, hasLength(before));
+    expect(opened, hasLength(0));
   });
 }

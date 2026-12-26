@@ -17,6 +17,7 @@ import { isUncertain, NotSent, settle } from '../accounts/save';
 import { Note } from '../data-transfer/Note';
 import { isUnsure } from '../data-transfer/reply';
 import { FormatFields } from './FormatFields';
+import { bodySize, countOfx, MAX_BODY, MAX_ROWS, megabytes } from './limits';
 import { Preview } from './Preview';
 import { BadRows, sendStatement } from './send';
 import { checkSettings, fitProfile, guessSettings, headersOf, knownProfile, originalLine, prepare, readStatement, splitRows, type Settings } from './statement';
@@ -39,7 +40,8 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   const profiles = useApiData(loadProfiles);
   const [accountId, setAccountId] = useState(firstAccount);
   const [picked, setPicked] = useState<Picked | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
+  /** 存好的或手動改過的格式。沒有時照檔案內容猜。 */
+  const [own, setOwn] = useState<Settings | null>(null);
   /** 用哪一個存好的格式。手動改了任何一格就不算了。 */
   const [profileId, setProfileId] = useState('');
   const [adjusting, setAdjusting] = useState(false);
@@ -54,6 +56,10 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   const chosen = accountId === ALL || account ? accountId : '';
   useEffect(() => { if (firstAccount && accounts && !account && accountId === firstAccount) setAccountId(''); }, [accounts, account, accountId, firstAccount]);
 
+  const isCard = account?.category === 'credit_card';
+  // 先選檔案、後選信用卡時，正負號會照信用卡重新判斷。
+  const guess = useMemo(() => (picked?.format === 'csv' ? guessSettings(picked.text, isCard) : null), [picked, isCard]);
+  const settings = own ?? guess;
   const rows = useMemo(() => (picked?.format === 'csv' && settings ? splitRows(picked.text, settings.delimiter) : []), [picked, settings]);
   const headers = useMemo(() => (settings ? headersOf(rows, settings) : []), [rows, settings]);
   const issue = settings && picked?.format === 'csv' ? checkSettings(settings, headers) : null;
@@ -62,12 +68,17 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   const openQuote = rows.findIndex((row) => row.broken) + 1;
   const bad = useMemo(() => read.filter((row) => row.problem), [read]);
   const good = read.length - bad.length;
+  const total = useMemo(() => (picked?.format === 'ofx' ? countOfx(picked.text) : good), [picked, good]);
+  const tooMany = total > MAX_ROWS;
 
-  const change = useCallback((next: Settings) => { setSettings(next); setProfileId(''); setSkipBad(false); setBadRows(null); setError(null); }, []);
+  const change = useCallback((next: Settings) => { setOwn(next); setProfileId(''); setSkipBad(false); setBadRows(null); setError(null); }, []);
   const applyProfile = useCallback((id: string) => {
     const saved = profiles.data?.profiles.find((profile) => profile.id === id);
     if (saved?.profile && picked) { change(fitProfile(saved.profile, picked.text)); setProfileId(id); }
   }, [profiles.data, picked, change]);
+
+  /** 剛存好的格式是確認過的，之後選了信用卡也不再自動改正負號。刪掉時 id 是空的。 */
+  const keepSaved = (id: string) => { if (id) setOwn(settings); setProfileId(id); };
 
   async function choose(file: File | undefined) {
     if (!file || saving) return;
@@ -81,12 +92,13 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
     const format = detectReconciliationFormat(file.name);
     setPicked({ name: file.name, text, format });
     setProfileId('');
-    if (format === 'ofx') { setSettings(null); setAdjusting(false); return; }
+    setOwn(null);
+    if (format === 'ofx') { setAdjusting(false); return; }
     const known = knownProfile(profiles.data?.profiles ?? [], text);
-    const next = known?.profile ? fitProfile(known.profile, text) : guessSettings(text, account?.category === 'credit_card');
+    const saved = known?.profile ? fitProfile(known.profile, text) : null, next = saved ?? guessSettings(text, isCard);
     const all = splitRows(text, next.delimiter);
     const unsure = !!checkSettings(next, headersOf(all, next)) || !readStatement(all, next).some((row) => !row.problem);
-    setSettings(next);
+    setOwn(saved);
     setProfileId(known?.id ?? '');
     setAdjusting(unsure);
   }
@@ -96,22 +108,26 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
     if (saving) return;
     if (!picked) { setError({ field: 'file', text: t('ui.reconcile.import.needFile') }); return; }
     if (!chosen) { setError({ field: 'account', text: t('ui.reconcile.import.needAccount') }); return; }
-    if (openQuote) return;
+    if (openQuote || tooMany) return;
     if (issue) { setAdjusting(true); return; }
     if (picked.format === 'csv' && (good === 0 || (bad.length > 0 && !skipBad))) return;
     setError(null);
     setBadRows(null);
+    const ready = settings && picked.format === 'csv' ? prepare(picked.text, rows, settings, read) : null;
+    const body = {
+      format: picked.format, content: ready?.content ?? picked.text, filename: picked.name,
+      ...(chosen !== ALL && { accountId: chosen }), ...(ready && { profile: ready.profile }),
+      sourceKind: isCard ? 'credit_card' : 'bank',
+    };
+    // 伺服器收不下的先擋，才不會傳了半天才被拒絕。
+    const size = bodySize(body);
+    if (size > MAX_BODY) { setError({ field: 'form', text: t('ui.reconcile.import.tooBig', { size: megabytes(size), max: megabytes(MAX_BODY) }) }); return; }
     setSaving(true);
     // 先記下已經有哪些紀錄。沒收到回應時，只有這次才多出來的才可能是這次的結果。讀不到就不猜。
     const list = () => apiGet('/api/reconciliation/sessions?limit=20').then(({ sessions }: { sessions: Session[] }) => sessions, () => null);
     const before = await list();
-    const ready = settings && picked.format === 'csv' ? prepare(picked.text, rows, settings, read) : null;
     try {
-      const id = await sendStatement({
-        format: picked.format, content: ready?.content ?? picked.text, filename: picked.name,
-        ...(chosen !== ALL && { accountId: chosen }), ...(ready && { profile: ready.profile }),
-        sourceKind: account?.category === 'credit_card' ? 'credit_card' : 'bank',
-      }, ledgerId);
+      const id = await sendStatement(body, ledgerId);
       if (ready?.lines.length) saveProgress(ledgerId, id, { lines: ready.lines });
       onDone(id);
     } catch (failure) {
@@ -138,7 +154,7 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   }
 
   const foreign = account && (account.currency ?? 'TWD') !== 'TWD';
-  const blocked = picked?.format === 'csv' && (openQuote > 0 || !!issue || good === 0 || (bad.length > 0 && !skipBad));
+  const blocked = tooMany || picked?.format === 'csv' && (openQuote > 0 || !!issue || good === 0 || (bad.length > 0 && !skipBad));
   return (
     <form onSubmit={compare} noValidate>
       <Card aria-labelledby="reconcile-import" className="grid grid-cols-1 gap-5">
@@ -200,11 +216,12 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
               open={adjusting} onToggle={(event) => setAdjusting(event.currentTarget.open)} title={t('ui.reconcile.format.title')}
               hint={profileId ? t('ui.reconcile.format.using', { name: profiles.data?.profiles.find(({ id }) => id === profileId)?.name ?? '' }) : undefined}
             >
-              <FormatFields settings={settings} headers={headers} issue={issue} locked={saving} profiles={profiles} profileId={profileId} ledgerId={ledgerId} onChange={change} onApply={applyProfile} onSaved={setProfileId} />
+              <FormatFields settings={settings} headers={headers} issue={issue} locked={saving} profiles={profiles} profileId={profileId} ledgerId={ledgerId} onChange={change} onApply={applyProfile} onSaved={keepSaved} />
             </Disclosure>
           </>
         )}
         {picked?.format === 'ofx' && <Note>{t('ui.reconcile.import.ofx')}</Note>}
+        {tooMany && <Note tone="bad" role="alert">{t('ui.reconcile.import.tooMany', { count: total.toLocaleString('en-US'), max: MAX_ROWS.toLocaleString('en-US') })}</Note>}
         {badRows && (
           <Note tone="bad" role="alert" title={badRows.message}>
             <ul className="mt-1 grid grid-cols-1 gap-1">{badRows.rows.slice(0, 20).map((row, index) => <li key={index} className="type-sub">{t('features.reconciliation.messages.rowError', { line: row.line ?? '?', reason: row.reason ?? '' })}</li>)}</ul>

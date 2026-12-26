@@ -9,10 +9,18 @@ import 'palette.dart';
 ///
 /// 票和票之間是撕線，兩側有缺口。[header] 通常是 `ApCardHeader`，和第一張票相連。
 class ApTicketStack extends StatelessWidget {
-  const ApTicketStack({super.key, this.header, required this.tickets});
+  const ApTicketStack({
+    super.key,
+    this.header,
+    required this.tickets,
+    this.footer,
+  });
 
   final Widget? header;
   final List<ApTicket> tickets;
+
+  /// 最後一張票下面的一句話，例如「還有 4 筆」，中間也是撕線。
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -32,6 +40,7 @@ class ApTicketStack extends StatelessWidget {
                   children: [header!, ticket],
                 )
               : ticket,
+        ?footer,
       ],
     );
   }

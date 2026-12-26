@@ -7,6 +7,7 @@ import '../ledger_screen.dart' show LedgerOption;
 import '../transactions_screen.dart' show CashFlowType;
 import 'home_actions.dart';
 import 'home_cards.dart';
+import 'home_controller.dart';
 import 'home_data.dart';
 import 'home_hero.dart' show routeDataOf;
 
@@ -116,54 +117,69 @@ Future<void> showHomeRouteTable(BuildContext context, HomeData data) =>
       ),
     );
 
-/// 全部要處理的事。
+/// 全部要處理的事。沒給 [fixed] 就是現在的，首頁讀到新的會跟著變。
 Future<void> showHomeTodos(
   BuildContext context,
-  HomeTodo? todo,
-  HomeActions actions,
-) => apShowSheet(
+  HomeController home,
+  HomeActions actions, {
+  HomeTodo? fixed,
+  required bool readOnly,
+}) => apShowSheet(
   context,
   title: trKey('uiAppHomeTodo'),
-  builder: (context) {
-    final kinds = todo == null ? const <HomeTodoKind>[] : todoKinds(todo);
-    if (kinds.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        child: Text(
-          trKey('uiAppHomeTodoEmpty'),
-          textAlign: TextAlign.center,
-          style: ApType.body.copyWith(color: context.ap.text2),
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final kind in kinds)
-          if (todoText(kind, todo!) case final item)
-            ApRow(
-              leading: Icon(item.icon, size: 22, color: context.ap.warn),
-              title: item.text,
-              // App 還沒有發票清單，會離開 App 要先講。
-              subtitle: kind == HomeTodoKind.invoices
-                  ? trKey('uiAppHomeInvoicesWeb')
-                  : null,
-              trailing: Text(
-                item.action,
-                style: ApType.body.copyWith(
-                  color: context.ap.accentText,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                actions.openTodo(kind);
-              },
-            ),
-      ],
-    );
-  },
+  builder: (_) => ListenableBuilder(
+    listenable: home,
+    builder: (context, _) {
+      final todo = fixed ?? home.todo;
+      if (todo != null) return _todoList(context, todo, actions, readOnly);
+      // 還不知道有沒有，不能說沒有。
+      return home.loading
+          ? const HomeLoadingLines()
+          : HomeSectionFailed(onRetry: actions.retry);
+    },
+  ),
 );
+
+Widget _todoList(
+  BuildContext context,
+  HomeTodo todo,
+  HomeActions actions,
+  bool readOnly,
+) {
+  final kinds = todoKinds(todo, readOnly: readOnly);
+  if (kinds.isEmpty) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      child: Text(
+        trKey('uiShellTodoEmpty'),
+        textAlign: TextAlign.center,
+        style: ApType.body.copyWith(color: context.ap.text2),
+      ),
+    );
+  }
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final kind in kinds)
+        if (todoText(kind, todo) case final item)
+          ApRow(
+            leading: Icon(item.icon, size: 22, color: context.ap.warn),
+            title: item.text,
+            trailing: Text(
+              item.action,
+              style: ApType.body.copyWith(
+                color: context.ap.accentText,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onTap: () {
+              Navigator.pop(context);
+              actions.openTodo(kind, todo);
+            },
+          ),
+    ],
+  );
+}
 
 /// 切換帳本。
 Future<void> showHomeLedgers(

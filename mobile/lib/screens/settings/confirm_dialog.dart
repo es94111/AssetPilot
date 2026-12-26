@@ -42,7 +42,8 @@ class Confirmation {
   final String? wordLabel, wordHint;
   final TextInputType? keyboard;
 
-  /// 打字欄位上面的內容，例如「先下載備份」。
+  /// 打字欄位上面的內容，例如「先下載備份」。視窗在最外層，要打開別頁時用 `openOver`，
+  /// 開在分頁裡會被視窗蓋住。
   final Widget? extra;
 
   /// 按鈕的文字，寫要做的事，不寫「確認」。

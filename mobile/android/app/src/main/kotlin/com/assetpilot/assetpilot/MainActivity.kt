@@ -2,21 +2,30 @@ package com.assetpilot.assetpilot
 
 import android.Manifest
 import android.app.LocaleManager
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import android.os.PersistableBundle
+import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "assetpilot/play_integrity"
     private val widgetChannelName = "assetpilot/widgets"
     private val pushChannelName = "assetpilot/push"
+
+    /** 要和 Activity 一起建立，系統才能把選好的檔案送回來。 */
+    private val files = FileExchange(this)
 
     /** 等著使用者回答要不要允許通知。 */
     private var permissionAnswer: MethodChannel.Result? = null
@@ -57,6 +66,37 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        // 這支手機在哪個時區，以及指定的時區現在和 UTC 差幾秒。Dart 端在 lib/platform/device_zone.dart。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/zone").setMethodCallHandler { call, result ->
+            // 不認得的代號會被當成 GMT，要自己分出來。
+            val asked = (call.arguments as? String)?.takeIf { it in TimeZone.getAvailableIDs() }?.let(TimeZone::getTimeZone)
+            result.success(
+                mapOf(
+                    "local" to TimeZone.getDefault().id,
+                    "seconds" to asked?.let { it.getOffset(System.currentTimeMillis()) / 1000 },
+                ),
+            )
+        }
+        // 顯示密鑰和復原碼時用。Dart 端在 lib/platform/private_screen.dart。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/private").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "protect" -> {
+                    if (call.arguments == true) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    result.success(null)
+                }
+                "copy" -> try {
+                    copyPrivate(call.arguments as String)
+                    result.success(null)
+                } catch (error: RuntimeException) {
+                    result.error("COPY_FAILED", error.javaClass.simpleName, null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pushChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(PushNotifications.permission(this))
@@ -79,6 +119,7 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/files").setMethodCallHandler(files)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "updateDashboard" -> {
@@ -115,6 +156,13 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** 標成敏感內容，系統複製後的預覽才會遮住。Android 13 以前沒有預覽，標了也沒關係。 */
+    private fun copyPrivate(text: String) {
+        val clip = ClipData.newPlainText("AssetPilot", text)
+        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     }
 
     private fun requestNotifications(result: MethodChannel.Result) {

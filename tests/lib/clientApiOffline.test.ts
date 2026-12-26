@@ -1,7 +1,7 @@
 // tests/lib/clientApiOffline.test.ts — fetch 錯誤分類回歸測試（PWA 離線記帳）
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ApiResponseError, BAD_REPLY, TIMEOUT_MS, apiGet, apiGetPersonal, apiPost, isNetworkError, isUncertain } from '../../lib/clientApi.ts';
+import { ApiResponseError, BAD_REPLY, LEDGER_GONE, TIMEOUT_MS, apiGet, apiGetPersonal, apiPost, isNetworkError, isUncertain } from '../../lib/clientApi.ts';
 
 test('apiGetPersonal 不帶目前的共享帳本標頭', async () => {
   const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -59,6 +59,27 @@ test('200 但內容不是 JSON 算失敗，寫入的呼叫端會當成不知道�
     assert.deepEqual(await apiPost('/api/x', {}), {});
     answer(() => new Response('<html>', { status: 503 }));
     await assert.rejects(() => apiGet('/api/x'), (error: ApiResponseError) => error.status === 503);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (windowDescriptor) Object.defineProperty(globalThis, 'window', windowDescriptor);
+    else delete (globalThis as unknown as Record<string, unknown>).window;
+  }
+});
+
+test('帳本不在了不能當成那一筆已經刪掉：伺服器都回 404，只有說明不同', async () => {
+  const windowDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const originalFetch = globalThis.fetch;
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { localStorage: { getItem: () => 'shared-ledger' }, dispatchEvent: () => true } });
+  const failure = async (url: string, error: string) => {
+    globalThis.fetch = (async () => new Response(JSON.stringify({ error }), { status: 404 })) as typeof fetch;
+    return apiPost(url, {}).then(() => null, (reason: ApiResponseError) => [reason.status, reason.code, reason.message]);
+  };
+  try {
+    const gone = '找不到帳本或沒有存取權';
+    assert.deepEqual(await failure('/api/stock-transactions/batch-delete?a=1', gone), [403, LEDGER_GONE, gone]);
+    assert.deepEqual(await failure('/api/transactions/1', '交易不存在'), [404, '交易不存在', '交易不存在']);
+    // 帳本管理本來就在問那一本還在不在。
+    assert.deepEqual(await failure('/api/ledgers/1/members', gone), [404, gone, gone]);
   } finally {
     globalThis.fetch = originalFetch;
     if (windowDescriptor) Object.defineProperty(globalThis, 'window', windowDescriptor);

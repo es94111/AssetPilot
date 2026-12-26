@@ -73,6 +73,32 @@ test('授權連線：預設只能看，權限真的存好，中斷後那個工�
   expect(await revoked(testUser.id, other)).toBe(false);
 });
 
+test('打開時別處改了查詢和權限：畫面跟著變，只改自己動過的，不會把舊的存回去', async ({ authedPage: page, testUser }) => {
+  const id = 'https://tool.example/oauth/client.json', url = `${CONNECTIONS}/${encodeURIComponent(id)}`;
+  await connect(testUser.id, id, '測試助理');
+  await page.goto(PAGE);
+  await page.getByRole('button', { name: '測試助理' }).click();
+  const sheet = page.getByRole('dialog', { name: '測試助理' }), create = sheet.getByRole('switch', { name: '可以新增' });
+  await create.click();
+  await expect.poll(async () => (await connections(page))[0].allowCreate).toBe(true);
+  await expect(create).toBeChecked();
+
+  // 在手機上改了，再回到這一頁。
+  await callApi(page, 'PATCH', url, { readTools: ['list_accounts', 'list_budgets'], allowCreate: false, allowUpdateNote: true });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(sheet.getByRole('checkbox', { name: '查詢標籤' })).not.toBeChecked();
+  await expect(sheet.getByRole('checkbox', { name: '查詢預算' })).toBeChecked();
+  await expect(create).not.toBeChecked();
+  await expect(sheet.getByRole('switch', { name: '可以改備註' })).toBeChecked();
+  await expect(sheet.getByRole('button', { name: '儲存' })).toHaveCount(0);
+
+  await sheet.getByRole('checkbox', { name: '查詢預算' }).uncheck();
+  const sent = page.waitForRequest((request) => request.method() === 'PATCH');
+  await sheet.getByRole('button', { name: '儲存' }).click();
+  expect((await sent).postDataJSON()).toEqual({ readTools: ['list_accounts'] });
+  await expect(sheet).toBeHidden();
+});
+
 test('權限沒有存好時開關回到原本的樣子；沒收到中斷的回應不會說已中斷', async ({ authedPage: page }) => {
   const clientId = 'https://tool.example/oauth/client.json';
   let linked = true;

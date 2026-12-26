@@ -64,6 +64,58 @@ void main() {
     );
   });
 
+  testWidgets('店名的分類建議', (tester) async {
+    FakeServer server() => FakeServer(
+      on: (_, path, _) => path == '/api/transactions/suggestions'
+          ? reply({
+              'enabled': true,
+              'suggestions': [
+                for (final id in ['衣服', '點心', '日用品']) {'categoryId': id},
+              ],
+            })
+          : null,
+    );
+    Future<void> fill({required bool open}) async {
+      Future<void> settle() async {
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+
+      await press(tester, '1280');
+      await tester.tap(find.byKey(const ValueKey('add-note')));
+      await settle();
+      await tester.enterText(find.byType(TextField).last, '路易');
+      await settle();
+      if (open) return;
+      await tester.tap(find.text('完成').last);
+      await settle();
+    }
+
+    await draw(
+      tester,
+      'suggested',
+      devices: _all,
+      themes: Brightness.values,
+      server: server,
+      act: () => fill(open: false),
+    );
+    await draw(
+      tester,
+      'suggested',
+      devices: [Device.iphone, _phone360, _wide],
+      scales: [2],
+      server: server,
+      act: () => fill(open: false),
+    );
+    await draw(
+      tester,
+      'suggested-typing',
+      devices: [Device.iphone, _phone360, _wide],
+      server: server,
+      act: () => fill(open: true),
+    );
+  });
+
   testWidgets('剛打開', (tester) async {
     await draw(tester, 'blank');
   });

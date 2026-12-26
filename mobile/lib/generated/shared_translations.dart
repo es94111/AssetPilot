@@ -3950,6 +3950,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiAddKeyPoint': '小數點',
     'uiAddKeyDelete': '刪除一個數字，長按全部清除',
     'uiAddKeyDoubleZero': '兩個零',
+    'uiAddSuggested': '建議',
     'uiAddStillLoading': '資料還在讀取，等一下再按一次。',
     'uiAddLoadFailed': '讀不到帳戶和分類，現在還不能存。已經打的內容會留著。',
     'uiAddOtherCurrency': '其他幣別',

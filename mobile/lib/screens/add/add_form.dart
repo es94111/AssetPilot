@@ -77,6 +77,14 @@ class AddForm extends ChangeNotifier with AmountInput, AddMoney {
 
   AddArrangement arrangement = const AddArrangement();
 
+  /// 依店名或備註建議的分類，排在最前面。見 `add_suggestions.dart`。
+  /// 已經刪掉的、不是這個類型的不能選，略過。
+  List<String> get suggested => [
+    for (final id in _suggested)
+      if (selectable.any((c) => c.id == id)) id,
+  ];
+  List<String> _suggested = const [];
+
   Category? categoryById(String? id) =>
       categories.where((c) => c.id == id).firstOrNull;
 
@@ -272,6 +280,12 @@ class AddForm extends ChangeNotifier with AmountInput, AddMoney {
 
   void setNote(String value) {
     note = value.trim();
+    notifyListeners();
+  }
+
+  void setSuggested(List<String> ids) {
+    if (ids.isEmpty && _suggested.isEmpty) return;
+    _suggested = ids;
     notifyListeners();
   }
 

@@ -23836,6 +23836,12 @@ abstract class AppLocalizations {
   /// **'兩個零'**
   String get uiAddKeyDoubleZero;
 
+  /// Web path: ui.add.suggested
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建議'**
+  String get uiAddSuggested;
+
   /// Web path: ui.add.stillLoading
   ///
   /// In zh_Hant_TW, this message translates to:

@@ -235,6 +235,16 @@ void main() {
     expect(find.text('測試通知送不出去：Google 拒絕'), findsOneWidget);
   });
 
+  testWidgets('測試時才知道這支手機已經被拿掉：開關跟著變成關閉，才能再打開', (tester) async {
+    await PushService.instance.turnOn('u1');
+    await open(tester);
+    expect(phoneOn(tester), isTrue);
+    server.pushPhone = null;
+    await press(tester, '傳送測試通知');
+    expect(has('先打開通知，再試一次'), findsOneWidget);
+    expect(phoneOn(tester), isFalse);
+  });
+
   testWidgets('一台都沒有時說明，也沒有測試的按鈕', (tester) async {
     server.browsers = [];
     await open(tester);

@@ -272,10 +272,12 @@ void main() {
           },
         ),
         auditLog(1, 'something.new', user: ''),
+        // 自動輪替金鑰的紀錄，伺服器寫的使用者是 system。
+        auditLog(2, 'keyring.rotation.completed', user: 'system'),
       ];
       await audits(tester);
       expect(find.text('something.new'), findsOneWidget);
-      expect(find.text('系統'), findsOneWidget);
+      expect(find.text('系統'), findsNWidgets(2));
       await press(tester, '改使用者角色');
       expect(has('已經刪除的使用者・超級管理員'), findsOneWidget);
       expect(find.text('mei@example.com'), findsOneWidget);

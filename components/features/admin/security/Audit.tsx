@@ -42,7 +42,8 @@ function useAuditWords(users: readonly User[] | null, failed: boolean) {
       result: (log: AuditLog) => word('results', log.result) || log.result || '—',
       role: (log: AuditLog) => word('roles', log.role) || log.role || '—',
       who: (log: AuditLog) => {
-        if (!log.user_id) return t('ui.admin.audit.system');
+        // 自動輪替金鑰時，伺服器寫的使用者是 system。
+        if (!log.user_id || log.user_id === 'system') return t('ui.admin.audit.system');
         if (!users) return failed ? log.user_id : '…';
         return users.find((user) => user.id === log.user_id)?.email || t('ui.admin.audit.gone');
       },

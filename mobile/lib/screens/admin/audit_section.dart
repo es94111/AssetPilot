@@ -283,7 +283,8 @@ class _AuditSectionState extends State<AuditSection> {
   /// 使用者名單還沒讀到時不能說他已經刪除。
   String _who(Json log) {
     final id = '${log['user_id'] ?? ''}';
-    if (id.isEmpty) return trKey('uiAdminAuditSystem');
+    // 自動輪替金鑰時，伺服器寫的使用者是 system。
+    if (id.isEmpty || id == 'system') return trKey('uiAdminAuditSystem');
     final users = _users.data;
     if (users == null) return _users.error == null ? '…' : id;
     final email =

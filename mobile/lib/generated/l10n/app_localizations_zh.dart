@@ -1504,6 +1504,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiPlanNoUndo => '刪除後不能復原。';
 
   @override
+  String get uiPlanUnsure => '沒收到回應，不確定有沒有存好。按「再試一次」會先核對，不會存成兩筆。';
+
+  @override
+  String get uiPlanEdit => '編輯';
+
+  @override
   String get uiBudgetTotalName => '總預算';
 
   @override
@@ -4734,6 +4740,189 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiAiCanCreateShort => '新增';
+
+  @override
+  String get uiAiCanNoteShort => '改備註';
+
+  @override
+  String get uiAiHowSteps => '要再連一個，怎麼做';
+
+  @override
+  String get uiAiHowTitle => '連上 ChatGPT 或 Claude';
+
+  @override
+  String get uiAiHowIntro => '連好後，可以直接問它「這個月吃飯花了多少」。它會讀這裡的帳來回答。';
+
+  @override
+  String get uiAiHowAddress => '連線位址';
+
+  @override
+  String get uiAiHowStep1 => '複製上面的連線位址。';
+
+  @override
+  String get uiAiHowStep2 =>
+      '打開 ChatGPT 或 Claude 的設定，找「連接器」（Connectors），選新增自訂的，把位址貼上。各家的名稱可能不同，有些方案沒有這個功能。';
+
+  @override
+  String get uiAiHowReadOnly =>
+      '剛連上時只能看，不能新增或修改。要多給權限，到下面點那個工具。30 天沒有用會自動失效，再連一次就好。';
+
+  @override
+  String get uiAiListTitle => '現在連了哪些';
+
+  @override
+  String get uiAiListEmpty => '還沒有連上任何工具';
+
+  @override
+  String get uiAiListEmptyHint => '照上面的步驟連好後，會出現在這裡。';
+
+  @override
+  String get uiAiListPartFailed => '有一部分沒有讀到，清單可能不完整。';
+
+  @override
+  String get uiAiListPersonal => '個人憑證';
+
+  @override
+  String get uiAiCanRead => '只能看';
+
+  @override
+  String get uiAiCanCreate => '可以新增';
+
+  @override
+  String get uiAiCanNote => '可以改備註';
+
+  @override
+  String uiAiCanReadAnd(Object list) {
+    return '可以看、$list';
+  }
+
+  @override
+  String get uiAiSheetCan => '可以做什麼';
+
+  @override
+  String get uiAiSheetRead => '可用的查詢工具';
+
+  @override
+  String get uiAiSheetReadWhat => '寫入開關立即生效。修改期限或勾選下方的查詢工具後，請按儲存。不同工具可能查到相同資料。';
+
+  @override
+  String get uiAiSheetCreateHint => '幫你記一筆交易或信用卡還款。只能新增，不能修改或刪除。';
+
+  @override
+  String get uiAiSheetNoteHint => '只能改交易的備註，金額、日期、分類都不能改。';
+
+  @override
+  String get uiAiSheetNever => '不管怎麼設定，它都不能刪除你的資料。';
+
+  @override
+  String get uiAiSheetSince => '第一次連上';
+
+  @override
+  String get uiAiCutAction => '中斷';
+
+  @override
+  String get uiAiCutTitle => '中斷這個 AI 工具？';
+
+  @override
+  String get uiAiCutEffect => '它會立刻不能再讀你的資料。';
+
+  @override
+  String get uiAiCutAgain => '要再用，得從那個工具重新連線，再允許一次。';
+
+  @override
+  String get uiAiCutKeep => '它之前幫你記的帳會留著，已經讀過的內容也收不回來。';
+
+  @override
+  String uiAiCutDone(Object name) {
+    return '已中斷「$name」';
+  }
+
+  @override
+  String get uiAiPatTitle => '進階：個人憑證';
+
+  @override
+  String get uiAiPatIntro => '有些工具不能用上面的方法登入，要自己貼一串憑證。多數人用不到。';
+
+  @override
+  String get uiAiPatAdd => '新增憑證';
+
+  @override
+  String get uiAiPatCreate => '建立憑證';
+
+  @override
+  String get uiAiPatNameHint => '寫給哪個工具用的，之後才認得出來。';
+
+  @override
+  String get uiAiPatOnce => '憑證建好了，現在就複製';
+
+  @override
+  String get uiAiPatOnceHint => '這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能看你的帳，不要貼給別人。';
+
+  @override
+  String get uiAiPatRevokeTitle => '撤銷這組憑證？';
+
+  @override
+  String get uiAiPatRevokeEffect => '用這組憑證的工具會立刻不能再讀你的資料。';
+
+  @override
+  String get uiAiPatRevokeNoUndo => '撤銷後不能恢復，要用就得重新建立一組。';
+
+  @override
+  String get uiAppAiStep3 => '它會打開 AssetPilot 的網頁請你登入。看清楚是哪個工具，按「允許連接」就連好了。';
+
+  @override
+  String get uiAppAiToolLedgers => '查詢可存取帳本';
+
+  @override
+  String get uiAppAiToolTransactions => '查詢交易明細';
+
+  @override
+  String get uiAppAiToolSummary => '彙整收支';
+
+  @override
+  String get uiAppAiToolAccounts => '查詢帳戶';
+
+  @override
+  String get uiAppAiToolCategories => '查詢收支分類';
+
+  @override
+  String get uiAppAiToolBudgets => '查詢預算';
+
+  @override
+  String get uiAppAiToolRecurring => '查詢固定收支';
+
+  @override
+  String get uiAppAiToolHoldings => '查詢股票持股';
+
+  @override
+  String get uiAppAiToolTrades => '查詢股票交易';
+
+  @override
+  String get uiAppAiToolDividends => '查詢股票股利';
+
+  @override
+  String get uiAppAiToolStockPlans => '查詢股票定期定額';
+
+  @override
+  String get uiAppAiToolRealized => '查詢股票已實現損益';
+
+  @override
+  String get uiAppAiToolRepayPreview => '信用卡還款分配試算';
+
+  @override
+  String get uiAppAiToolRepayments => '查詢信用卡還款紀錄';
+
+  @override
+  String get uiAppAiToolTags => '查詢標籤';
+
+  @override
+  String get uiAppAiToolGoals => '查詢儲蓄目標';
+
+  @override
+  String get uiAppAiToolLoans => '查詢還款計畫';
+
+  @override
   String get adminRoleChangeTitle => '調整使用者角色';
 
   @override
@@ -6038,6 +6227,89 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiCalendarTransferOut => '轉出';
+
+  @override
+  String get settingsApiIntegrationScopeTransactionsRead => '讀取交易';
+
+  @override
+  String get settingsApiIntegrationScopeTransactionsWrite => '新增交易';
+
+  @override
+  String get settingsApiIntegrationScopeAccountsRead => '讀取帳戶';
+
+  @override
+  String get settingsApiIntegrationScopeAccountsWrite => '新增帳戶';
+
+  @override
+  String get settingsApiIntegrationScopeCategoriesRead => '讀取分類';
+
+  @override
+  String get settingsApiIntegrationScopeCategoriesWrite => '管理分類';
+
+  @override
+  String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';
+
+  @override
+  String get settingsApiIntegrationScopePlanningRead => '查詢預算、儲蓄目標與還款計畫';
+
+  @override
+  String get settingsApiIntegrationScopePlanningWrite => '新增、修改與刪除預算、儲蓄目標及還款計畫';
+
+  @override
+  String get settingsApiIntegrationScopeActivityRead => '查詢轉帳、信用卡還款、帳戶活動與標籤統計';
+
+  @override
+  String get settingsApiIntegrationScopeActivityWrite => '維護轉帳、交易、信用卡還款與分類排序';
+
+  @override
+  String get settingsApiIntegrationScopeRecurringWrite => '維護與切換固定收支';
+
+  @override
+  String get settingsApiIntegrationScopeInvestmentsRead => '查詢持股、買賣、股利、績效與定期定額';
+
+  @override
+  String get settingsApiIntegrationScopeInvestmentsWrite =>
+      '維護股票、交易、股利、費率與定期定額（可連動現金）';
+
+  @override
+  String get settingsApiIntegrationScopeReportsRead => '查詢首頁、資產淨值、綜合報表與行事曆';
+
+  @override
+  String get settingsApiIntegrationScopeRatesRead => '查詢帳本匯率';
+
+  @override
+  String get settingsApiIntegrationScopeRatesWrite => '修改及刪除單一幣別匯率';
+
+  @override
+  String get settingsApiIntegrationScopeReconciliationRead => '查詢銀行對帳紀錄與格式';
+
+  @override
+  String get settingsApiIntegrationScopeReconciliationWrite => '匯入對帳單、管理對帳格式';
+
+  @override
+  String get settingsApiIntegrationScopeBatchWrite => '批次修改、刪除與匯入（需搭配各領域權限）';
+
+  @override
+  String get settingsApiIntegrationScopeFilesRead => '讀取交易照片與附件';
+
+  @override
+  String get settingsApiIntegrationScopeFilesWrite => '上傳或刪除交易附件';
+
+  @override
+  String get settingsApiIntegrationScopeExportRead => '匯出帳本檔案（需搭配各領域權限）';
+
+  @override
+  String get settingsApiIntegrationScopeReceiptsRecognize =>
+      '送收據影像給已設定的辨識服務（可能產生費用）';
+
+  @override
+  String get settingsApiIntegrationEventCreated => '交易新增';
+
+  @override
+  String get settingsApiIntegrationEventUpdated => '交易修改';
+
+  @override
+  String get settingsApiIntegrationEventDeleted => '交易刪除';
 
   @override
   String get uiLedgersList => '我的帳本';
@@ -7490,6 +7762,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String uiTxSeeMonth(Object month) {
     return '看 $month 月';
   }
+
+  @override
+  String get uiTagsStatsFailed => '這次沒有讀到，畫面是剛才的內容。';
 
   @override
   String uiInvestSplitOthers(Object count) {
@@ -9490,6 +9765,347 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uxNoToolMatches => '找不到符合的功能，換個關鍵字試試。';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesWrite => '綁定發票與編輯品項';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSettingsWrite =>
+      '管理發票存摺連線與預設分攤';
+
+  @override
+  String get uiApiWho => '這一頁是給會寫程式、或在用自動化工具的人。只想記帳的話用不到，不用設定。';
+
+  @override
+  String get uiApiCopy => '複製';
+
+  @override
+  String get uiApiCopied => '已複製';
+
+  @override
+  String get uiApiKeptMyself => '我已經自己存好了';
+
+  @override
+  String get uiApiKeptClose => '存好了，關閉';
+
+  @override
+  String get uiApiLost => '沒收到回應，所以看不到這次的內容。再試一次會先把剛才可能建好的那一個作廢，再給你新的。';
+
+  @override
+  String get uiApiName => '名稱';
+
+  @override
+  String get uiApiNeedName => '請輸入名稱';
+
+  @override
+  String get uiApiCreated => '建立';
+
+  @override
+  String get uiApiLastUsed => '最後使用';
+
+  @override
+  String get uiApiNeverUsed => '還沒用過';
+
+  @override
+  String get uiApiExpires => '到期';
+
+  @override
+  String get uiApiNoExpiry => '不會到期';
+
+  @override
+  String uiApiLastUsedAt(Object time) {
+    return '最後使用 $time';
+  }
+
+  @override
+  String uiApiExpiresOn(Object date) {
+    return '$date 到期';
+  }
+
+  @override
+  String uiApiExpiresSoon(Object days) {
+    return '$days 天後到期';
+  }
+
+  @override
+  String get uiApiExpiresToday => '今天到期';
+
+  @override
+  String uiApiExpiredOn(Object date) {
+    return '$date 已到期';
+  }
+
+  @override
+  String get uiApiPeriod => '可以用多久';
+
+  @override
+  String get uiApiDays30 => '30 天';
+
+  @override
+  String get uiApiDays90 => '90 天';
+
+  @override
+  String get uiApiDays365 => '1 年';
+
+  @override
+  String get uiApiCustom => '自己選日期';
+
+  @override
+  String get uiApiUntil => '用到哪一天';
+
+  @override
+  String get uiApiNeedDate => '請選今天以後的日期';
+
+  @override
+  String uiApiPast(Object count) {
+    return '已經不能用的（$count）';
+  }
+
+  @override
+  String get uiApiRevoked => '已撤銷';
+
+  @override
+  String get uiApiRevoke => '撤銷';
+
+  @override
+  String get uiApiTokenTitle => 'API 權杖';
+
+  @override
+  String get uiApiTokenIntro => '像一把鑰匙，讓你自己的程式讀寫記帳資料。每把只給需要的權限。';
+
+  @override
+  String get uiApiTokenAdd => '新增權杖';
+
+  @override
+  String get uiApiTokenEmpty => '還沒有權杖';
+
+  @override
+  String get uiApiTokenNameHint => '寫給誰用的，之後才認得出來，例如「家裡的自動化」。';
+
+  @override
+  String get uiApiTokenCanRead => '可以看';
+
+  @override
+  String get uiApiTokenCanWrite => '可以改';
+
+  @override
+  String get uiApiTokenNeedScope => '至少勾一個';
+
+  @override
+  String get uiApiTokenCreate => '建立權杖';
+
+  @override
+  String get uiApiTokenOnce => '權杖建好了，現在就複製';
+
+  @override
+  String get uiApiTokenOnceHint =>
+      '這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能讀寫你勾選的資料，不要貼給別人。';
+
+  @override
+  String get uiApiTokenScopes => '可以做什麼';
+
+  @override
+  String get uiApiTokenStarts => '開頭';
+
+  @override
+  String get uiApiTokenRevokeTitle => '撤銷這個權杖？';
+
+  @override
+  String get uiApiTokenRevokeEffect => '用這個權杖的程式會立刻連不上。';
+
+  @override
+  String get uiApiTokenRevokeKeep => '已經記好的帳都不受影響。';
+
+  @override
+  String get uiApiTokenRevokeNoUndo => '撤銷後不能恢復，要用就得重新建立一個。';
+
+  @override
+  String uiApiTokenRevokeDone(Object name) {
+    return '已撤銷「$name」';
+  }
+
+  @override
+  String get uiApiHookTitle => 'Webhook';
+
+  @override
+  String get uiApiHookIntro => '交易有變動時，主動通知你的程式。';
+
+  @override
+  String get uiApiHookAdd => '新增 Webhook';
+
+  @override
+  String get uiApiHookEdit => '編輯 Webhook';
+
+  @override
+  String get uiApiHookEmpty => '還沒有 Webhook';
+
+  @override
+  String get uiApiHookUrl => '通知到哪個網址';
+
+  @override
+  String get uiApiHookUrlHint => '要用 https:// 開頭，而且從網路上連得到，不能是家裡或公司內部的網址。';
+
+  @override
+  String get uiApiHookNeedUrl => '請輸入網址';
+
+  @override
+  String get uiApiHookBadUrl => '網址要用 https:// 開頭';
+
+  @override
+  String get uiApiHookEvents => '什麼時候通知';
+
+  @override
+  String get uiApiHookNeedEvent => '至少勾一個';
+
+  @override
+  String get uiApiHookCreated => '新增交易時';
+
+  @override
+  String get uiApiHookUpdated => '修改交易時';
+
+  @override
+  String get uiApiHookDeleted => '刪除交易時';
+
+  @override
+  String get uiApiHookCreate => '建立 Webhook';
+
+  @override
+  String get uiApiHookSaved => '已改好';
+
+  @override
+  String get uiApiHookOnce => 'Webhook 建好了，現在就複製密鑰';
+
+  @override
+  String get uiApiHookOnceHint => '密鑰只會出現這一次。你的程式用它確認通知真的是 AssetPilot 送的。';
+
+  @override
+  String get uiApiHookSecret => '簽章密鑰';
+
+  @override
+  String get uiApiHookHow => '怎麼確認是 AssetPilot 送的';
+
+  @override
+  String get uiApiHookHow1 => '每次通知都帶這個標頭：';
+
+  @override
+  String get uiApiHookHow2 =>
+      '把 t 的數字、一個半形句點、收到的原始內容接起來，用密鑰算 HMAC-SHA256，結果要和 v1 相同。';
+
+  @override
+  String get uiApiHookHow3 => 't 和現在差超過 5 分鐘就不要收，避免有人重送舊的通知。';
+
+  @override
+  String uiApiHookOk(Object time) {
+    return '上次送到 $time';
+  }
+
+  @override
+  String uiApiHookBad(Object time) {
+    return '上次沒送到 $time';
+  }
+
+  @override
+  String get uiApiHookNever => '還沒送過';
+
+  @override
+  String get uiApiHookOff => '已停用';
+
+  @override
+  String get uiApiHookOn => '送出通知';
+
+  @override
+  String get uiApiHookOnHint => '關掉後不再送，排隊中的也會取消。';
+
+  @override
+  String get uiApiHookRecent => '最近送出的';
+
+  @override
+  String get uiApiHookNone => '還沒有送過。交易有變動時就會出現在這裡。';
+
+  @override
+  String get uiApiHookRetry => '沒送到會自動再試，最多 5 次，不用自己重送。';
+
+  @override
+  String get uiApiHookSent => '送到了';
+
+  @override
+  String get uiApiHookWaiting => '等一下再試';
+
+  @override
+  String get uiApiHookQueued => '等著送出';
+
+  @override
+  String get uiApiHookFailed => '沒送到';
+
+  @override
+  String uiApiHookTries(Object count) {
+    return '試了 $count 次';
+  }
+
+  @override
+  String get uiApiHookWhyRedirect => '對方把網址轉到別的地方。請直接填最後的網址。';
+
+  @override
+  String uiApiHookWhyRefused(Object code) {
+    return '對方拒絕，可能是需要登入或沒有權限（$code）。';
+  }
+
+  @override
+  String uiApiHookWhyMissing(Object code) {
+    return '對方說沒有這個網址（$code）。請檢查網址。';
+  }
+
+  @override
+  String uiApiHookWhyRejected(Object code) {
+    return '對方不接受這個通知（$code）。';
+  }
+
+  @override
+  String uiApiHookWhyBroken(Object code) {
+    return '對方的伺服器出錯（$code）。';
+  }
+
+  @override
+  String get uiApiHookWhySlow => '對方太久沒有回應。';
+
+  @override
+  String get uiApiHookWhyHost => '找不到這個網址的主機。請檢查網址。';
+
+  @override
+  String get uiApiHookWhyPrivate => '網址指向內部網路，為了安全不會送出。';
+
+  @override
+  String get uiApiHookWhySecret => '密鑰讀不出來了。請刪除這個 Webhook，再重新建立。';
+
+  @override
+  String get uiApiHookWhyStopped => '這個 Webhook 停用了，所以沒有送。';
+
+  @override
+  String get uiApiHookWhyCertificate => '對方網站的安全憑證有問題。';
+
+  @override
+  String get uiApiHookWhyUnreachable => '連不上對方的伺服器。';
+
+  @override
+  String get uiApiHookDelTitle => '刪除這個 Webhook？';
+
+  @override
+  String get uiApiHookDelEffect => '之後有交易變動，不會再通知這個網址。';
+
+  @override
+  String get uiApiHookDelLog => '送出的紀錄也會一起刪除，不能復原。';
+
+  @override
+  String get uiApiHookDelDone => '已刪除 Webhook';
+
+  @override
+  String get uiAppApiCopyFailed => '沒有複製到。請長按上面的文字，選起來自己複製。';
 
   @override
   String get featuresInvoicesTitle => '發票';
@@ -11060,6 +11676,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiPlanNoUndo => '刪除後不能復原。';
 
   @override
+  String get uiPlanUnsure => '沒收到回應，不確定有沒有存好。按「再試一次」會先核對，不會存成兩筆。';
+
+  @override
+  String get uiPlanEdit => '編輯';
+
+  @override
   String get uiBudgetTotalName => '總預算';
 
   @override
@@ -14290,6 +14912,189 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiAiCanCreateShort => '新增';
+
+  @override
+  String get uiAiCanNoteShort => '改備註';
+
+  @override
+  String get uiAiHowSteps => '要再連一個，怎麼做';
+
+  @override
+  String get uiAiHowTitle => '連上 ChatGPT 或 Claude';
+
+  @override
+  String get uiAiHowIntro => '連好後，可以直接問它「這個月吃飯花了多少」。它會讀這裡的帳來回答。';
+
+  @override
+  String get uiAiHowAddress => '連線位址';
+
+  @override
+  String get uiAiHowStep1 => '複製上面的連線位址。';
+
+  @override
+  String get uiAiHowStep2 =>
+      '打開 ChatGPT 或 Claude 的設定，找「連接器」（Connectors），選新增自訂的，把位址貼上。各家的名稱可能不同，有些方案沒有這個功能。';
+
+  @override
+  String get uiAiHowReadOnly =>
+      '剛連上時只能看，不能新增或修改。要多給權限，到下面點那個工具。30 天沒有用會自動失效，再連一次就好。';
+
+  @override
+  String get uiAiListTitle => '現在連了哪些';
+
+  @override
+  String get uiAiListEmpty => '還沒有連上任何工具';
+
+  @override
+  String get uiAiListEmptyHint => '照上面的步驟連好後，會出現在這裡。';
+
+  @override
+  String get uiAiListPartFailed => '有一部分沒有讀到，清單可能不完整。';
+
+  @override
+  String get uiAiListPersonal => '個人憑證';
+
+  @override
+  String get uiAiCanRead => '只能看';
+
+  @override
+  String get uiAiCanCreate => '可以新增';
+
+  @override
+  String get uiAiCanNote => '可以改備註';
+
+  @override
+  String uiAiCanReadAnd(Object list) {
+    return '可以看、$list';
+  }
+
+  @override
+  String get uiAiSheetCan => '可以做什麼';
+
+  @override
+  String get uiAiSheetRead => '可用的查詢工具';
+
+  @override
+  String get uiAiSheetReadWhat => '寫入開關立即生效。修改期限或勾選下方的查詢工具後，請按儲存。不同工具可能查到相同資料。';
+
+  @override
+  String get uiAiSheetCreateHint => '幫你記一筆交易或信用卡還款。只能新增，不能修改或刪除。';
+
+  @override
+  String get uiAiSheetNoteHint => '只能改交易的備註，金額、日期、分類都不能改。';
+
+  @override
+  String get uiAiSheetNever => '不管怎麼設定，它都不能刪除你的資料。';
+
+  @override
+  String get uiAiSheetSince => '第一次連上';
+
+  @override
+  String get uiAiCutAction => '中斷';
+
+  @override
+  String get uiAiCutTitle => '中斷這個 AI 工具？';
+
+  @override
+  String get uiAiCutEffect => '它會立刻不能再讀你的資料。';
+
+  @override
+  String get uiAiCutAgain => '要再用，得從那個工具重新連線，再允許一次。';
+
+  @override
+  String get uiAiCutKeep => '它之前幫你記的帳會留著，已經讀過的內容也收不回來。';
+
+  @override
+  String uiAiCutDone(Object name) {
+    return '已中斷「$name」';
+  }
+
+  @override
+  String get uiAiPatTitle => '進階：個人憑證';
+
+  @override
+  String get uiAiPatIntro => '有些工具不能用上面的方法登入，要自己貼一串憑證。多數人用不到。';
+
+  @override
+  String get uiAiPatAdd => '新增憑證';
+
+  @override
+  String get uiAiPatCreate => '建立憑證';
+
+  @override
+  String get uiAiPatNameHint => '寫給哪個工具用的，之後才認得出來。';
+
+  @override
+  String get uiAiPatOnce => '憑證建好了，現在就複製';
+
+  @override
+  String get uiAiPatOnceHint => '這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能看你的帳，不要貼給別人。';
+
+  @override
+  String get uiAiPatRevokeTitle => '撤銷這組憑證？';
+
+  @override
+  String get uiAiPatRevokeEffect => '用這組憑證的工具會立刻不能再讀你的資料。';
+
+  @override
+  String get uiAiPatRevokeNoUndo => '撤銷後不能恢復，要用就得重新建立一組。';
+
+  @override
+  String get uiAppAiStep3 => '它會打開 AssetPilot 的網頁請你登入。看清楚是哪個工具，按「允許連接」就連好了。';
+
+  @override
+  String get uiAppAiToolLedgers => '查詢可存取帳本';
+
+  @override
+  String get uiAppAiToolTransactions => '查詢交易明細';
+
+  @override
+  String get uiAppAiToolSummary => '彙整收支';
+
+  @override
+  String get uiAppAiToolAccounts => '查詢帳戶';
+
+  @override
+  String get uiAppAiToolCategories => '查詢收支分類';
+
+  @override
+  String get uiAppAiToolBudgets => '查詢預算';
+
+  @override
+  String get uiAppAiToolRecurring => '查詢固定收支';
+
+  @override
+  String get uiAppAiToolHoldings => '查詢股票持股';
+
+  @override
+  String get uiAppAiToolTrades => '查詢股票交易';
+
+  @override
+  String get uiAppAiToolDividends => '查詢股票股利';
+
+  @override
+  String get uiAppAiToolStockPlans => '查詢股票定期定額';
+
+  @override
+  String get uiAppAiToolRealized => '查詢股票已實現損益';
+
+  @override
+  String get uiAppAiToolRepayPreview => '信用卡還款分配試算';
+
+  @override
+  String get uiAppAiToolRepayments => '查詢信用卡還款紀錄';
+
+  @override
+  String get uiAppAiToolTags => '查詢標籤';
+
+  @override
+  String get uiAppAiToolGoals => '查詢儲蓄目標';
+
+  @override
+  String get uiAppAiToolLoans => '查詢還款計畫';
+
+  @override
   String get adminRoleChangeTitle => '調整使用者角色';
 
   @override
@@ -15594,6 +16399,89 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiCalendarTransferOut => '轉出';
+
+  @override
+  String get settingsApiIntegrationScopeTransactionsRead => '讀取交易';
+
+  @override
+  String get settingsApiIntegrationScopeTransactionsWrite => '新增交易';
+
+  @override
+  String get settingsApiIntegrationScopeAccountsRead => '讀取帳戶';
+
+  @override
+  String get settingsApiIntegrationScopeAccountsWrite => '新增帳戶';
+
+  @override
+  String get settingsApiIntegrationScopeCategoriesRead => '讀取分類';
+
+  @override
+  String get settingsApiIntegrationScopeCategoriesWrite => '管理分類';
+
+  @override
+  String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';
+
+  @override
+  String get settingsApiIntegrationScopePlanningRead => '查詢預算、儲蓄目標與還款計畫';
+
+  @override
+  String get settingsApiIntegrationScopePlanningWrite => '新增、修改與刪除預算、儲蓄目標及還款計畫';
+
+  @override
+  String get settingsApiIntegrationScopeActivityRead => '查詢轉帳、信用卡還款、帳戶活動與標籤統計';
+
+  @override
+  String get settingsApiIntegrationScopeActivityWrite => '維護轉帳、交易、信用卡還款與分類排序';
+
+  @override
+  String get settingsApiIntegrationScopeRecurringWrite => '維護與切換固定收支';
+
+  @override
+  String get settingsApiIntegrationScopeInvestmentsRead => '查詢持股、買賣、股利、績效與定期定額';
+
+  @override
+  String get settingsApiIntegrationScopeInvestmentsWrite =>
+      '維護股票、交易、股利、費率與定期定額（可連動現金）';
+
+  @override
+  String get settingsApiIntegrationScopeReportsRead => '查詢首頁、資產淨值、綜合報表與行事曆';
+
+  @override
+  String get settingsApiIntegrationScopeRatesRead => '查詢帳本匯率';
+
+  @override
+  String get settingsApiIntegrationScopeRatesWrite => '修改及刪除單一幣別匯率';
+
+  @override
+  String get settingsApiIntegrationScopeReconciliationRead => '查詢銀行對帳紀錄與格式';
+
+  @override
+  String get settingsApiIntegrationScopeReconciliationWrite => '匯入對帳單、管理對帳格式';
+
+  @override
+  String get settingsApiIntegrationScopeBatchWrite => '批次修改、刪除與匯入（需搭配各領域權限）';
+
+  @override
+  String get settingsApiIntegrationScopeFilesRead => '讀取交易照片與附件';
+
+  @override
+  String get settingsApiIntegrationScopeFilesWrite => '上傳或刪除交易附件';
+
+  @override
+  String get settingsApiIntegrationScopeExportRead => '匯出帳本檔案（需搭配各領域權限）';
+
+  @override
+  String get settingsApiIntegrationScopeReceiptsRecognize =>
+      '送收據影像給已設定的辨識服務（可能產生費用）';
+
+  @override
+  String get settingsApiIntegrationEventCreated => '交易新增';
+
+  @override
+  String get settingsApiIntegrationEventUpdated => '交易修改';
+
+  @override
+  String get settingsApiIntegrationEventDeleted => '交易刪除';
 
   @override
   String get uiLedgersList => '我的帳本';
@@ -17046,6 +17934,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String uiTxSeeMonth(Object month) {
     return '看 $month 月';
   }
+
+  @override
+  String get uiTagsStatsFailed => '這次沒有讀到，畫面是剛才的內容。';
 
   @override
   String uiInvestSplitOthers(Object count) {
@@ -19046,6 +19937,347 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uxNoToolMatches => '找不到符合的功能，換個關鍵字試試。';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesRead => '讀取發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesWrite => '綁定發票與編輯品項';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSync => '同步發票';
+
+  @override
+  String get settingsApiIntegrationScopeInvoicesSettingsWrite =>
+      '管理發票存摺連線與預設分攤';
+
+  @override
+  String get uiApiWho => '這一頁是給會寫程式、或在用自動化工具的人。只想記帳的話用不到，不用設定。';
+
+  @override
+  String get uiApiCopy => '複製';
+
+  @override
+  String get uiApiCopied => '已複製';
+
+  @override
+  String get uiApiKeptMyself => '我已經自己存好了';
+
+  @override
+  String get uiApiKeptClose => '存好了，關閉';
+
+  @override
+  String get uiApiLost => '沒收到回應，所以看不到這次的內容。再試一次會先把剛才可能建好的那一個作廢，再給你新的。';
+
+  @override
+  String get uiApiName => '名稱';
+
+  @override
+  String get uiApiNeedName => '請輸入名稱';
+
+  @override
+  String get uiApiCreated => '建立';
+
+  @override
+  String get uiApiLastUsed => '最後使用';
+
+  @override
+  String get uiApiNeverUsed => '還沒用過';
+
+  @override
+  String get uiApiExpires => '到期';
+
+  @override
+  String get uiApiNoExpiry => '不會到期';
+
+  @override
+  String uiApiLastUsedAt(Object time) {
+    return '最後使用 $time';
+  }
+
+  @override
+  String uiApiExpiresOn(Object date) {
+    return '$date 到期';
+  }
+
+  @override
+  String uiApiExpiresSoon(Object days) {
+    return '$days 天後到期';
+  }
+
+  @override
+  String get uiApiExpiresToday => '今天到期';
+
+  @override
+  String uiApiExpiredOn(Object date) {
+    return '$date 已到期';
+  }
+
+  @override
+  String get uiApiPeriod => '可以用多久';
+
+  @override
+  String get uiApiDays30 => '30 天';
+
+  @override
+  String get uiApiDays90 => '90 天';
+
+  @override
+  String get uiApiDays365 => '1 年';
+
+  @override
+  String get uiApiCustom => '自己選日期';
+
+  @override
+  String get uiApiUntil => '用到哪一天';
+
+  @override
+  String get uiApiNeedDate => '請選今天以後的日期';
+
+  @override
+  String uiApiPast(Object count) {
+    return '已經不能用的（$count）';
+  }
+
+  @override
+  String get uiApiRevoked => '已撤銷';
+
+  @override
+  String get uiApiRevoke => '撤銷';
+
+  @override
+  String get uiApiTokenTitle => 'API 權杖';
+
+  @override
+  String get uiApiTokenIntro => '像一把鑰匙，讓你自己的程式讀寫記帳資料。每把只給需要的權限。';
+
+  @override
+  String get uiApiTokenAdd => '新增權杖';
+
+  @override
+  String get uiApiTokenEmpty => '還沒有權杖';
+
+  @override
+  String get uiApiTokenNameHint => '寫給誰用的，之後才認得出來，例如「家裡的自動化」。';
+
+  @override
+  String get uiApiTokenCanRead => '可以看';
+
+  @override
+  String get uiApiTokenCanWrite => '可以改';
+
+  @override
+  String get uiApiTokenNeedScope => '至少勾一個';
+
+  @override
+  String get uiApiTokenCreate => '建立權杖';
+
+  @override
+  String get uiApiTokenOnce => '權杖建好了，現在就複製';
+
+  @override
+  String get uiApiTokenOnceHint =>
+      '這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能讀寫你勾選的資料，不要貼給別人。';
+
+  @override
+  String get uiApiTokenScopes => '可以做什麼';
+
+  @override
+  String get uiApiTokenStarts => '開頭';
+
+  @override
+  String get uiApiTokenRevokeTitle => '撤銷這個權杖？';
+
+  @override
+  String get uiApiTokenRevokeEffect => '用這個權杖的程式會立刻連不上。';
+
+  @override
+  String get uiApiTokenRevokeKeep => '已經記好的帳都不受影響。';
+
+  @override
+  String get uiApiTokenRevokeNoUndo => '撤銷後不能恢復，要用就得重新建立一個。';
+
+  @override
+  String uiApiTokenRevokeDone(Object name) {
+    return '已撤銷「$name」';
+  }
+
+  @override
+  String get uiApiHookTitle => 'Webhook';
+
+  @override
+  String get uiApiHookIntro => '交易有變動時，主動通知你的程式。';
+
+  @override
+  String get uiApiHookAdd => '新增 Webhook';
+
+  @override
+  String get uiApiHookEdit => '編輯 Webhook';
+
+  @override
+  String get uiApiHookEmpty => '還沒有 Webhook';
+
+  @override
+  String get uiApiHookUrl => '通知到哪個網址';
+
+  @override
+  String get uiApiHookUrlHint => '要用 https:// 開頭，而且從網路上連得到，不能是家裡或公司內部的網址。';
+
+  @override
+  String get uiApiHookNeedUrl => '請輸入網址';
+
+  @override
+  String get uiApiHookBadUrl => '網址要用 https:// 開頭';
+
+  @override
+  String get uiApiHookEvents => '什麼時候通知';
+
+  @override
+  String get uiApiHookNeedEvent => '至少勾一個';
+
+  @override
+  String get uiApiHookCreated => '新增交易時';
+
+  @override
+  String get uiApiHookUpdated => '修改交易時';
+
+  @override
+  String get uiApiHookDeleted => '刪除交易時';
+
+  @override
+  String get uiApiHookCreate => '建立 Webhook';
+
+  @override
+  String get uiApiHookSaved => '已改好';
+
+  @override
+  String get uiApiHookOnce => 'Webhook 建好了，現在就複製密鑰';
+
+  @override
+  String get uiApiHookOnceHint => '密鑰只會出現這一次。你的程式用它確認通知真的是 AssetPilot 送的。';
+
+  @override
+  String get uiApiHookSecret => '簽章密鑰';
+
+  @override
+  String get uiApiHookHow => '怎麼確認是 AssetPilot 送的';
+
+  @override
+  String get uiApiHookHow1 => '每次通知都帶這個標頭：';
+
+  @override
+  String get uiApiHookHow2 =>
+      '把 t 的數字、一個半形句點、收到的原始內容接起來，用密鑰算 HMAC-SHA256，結果要和 v1 相同。';
+
+  @override
+  String get uiApiHookHow3 => 't 和現在差超過 5 分鐘就不要收，避免有人重送舊的通知。';
+
+  @override
+  String uiApiHookOk(Object time) {
+    return '上次送到 $time';
+  }
+
+  @override
+  String uiApiHookBad(Object time) {
+    return '上次沒送到 $time';
+  }
+
+  @override
+  String get uiApiHookNever => '還沒送過';
+
+  @override
+  String get uiApiHookOff => '已停用';
+
+  @override
+  String get uiApiHookOn => '送出通知';
+
+  @override
+  String get uiApiHookOnHint => '關掉後不再送，排隊中的也會取消。';
+
+  @override
+  String get uiApiHookRecent => '最近送出的';
+
+  @override
+  String get uiApiHookNone => '還沒有送過。交易有變動時就會出現在這裡。';
+
+  @override
+  String get uiApiHookRetry => '沒送到會自動再試，最多 5 次，不用自己重送。';
+
+  @override
+  String get uiApiHookSent => '送到了';
+
+  @override
+  String get uiApiHookWaiting => '等一下再試';
+
+  @override
+  String get uiApiHookQueued => '等著送出';
+
+  @override
+  String get uiApiHookFailed => '沒送到';
+
+  @override
+  String uiApiHookTries(Object count) {
+    return '試了 $count 次';
+  }
+
+  @override
+  String get uiApiHookWhyRedirect => '對方把網址轉到別的地方。請直接填最後的網址。';
+
+  @override
+  String uiApiHookWhyRefused(Object code) {
+    return '對方拒絕，可能是需要登入或沒有權限（$code）。';
+  }
+
+  @override
+  String uiApiHookWhyMissing(Object code) {
+    return '對方說沒有這個網址（$code）。請檢查網址。';
+  }
+
+  @override
+  String uiApiHookWhyRejected(Object code) {
+    return '對方不接受這個通知（$code）。';
+  }
+
+  @override
+  String uiApiHookWhyBroken(Object code) {
+    return '對方的伺服器出錯（$code）。';
+  }
+
+  @override
+  String get uiApiHookWhySlow => '對方太久沒有回應。';
+
+  @override
+  String get uiApiHookWhyHost => '找不到這個網址的主機。請檢查網址。';
+
+  @override
+  String get uiApiHookWhyPrivate => '網址指向內部網路，為了安全不會送出。';
+
+  @override
+  String get uiApiHookWhySecret => '密鑰讀不出來了。請刪除這個 Webhook，再重新建立。';
+
+  @override
+  String get uiApiHookWhyStopped => '這個 Webhook 停用了，所以沒有送。';
+
+  @override
+  String get uiApiHookWhyCertificate => '對方網站的安全憑證有問題。';
+
+  @override
+  String get uiApiHookWhyUnreachable => '連不上對方的伺服器。';
+
+  @override
+  String get uiApiHookDelTitle => '刪除這個 Webhook？';
+
+  @override
+  String get uiApiHookDelEffect => '之後有交易變動，不會再通知這個網址。';
+
+  @override
+  String get uiApiHookDelLog => '送出的紀錄也會一起刪除，不能復原。';
+
+  @override
+  String get uiApiHookDelDone => '已刪除 Webhook';
+
+  @override
+  String get uiAppApiCopyFailed => '沒有複製到。請長按上面的文字，選起來自己複製。';
 
   @override
   String get featuresInvoicesTitle => '發票';

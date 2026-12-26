@@ -2843,6 +2843,18 @@ abstract class AppLocalizations {
   /// **'刪除後不能復原。'**
   String get uiPlanNoUndo;
 
+  /// Web path: ui.plan.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。按「再試一次」會先核對，不會存成兩筆。'**
+  String get uiPlanUnsure;
+
+  /// Web path: ui.plan.edit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'編輯'**
+  String get uiPlanEdit;
+
   /// Web path: ui.budget.totalName
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -8275,6 +8287,360 @@ abstract class AppLocalizations {
   /// **'此卡費率 {rate}%，留空將自動計算'**
   String mobileDynamicCardRateAutoFee(Object rate);
 
+  /// Web path: ui.ai.can.createShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增'**
+  String get uiAiCanCreateShort;
+
+  /// Web path: ui.ai.can.noteShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改備註'**
+  String get uiAiCanNoteShort;
+
+  /// Web path: ui.ai.how.steps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要再連一個，怎麼做'**
+  String get uiAiHowSteps;
+
+  /// Web path: ui.ai.how.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連上 ChatGPT 或 Claude'**
+  String get uiAiHowTitle;
+
+  /// Web path: ui.ai.how.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連好後，可以直接問它「這個月吃飯花了多少」。它會讀這裡的帳來回答。'**
+  String get uiAiHowIntro;
+
+  /// Web path: ui.ai.how.address
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連線位址'**
+  String get uiAiHowAddress;
+
+  /// Web path: ui.ai.how.step1
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製上面的連線位址。'**
+  String get uiAiHowStep1;
+
+  /// Web path: ui.ai.how.step2
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開 ChatGPT 或 Claude 的設定，找「連接器」（Connectors），選新增自訂的，把位址貼上。各家的名稱可能不同，有些方案沒有這個功能。'**
+  String get uiAiHowStep2;
+
+  /// Web path: ui.ai.how.readOnly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛連上時只能看，不能新增或修改。要多給權限，到下面點那個工具。30 天沒有用會自動失效，再連一次就好。'**
+  String get uiAiHowReadOnly;
+
+  /// Web path: ui.ai.list.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在連了哪些'**
+  String get uiAiListTitle;
+
+  /// Web path: ui.ai.list.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有連上任何工具'**
+  String get uiAiListEmpty;
+
+  /// Web path: ui.ai.list.emptyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'照上面的步驟連好後，會出現在這裡。'**
+  String get uiAiListEmptyHint;
+
+  /// Web path: ui.ai.list.partFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有一部分沒有讀到，清單可能不完整。'**
+  String get uiAiListPartFailed;
+
+  /// Web path: ui.ai.list.personal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'個人憑證'**
+  String get uiAiListPersonal;
+
+  /// Web path: ui.ai.can.read
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只能看'**
+  String get uiAiCanRead;
+
+  /// Web path: ui.ai.can.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以新增'**
+  String get uiAiCanCreate;
+
+  /// Web path: ui.ai.can.note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以改備註'**
+  String get uiAiCanNote;
+
+  /// Web path: ui.ai.can.readAnd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以看、{list}'**
+  String uiAiCanReadAnd(Object list);
+
+  /// Web path: ui.ai.sheet.can
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以做什麼'**
+  String get uiAiSheetCan;
+
+  /// Web path: ui.ai.sheet.read
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可用的查詢工具'**
+  String get uiAiSheetRead;
+
+  /// Web path: ui.ai.sheet.readWhat
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寫入開關立即生效。修改期限或勾選下方的查詢工具後，請按儲存。不同工具可能查到相同資料。'**
+  String get uiAiSheetReadWhat;
+
+  /// Web path: ui.ai.sheet.createHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'幫你記一筆交易或信用卡還款。只能新增，不能修改或刪除。'**
+  String get uiAiSheetCreateHint;
+
+  /// Web path: ui.ai.sheet.noteHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只能改交易的備註，金額、日期、分類都不能改。'**
+  String get uiAiSheetNoteHint;
+
+  /// Web path: ui.ai.sheet.never
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不管怎麼設定，它都不能刪除你的資料。'**
+  String get uiAiSheetNever;
+
+  /// Web path: ui.ai.sheet.since
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第一次連上'**
+  String get uiAiSheetSince;
+
+  /// Web path: ui.ai.cut.action
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中斷'**
+  String get uiAiCutAction;
+
+  /// Web path: ui.ai.cut.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中斷這個 AI 工具？'**
+  String get uiAiCutTitle;
+
+  /// Web path: ui.ai.cut.effect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它會立刻不能再讀你的資料。'**
+  String get uiAiCutEffect;
+
+  /// Web path: ui.ai.cut.again
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要再用，得從那個工具重新連線，再允許一次。'**
+  String get uiAiCutAgain;
+
+  /// Web path: ui.ai.cut.keep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它之前幫你記的帳會留著，已經讀過的內容也收不回來。'**
+  String get uiAiCutKeep;
+
+  /// Web path: ui.ai.cut.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已中斷「{name}」'**
+  String uiAiCutDone(Object name);
+
+  /// Web path: ui.ai.pat.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'進階：個人憑證'**
+  String get uiAiPatTitle;
+
+  /// Web path: ui.ai.pat.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有些工具不能用上面的方法登入，要自己貼一串憑證。多數人用不到。'**
+  String get uiAiPatIntro;
+
+  /// Web path: ui.ai.pat.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增憑證'**
+  String get uiAiPatAdd;
+
+  /// Web path: ui.ai.pat.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立憑證'**
+  String get uiAiPatCreate;
+
+  /// Web path: ui.ai.pat.nameHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寫給哪個工具用的，之後才認得出來。'**
+  String get uiAiPatNameHint;
+
+  /// Web path: ui.ai.pat.once
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'憑證建好了，現在就複製'**
+  String get uiAiPatOnce;
+
+  /// Web path: ui.ai.pat.onceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能看你的帳，不要貼給別人。'**
+  String get uiAiPatOnceHint;
+
+  /// Web path: ui.ai.pat.revokeTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷這組憑證？'**
+  String get uiAiPatRevokeTitle;
+
+  /// Web path: ui.ai.pat.revokeEffect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用這組憑證的工具會立刻不能再讀你的資料。'**
+  String get uiAiPatRevokeEffect;
+
+  /// Web path: ui.ai.pat.revokeNoUndo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷後不能恢復，要用就得重新建立一組。'**
+  String get uiAiPatRevokeNoUndo;
+
+  /// Web path: ui.appAi.step3
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它會打開 AssetPilot 的網頁請你登入。看清楚是哪個工具，按「允許連接」就連好了。'**
+  String get uiAppAiStep3;
+
+  /// Web path: ui.appAi.toolLedgers
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢可存取帳本'**
+  String get uiAppAiToolLedgers;
+
+  /// Web path: ui.appAi.toolTransactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢交易明細'**
+  String get uiAppAiToolTransactions;
+
+  /// Web path: ui.appAi.toolSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'彙整收支'**
+  String get uiAppAiToolSummary;
+
+  /// Web path: ui.appAi.toolAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢帳戶'**
+  String get uiAppAiToolAccounts;
+
+  /// Web path: ui.appAi.toolCategories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢收支分類'**
+  String get uiAppAiToolCategories;
+
+  /// Web path: ui.appAi.toolBudgets
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢預算'**
+  String get uiAppAiToolBudgets;
+
+  /// Web path: ui.appAi.toolRecurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢固定收支'**
+  String get uiAppAiToolRecurring;
+
+  /// Web path: ui.appAi.toolHoldings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票持股'**
+  String get uiAppAiToolHoldings;
+
+  /// Web path: ui.appAi.toolTrades
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票交易'**
+  String get uiAppAiToolTrades;
+
+  /// Web path: ui.appAi.toolDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票股利'**
+  String get uiAppAiToolDividends;
+
+  /// Web path: ui.appAi.toolStockPlans
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票定期定額'**
+  String get uiAppAiToolStockPlans;
+
+  /// Web path: ui.appAi.toolRealized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢股票已實現損益'**
+  String get uiAppAiToolRealized;
+
+  /// Web path: ui.appAi.toolRepayPreview
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'信用卡還款分配試算'**
+  String get uiAppAiToolRepayPreview;
+
+  /// Web path: ui.appAi.toolRepayments
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢信用卡還款紀錄'**
+  String get uiAppAiToolRepayments;
+
+  /// Web path: ui.appAi.toolTags
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢標籤'**
+  String get uiAppAiToolTags;
+
+  /// Web path: ui.appAi.toolGoals
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢儲蓄目標'**
+  String get uiAppAiToolGoals;
+
+  /// Web path: ui.appAi.toolLoans
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢還款計畫'**
+  String get uiAppAiToolLoans;
+
   /// Web path: admin.roleChange.title
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -10574,6 +10940,168 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'轉出'**
   String get uiCalendarTransferOut;
+
+  /// Web path: settings.apiIntegration.scope.transactionsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取交易'**
+  String get settingsApiIntegrationScopeTransactionsRead;
+
+  /// Web path: settings.apiIntegration.scope.transactionsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增交易'**
+  String get settingsApiIntegrationScopeTransactionsWrite;
+
+  /// Web path: settings.apiIntegration.scope.accountsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取帳戶'**
+  String get settingsApiIntegrationScopeAccountsRead;
+
+  /// Web path: settings.apiIntegration.scope.accountsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增帳戶'**
+  String get settingsApiIntegrationScopeAccountsWrite;
+
+  /// Web path: settings.apiIntegration.scope.categoriesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取分類'**
+  String get settingsApiIntegrationScopeCategoriesRead;
+
+  /// Web path: settings.apiIntegration.scope.categoriesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理分類'**
+  String get settingsApiIntegrationScopeCategoriesWrite;
+
+  /// Web path: settings.apiIntegration.scope.webhooksManage
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理 Webhook'**
+  String get settingsApiIntegrationScopeWebhooksManage;
+
+  /// Web path: settings.apiIntegration.scope.planningRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢預算、儲蓄目標與還款計畫'**
+  String get settingsApiIntegrationScopePlanningRead;
+
+  /// Web path: settings.apiIntegration.scope.planningWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增、修改與刪除預算、儲蓄目標及還款計畫'**
+  String get settingsApiIntegrationScopePlanningWrite;
+
+  /// Web path: settings.apiIntegration.scope.activityRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢轉帳、信用卡還款、帳戶活動與標籤統計'**
+  String get settingsApiIntegrationScopeActivityRead;
+
+  /// Web path: settings.apiIntegration.scope.activityWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'維護轉帳、交易、信用卡還款與分類排序'**
+  String get settingsApiIntegrationScopeActivityWrite;
+
+  /// Web path: settings.apiIntegration.scope.recurringWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'維護與切換固定收支'**
+  String get settingsApiIntegrationScopeRecurringWrite;
+
+  /// Web path: settings.apiIntegration.scope.investmentsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢持股、買賣、股利、績效與定期定額'**
+  String get settingsApiIntegrationScopeInvestmentsRead;
+
+  /// Web path: settings.apiIntegration.scope.investmentsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'維護股票、交易、股利、費率與定期定額（可連動現金）'**
+  String get settingsApiIntegrationScopeInvestmentsWrite;
+
+  /// Web path: settings.apiIntegration.scope.reportsRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢首頁、資產淨值、綜合報表與行事曆'**
+  String get settingsApiIntegrationScopeReportsRead;
+
+  /// Web path: settings.apiIntegration.scope.ratesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢帳本匯率'**
+  String get settingsApiIntegrationScopeRatesRead;
+
+  /// Web path: settings.apiIntegration.scope.ratesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'修改及刪除單一幣別匯率'**
+  String get settingsApiIntegrationScopeRatesWrite;
+
+  /// Web path: settings.apiIntegration.scope.reconciliationRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'查詢銀行對帳紀錄與格式'**
+  String get settingsApiIntegrationScopeReconciliationRead;
+
+  /// Web path: settings.apiIntegration.scope.reconciliationWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入對帳單、管理對帳格式'**
+  String get settingsApiIntegrationScopeReconciliationWrite;
+
+  /// Web path: settings.apiIntegration.scope.batchWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'批次修改、刪除與匯入（需搭配各領域權限）'**
+  String get settingsApiIntegrationScopeBatchWrite;
+
+  /// Web path: settings.apiIntegration.scope.filesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取交易照片與附件'**
+  String get settingsApiIntegrationScopeFilesRead;
+
+  /// Web path: settings.apiIntegration.scope.filesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳或刪除交易附件'**
+  String get settingsApiIntegrationScopeFilesWrite;
+
+  /// Web path: settings.apiIntegration.scope.exportRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出帳本檔案（需搭配各領域權限）'**
+  String get settingsApiIntegrationScopeExportRead;
+
+  /// Web path: settings.apiIntegration.scope.receiptsRecognize
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送收據影像給已設定的辨識服務（可能產生費用）'**
+  String get settingsApiIntegrationScopeReceiptsRecognize;
+
+  /// Web path: settings.apiIntegration.event.created
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易新增'**
+  String get settingsApiIntegrationEventCreated;
+
+  /// Web path: settings.apiIntegration.event.updated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易修改'**
+  String get settingsApiIntegrationEventUpdated;
+
+  /// Web path: settings.apiIntegration.event.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易刪除'**
+  String get settingsApiIntegrationEventDeleted;
 
   /// Web path: ui.ledgers.list
   ///
@@ -13040,6 +13568,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'看 {month} 月'**
   String uiTxSeeMonth(Object month);
+
+  /// Web path: ui.tags.stats.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有讀到，畫面是剛才的內容。'**
+  String get uiTagsStatsFailed;
 
   /// Web path: ui.invest.split.others
   ///
@@ -16439,6 +16973,630 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'找不到符合的功能，換個關鍵字試試。'**
   String get uxNoToolMatches;
+
+  /// Web path: settings.apiIntegration.scope.invoicesRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀取發票'**
+  String get settingsApiIntegrationScopeInvoicesRead;
+
+  /// Web path: settings.apiIntegration.scope.invoicesWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁定發票與編輯品項'**
+  String get settingsApiIntegrationScopeInvoicesWrite;
+
+  /// Web path: settings.apiIntegration.scope.invoicesSync
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同步發票'**
+  String get settingsApiIntegrationScopeInvoicesSync;
+
+  /// Web path: settings.apiIntegration.scope.invoicesSettingsWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理發票存摺連線與預設分攤'**
+  String get settingsApiIntegrationScopeInvoicesSettingsWrite;
+
+  /// Web path: ui.api.who
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一頁是給會寫程式、或在用自動化工具的人。只想記帳的話用不到，不用設定。'**
+  String get uiApiWho;
+
+  /// Web path: ui.api.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製'**
+  String get uiApiCopy;
+
+  /// Web path: ui.api.copied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已複製'**
+  String get uiApiCopied;
+
+  /// Web path: ui.api.keptMyself
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我已經自己存好了'**
+  String get uiApiKeptMyself;
+
+  /// Web path: ui.api.keptClose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好了，關閉'**
+  String get uiApiKeptClose;
+
+  /// Web path: ui.api.lost
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，所以看不到這次的內容。再試一次會先把剛才可能建好的那一個作廢，再給你新的。'**
+  String get uiApiLost;
+
+  /// Web path: ui.api.name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'名稱'**
+  String get uiApiName;
+
+  /// Web path: ui.api.needName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請輸入名稱'**
+  String get uiApiNeedName;
+
+  /// Web path: ui.api.created
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立'**
+  String get uiApiCreated;
+
+  /// Web path: ui.api.lastUsed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後使用'**
+  String get uiApiLastUsed;
+
+  /// Web path: ui.api.neverUsed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒用過'**
+  String get uiApiNeverUsed;
+
+  /// Web path: ui.api.expires
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到期'**
+  String get uiApiExpires;
+
+  /// Web path: ui.api.noExpiry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不會到期'**
+  String get uiApiNoExpiry;
+
+  /// Web path: ui.api.lastUsedAt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後使用 {time}'**
+  String uiApiLastUsedAt(Object time);
+
+  /// Web path: ui.api.expiresOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 到期'**
+  String uiApiExpiresOn(Object date);
+
+  /// Web path: ui.api.expiresSoon
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{days} 天後到期'**
+  String uiApiExpiresSoon(Object days);
+
+  /// Web path: ui.api.expiresToday
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今天到期'**
+  String get uiApiExpiresToday;
+
+  /// Web path: ui.api.expiredOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 已到期'**
+  String uiApiExpiredOn(Object date);
+
+  /// Web path: ui.api.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以用多久'**
+  String get uiApiPeriod;
+
+  /// Web path: ui.api.days30
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'30 天'**
+  String get uiApiDays30;
+
+  /// Web path: ui.api.days90
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'90 天'**
+  String get uiApiDays90;
+
+  /// Web path: ui.api.days365
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'1 年'**
+  String get uiApiDays365;
+
+  /// Web path: ui.api.custom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自己選日期'**
+  String get uiApiCustom;
+
+  /// Web path: ui.api.until
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用到哪一天'**
+  String get uiApiUntil;
+
+  /// Web path: ui.api.needDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請選今天以後的日期'**
+  String get uiApiNeedDate;
+
+  /// Web path: ui.api.past
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經不能用的（{count}）'**
+  String uiApiPast(Object count);
+
+  /// Web path: ui.api.revoked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷'**
+  String get uiApiRevoked;
+
+  /// Web path: ui.api.revoke
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷'**
+  String get uiApiRevoke;
+
+  /// Web path: ui.api.token.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 權杖'**
+  String get uiApiTokenTitle;
+
+  /// Web path: ui.api.token.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'像一把鑰匙，讓你自己的程式讀寫記帳資料。每把只給需要的權限。'**
+  String get uiApiTokenIntro;
+
+  /// Web path: ui.api.token.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增權杖'**
+  String get uiApiTokenAdd;
+
+  /// Web path: ui.api.token.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有權杖'**
+  String get uiApiTokenEmpty;
+
+  /// Web path: ui.api.token.nameHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寫給誰用的，之後才認得出來，例如「家裡的自動化」。'**
+  String get uiApiTokenNameHint;
+
+  /// Web path: ui.api.token.canRead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以看'**
+  String get uiApiTokenCanRead;
+
+  /// Web path: ui.api.token.canWrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以改'**
+  String get uiApiTokenCanWrite;
+
+  /// Web path: ui.api.token.needScope
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'至少勾一個'**
+  String get uiApiTokenNeedScope;
+
+  /// Web path: ui.api.token.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立權杖'**
+  String get uiApiTokenCreate;
+
+  /// Web path: ui.api.token.once
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'權杖建好了，現在就複製'**
+  String get uiApiTokenOnce;
+
+  /// Web path: ui.api.token.onceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這串文字只會出現這一次，關掉後誰都看不到。拿到它的人就能讀寫你勾選的資料，不要貼給別人。'**
+  String get uiApiTokenOnceHint;
+
+  /// Web path: ui.api.token.scopes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以做什麼'**
+  String get uiApiTokenScopes;
+
+  /// Web path: ui.api.token.starts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開頭'**
+  String get uiApiTokenStarts;
+
+  /// Web path: ui.api.token.revokeTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷這個權杖？'**
+  String get uiApiTokenRevokeTitle;
+
+  /// Web path: ui.api.token.revokeEffect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用這個權杖的程式會立刻連不上。'**
+  String get uiApiTokenRevokeEffect;
+
+  /// Web path: ui.api.token.revokeKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經記好的帳都不受影響。'**
+  String get uiApiTokenRevokeKeep;
+
+  /// Web path: ui.api.token.revokeNoUndo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷後不能恢復，要用就得重新建立一個。'**
+  String get uiApiTokenRevokeNoUndo;
+
+  /// Web path: ui.api.token.revokeDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已撤銷「{name}」'**
+  String uiApiTokenRevokeDone(Object name);
+
+  /// Web path: ui.api.hook.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Webhook'**
+  String get uiApiHookTitle;
+
+  /// Web path: ui.api.hook.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易有變動時，主動通知你的程式。'**
+  String get uiApiHookIntro;
+
+  /// Web path: ui.api.hook.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增 Webhook'**
+  String get uiApiHookAdd;
+
+  /// Web path: ui.api.hook.edit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'編輯 Webhook'**
+  String get uiApiHookEdit;
+
+  /// Web path: ui.api.hook.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有 Webhook'**
+  String get uiApiHookEmpty;
+
+  /// Web path: ui.api.hook.url
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'通知到哪個網址'**
+  String get uiApiHookUrl;
+
+  /// Web path: ui.api.hook.urlHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要用 https:// 開頭，而且從網路上連得到，不能是家裡或公司內部的網址。'**
+  String get uiApiHookUrlHint;
+
+  /// Web path: ui.api.hook.needUrl
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請輸入網址'**
+  String get uiApiHookNeedUrl;
+
+  /// Web path: ui.api.hook.badUrl
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網址要用 https:// 開頭'**
+  String get uiApiHookBadUrl;
+
+  /// Web path: ui.api.hook.events
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'什麼時候通知'**
+  String get uiApiHookEvents;
+
+  /// Web path: ui.api.hook.needEvent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'至少勾一個'**
+  String get uiApiHookNeedEvent;
+
+  /// Web path: ui.api.hook.created
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增交易時'**
+  String get uiApiHookCreated;
+
+  /// Web path: ui.api.hook.updated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'修改交易時'**
+  String get uiApiHookUpdated;
+
+  /// Web path: ui.api.hook.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除交易時'**
+  String get uiApiHookDeleted;
+
+  /// Web path: ui.api.hook.create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立 Webhook'**
+  String get uiApiHookCreate;
+
+  /// Web path: ui.api.hook.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已改好'**
+  String get uiApiHookSaved;
+
+  /// Web path: ui.api.hook.once
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Webhook 建好了，現在就複製密鑰'**
+  String get uiApiHookOnce;
+
+  /// Web path: ui.api.hook.onceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'密鑰只會出現這一次。你的程式用它確認通知真的是 AssetPilot 送的。'**
+  String get uiApiHookOnceHint;
+
+  /// Web path: ui.api.hook.secret
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'簽章密鑰'**
+  String get uiApiHookSecret;
+
+  /// Web path: ui.api.hook.how
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'怎麼確認是 AssetPilot 送的'**
+  String get uiApiHookHow;
+
+  /// Web path: ui.api.hook.how1
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每次通知都帶這個標頭：'**
+  String get uiApiHookHow1;
+
+  /// Web path: ui.api.hook.how2
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把 t 的數字、一個半形句點、收到的原始內容接起來，用密鑰算 HMAC-SHA256，結果要和 v1 相同。'**
+  String get uiApiHookHow2;
+
+  /// Web path: ui.api.hook.how3
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'t 和現在差超過 5 分鐘就不要收，避免有人重送舊的通知。'**
+  String get uiApiHookHow3;
+
+  /// Web path: ui.api.hook.ok
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次送到 {time}'**
+  String uiApiHookOk(Object time);
+
+  /// Web path: ui.api.hook.bad
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次沒送到 {time}'**
+  String uiApiHookBad(Object time);
+
+  /// Web path: ui.api.hook.never
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒送過'**
+  String get uiApiHookNever;
+
+  /// Web path: ui.api.hook.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已停用'**
+  String get uiApiHookOff;
+
+  /// Web path: ui.api.hook.on
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送出通知'**
+  String get uiApiHookOn;
+
+  /// Web path: ui.api.hook.onHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'關掉後不再送，排隊中的也會取消。'**
+  String get uiApiHookOnHint;
+
+  /// Web path: ui.api.hook.recent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近送出的'**
+  String get uiApiHookRecent;
+
+  /// Web path: ui.api.hook.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有送過。交易有變動時就會出現在這裡。'**
+  String get uiApiHookNone;
+
+  /// Web path: ui.api.hook.retry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒送到會自動再試，最多 5 次，不用自己重送。'**
+  String get uiApiHookRetry;
+
+  /// Web path: ui.api.hook.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送到了'**
+  String get uiApiHookSent;
+
+  /// Web path: ui.api.hook.waiting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等一下再試'**
+  String get uiApiHookWaiting;
+
+  /// Web path: ui.api.hook.queued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等著送出'**
+  String get uiApiHookQueued;
+
+  /// Web path: ui.api.hook.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒送到'**
+  String get uiApiHookFailed;
+
+  /// Web path: ui.api.hook.tries
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'試了 {count} 次'**
+  String uiApiHookTries(Object count);
+
+  /// Web path: ui.api.hook.why.redirect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方把網址轉到別的地方。請直接填最後的網址。'**
+  String get uiApiHookWhyRedirect;
+
+  /// Web path: ui.api.hook.why.refused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方拒絕，可能是需要登入或沒有權限（{code}）。'**
+  String uiApiHookWhyRefused(Object code);
+
+  /// Web path: ui.api.hook.why.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方說沒有這個網址（{code}）。請檢查網址。'**
+  String uiApiHookWhyMissing(Object code);
+
+  /// Web path: ui.api.hook.why.rejected
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方不接受這個通知（{code}）。'**
+  String uiApiHookWhyRejected(Object code);
+
+  /// Web path: ui.api.hook.why.broken
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方的伺服器出錯（{code}）。'**
+  String uiApiHookWhyBroken(Object code);
+
+  /// Web path: ui.api.hook.why.slow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方太久沒有回應。'**
+  String get uiApiHookWhySlow;
+
+  /// Web path: ui.api.hook.why.host
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到這個網址的主機。請檢查網址。'**
+  String get uiApiHookWhyHost;
+
+  /// Web path: ui.api.hook.why.private
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網址指向內部網路，為了安全不會送出。'**
+  String get uiApiHookWhyPrivate;
+
+  /// Web path: ui.api.hook.why.secret
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'密鑰讀不出來了。請刪除這個 Webhook，再重新建立。'**
+  String get uiApiHookWhySecret;
+
+  /// Web path: ui.api.hook.why.stopped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個 Webhook 停用了，所以沒有送。'**
+  String get uiApiHookWhyStopped;
+
+  /// Web path: ui.api.hook.why.certificate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方網站的安全憑證有問題。'**
+  String get uiApiHookWhyCertificate;
+
+  /// Web path: ui.api.hook.why.unreachable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上對方的伺服器。'**
+  String get uiApiHookWhyUnreachable;
+
+  /// Web path: ui.api.hook.delTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這個 Webhook？'**
+  String get uiApiHookDelTitle;
+
+  /// Web path: ui.api.hook.delEffect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'之後有交易變動，不會再通知這個網址。'**
+  String get uiApiHookDelEffect;
+
+  /// Web path: ui.api.hook.delLog
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送出的紀錄也會一起刪除，不能復原。'**
+  String get uiApiHookDelLog;
+
+  /// Web path: ui.api.hook.delDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除 Webhook'**
+  String get uiApiHookDelDone;
+
+  /// Web path: ui.appApi.copyFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有複製到。請長按上面的文字，選起來自己複製。'**
+  String get uiAppApiCopyFailed;
 
   /// Web path: features.invoices.title
   ///

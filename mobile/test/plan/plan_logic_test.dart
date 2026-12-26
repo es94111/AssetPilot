@@ -6,6 +6,7 @@ import 'package:assetpilot/screens/plan/budget_rows.dart';
 import 'package:assetpilot/screens/plan/budget_save.dart';
 import 'package:assetpilot/screens/plan/plan_dates.dart';
 import 'package:assetpilot/screens/plan/plan_words.dart';
+import 'package:assetpilot/screens/plan/recurring_rows.dart';
 import 'package:assetpilot/screens/plan/recurring_save.dart';
 import 'package:assetpilot/screens/plan/recurring_source.dart';
 import 'package:assetpilot/screens/transactions/tx_refs.dart';
@@ -375,12 +376,29 @@ void main() {
       List<String> ids(List<Recurring> items) => [
         for (final item in items) item.id,
       ];
-      expect(ids(book.stuck), ['r7']);
+      expect(ids(book.trouble), ['r7']);
       expect(ids(book.soon), ['r2']);
       expect(ids(book.later), ['r3', 'r6', 'r1', 'r4', 'r5']);
       expect(ids(book.paused), ['r8']);
       expect((book.soonCount, book.soonAmount), (1, 1200));
       expect(book.monthlyIncome, 68500);
+    });
+
+    test('日期過了還沒記的排進沒有自動記帳，不算在 7 天內；今天的不算', () {
+      final book = _book([
+        _rule(100, 'out', '2026-10-20', last: '2026-10-20', next: '2026-11-20'),
+        _rule(200, 'shop', '2026-12-23'),
+        _rule(400, 'gym', '2026-12-24'),
+        _rule(800, 'gym', '2026-12-01', more: {'isActive': false}),
+        _rule(1600, 'gym', '2026-12-01', more: {'needsAttention': true}),
+      ]);
+      expect([for (final item in book.trouble) item.amount], [100, 1600, 200]);
+      expect((book.soonCount, book.soonAmount), (1, 400));
+      expect(book.canCatchUp, isTrue);
+      expect(troubleText(book, book.trouble.first), '從 11 月 20 日起有 2 期還沒記。');
+      expect(troubleText(book, book.trouble.last), '12 月 23 日這一期還沒記。');
+      // 只有停住的，按了也補不了。
+      expect(_book([book.trouble[1]]).canCatchUp, isFalse);
     });
 
     test('今天和第 7 天都算 7 天內，手續費也算進去', () {
@@ -416,9 +434,9 @@ void main() {
       Recurring at(String category, String account) =>
           Recurring.fromJson(rule('x', '', 1, category, account, '2026-01-01'));
       final book = _book(const []);
-      expect(book.trouble(at('gone', 'bank')), RecurringTrouble.category);
-      expect(book.trouble(at('out', 'gone')), RecurringTrouble.account);
-      expect(book.trouble(at('out', 'old')), RecurringTrouble.card);
+      expect(book.why(at('gone', 'bank')), RecurringTrouble.category);
+      expect(book.why(at('out', 'gone')), RecurringTrouble.account);
+      expect(book.why(at('out', 'old')), RecurringTrouble.card);
     });
 
     test('外幣換回原幣，存好後認得出是同一筆', () {

@@ -18,8 +18,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'admin_answers.dart';
 import 'admin_replies.dart';
 import 'category_answers.dart';
+import 'push_answers.dart';
 import 'settings_rows.dart';
 
+export 'push_answers.dart' show pushBrowser, pushBrowsers;
 export 'settings_rows.dart';
 
 /// 格式和伺服器產生的相同，不是真的復原碼。
@@ -27,7 +29,7 @@ final recoveryCodes = [
   for (var i = 0; i < 10; i++) 'TST$i-WXYZ-0123-4567-89AB-CDEF-GHJK-MNP$i',
 ];
 
-class SettingsServer {
+class SettingsServer with PushAnswers {
   Json user = {
     'id': 'u1',
     'email': 'demo@example.com',
@@ -82,24 +84,6 @@ class SettingsServer {
     {'id': 'rs_1', 'enabled': true},
     {'id': 'rs_2', 'enabled': false},
   ];
-
-  /// 手機通知：網站有沒有開放、登記了哪一支手機、要通知哪些。
-  Json pushSite = {
-    'android': true,
-    'ios': true,
-    'firebase': {
-      'projectId': 'demo',
-      'appId': '1:1:android:a',
-      'apiKey': 'key',
-      'senderId': '1',
-    },
-  };
-  Json? pushPhone;
-  Json pushKinds = {
-    'bill_due': true,
-    'budget_exceeded': true,
-    'dividend': false,
-  };
 
   List<Json> ledgers = [
     ledgerRow(personalLedger, 'Personal'),
@@ -241,6 +225,7 @@ class SettingsServer {
       return answerCategory(request, path, body);
     }
     if (path.startsWith('/api/admin/')) return answerAdmin(request, path, body);
+    if (answerPush(request.method, path, body) case final push?) return push;
     if (path == '/api/account/passkey/challenge') {
       return reply({
         'key': 'k',
@@ -328,24 +313,6 @@ class SettingsServer {
       case 'PUT /api/user/settings/smart-assist':
         smartAssist = body['enabled'] == true;
         return reply({'enabled': smartAssist});
-      case 'GET /api/push/device':
-        return reply({...pushSite, 'registered': pushPhone != null});
-      case 'PUT /api/push/device':
-        pushPhone = body;
-        return okReply;
-      case 'DELETE /api/push/device':
-        final removed = pushPhone == null ? 0 : 1;
-        pushPhone = null;
-        return reply({'ok': true, 'removed': removed});
-      case 'POST /api/push/device/test':
-        return pushPhone == null
-            ? reply({'error': '這支手機還沒有打開通知', 'code': 'NoSubscription'}, 409)
-            : okReply;
-      case 'GET /api/push/preferences':
-        return reply({'preferences': pushKinds});
-      case 'PUT /api/push/preferences':
-        pushKinds = {...pushKinds, ...body};
-        return reply({'ok': true, 'preferences': pushKinds});
       case 'GET /api/user/report-schedules':
         return reply(schedules);
       case 'GET /api/home':

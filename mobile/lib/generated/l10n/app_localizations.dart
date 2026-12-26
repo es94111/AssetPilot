@@ -1559,6 +1559,18 @@ abstract class AppLocalizations {
   /// **'讀不到通知的種類'**
   String get uiSettingsNotifyKindsUnread;
 
+  /// Web path: ui.settings.notify.kindOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」會通知你'**
+  String uiSettingsNotifyKindOn(Object name);
+
+  /// Web path: ui.settings.notify.kindOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」不再通知'**
+  String uiSettingsNotifyKindOff(Object name);
+
   /// Web path: ui.settings.notify.bill
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1595,11 +1607,125 @@ abstract class AppLocalizations {
   /// **'股利發放日當天'**
   String get uiSettingsNotifyDividendHint;
 
+  /// Web path: ui.settings.notify.devices
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收通知的裝置'**
+  String get uiSettingsNotifyDevices;
+
+  /// Web path: ui.settings.notify.devicesHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換手機或不用的裝置，可以從這裡拿掉。'**
+  String get uiSettingsNotifyDevicesHint;
+
+  /// Web path: ui.settings.notify.devicesNone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有裝置'**
+  String get uiSettingsNotifyDevicesNone;
+
+  /// Web path: ui.settings.notify.devicesNoneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開通知後，會出現在這裡，也可以傳一則測試。'**
+  String get uiSettingsNotifyDevicesNoneHint;
+
+  /// Web path: ui.settings.notify.devicesUnread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到收通知的裝置'**
+  String get uiSettingsNotifyDevicesUnread;
+
+  /// Web path: ui.settings.notify.since
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{when} 打開'**
+  String uiSettingsNotifySince(Object when);
+
+  /// Web path: ui.settings.notify.last
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次收到 {when}'**
+  String uiSettingsNotifyLast(Object when);
+
+  /// Web path: ui.settings.notify.never
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒收到過'**
+  String get uiSettingsNotifyNever;
+
+  /// Web path: ui.settings.notify.dead
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送不到，已經停了'**
+  String get uiSettingsNotifyDead;
+
+  /// Web path: ui.settings.notify.remove
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿掉'**
+  String get uiSettingsNotifyRemove;
+
+  /// Web path: ui.settings.notify.removeName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿掉 {name}'**
+  String uiSettingsNotifyRemoveName(Object name);
+
+  /// Web path: ui.settings.notify.removeTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿掉這台裝置？'**
+  String get uiSettingsNotifyRemoveTitle;
+
+  /// Web path: ui.settings.notify.removeEffect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它不會再收到推播通知'**
+  String get uiSettingsNotifyRemoveEffect;
+
+  /// Web path: ui.settings.notify.removeKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'它不會被登出，帳目也不會變'**
+  String get uiSettingsNotifyRemoveKeep;
+
+  /// Web path: ui.settings.notify.removeAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想再收到，要用那台裝置重新打開通知'**
+  String get uiSettingsNotifyRemoveAgain;
+
+  /// Web path: ui.settings.notify.removed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已拿掉「{name}」'**
+  String uiSettingsNotifyRemoved(Object name);
+
   /// Web path: ui.settings.notify.test
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'傳送測試通知'**
   String get uiSettingsNotifyTest;
+
+  /// Web path: ui.settings.notify.testSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'測試通知送到 {count} 台裝置了。沒看到的話，看看是不是開了勿擾模式。'**
+  String uiSettingsNotifyTestSent(Object count);
+
+  /// Web path: ui.settings.notify.testFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'測試通知送不出去：{reason}'**
+  String uiSettingsNotifyTestFailed(Object reason);
+
+  /// Web path: ui.settings.notify.testUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有送出去。看看裝置有沒有跳出通知。'**
+  String get uiSettingsNotifyTestUnsure;
 
   /// Web path: ui.settings.home.you
   ///
@@ -3233,11 +3359,47 @@ abstract class AppLocalizations {
   /// **'計入統計'**
   String get uiRecurringStatsIn;
 
+  /// Web path: ui.recurring.missedMany
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從 {date}起有 {count} 期還沒記。'**
+  String uiRecurringMissedMany(Object date, Object count);
+
+  /// Web path: ui.recurring.missedOne
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date}這一期還沒記。'**
+  String uiRecurringMissedOne(Object date);
+
+  /// Web path: ui.recurring.catchUp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在補記'**
+  String get uiRecurringCatchUp;
+
+  /// Web path: ui.recurring.trouble
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆沒有自動記帳'**
+  String uiRecurringTrouble(Object count);
+
   /// Web path: ui.recurring.soon
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'接下來 7 天'**
   String get uiRecurringSoon;
+
+  /// Web path: ui.recurring.caughtUp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補記了 {count} 筆'**
+  String uiRecurringCaughtUp(Object count);
+
+  /// Web path: ui.recurring.nothing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有需要補記的'**
+  String get uiRecurringNothing;
 
   /// Web path: ui.recurring.found.title
   ///
@@ -8711,11 +8873,17 @@ abstract class AppLocalizations {
   /// **'{count} 筆'**
   String uiAppPlanItems(Object count);
 
-  /// Web path: ui.appPlan.stuck
+  /// Web path: ui.appPlan.catchUpUnsure
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'需要處理'**
-  String get uiAppPlanStuck;
+  /// **'沒收到回應，不確定有沒有補記好。看一下重新讀取後的清單，還沒記的可以再按一次，同一期不會記兩次。'**
+  String get uiAppPlanCatchUpUnsure;
+
+  /// Web path: ui.appPlan.catchUpLeft
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 筆固定收支補不了，通常是金額或匯率不對。打開檢查，存好後再補記一次。'**
+  String uiAppPlanCatchUpLeft(Object count);
 
   /// Web path: ui.appPlan.withinWeek
   ///
@@ -19022,6 +19190,48 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'和網頁版共用，每一台打開通知的裝置都會收到。'**
   String get uiAppPushKindsHint;
+
+  /// Web path: ui.app.push.phoneName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'AssetPilot App（{system}）'**
+  String uiAppPushPhoneName(Object system);
+
+  /// Web path: ui.app.push.removeAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想再收到，打開「在這支手機通知我」就好'**
+  String get uiAppPushRemoveAgain;
+
+  /// Web path: ui.app.push.otherPhones
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'別支手機的 App 不會列在這裡。不想讓它收到通知，到「帳號與安全」把那支手機登出。'**
+  String get uiAppPushOtherPhones;
+
+  /// Web path: ui.app.push.webClosed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個網站還沒有開放瀏覽器的通知，要由管理員設定。'**
+  String get uiAppPushWebClosed;
+
+  /// Web path: ui.app.push.testWeb
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'傳送測試通知到瀏覽器'**
+  String get uiAppPushTestWeb;
+
+  /// Web path: ui.app.push.testWebHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'測試通知只會傳到上面的瀏覽器，不會傳到手機 App。'**
+  String get uiAppPushTestWebHint;
+
+  /// Web path: ui.app.push.testNone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有裝置收得到通知，可能已經被拿掉了。先打開通知，再試一次。'**
+  String get uiAppPushTestNone;
 
   /// Web path: ui.appSettings.captureHint
   ///

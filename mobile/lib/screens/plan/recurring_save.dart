@@ -1,7 +1,11 @@
+import 'dart:math';
+
+import '../../api/recurring_api.dart';
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../ledger_clock.dart';
 import '../../models.dart';
+import '../../offline/connectivity_service.dart';
 import '../transactions/tx_refs.dart';
 import 'plan_dates.dart';
 import 'plan_form.dart';
@@ -61,6 +65,43 @@ Future<PlanSaved> setRecurringActive(String id, bool active) async {
     // 還是連不上。
   }
   throw const PlanUnsure();
+}
+
+/// 補記了幾筆交易，還有幾筆固定收支補不了。
+typedef CaughtUp = ({int posted, int left});
+
+/// 把 [seen]（畫面上的固定收支）到今天為止沒記的都補上。沒收到可以用的回應時丟出
+/// [PlanUnsure]：同一期不會記兩次，可以再按一次。
+///
+/// 伺服器收到任何請求都會先自動補記，那些不算在它回的筆數裡，補不了的也只寫進它的紀錄，
+/// 所以要重讀清單，才知道實際多了幾筆、還剩哪些。
+Future<CaughtUp> catchUpRecurring(List<Recurring> seen) async {
+  final offline = !ConnectivityService.instance.online;
+  final int said;
+  try {
+    said = await ApiClient.instance.processRecurring();
+  } catch (error) {
+    final never = offline && error is ApiException && error.statusCode == 0;
+    if (never || !planUncertain(error)) rethrow;
+    throw const PlanUnsure();
+  }
+  final Map<String, Recurring> now;
+  try {
+    now = {for (final item in await listRecurring()) item.id: item};
+  } catch (_) {
+    if (said > 0) return (posted: said, left: 0);
+    throw const PlanUnsure();
+  }
+  final today = LedgerClock.today();
+  var posted = 0;
+  for (final item in seen.where((item) => item.missed(today))) {
+    final last = parseDay(now[item.id]?.lastGenerated);
+    if (last != null) posted += item.dueBetween(DateTime(0), last).length;
+  }
+  return (
+    posted: max(said, posted),
+    left: now.values.where((item) => item.missed(today)).length,
+  );
 }
 
 /// 帳上這一筆寫成送出的樣子。

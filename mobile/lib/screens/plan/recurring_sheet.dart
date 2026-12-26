@@ -10,7 +10,7 @@ import 'plan_words.dart';
 import 'recurring_rows.dart';
 import 'recurring_source.dart';
 
-enum RecurringAction { edit, toggle, delete }
+enum RecurringAction { catchUp, edit, toggle, delete }
 
 /// 一筆固定收支的內容、接下來三次的日期，以及可以做的事。
 Future<RecurringAction?> showRecurring(
@@ -18,10 +18,16 @@ Future<RecurringAction?> showRecurring(
   required RecurringBook book,
   required Recurring item,
   required bool readOnly,
+  required bool catchingUp,
 }) => apShowSheet<RecurringAction>(
   context,
   title: book.name(item),
-  builder: (context) => _Detail(book: book, item: item, readOnly: readOnly),
+  builder: (context) => _Detail(
+    book: book,
+    item: item,
+    readOnly: readOnly,
+    catchingUp: catchingUp,
+  ),
 );
 
 class _Detail extends StatelessWidget {
@@ -29,11 +35,12 @@ class _Detail extends StatelessWidget {
     required this.book,
     required this.item,
     required this.readOnly,
+    required this.catchingUp,
   });
 
   final RecurringBook book;
   final Recurring item;
-  final bool readOnly;
+  final bool readOnly, catchingUp;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +51,7 @@ class _Detail extends StatelessWidget {
     final category = book.refs.categoryPath(item.categoryId);
     final start = item.start, last = parseDay(item.lastGenerated);
     final stuck = item.isActive && item.needsAttention;
+    final missed = item.missed(today);
     void done(RecurringAction action) => Navigator.pop(context, action);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -65,12 +73,12 @@ class _Detail extends StatelessWidget {
             ].join('・'),
             style: ApType.body.copyWith(color: p.text2),
           ),
-          if (stuck) ...[
+          if (stuck || missed) ...[
             const SizedBox(height: 8),
             PlanNotice(troubleText(book, item)),
           ],
           const SizedBox(height: 8),
-          if (item.isActive && !stuck && start != null)
+          if (item.isActive && !stuck && !missed && start != null)
             PlanFact(
               trKey('uiAppPlanNextThree'),
               Text(
@@ -108,11 +116,24 @@ class _Detail extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           if (!readOnly) ...[
-            ApButton(
-              label: trKey(stuck ? 'uiAppPlanFix' : 'commonEdit'),
-              large: true,
-              onPressed: () => done(RecurringAction.edit),
-            ),
+            if (missed) ...[
+              ApButton(
+                label: trKey('uiRecurringCatchUp'),
+                large: true,
+                busy: catchingUp,
+                onPressed: () => done(RecurringAction.catchUp),
+              ),
+              const SizedBox(height: 8),
+              ApButton.outline(
+                label: trKey('commonEdit'),
+                onPressed: () => done(RecurringAction.edit),
+              ),
+            ] else
+              ApButton(
+                label: trKey(stuck ? 'uiAppPlanFix' : 'commonEdit'),
+                large: true,
+                onPressed: () => done(RecurringAction.edit),
+              ),
             const SizedBox(height: 8),
             ApButton.outline(
               label: trKey(

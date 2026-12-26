@@ -26,8 +26,10 @@ class ReportHero extends StatelessWidget {
     final comparison = data.comparison;
     final than = comparison == null ? '' : thanText(range, comparison, today);
     final average = data.dailyAverage(range, today);
+    ApMoney money(num value) =>
+        ApMoney(value, currency: view.currency, fit: true);
     final facts = [
-      if (comparison != null) (than, ApMoney(comparison.total, fit: true)),
+      if (comparison != null) (than, money(comparison.total)),
       // 舊的伺服器沒有每天的金額時，不寫 0。
       if (data.daily.isNotEmpty) ...[
         if (average != null)
@@ -35,7 +37,7 @@ class ReportHero extends StatelessWidget {
             trKey(
               expense ? 'uiReportsAverageExpense' : 'uiReportsAverageIncome',
             ),
-            ApMoney(average, fit: true),
+            money(average),
           ),
         (
           trKey(expense ? 'uiReportsDaysExpense' : 'uiReportsDaysIncome'),
@@ -55,7 +57,11 @@ class ReportHero extends StatelessWidget {
             style: ApType.body.copyWith(color: p.text2),
           ),
         ),
-        ApMoney.hero(data.total, key: const ValueKey('report-total')),
+        ApMoney.hero(
+          data.total,
+          key: const ValueKey('report-total'),
+          currency: view.currency,
+        ),
         if (!data.isEmpty && comparison != null) ...[
           const SizedBox(height: 2),
           PlanText(
@@ -123,7 +129,7 @@ class ReportHero extends StatelessWidget {
     );
     final reason = reasonOf(view);
     return [
-      changeText(view.kind, than, change),
+      changeText(view.kind, than, change, view.currency),
       if (reason != null) trKey('uiReportsMainly', {'name': groupName(reason)}),
     ].join();
   }
@@ -141,7 +147,12 @@ class _Facts extends StatelessWidget {
       return Column(
         children: [
           for (final (label, value) in items)
-            PlanFact(label, value is ApMoney ? ApMoney(value.value) : value),
+            PlanFact(
+              label,
+              value is ApMoney
+                  ? ApMoney(value.value, currency: value.currency)
+                  : value,
+            ),
         ],
       );
     }

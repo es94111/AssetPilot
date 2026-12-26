@@ -65,6 +65,7 @@ void main() {
       'type': 'expense',
       'from': '2026-12-01',
       'to': '2026-12-31',
+      'baseCurrency': 'TWD',
       'compare': '1',
     });
     final now = server.report('expense', '2026-12-01', '2026-12-24');

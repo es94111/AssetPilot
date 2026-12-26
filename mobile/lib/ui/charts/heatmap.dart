@@ -10,8 +10,8 @@ import '../money_format.dart';
 import 'chart_scale.dart';
 import 'chart_theme.dart';
 
-/// 每一級混進多少支出色，和網頁相同。
-const _mix = [0.08, 0.16, 0.26, 0.38, 0.52];
+/// 每一級混進多少支出色或收入色，和網頁相同。
+const heatMix = [0.09, 0.18, 0.28, 0.39, 0.51];
 
 /// 月曆格的位置，星期一在最左邊。
 class ApMonthGrid {
@@ -208,7 +208,7 @@ class ApHeatmap extends StatelessWidget {
     borderRadius: BorderRadius.circular(ApCorner.tag),
     color: level == null
         ? null
-        : Color.lerp(palette.surface, palette.expenseChart, _mix[level]),
+        : Color.lerp(palette.surface, palette.expenseChart, heatMix[level]),
     border: selected
         ? Border.all(color: palette.accentText, width: 2)
         : today

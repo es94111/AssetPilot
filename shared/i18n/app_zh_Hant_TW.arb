@@ -15888,14 +15888,12 @@
   "featuresStocksCommonBuy": "買進",
   "@featuresStocksCommonBuy": {
     "description": "Web path: features.stocks.common.buy",
-    "x-webPath": "features.stocks.common.buy",
-    "x-only": "web"
+    "x-webPath": "features.stocks.common.buy"
   },
   "featuresStocksCommonSell": "賣出",
   "@featuresStocksCommonSell": {
     "description": "Web path: features.stocks.common.sell",
-    "x-webPath": "features.stocks.common.sell",
-    "x-only": "web"
+    "x-webPath": "features.stocks.common.sell"
   },
   "featuresStocksPortfolioTitle": "持股總覽",
   "@featuresStocksPortfolioTitle": {
@@ -25800,8 +25798,7 @@
   "featuresReportsBaseCurrencyLabel": "基準幣別",
   "@featuresReportsBaseCurrencyLabel": {
     "description": "Web path: features.reports.baseCurrencyLabel",
-    "x-webPath": "features.reports.baseCurrencyLabel",
-    "x-only": "web"
+    "x-webPath": "features.reports.baseCurrencyLabel"
   },
   "featuresReportsRateSource": "匯率來源：{source}（{time}）",
   "@featuresReportsRateSource": {
@@ -25810,56 +25807,47 @@
     "placeholders": {
       "source": {},
       "time": {}
-    },
-    "x-only": "web"
+    }
   },
   "featuresReportsRateSourceIdentity": "基準幣別為 TWD，無須換算",
   "@featuresReportsRateSourceIdentity": {
     "description": "Web path: features.reports.rateSourceIdentity",
-    "x-webPath": "features.reports.rateSourceIdentity",
-    "x-only": "web"
+    "x-webPath": "features.reports.rateSourceIdentity"
   },
   "featuresReportsRateSourceManual": "手動輸入匯率",
   "@featuresReportsRateSourceManual": {
     "description": "Web path: features.reports.rateSourceManual",
-    "x-webPath": "features.reports.rateSourceManual",
-    "x-only": "web"
+    "x-webPath": "features.reports.rateSourceManual"
   },
   "featuresReportsRateSourceApi": "全球即時匯率 API（沿用既有快取）",
   "@featuresReportsRateSourceApi": {
     "description": "Web path: features.reports.rateSourceApi",
-    "x-webPath": "features.reports.rateSourceApi",
-    "x-only": "web"
+    "x-webPath": "features.reports.rateSourceApi"
   },
   "featuresReportsRateSourceDefault": "系統預設匯率（尚未設定該幣別）",
   "@featuresReportsRateSourceDefault": {
     "description": "Web path: features.reports.rateSourceDefault",
-    "x-webPath": "features.reports.rateSourceDefault",
-    "x-only": "web"
+    "x-webPath": "features.reports.rateSourceDefault"
   },
   "featuresReportsExportCsv": "匯出 CSV",
   "@featuresReportsExportCsv": {
     "description": "Web path: features.reports.exportCsv",
-    "x-webPath": "features.reports.exportCsv",
-    "x-only": "web"
+    "x-webPath": "features.reports.exportCsv"
   },
   "featuresReportsRateTimestampUnavailable": "未提供時間戳（系統預設匯率）",
   "@featuresReportsRateTimestampUnavailable": {
     "description": "Web path: features.reports.rateTimestampUnavailable",
-    "x-webPath": "features.reports.rateTimestampUnavailable",
-    "x-only": "web"
+    "x-webPath": "features.reports.rateTimestampUnavailable"
   },
   "featuresReportsHeatmapRangeLabel": "顯示範圍",
   "@featuresReportsHeatmapRangeLabel": {
     "description": "Web path: features.reports.heatmap.rangeLabel",
-    "x-webPath": "features.reports.heatmap.rangeLabel",
-    "x-only": "web"
+    "x-webPath": "features.reports.heatmap.rangeLabel"
   },
   "featuresReportsHeatmapRollingYear": "最近一年",
   "@featuresReportsHeatmapRollingYear": {
     "description": "Web path: features.reports.heatmap.rollingYear",
-    "x-webPath": "features.reports.heatmap.rollingYear",
-    "x-only": "web"
+    "x-webPath": "features.reports.heatmap.rollingYear"
   },
   "featuresReportsHeatmapYearOption": "{year} 年",
   "@featuresReportsHeatmapYearOption": {
@@ -25867,8 +25855,7 @@
     "x-webPath": "features.reports.heatmap.yearOption",
     "placeholders": {
       "year": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiReportsViewLabel": "看報表或熱力圖",
   "@uiReportsViewLabel": {
@@ -26334,8 +26321,7 @@
   "uiReportsCurrencyHint": "金額用帳本的匯率換算，只影響這一頁。",
   "@uiReportsCurrencyHint": {
     "description": "Web path: ui.reports.currencyHint",
-    "x-webPath": "ui.reports.currencyHint",
-    "x-only": "web"
+    "x-webPath": "ui.reports.currencyHint"
   },
   "uiReportsInCurrency": "以 {currency} 計算。",
   "@uiReportsInCurrency": {
@@ -26343,8 +26329,7 @@
     "x-webPath": "ui.reports.inCurrency",
     "placeholders": {
       "currency": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiReportsSchedule": "定期寄送報表",
   "@uiReportsSchedule": {
@@ -26363,44 +26348,37 @@
     "x-webPath": "ui.reports.noRate.title",
     "placeholders": {
       "currency": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiReportsNoRateHint": "你的資料都還在，只是算不出這種幣別的金額。到帳戶頁設定匯率，或先用台幣看。",
   "@uiReportsNoRateHint": {
     "description": "Web path: ui.reports.noRate.hint",
-    "x-webPath": "ui.reports.noRate.hint",
-    "x-only": "web"
+    "x-webPath": "ui.reports.noRate.hint"
   },
   "uiReportsNoRateViewer": "你的資料都還在，只是算不出這種幣別的金額。先用台幣看，或請帳本的擁有者設定匯率。",
   "@uiReportsNoRateViewer": {
     "description": "Web path: ui.reports.noRate.viewer",
-    "x-webPath": "ui.reports.noRate.viewer",
-    "x-only": "web"
+    "x-webPath": "ui.reports.noRate.viewer"
   },
   "uiReportsNoRateUseTwd": "用台幣看",
   "@uiReportsNoRateUseTwd": {
     "description": "Web path: ui.reports.noRate.useTwd",
-    "x-webPath": "ui.reports.noRate.useTwd",
-    "x-only": "web"
+    "x-webPath": "ui.reports.noRate.useTwd"
   },
   "uiReportsNoRateSetRate": "去設定匯率",
   "@uiReportsNoRateSetRate": {
     "description": "Web path: ui.reports.noRate.setRate",
-    "x-webPath": "ui.reports.noRate.setRate",
-    "x-only": "web"
+    "x-webPath": "ui.reports.noRate.setRate"
   },
   "uiReportsHeatmapExpense": "每天花多少",
   "@uiReportsHeatmapExpense": {
     "description": "Web path: ui.reports.heatmap.expense",
-    "x-webPath": "ui.reports.heatmap.expense",
-    "x-only": "web"
+    "x-webPath": "ui.reports.heatmap.expense"
   },
   "uiReportsHeatmapIncome": "每天收入多少",
   "@uiReportsHeatmapIncome": {
     "description": "Web path: ui.reports.heatmap.income",
-    "x-webPath": "ui.reports.heatmap.income",
-    "x-only": "web"
+    "x-webPath": "ui.reports.heatmap.income"
   },
   "uiAppReportsCustomHint": "自己選開始和結束的日子",
   "@uiAppReportsCustomHint": {
@@ -26438,7 +26416,7 @@
     "x-webPath": "ui.app.reports.heatmap",
     "x-only": "app"
   },
-  "uiAppReportsHeatmapHint": "用深淺看一整年哪幾天花得多，也可以匯出成檔案",
+  "uiAppReportsHeatmapHint": "用深淺看一整年哪幾天花得多、哪幾天有收入",
   "@uiAppReportsHeatmapHint": {
     "description": "Web path: ui.app.reports.heatmapHint",
     "x-webPath": "ui.app.reports.heatmapHint",
@@ -26450,7 +26428,7 @@
     "x-webPath": "ui.appReports.board",
     "x-only": "app"
   },
-  "uiAppReportsBoardHint": "一整年每個月的收支與資產，放在同一張表",
+  "uiAppReportsBoardHint": "今年每個月的收支、資產與負債",
   "@uiAppReportsBoardHint": {
     "description": "Web path: ui.appReports.boardHint",
     "x-webPath": "ui.appReports.boardHint",
@@ -27280,8 +27258,7 @@
     "x-webPath": "ui.board.saved",
     "placeholders": {
       "year": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiBoardOverspent": "{year} 年到現在多花了",
   "@uiBoardOverspent": {
@@ -27289,8 +27266,7 @@
     "x-webPath": "ui.board.overspent",
     "placeholders": {
       "year": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiBoardRate": "存下收入的 {rate}",
   "@uiBoardRate": {
@@ -27298,50 +27274,42 @@
     "x-webPath": "ui.board.rate",
     "placeholders": {
       "rate": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiBoardIncomeWithDividends": "收入（含現金股利）",
   "@uiBoardIncomeWithDividends": {
     "description": "Web path: ui.board.incomeWithDividends",
-    "x-webPath": "ui.board.incomeWithDividends",
-    "x-only": "web"
+    "x-webPath": "ui.board.incomeWithDividends"
   },
   "uiBoardDividendNote": "收入含現金股利。報表和首頁的收入只算記帳的，不含股利。",
   "@uiBoardDividendNote": {
     "description": "Web path: ui.board.dividendNote",
-    "x-webPath": "ui.board.dividendNote",
-    "x-only": "web"
+    "x-webPath": "ui.board.dividendNote"
   },
   "uiBoardSpentMore": "支出比收入多",
   "@uiBoardSpentMore": {
     "description": "Web path: ui.board.spentMore",
-    "x-webPath": "ui.board.spentMore",
-    "x-only": "web"
+    "x-webPath": "ui.board.spentMore"
   },
   "uiBoardNoIncome": "今年還沒有收入的紀錄",
   "@uiBoardNoIncome": {
     "description": "Web path: ui.board.noIncome",
-    "x-webPath": "ui.board.noIncome",
-    "x-only": "web"
+    "x-webPath": "ui.board.noIncome"
   },
   "uiBoardPersonal": "只看你自己的個人帳本，切換帳本也不會變。",
   "@uiBoardPersonal": {
     "description": "Web path: ui.board.personal",
-    "x-webPath": "ui.board.personal",
-    "x-only": "web"
+    "x-webPath": "ui.board.personal"
   },
   "uiBoardChart": "每月的收入與支出",
   "@uiBoardChart": {
     "description": "Web path: ui.board.chart",
-    "x-webPath": "ui.board.chart",
-    "x-only": "web"
+    "x-webPath": "ui.board.chart"
   },
   "uiBoardFlow": "每月收支",
   "@uiBoardFlow": {
     "description": "Web path: ui.board.flow",
-    "x-webPath": "ui.board.flow",
-    "x-only": "web"
+    "x-webPath": "ui.board.flow"
   },
   "uiBoardFlowLabel": "{year} 年每月收支",
   "@uiBoardFlowLabel": {
@@ -27349,26 +27317,22 @@
     "x-webPath": "ui.board.flowLabel",
     "placeholders": {
       "year": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiBoardSavingRate": "儲蓄率",
   "@uiBoardSavingRate": {
     "description": "Web path: ui.board.savingRate",
-    "x-webPath": "ui.board.savingRate",
-    "x-only": "web"
+    "x-webPath": "ui.board.savingRate"
   },
   "uiBoardStock": "每月資產與負債",
   "@uiBoardStock": {
     "description": "Web path: ui.board.stock",
-    "x-webPath": "ui.board.stock",
-    "x-only": "web"
+    "x-webPath": "ui.board.stock"
   },
   "uiBoardStockNote": "每個月底的金額，最近一個月是現在。",
   "@uiBoardStockNote": {
     "description": "Web path: ui.board.stockNote",
-    "x-webPath": "ui.board.stockNote",
-    "x-only": "web"
+    "x-webPath": "ui.board.stockNote"
   },
   "uiBoardStockLabel": "{year} 年每月資產與負債",
   "@uiBoardStockLabel": {
@@ -27376,68 +27340,57 @@
     "x-webPath": "ui.board.stockLabel",
     "placeholders": {
       "year": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiBoardYearChange": "今年增減",
   "@uiBoardYearChange": {
     "description": "Web path: ui.board.yearChange",
-    "x-webPath": "ui.board.yearChange",
-    "x-only": "web"
+    "x-webPath": "ui.board.yearChange"
   },
   "uiBoardYearRatio": "增減比例",
   "@uiBoardYearRatio": {
     "description": "Web path: ui.board.yearRatio",
-    "x-webPath": "ui.board.yearRatio",
-    "x-only": "web"
+    "x-webPath": "ui.board.yearRatio"
   },
   "uiBoardAsset": "資產，還沒扣欠款",
   "@uiBoardAsset": {
     "description": "Web path: ui.board.asset",
-    "x-webPath": "ui.board.asset",
-    "x-only": "web"
+    "x-webPath": "ui.board.asset"
   },
   "uiBoardDebt": "負債",
   "@uiBoardDebt": {
     "description": "Web path: ui.board.debt",
-    "x-webPath": "ui.board.debt",
-    "x-only": "web"
+    "x-webPath": "ui.board.debt"
   },
   "uiBoardOtherAccounts": "證券與其他帳戶",
   "@uiBoardOtherAccounts": {
     "description": "Web path: ui.board.otherAccounts",
-    "x-webPath": "ui.board.otherAccounts",
-    "x-only": "web"
+    "x-webPath": "ui.board.otherAccounts"
   },
   "uiBoardGrowth": "總資產月成長",
   "@uiBoardGrowth": {
     "description": "Web path: ui.board.growth",
-    "x-webPath": "ui.board.growth",
-    "x-only": "web"
+    "x-webPath": "ui.board.growth"
   },
   "uiBoardExpand": "全部展開",
   "@uiBoardExpand": {
     "description": "Web path: ui.board.expand",
-    "x-webPath": "ui.board.expand",
-    "x-only": "web"
+    "x-webPath": "ui.board.expand"
   },
   "uiBoardCollapse": "全部收合",
   "@uiBoardCollapse": {
     "description": "Web path: ui.board.collapse",
-    "x-webPath": "ui.board.collapse",
-    "x-only": "web"
+    "x-webPath": "ui.board.collapse"
   },
   "uiBoardEmpty": "今年還沒有紀錄",
   "@uiBoardEmpty": {
     "description": "Web path: ui.board.empty",
-    "x-webPath": "ui.board.empty",
-    "x-only": "web"
+    "x-webPath": "ui.board.empty"
   },
   "uiBoardEmptyHint": "記了收支或新增帳戶，就會看到每個月的變化。",
   "@uiBoardEmptyHint": {
     "description": "Web path: ui.board.emptyHint",
-    "x-webPath": "ui.board.emptyHint",
-    "x-only": "web"
+    "x-webPath": "ui.board.emptyHint"
   },
   "uiBoardPricesPending": "＊正在查月底的收盤價，{months}先用現在的股價算，查好會自動更新。",
   "@uiBoardPricesPending": {
@@ -27445,8 +27398,7 @@
     "x-webPath": "ui.board.pricesPending",
     "placeholders": {
       "months": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiBoardPricesMissing": "＊{months}有股票沒有月底的收盤價，用現在的股價算。",
   "@uiBoardPricesMissing": {
@@ -27454,8 +27406,7 @@
     "x-webPath": "ui.board.pricesMissing",
     "placeholders": {
       "months": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiChartShowTable": "看表格",
   "@uiChartShowTable": {
@@ -27482,8 +27433,7 @@
   "uiChartEmpty": "這段期間沒有資料",
   "@uiChartEmpty": {
     "description": "Web path: ui.chart.empty",
-    "x-webPath": "ui.chart.empty",
-    "x-only": "web"
+    "x-webPath": "ui.chart.empty"
   },
   "uiChartSingle": "再多一筆紀錄，就能看出走勢",
   "@uiChartSingle": {
@@ -27518,8 +27468,7 @@
   "uiChartDate": "日期",
   "@uiChartDate": {
     "description": "Web path: ui.chart.date",
-    "x-webPath": "ui.chart.date",
-    "x-only": "web"
+    "x-webPath": "ui.chart.date"
   },
   "uiChartPeriod": "期間",
   "@uiChartPeriod": {
@@ -27566,8 +27515,7 @@
   "uiChartNet": "結餘",
   "@uiChartNet": {
     "description": "Web path: ui.chart.net",
-    "x-webPath": "ui.chart.net",
-    "x-only": "web"
+    "x-webPath": "ui.chart.net"
   },
   "uiChartYear": "{year}年",
   "@uiChartYear": {
@@ -27656,8 +27604,7 @@
       "total": {},
       "day": {},
       "most": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiChartSpentDays": "{count} 天有花錢",
   "@uiChartSpentDays": {
@@ -27670,32 +27617,27 @@
   "uiChartNoSpend": "沒有花錢",
   "@uiChartNoSpend": {
     "description": "Web path: ui.chart.noSpend",
-    "x-webPath": "ui.chart.noSpend",
-    "x-only": "web"
+    "x-webPath": "ui.chart.noSpend"
   },
   "uiChartNoSpendYet": "還沒有支出",
   "@uiChartNoSpendYet": {
     "description": "Web path: ui.chart.noSpendYet",
-    "x-webPath": "ui.chart.noSpendYet",
-    "x-only": "web"
+    "x-webPath": "ui.chart.noSpendYet"
   },
   "uiChartNotYet": "還沒到",
   "@uiChartNotYet": {
     "description": "Web path: ui.chart.notYet",
-    "x-webPath": "ui.chart.notYet",
-    "x-only": "web"
+    "x-webPath": "ui.chart.notYet"
   },
   "uiChartLess": "少",
   "@uiChartLess": {
     "description": "Web path: ui.chart.less",
-    "x-webPath": "ui.chart.less",
-    "x-only": "web"
+    "x-webPath": "ui.chart.less"
   },
   "uiChartMore": "多",
   "@uiChartMore": {
     "description": "Web path: ui.chart.more",
-    "x-webPath": "ui.chart.more",
-    "x-only": "web"
+    "x-webPath": "ui.chart.more"
   },
   "uiChartWeekMon": "一",
   "@uiChartWeekMon": {
@@ -27742,14 +27684,12 @@
   "uiChartNoIncome": "沒有收入",
   "@uiChartNoIncome": {
     "description": "Web path: ui.chart.noIncome",
-    "x-webPath": "ui.chart.noIncome",
-    "x-only": "web"
+    "x-webPath": "ui.chart.noIncome"
   },
   "uiChartNoIncomeYet": "還沒有收入",
   "@uiChartNoIncomeYet": {
     "description": "Web path: ui.chart.noIncomeYet",
-    "x-webPath": "ui.chart.noIncomeYet",
-    "x-only": "web"
+    "x-webPath": "ui.chart.noIncomeYet"
   },
   "uiChartIncomeDays": "{count} 天有收入",
   "@uiChartIncomeDays": {
@@ -27757,8 +27697,7 @@
     "x-webPath": "ui.chart.incomeDays",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiChartDailyIncomeTable": "每天收入多少",
   "@uiChartDailyIncomeTable": {
@@ -27775,8 +27714,7 @@
       "total": {},
       "day": {},
       "most": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiChartChangeMore": "多 {amount}",
   "@uiChartChangeMore": {
@@ -28281,8 +28219,7 @@
   "uiHomeNetWorthTitle": "總資產",
   "@uiHomeNetWorthTitle": {
     "description": "Web path: ui.home.netWorth.title",
-    "x-webPath": "ui.home.netWorth.title",
-    "x-only": "web"
+    "x-webPath": "ui.home.netWorth.title"
   },
   "uiHomeNetWorthAccounts": "帳戶",
   "@uiHomeNetWorthAccounts": {
@@ -28299,8 +28236,7 @@
   "uiHomeNetWorthStocks": "投資",
   "@uiHomeNetWorthStocks": {
     "description": "Web path: ui.home.netWorth.stocks",
-    "x-webPath": "ui.home.netWorth.stocks",
-    "x-only": "web"
+    "x-webPath": "ui.home.netWorth.stocks"
   },
   "uiHomeNetWorthDebt": "信用卡欠款",
   "@uiHomeNetWorthDebt": {
@@ -28355,8 +28291,7 @@
     "x-webPath": "ui.home.netWorth.unpriced",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiHomeNetWorthNoRate": "不含 {currencies}，還沒有匯率",
   "@uiHomeNetWorthNoRate": {
@@ -28364,8 +28299,7 @@
     "x-webPath": "ui.home.netWorth.noRate",
     "placeholders": {
       "currencies": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiHomeBalanceNet": "本月結餘",
   "@uiHomeBalanceNet": {
@@ -30796,8 +30730,7 @@
   "featuresStocksPerformanceFilterMarket": "市場",
   "@featuresStocksPerformanceFilterMarket": {
     "description": "Web path: features.stocks.performance.filterMarket",
-    "x-webPath": "features.stocks.performance.filterMarket",
-    "x-only": "web"
+    "x-webPath": "features.stocks.performance.filterMarket"
   },
   "uiInvestSummary": "投資總覽",
   "@uiInvestSummary": {
@@ -30832,8 +30765,7 @@
   "uiInvestRealized": "已賣出損益",
   "@uiInvestRealized": {
     "description": "Web path: ui.invest.realized",
-    "x-webPath": "ui.invest.realized",
-    "x-only": "web"
+    "x-webPath": "ui.invest.realized"
   },
   "uiInvestDividends": "已領股利",
   "@uiInvestDividends": {
@@ -31170,8 +31102,7 @@
   "uiInvestMarketValue": "市值",
   "@uiInvestMarketValue": {
     "description": "Web path: ui.invest.marketValue",
-    "x-webPath": "ui.invest.marketValue",
-    "x-only": "web"
+    "x-webPath": "ui.invest.marketValue"
   },
   "uiInvestNoPrice": "沒有股價",
   "@uiInvestNoPrice": {
@@ -31512,8 +31443,7 @@
     "x-webPath": "ui.invest.record.count",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestRecordEmpty": "還沒有買賣或股利紀錄",
   "@uiInvestRecordEmpty": {
@@ -31542,8 +31472,7 @@
   "uiInvestRecordDividend": "股利",
   "@uiInvestRecordDividend": {
     "description": "Web path: ui.invest.record.dividend",
-    "x-webPath": "ui.invest.record.dividend",
-    "x-only": "web"
+    "x-webPath": "ui.invest.record.dividend"
   },
   "uiInvestRecordStockDividend": "配股 {count} 股",
   "@uiInvestRecordStockDividend": {
@@ -31575,14 +31504,12 @@
     "x-webPath": "ui.invest.record.all",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestRecordLess": "收起",
   "@uiInvestRecordLess": {
     "description": "Web path: ui.invest.record.less",
-    "x-webPath": "ui.invest.record.less",
-    "x-only": "web"
+    "x-webPath": "ui.invest.record.less"
   },
   "uiInvestSplitOthers": "其他 {count} 檔",
   "@uiInvestSplitOthers": {
@@ -32375,8 +32302,7 @@
   "uiInvestListExport": "匯出 CSV",
   "@uiInvestListExport": {
     "description": "Web path: ui.invest.list.export",
-    "x-webPath": "ui.invest.list.export",
-    "x-only": "web"
+    "x-webPath": "ui.invest.list.export"
   },
   "uiInvestListExportAll": "全部的紀錄",
   "@uiInvestListExportAll": {
@@ -32393,20 +32319,17 @@
   "uiInvestListExported": "匯出好了",
   "@uiInvestListExported": {
     "description": "Web path: ui.invest.list.exported",
-    "x-webPath": "ui.invest.list.exported",
-    "x-only": "web"
+    "x-webPath": "ui.invest.list.exported"
   },
   "uiInvestListExportFailed": "暫時不能匯出，等一下再試一次。紀錄都還在。",
   "@uiInvestListExportFailed": {
     "description": "Web path: ui.invest.list.exportFailed",
-    "x-webPath": "ui.invest.list.exportFailed",
-    "x-only": "web"
+    "x-webPath": "ui.invest.list.exportFailed"
   },
   "uiInvestListExportOffline": "連不上網路，沒有匯出",
   "@uiInvestListExportOffline": {
     "description": "Web path: ui.invest.list.exportOffline",
-    "x-webPath": "ui.invest.list.exportOffline",
-    "x-only": "web"
+    "x-webPath": "ui.invest.list.exportOffline"
   },
   "uiInvestListImport": "匯入 CSV",
   "@uiInvestListImport": {
@@ -32700,8 +32623,7 @@
   "uiInvestDivToHoldings": "到持股加入股票",
   "@uiInvestDivToHoldings": {
     "description": "Web path: ui.invest.div.toHoldings",
-    "x-webPath": "ui.invest.div.toHoldings",
-    "x-only": "web"
+    "x-webPath": "ui.invest.div.toHoldings"
   },
   "uiInvestDivSync": "自動查股利",
   "@uiInvestDivSync": {
@@ -33409,98 +33331,82 @@
   "uiInvestPerfPeriod1m": "1月",
   "@uiInvestPerfPeriod1m": {
     "description": "Web path: ui.invest.perf.period.1m",
-    "x-webPath": "ui.invest.perf.period.1m",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.period.1m"
   },
   "uiInvestPerfPeriod3m": "3月",
   "@uiInvestPerfPeriod3m": {
     "description": "Web path: ui.invest.perf.period.3m",
-    "x-webPath": "ui.invest.perf.period.3m",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.period.3m"
   },
   "uiInvestPerfPeriod6m": "6月",
   "@uiInvestPerfPeriod6m": {
     "description": "Web path: ui.invest.perf.period.6m",
-    "x-webPath": "ui.invest.perf.period.6m",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.period.6m"
   },
   "uiInvestPerfPeriodYtd": "今年",
   "@uiInvestPerfPeriodYtd": {
     "description": "Web path: ui.invest.perf.period.ytd",
-    "x-webPath": "ui.invest.perf.period.ytd",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.period.ytd"
   },
   "uiInvestPerfPeriod1y": "1年",
   "@uiInvestPerfPeriod1y": {
     "description": "Web path: ui.invest.perf.period.1y",
-    "x-webPath": "ui.invest.perf.period.1y",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.period.1y"
   },
   "uiInvestPerfPeriod3y": "3年",
   "@uiInvestPerfPeriod3y": {
     "description": "Web path: ui.invest.perf.period.3y",
-    "x-webPath": "ui.invest.perf.period.3y",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.period.3y"
   },
   "uiInvestPerfLong1m": "近 1 個月",
   "@uiInvestPerfLong1m": {
     "description": "Web path: ui.invest.perf.long.1m",
-    "x-webPath": "ui.invest.perf.long.1m",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.long.1m"
   },
   "uiInvestPerfLong3m": "近 3 個月",
   "@uiInvestPerfLong3m": {
     "description": "Web path: ui.invest.perf.long.3m",
-    "x-webPath": "ui.invest.perf.long.3m",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.long.3m"
   },
   "uiInvestPerfLong6m": "近 6 個月",
   "@uiInvestPerfLong6m": {
     "description": "Web path: ui.invest.perf.long.6m",
-    "x-webPath": "ui.invest.perf.long.6m",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.long.6m"
   },
   "uiInvestPerfLongYtd": "今年到現在",
   "@uiInvestPerfLongYtd": {
     "description": "Web path: ui.invest.perf.long.ytd",
-    "x-webPath": "ui.invest.perf.long.ytd",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.long.ytd"
   },
   "uiInvestPerfLong1y": "近 1 年",
   "@uiInvestPerfLong1y": {
     "description": "Web path: ui.invest.perf.long.1y",
-    "x-webPath": "ui.invest.perf.long.1y",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.long.1y"
   },
   "uiInvestPerfLong3y": "近 3 年",
   "@uiInvestPerfLong3y": {
     "description": "Web path: ui.invest.perf.long.3y",
-    "x-webPath": "ui.invest.perf.long.3y",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.long.3y"
   },
   "uiInvestPerfCustom": "自訂",
   "@uiInvestPerfCustom": {
     "description": "Web path: ui.invest.perf.custom",
-    "x-webPath": "ui.invest.perf.custom",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.custom"
   },
   "uiInvestPerfCustomTitle": "自訂期間",
   "@uiInvestPerfCustomTitle": {
     "description": "Web path: ui.invest.perf.customTitle",
-    "x-webPath": "ui.invest.perf.customTitle",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.customTitle"
   },
   "uiInvestPerfCustomHint": "一次最多看 3 年",
   "@uiInvestPerfCustomHint": {
     "description": "Web path: ui.invest.perf.customHint",
-    "x-webPath": "ui.invest.perf.customHint",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.customHint"
   },
   "uiInvestPerfApply": "看這段期間",
   "@uiInvestPerfApply": {
     "description": "Web path: ui.invest.perf.apply",
-    "x-webPath": "ui.invest.perf.apply",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.apply"
   },
   "uiInvestPerfErrorDate": "選開始和結束的日期",
   "@uiInvestPerfErrorDate": {
@@ -33511,14 +33417,12 @@
   "uiInvestPerfErrorReversed": "結束要在開始之後",
   "@uiInvestPerfErrorReversed": {
     "description": "Web path: ui.invest.perf.error.reversed",
-    "x-webPath": "ui.invest.perf.error.reversed",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.error.reversed"
   },
   "uiInvestPerfErrorLong": "一次最多看 3 年，請縮短一點",
   "@uiInvestPerfErrorLong": {
     "description": "Web path: ui.invest.perf.error.long",
-    "x-webPath": "ui.invest.perf.error.long",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.error.long"
   },
   "uiInvestPerfResult": "結論",
   "@uiInvestPerfResult": {
@@ -33532,8 +33436,7 @@
     "x-webPath": "ui.invest.perf.more",
     "placeholders": {
       "symbol": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfLess": "比 {symbol} 少賺",
   "@uiInvestPerfLess": {
@@ -33541,8 +33444,7 @@
     "x-webPath": "ui.invest.perf.less",
     "placeholders": {
       "symbol": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfPoints": "{points} 個百分點",
   "@uiInvestPerfPoints": {
@@ -33550,8 +33452,7 @@
     "x-webPath": "ui.invest.perf.points",
     "placeholders": {
       "points": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfSame": "和 {symbol} 差不多",
   "@uiInvestPerfSame": {
@@ -33559,26 +33460,22 @@
     "x-webPath": "ui.invest.perf.same",
     "placeholders": {
       "symbol": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfEarned": "總共賺了",
   "@uiInvestPerfEarned": {
     "description": "Web path: ui.invest.perf.earned",
-    "x-webPath": "ui.invest.perf.earned",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.earned"
   },
   "uiInvestPerfLost": "總共賠了",
   "@uiInvestPerfLost": {
     "description": "Web path: ui.invest.perf.lost",
-    "x-webPath": "ui.invest.perf.lost",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.lost"
   },
   "uiInvestPerfUnknown": "資料還不夠，算不出這段期間的績效",
   "@uiInvestPerfUnknown": {
     "description": "Web path: ui.invest.perf.unknown",
-    "x-webPath": "ui.invest.perf.unknown",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.unknown"
   },
   "uiInvestPerfCompare": "你 {mine}，{symbol} {theirs}",
   "@uiInvestPerfCompare": {
@@ -33588,8 +33485,7 @@
       "mine": {},
       "symbol": {},
       "theirs": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfBenchmarkFailed": "暫時查不到 {symbol} 的股價，所以沒有比較。",
   "@uiInvestPerfBenchmarkFailed": {
@@ -33597,8 +33493,7 @@
     "x-webPath": "ui.invest.perf.benchmarkFailed",
     "placeholders": {
       "symbol": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfBenchmarkMissing": "這段期間沒有 {symbol} 的股價，所以沒有比較。",
   "@uiInvestPerfBenchmarkMissing": {
@@ -33606,50 +33501,42 @@
     "x-webPath": "ui.invest.perf.benchmarkMissing",
     "placeholders": {
       "symbol": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfRates": "報酬率",
   "@uiInvestPerfRates": {
     "description": "Web path: ui.invest.perf.rates",
-    "x-webPath": "ui.invest.perf.rates",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.rates"
   },
   "uiInvestPerfTwr": "選股成績",
   "@uiInvestPerfTwr": {
     "description": "Web path: ui.invest.perf.twr",
-    "x-webPath": "ui.invest.perf.twr",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.twr"
   },
   "uiInvestPerfTwrHint": "時間加權報酬率：不管你什麼時候加碼、加了多少，只看選的股票漲多少。和大盤比就是用這個。",
   "@uiInvestPerfTwrHint": {
     "description": "Web path: ui.invest.perf.twrHint",
-    "x-webPath": "ui.invest.perf.twrHint",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.twrHint"
   },
   "uiInvestPerfIncomplete": "少了幾天的收盤價，只算得出一部分",
   "@uiInvestPerfIncomplete": {
     "description": "Web path: ui.invest.perf.incomplete",
-    "x-webPath": "ui.invest.perf.incomplete",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.incomplete"
   },
   "uiInvestPerfXirr": "我的錢每年平均賺",
   "@uiInvestPerfXirr": {
     "description": "Web path: ui.invest.perf.xirr",
-    "x-webPath": "ui.invest.perf.xirr",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.xirr"
   },
   "uiInvestPerfXirrHint": "年化報酬率（XIRR）：把每次投入的時間和金額都算進去，換成一年賺幾 %。期間不到一年時會放大，看看就好。",
   "@uiInvestPerfXirrHint": {
     "description": "Web path: ui.invest.perf.xirrHint",
-    "x-webPath": "ui.invest.perf.xirrHint",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.xirrHint"
   },
   "uiInvestPerfXirrMissing": "這段期間的買賣算不出來",
   "@uiInvestPerfXirrMissing": {
     "description": "Web path: ui.invest.perf.xirrMissing",
-    "x-webPath": "ui.invest.perf.xirrMissing",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.xirrMissing"
   },
   "uiInvestPerfBenchmark": "大盤 {symbol}",
   "@uiInvestPerfBenchmark": {
@@ -33657,44 +33544,37 @@
     "x-webPath": "ui.invest.perf.benchmark",
     "placeholders": {
       "symbol": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfBenchmarkHint": "同一段期間拿著不動的漲跌。只算股價，沒有加股利，也沒有扣手續費。",
   "@uiInvestPerfBenchmarkHint": {
     "description": "Web path: ui.invest.perf.benchmarkHint",
-    "x-webPath": "ui.invest.perf.benchmarkHint",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.benchmarkHint"
   },
   "uiInvestPerfTrend": "市值和投入的錢",
   "@uiInvestPerfTrend": {
     "description": "Web path: ui.invest.perf.trend",
-    "x-webPath": "ui.invest.perf.trend",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.trend"
   },
   "uiInvestPerfTrendHint": "投入的錢從開始那天的市值算起，兩條線的差距就是這段期間的賺賠。",
   "@uiInvestPerfTrendHint": {
     "description": "Web path: ui.invest.perf.trendHint",
-    "x-webPath": "ui.invest.perf.trendHint",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.trendHint"
   },
   "uiInvestPerfPaidIn": "投入的錢",
   "@uiInvestPerfPaidIn": {
     "description": "Web path: ui.invest.perf.paidIn",
-    "x-webPath": "ui.invest.perf.paidIn",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.paidIn"
   },
   "uiInvestPerfNoTrend": "這段期間還沒有足夠的資料",
   "@uiInvestPerfNoTrend": {
     "description": "Web path: ui.invest.perf.noTrend",
-    "x-webPath": "ui.invest.perf.noTrend",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.noTrend"
   },
   "uiInvestPerfBreakdown": "這段期間賺賠",
   "@uiInvestPerfBreakdown": {
     "description": "Web path: ui.invest.perf.breakdown",
-    "x-webPath": "ui.invest.perf.breakdown",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.breakdown"
   },
   "uiInvestPerfAbout": "約當 {currency}",
   "@uiInvestPerfAbout": {
@@ -33702,8 +33582,7 @@
     "x-webPath": "ui.invest.perf.about",
     "placeholders": {
       "currency": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfNoFx": "還沒有 {currency} 的匯率，沒有換算",
   "@uiInvestPerfNoFx": {
@@ -33711,80 +33590,67 @@
     "x-webPath": "ui.invest.perf.noFx",
     "placeholders": {
       "currency": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfBookChange": "帳面損益的變化",
   "@uiInvestPerfBookChange": {
     "description": "Web path: ui.invest.perf.bookChange",
-    "x-webPath": "ui.invest.perf.bookChange",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.bookChange"
   },
   "uiInvestPerfDividends": "股利",
   "@uiInvestPerfDividends": {
     "description": "Web path: ui.invest.perf.dividends",
-    "x-webPath": "ui.invest.perf.dividends",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.dividends"
   },
   "uiInvestPerfFeesIncluded": "已經扣掉手續費與稅",
   "@uiInvestPerfFeesIncluded": {
     "description": "Web path: ui.invest.perf.feesIncluded",
-    "x-webPath": "ui.invest.perf.feesIncluded",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.feesIncluded"
   },
   "uiInvestPerfStartValue": "開始時的市值",
   "@uiInvestPerfStartValue": {
     "description": "Web path: ui.invest.perf.startValue",
-    "x-webPath": "ui.invest.perf.startValue",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.startValue"
   },
   "uiInvestPerfPutIn": "買進投入",
   "@uiInvestPerfPutIn": {
     "description": "Web path: ui.invest.perf.putIn",
-    "x-webPath": "ui.invest.perf.putIn",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.putIn"
   },
   "uiInvestPerfTookOut": "賣出與股利拿回",
   "@uiInvestPerfTookOut": {
     "description": "Web path: ui.invest.perf.tookOut",
-    "x-webPath": "ui.invest.perf.tookOut",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.tookOut"
   },
   "uiInvestPerfNetFlow": "淨投入",
   "@uiInvestPerfNetFlow": {
     "description": "Web path: ui.invest.perf.netFlow",
-    "x-webPath": "ui.invest.perf.netFlow",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.netFlow"
   },
   "uiInvestPerfEndValue": "結束時的市值",
   "@uiInvestPerfEndValue": {
     "description": "Web path: ui.invest.perf.endValue",
-    "x-webPath": "ui.invest.perf.endValue",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.endValue"
   },
   "uiInvestPerfFlows": "錢的進出",
   "@uiInvestPerfFlows": {
     "description": "Web path: ui.invest.perf.flows",
-    "x-webPath": "ui.invest.perf.flows",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.flows"
   },
   "uiInvestPerfNoFlows": "這段期間沒有買賣或股利",
   "@uiInvestPerfNoFlows": {
     "description": "Web path: ui.invest.perf.noFlows",
-    "x-webPath": "ui.invest.perf.noFlows",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.noFlows"
   },
   "uiInvestPerfIn": "投入",
   "@uiInvestPerfIn": {
     "description": "Web path: ui.invest.perf.in",
-    "x-webPath": "ui.invest.perf.in",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.in"
   },
   "uiInvestPerfOut": "拿回",
   "@uiInvestPerfOut": {
     "description": "Web path: ui.invest.perf.out",
-    "x-webPath": "ui.invest.perf.out",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.out"
   },
   "uiInvestPerfMoreFlows": "再多看一些",
   "@uiInvestPerfMoreFlows": {
@@ -33795,8 +33661,7 @@
   "uiInvestPerfMissing": "有些日子缺收盤價，選股成績和那幾天的市值可能不準。",
   "@uiInvestPerfMissing": {
     "description": "Web path: ui.invest.perf.missing",
-    "x-webPath": "ui.invest.perf.missing",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.missing"
   },
   "uiInvestPerfMissingMore": "等 {count} 筆",
   "@uiInvestPerfMissingMore": {
@@ -33804,44 +33669,37 @@
     "x-webPath": "ui.invest.perf.missingMore",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestPerfConvert": "換算成",
   "@uiInvestPerfConvert": {
     "description": "Web path: ui.invest.perf.convert",
-    "x-webPath": "ui.invest.perf.convert",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.convert"
   },
   "uiInvestPerfConvertHint": "只換算賺賠的合計，匯出的檔案也會一起換算",
   "@uiInvestPerfConvertHint": {
     "description": "Web path: ui.invest.perf.convertHint",
-    "x-webPath": "ui.invest.perf.convertHint",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.convertHint"
   },
   "uiInvestPerfNoConvert": "不換算",
   "@uiInvestPerfNoConvert": {
     "description": "Web path: ui.invest.perf.noConvert",
-    "x-webPath": "ui.invest.perf.noConvert",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.noConvert"
   },
   "uiInvestPerfExportXlsx": "匯出 Excel",
   "@uiInvestPerfExportXlsx": {
     "description": "Web path: ui.invest.perf.exportXlsx",
-    "x-webPath": "ui.invest.perf.exportXlsx",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.exportXlsx"
   },
   "uiInvestPerfEmpty": "還沒有股票可以看績效",
   "@uiInvestPerfEmpty": {
     "description": "Web path: ui.invest.perf.empty",
-    "x-webPath": "ui.invest.perf.empty",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.empty"
   },
   "uiInvestPerfEmptyHint": "記下買進之後，就能和大盤比一比。",
   "@uiInvestPerfEmptyHint": {
     "description": "Web path: ui.invest.perf.emptyHint",
-    "x-webPath": "ui.invest.perf.emptyHint",
-    "x-only": "web"
+    "x-webPath": "ui.invest.perf.emptyHint"
   },
   "uiInvestKlineRecent": "畫得下最近 {count} 根，更早的看週線、月線或表格。",
   "@uiInvestKlineRecent": {
@@ -36144,8 +36002,7 @@
   "uxReportOptions": "報表選項",
   "@uxReportOptions": {
     "description": "Web path: ux.reportOptions",
-    "x-webPath": "ux.reportOptions",
-    "x-only": "web"
+    "x-webPath": "ux.reportOptions"
   },
   "uiAppInvest": "投資",
   "@uiAppInvest": {

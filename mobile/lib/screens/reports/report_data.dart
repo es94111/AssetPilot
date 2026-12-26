@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../transactions/tx_filter.dart' show txUncategorized;
+import 'report_currency.dart';
 import 'report_model.dart';
 
 /// `GET /api/reports` 的內容，和從裡面算出來的東西。
@@ -97,6 +98,8 @@ class ReportData {
     this.monthly = const {},
     this.comparison,
     this.compared = false,
+    this.rate,
+    this.currencies = const [],
   });
 
   factory ReportData.fromJson(Map<String, dynamic> json) => ReportData(
@@ -106,6 +109,11 @@ class ReportData {
     monthly: _amounts(json['monthlyMap']),
     comparison: ReportComparison.fromJson(json['comparison']),
     compared: json.containsKey('comparison'),
+    rate: ReportRate.fromJson(json['currency']),
+    currencies: [
+      if (json['availableCurrencies'] case final List list)
+        for (final code in list) '$code',
+    ],
   );
 
   final num total;
@@ -115,6 +123,10 @@ class ReportData {
 
   /// 伺服器有沒有比較。舊的伺服器沒有這一項，就不提「前一段期間」。
   final bool compared;
+
+  /// 換算用的匯率，和這本帳可以選的幣別。
+  final ReportRate? rate;
+  final List<String> currencies;
 
   bool get isEmpty => total == 0 && daily.isEmpty && categories.isEmpty;
 

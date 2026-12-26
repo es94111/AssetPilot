@@ -51,6 +51,7 @@ class ApBars extends StatelessWidget {
     this.hidden = false,
     this.showTable = true,
     this.highlight,
+    this.extra,
     this.onOpen,
     this.state = const ApChartState.ready(),
     this.emptyText,
@@ -81,6 +82,9 @@ class ApBars extends StatelessWidget {
 
   /// 這一根的文字加深，通常是本月。
   final int? highlight;
+
+  /// 從同一根算出來的另一個數字，例如結餘。只寫在讀數與表格，不畫出來。
+  final ({String name, num? Function(int index) of})? extra;
 
   /// 打開第幾根的明細。第一下看讀數，再點一次才打開。
   final ValueChanged<int>? onOpen;
@@ -141,6 +145,8 @@ class ApBars extends StatelessWidget {
       readings: (i) => [
         for (final (n, s) in series.indexed)
           (color: colors[n], name: s.name, value: _full(s.values[i])),
+        if (extra case final extra?)
+          (color: null, name: extra.name, value: _full(extra.of(i))),
       ],
       legend: series.length < 2
           ? null
@@ -163,10 +169,15 @@ class ApBars extends StatelessWidget {
               columns: [
                 trKey('uiAppChartMonth'),
                 for (final s in series) s.name,
+                ?extra?.name,
               ],
               rows: [
                 for (var i = labels.length - 1; i >= 0; i--)
-                  [_title(i), for (final s in series) _full(s.values[i])],
+                  [
+                    _title(i),
+                    for (final s in series) _full(s.values[i]),
+                    if (extra case final extra?) _full(extra.of(i)),
+                  ],
               ],
             ),
       indexAt: (p, size) => layout(size).indexAt(p.dx),

@@ -150,6 +150,20 @@ void main() {
     expect(await PushService.instance.wanted('u1'), isTrue);
   });
 
+  testWidgets('關掉時沒收到回應、其實關好了：下次打開 App 不會又登記回去', (tester) async {
+    final push = PushService.instance;
+    await push.turnOn('u1');
+    await open(tester);
+    server.lost.add('DELETE /api/push/device');
+    await press(tester, find.byType(ApSwitch).first);
+    expect(server.pushPhone, isNull);
+    expect(phoneOn(tester), isFalse);
+    await push.sync('u1');
+    expect(server.pushPhone, isNull);
+    expect(phone.registered, isFalse);
+    expect(await push.wanted('u1'), isFalse);
+  });
+
   testWidgets('先看四個，按了才全部列出來', (tester) async {
     server.browsers = [
       for (var i = 0; i < 6; i++)

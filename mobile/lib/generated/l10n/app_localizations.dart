@@ -2945,6 +2945,18 @@ abstract class AppLocalizations {
   /// **'設定目標後沒有變多'**
   String get uiGoalsPaceFlat;
 
+  /// Web path: ui.recurring.resume
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'恢復'**
+  String get uiRecurringResume;
+
+  /// Web path: ui.recurring.pause
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫停'**
+  String get uiRecurringPause;
+
   /// Web path: ui.recurring.statsOut
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -8329,6 +8341,12 @@ abstract class AppLocalizations {
   /// **'放棄修改'**
   String get uiAdminUndo;
 
+  /// Web path: ui.admin.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'怎麼設定'**
+  String get uiAdminHowTo;
+
   /// Web path: ui.admin.toTransfer
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -8473,11 +8491,35 @@ abstract class AppLocalizations {
   /// **'成功和失敗的登入都會記下來，保留 90 天。'**
   String get uiAdminAboutLogins;
 
+  /// Web path: ui.admin.about.email
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'報表、帳本邀請和測試信都從這裡寄出。'**
+  String get uiAdminAboutEmail;
+
+  /// Web path: ui.admin.about.push
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讓瀏覽器和電腦跳出提醒通知。'**
+  String get uiAdminAboutPush;
+
+  /// Web path: ui.admin.about.reports
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'定期把收支報表寄到使用者的信箱。'**
+  String get uiAdminAboutReports;
+
   /// Web path: ui.admin.about.stocks
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'台股開盤時，定時更新所有人持股的現價。'**
   String get uiAdminAboutStocks;
+
+  /// Web path: ui.admin.about.ai
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把 iPhone 收到的消費通知交給辨識服務，變成一筆待確認的草稿。'**
+  String get uiAdminAboutAi;
 
   /// Web path: ui.admin.about.photos
   ///
@@ -8496,6 +8538,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'已存好'**
   String get uiAdminActSaved;
+
+  /// Web path: ui.admin.act.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有做完。已經重新讀取，先看看現在的狀態，再決定要不要再按一次。'**
+  String get uiAdminActUnsure;
 
   /// Web path: ui.admin.act.jobUnsure
   ///
@@ -8532,6 +8580,48 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'{count} 天'**
   String uiAdminTimeDays(Object count);
+
+  /// Web path: ui.admin.weekday.0
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期日'**
+  String get uiAdminWeekday0;
+
+  /// Web path: ui.admin.weekday.1
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期一'**
+  String get uiAdminWeekday1;
+
+  /// Web path: ui.admin.weekday.2
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期二'**
+  String get uiAdminWeekday2;
+
+  /// Web path: ui.admin.weekday.3
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期三'**
+  String get uiAdminWeekday3;
+
+  /// Web path: ui.admin.weekday.4
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期四'**
+  String get uiAdminWeekday4;
+
+  /// Web path: ui.admin.weekday.5
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期五'**
+  String get uiAdminWeekday5;
+
+  /// Web path: ui.admin.weekday.6
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期六'**
+  String get uiAdminWeekday6;
 
   /// Web path: ui.admin.status.todo
   ///
@@ -9601,6 +9691,420 @@ abstract class AppLocalizations {
   /// **'App 沒有通過檢查'**
   String get uiAdminLoginsReasonIntegrity;
 
+  /// Web path: ui.admin.email.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用什麼寄信'**
+  String get uiAdminEmailTitle;
+
+  /// Web path: ui.admin.email.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先用主要的，寄不出去才換備援。'**
+  String get uiAdminEmailHint;
+
+  /// Web path: ui.admin.email.unset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定寄信服務。報表、帳本邀請和測試信都寄不出去。'**
+  String get uiAdminEmailUnset;
+
+  /// Web path: ui.admin.email.primary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'主要'**
+  String get uiAdminEmailPrimary;
+
+  /// Web path: ui.admin.email.fallback
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備援'**
+  String get uiAdminEmailFallback;
+
+  /// Web path: ui.admin.email.noFallback
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'主要的壞掉時就寄不出去'**
+  String get uiAdminEmailNoFallback;
+
+  /// Web path: ui.admin.email.test
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄一封測試信給我'**
+  String get uiAdminEmailTest;
+
+  /// Web path: ui.admin.email.testHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄到你自己的信箱。'**
+  String get uiAdminEmailTestHint;
+
+  /// Web path: ui.admin.email.sending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在寄，最多可能要幾分鐘。'**
+  String get uiAdminEmailSending;
+
+  /// Web path: ui.admin.email.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經寄到 {to}，用的是 {provider}。沒看到的話，找一下垃圾信。'**
+  String uiAdminEmailSent(Object to, Object provider);
+
+  /// Web path: ui.admin.email.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在主機的環境變數選好主要與備援（填 smtp 或 resend），再填那一種服務的帳號，然後重新啟動伺服器。'**
+  String get uiAdminEmailHowTo;
+
+  /// Web path: ui.admin.push.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'瀏覽器推播'**
+  String get uiAdminPushTitle;
+
+  /// Web path: ui.admin.push.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個人要收哪些通知，在自己的「通知」設定裡選。'**
+  String get uiAdminPushHint;
+
+  /// Web path: ui.admin.push.broken
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'推播不能用。這台伺服器的金鑰和資料庫登記的不同，或還沒有金鑰。'**
+  String get uiAdminPushBroken;
+
+  /// Web path: ui.admin.push.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'推播金鑰'**
+  String get uiAdminPushKey;
+
+  /// Web path: ui.admin.push.noKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不能用'**
+  String get uiAdminPushNoKey;
+
+  /// Web path: ui.admin.push.keyNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換掉金鑰，所有人都要重新打開通知。'**
+  String get uiAdminPushKeyNote;
+
+  /// Web path: ui.admin.push.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'通常第一次啟動時會自動產生。同時執行好幾台伺服器時，每一台都要填相同的兩把金鑰。'**
+  String get uiAdminPushHowTo;
+
+  /// Web path: ui.admin.reports.list
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄送排程'**
+  String get uiAdminReportsList;
+
+  /// Web path: ui.admin.reports.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增報表寄送'**
+  String get uiAdminReportsAdd;
+
+  /// Web path: ui.admin.reports.addHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從下一次到的時間開始寄。'**
+  String get uiAdminReportsAddHint;
+
+  /// Web path: ui.admin.reports.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有寄送排程'**
+  String get uiAdminReportsNone;
+
+  /// Web path: ui.admin.reports.noneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增之後，會定期把收支報表寄到那個人的信箱。'**
+  String get uiAdminReportsNoneHint;
+
+  /// Web path: ui.admin.reports.noMail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定寄信服務，到時間也寄不出去。'**
+  String get uiAdminReportsNoMail;
+
+  /// Web path: ui.admin.reports.to
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄給誰'**
+  String get uiAdminReportsTo;
+
+  /// Web path: ui.admin.reports.state
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'狀態'**
+  String get uiAdminReportsState;
+
+  /// Web path: ui.admin.reports.on
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用中'**
+  String get uiAdminReportsOn;
+
+  /// Web path: ui.admin.reports.paused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已暫停'**
+  String get uiAdminReportsPaused;
+
+  /// Web path: ui.admin.reports.oldChannel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要改用 Email'**
+  String get uiAdminReportsOldChannel;
+
+  /// Web path: ui.admin.reports.lastAt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次寄送'**
+  String get uiAdminReportsLastAt;
+
+  /// Web path: ui.admin.reports.lastResult
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次結果'**
+  String get uiAdminReportsLastResult;
+
+  /// Web path: ui.admin.reports.lastFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次沒有寄成功'**
+  String get uiAdminReportsLastFailed;
+
+  /// Web path: ui.admin.reports.neverSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒寄過'**
+  String get uiAdminReportsNeverSent;
+
+  /// Web path: ui.admin.reports.gone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經刪除的使用者'**
+  String get uiAdminReportsGone;
+
+  /// Web path: ui.admin.reports.daily
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天 {time}'**
+  String uiAdminReportsDaily(Object time);
+
+  /// Web path: ui.admin.reports.weekly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每{day} {time}'**
+  String uiAdminReportsWeekly(Object day, Object time);
+
+  /// Web path: ui.admin.reports.monthly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月 {day} 日 {time}'**
+  String uiAdminReportsMonthly(Object day, Object time);
+
+  /// Web path: ui.admin.reports.monthEnd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月最後一天 {time}'**
+  String uiAdminReportsMonthEnd(Object time);
+
+  /// Web path: ui.admin.reports.often
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多久一次'**
+  String get uiAdminReportsOften;
+
+  /// Web path: ui.admin.reports.freq.daily
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天'**
+  String get uiAdminReportsFreqDaily;
+
+  /// Web path: ui.admin.reports.freq.weekly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每週'**
+  String get uiAdminReportsFreqWeekly;
+
+  /// Web path: ui.admin.reports.freq.monthly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月'**
+  String get uiAdminReportsFreqMonthly;
+
+  /// Web path: ui.admin.reports.weekday
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'星期幾'**
+  String get uiAdminReportsWeekday;
+
+  /// Web path: ui.admin.reports.day
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'哪一天'**
+  String get uiAdminReportsDay;
+
+  /// Web path: ui.admin.reports.dayOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{day} 日'**
+  String uiAdminReportsDayOf(Object day);
+
+  /// Web path: ui.admin.reports.lastDay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後一天'**
+  String get uiAdminReportsLastDay;
+
+  /// Web path: ui.admin.reports.time
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'幾點'**
+  String get uiAdminReportsTime;
+
+  /// Web path: ui.admin.reports.preview
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{when} 寄出。'**
+  String uiAdminReportsPreview(Object when);
+
+  /// Web path: ui.admin.reports.twin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經有一份一模一樣的（{when}），不用再新增。'**
+  String uiAdminReportsTwin(Object when);
+
+  /// Web path: ui.admin.reports.zoneNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'時間是收件人自己設定的時區。'**
+  String get uiAdminReportsZoneNote;
+
+  /// Web path: ui.admin.reports.monthlyNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'月報一個月只會寄一次，按「馬上寄」也算。時間是收件人自己設定的時區。'**
+  String get uiAdminReportsMonthlyNote;
+
+  /// Web path: ui.admin.reports.added
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已新增報表寄送'**
+  String get uiAdminReportsAdded;
+
+  /// Web path: ui.admin.reports.nowPaused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已暫停寄送'**
+  String get uiAdminReportsNowPaused;
+
+  /// Web path: ui.admin.reports.nowOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已恢復寄送'**
+  String get uiAdminReportsNowOn;
+
+  /// Web path: ui.admin.reports.nowEmail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已改用 Email，按「恢復」就會開始寄'**
+  String get uiAdminReportsNowEmail;
+
+  /// Web path: ui.admin.reports.useEmail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改用 Email'**
+  String get uiAdminReportsUseEmail;
+
+  /// Web path: ui.admin.reports.sendNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'馬上寄'**
+  String get uiAdminReportsSendNow;
+
+  /// Web path: ui.admin.reports.deleteAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這份報表寄送？'**
+  String get uiAdminReportsDeleteAsk;
+
+  /// Web path: ui.admin.reports.deleteStop
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'之後不會再寄給這個人。'**
+  String get uiAdminReportsDeleteStop;
+
+  /// Web path: ui.admin.reports.deleteKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳目和已經寄出的信不受影響。'**
+  String get uiAdminReportsDeleteKeep;
+
+  /// Web path: ui.admin.reports.deleteGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除'**
+  String get uiAdminReportsDeleteGo;
+
+  /// Web path: ui.admin.reports.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除報表寄送'**
+  String get uiAdminReportsDeleted;
+
+  /// Web path: ui.admin.reports.result.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已寄給 {email}：{detail}'**
+  String uiAdminReportsResultSent(Object email, Object detail);
+
+  /// Web path: ui.admin.reports.result.partly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只寄成功一部分：{detail}'**
+  String uiAdminReportsResultPartly(Object detail);
+
+  /// Web path: ui.admin.reports.result.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有寄成功：{detail}'**
+  String uiAdminReportsResultFailed(Object detail);
+
+  /// Web path: ui.admin.reports.result.sending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一份正在寄，等一下再看結果。'**
+  String get uiAdminReportsResultSending;
+
+  /// Web path: ui.admin.reports.result.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份排程已經不在了。'**
+  String get uiAdminReportsResultMissing;
+
+  /// Web path: ui.admin.reports.result.disabled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這份排程已經暫停。'**
+  String get uiAdminReportsResultDisabled;
+
+  /// Web path: ui.admin.reports.result.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有寄：{detail}'**
+  String uiAdminReportsResultSkipped(Object detail);
+
   /// Web path: ui.admin.stocks.title
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -9720,6 +10224,120 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'{total} 檔裡更新了 {updated} 檔，{failed} 檔沒有抓到，維持之前的價格。'**
   String uiAdminStocksPartly(Object total, Object updated, Object failed);
+
+  /// Web path: ui.admin.ai.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'辨識服務'**
+  String get uiAdminAiTitle;
+
+  /// Web path: ui.admin.ai.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'使用和 OpenAI 相容的服務。只會送出篩選過、遮掉卡號的通知文字。'**
+  String get uiAdminAiHint;
+
+  /// Web path: ui.admin.ai.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開放 iPhone 使用'**
+  String get uiAdminAiOpen;
+
+  /// Web path: ui.admin.ai.openHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個人還要自己同意才會開始用。'**
+  String get uiAdminAiOpenHint;
+
+  /// Web path: ui.admin.ai.endpoint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'服務網址'**
+  String get uiAdminAiEndpoint;
+
+  /// Web path: ui.admin.ai.endpointHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要用 https 開頭的公開網址。換網址時，金鑰要重新輸入。'**
+  String get uiAdminAiEndpointHint;
+
+  /// Web path: ui.admin.ai.model
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'模型名稱'**
+  String get uiAdminAiModel;
+
+  /// Web path: ui.admin.ai.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 金鑰'**
+  String get uiAdminAiKey;
+
+  /// Web path: ui.admin.ai.keySet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已設定，不會顯示內容。留空就繼續用現在的。'**
+  String get uiAdminAiKeySet;
+
+  /// Web path: ui.admin.ai.keyUnset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定。'**
+  String get uiAdminAiKeyUnset;
+
+  /// Web path: ui.admin.ai.removeKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'移除現在的金鑰'**
+  String get uiAdminAiRemoveKey;
+
+  /// Web path: ui.admin.ai.removeKeyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好後就不能辨識，也會停止開放。'**
+  String get uiAdminAiRemoveKeyHint;
+
+  /// Web path: ui.admin.ai.cannotStore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這台伺服器還不能保存金鑰，要先在主機上設定。'**
+  String get uiAdminAiCannotStore;
+
+  /// Web path: ui.admin.ai.conflict
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛剛有人先改過了，還沒有存。看看下面現在的內容；要用你的內容蓋過去，就再存一次。'**
+  String get uiAdminAiConflict;
+
+  /// Web path: ui.admin.ai.theirs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在存的內容'**
+  String get uiAdminAiTheirs;
+
+  /// Web path: ui.admin.ai.test
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'測試連線'**
+  String get uiAdminAiTest;
+
+  /// Web path: ui.admin.ai.testHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'測試會送出一則假的消費通知，用的是已經存好的設定。'**
+  String get uiAdminAiTestHint;
+
+  /// Web path: ui.admin.ai.tested
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連線成功，範例通知辨識正確。'**
+  String get uiAdminAiTested;
+
+  /// Web path: ui.admin.ai.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在主機的環境變數設定一組加密用的金鑰，重新啟動後就能在這裡保存 API 金鑰。'**
+  String get uiAdminAiHowTo;
 
   /// Web path: ui.admin.photos.title
   ///
@@ -12494,6 +13112,66 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。'**
   String get uiAppSettingsLedgerHasMembers;
+
+  /// Web path: ui.appAdmin.mailAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄一封測試信？'**
+  String get uiAppAdminMailAsk;
+
+  /// Web path: ui.appAdmin.mailWhat
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'內容只有兩句話，說明寄信設定正確，沒有任何帳目。'**
+  String get uiAppAdminMailWhat;
+
+  /// Web path: ui.appAdmin.phoneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Android 和 iPhone App 跳出來的通知。'**
+  String get uiAppAdminPhoneHint;
+
+  /// Web path: ui.appAdmin.phoneTry
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到「手機通知」試一則'**
+  String get uiAppAdminPhoneTry;
+
+  /// Web path: ui.appAdmin.phoneHowTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在主機的環境變數填好金鑰，再重新啟動伺服器。FCM 開頭的給 Android 用，APNS 開頭的給 iPhone 用，可以只設定一種。'**
+  String get uiAppAdminPhoneHowTo;
+
+  /// Web path: ui.appAdmin.reportAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在就寄一次？'**
+  String get uiAppAdminReportAsk;
+
+  /// Web path: ui.appAdmin.reportUsers
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到使用者名單，要先讀到才能新增。'**
+  String get uiAppAdminReportUsers;
+
+  /// Web path: ui.appAdmin.reportEarlier
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才那一份（{when}）其實已經新增好了，在清單裡。還要再加這一份的話，再按一次。'**
+  String uiAppAdminReportEarlier(Object when);
+
+  /// Web path: ui.appAdmin.aiNeed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一欄要填。'**
+  String get uiAppAdminAiNeed;
+
+  /// Web path: ui.appAdmin.aiTestUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。'**
+  String get uiAppAdminAiTestUnsure;
 
   /// Web path: ui.appAdmin.photosHowTo
   ///

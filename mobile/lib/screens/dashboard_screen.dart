@@ -238,8 +238,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   void openTodos([HomeTodo? todo]) => unawaited(
     showHomeTodos(
       context,
-      todo ?? _home.todo,
+      _home,
       this,
+      fixed: todo,
       readOnly: ApiClient.instance.activeLedgerReadOnly,
     ),
   );

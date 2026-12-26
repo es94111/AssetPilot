@@ -329,6 +329,21 @@ void main() {
     expect(find.byTooltip('待處理，1 件'), findsOneWidget);
   });
 
+  testWidgets('還沒讀到時按鈴鐺：說讀不到並可以再試，不說沒有要處理的事', (tester) async {
+    server.broken.add('/api/home');
+    await open(tester);
+    await tap(tester, find.byTooltip(trKey('uiAppHomeTodo')));
+    expect(find.text(trKey('uiShellTodoEmpty')), findsNothing);
+    expect(find.text(trKey('uiAppHomeFailed')), findsOneWidget);
+    server.broken.clear();
+    await tap(tester, find.text(trKey('uiAppRetry')).last);
+    expect(find.text(trKey('uiAppHomeFailed')), findsNothing);
+    expect(
+      find.descendant(of: find.byType(ApSheet), matching: find.text('去確認')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('模組都關掉時說怎麼打開', (tester) async {
     server.home['layout']['hidden'] = [
       ...server.home['layout']['order'] as List,

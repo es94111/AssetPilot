@@ -430,6 +430,16 @@ void main() {
       expect(monthly('daily'), 36500);
     });
 
+    test('每月平均不含不計入統計的，7 天內要付的照樣算', () {
+      const out = {'excludeFromStats': true};
+      final book = _book([
+        _rule(300, 'shop', '2026-12-26', more: out),
+        _rule(700, 'pay', '2027-01-05', type: 'income', more: out),
+      ]);
+      expect((book.monthlyExpense, book.monthlyIncome), (0, 0));
+      expect((book.excluded, book.soonAmount), (2, 300));
+    });
+
     test('說得出為什麼停住', () {
       Recurring at(String category, String account) =>
           Recurring.fromJson(rule('x', '', 1, category, account, '2026-01-01'));

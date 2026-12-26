@@ -64,6 +64,11 @@ class RecurringHero extends StatelessWidget {
               }),
               style: ApType.body.copyWith(color: p.text2),
             ),
+          if (book.excluded > 0)
+            Text(
+              trKey('uiRecurringSumExcluded', {'count': book.excluded}),
+              style: ApType.body.copyWith(color: p.text2),
+            ),
         ],
       ),
     );

@@ -137,9 +137,10 @@ class _PhoneNotificationsScreenState extends State<PhoneNotificationsScreen>
       () => tellPushProblem(_api.testPushDevice),
       unsure: trKey('uiAppPushTestUnsure'),
     );
-    if (done && mounted) {
-      apToast(context, trKey('uiAppPushTestSent'), kind: ApToastKind.success);
-    }
+    if (!mounted) return;
+    // 送不到的可能已經被伺服器拿掉，開關要跟著變，才能再打開。
+    if (!done) return _phone.load();
+    apToast(context, trKey('uiAppPushTestSent'), kind: ApToastKind.success);
   }
 
   Future<void> _setKind(String kind, String name, bool on) async {

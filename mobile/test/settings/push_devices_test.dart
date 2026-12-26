@@ -150,6 +150,20 @@ void main() {
     expect(await PushService.instance.wanted('u1'), isTrue);
   });
 
+  testWidgets('關掉時沒收到回應、其實關好了：下次打開 App 不會又登記回去', (tester) async {
+    final push = PushService.instance;
+    await push.turnOn('u1');
+    await open(tester);
+    server.lost.add('DELETE /api/push/device');
+    await press(tester, find.byType(ApSwitch).first);
+    expect(server.pushPhone, isNull);
+    expect(phoneOn(tester), isFalse);
+    await push.sync('u1');
+    expect(server.pushPhone, isNull);
+    expect(phone.registered, isFalse);
+    expect(await push.wanted('u1'), isFalse);
+  });
+
   testWidgets('先看四個，按了才全部列出來', (tester) async {
     server.browsers = [
       for (var i = 0; i < 6; i++)
@@ -219,6 +233,16 @@ void main() {
     await open(tester);
     await press(tester, '傳送測試通知');
     expect(find.text('測試通知送不出去：Google 拒絕'), findsOneWidget);
+  });
+
+  testWidgets('測試時才知道這支手機已經被拿掉：開關跟著變成關閉，才能再打開', (tester) async {
+    await PushService.instance.turnOn('u1');
+    await open(tester);
+    expect(phoneOn(tester), isTrue);
+    server.pushPhone = null;
+    await press(tester, '傳送測試通知');
+    expect(has('先打開通知，再試一次'), findsOneWidget);
+    expect(phoneOn(tester), isFalse);
   });
 
   testWidgets('一台都沒有時說明，也沒有測試的按鈕', (tester) async {

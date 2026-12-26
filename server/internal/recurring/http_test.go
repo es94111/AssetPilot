@@ -208,6 +208,28 @@ func TestAutomaticCatchUp(t *testing.T) {
 	}
 }
 
+// 自動補記開著時，按「現在補記」要說實際補了幾筆，不能先自動補好再回 0。
+func TestProcessCountsWhatItPosted(t *testing.T) {
+	t.Parallel()
+	st := start(t, testdb.New(t), "recurring,stock-recurring")
+	st.family("L", "data", "Asia/Taipei")
+	st.rule("editor", "mine", "daily", "2026-12-21", "")
+	st.rule("data", "ours", "daily", "2026-12-22", "")
+	for _, c := range []struct{ query, first string }{{"", "3"}, {"?ledgerId=L", "2"}} {
+		st.want("editor", "POST", api+"/process"+c.query, "", 200, `{"generated":`+c.first+`}`)
+		st.want("editor", "POST", api+"/process"+c.query, "", 200, `{"generated":0}`)
+	}
+	st.want("viewer", "POST", api+"/process?ledgerId=L", "", 403, `{"error":"此帳本為唯讀，無法修改資料"}`)
+	// 之後的請求照樣會自動補記，而且不會重複。
+	st.send("editor", "GET", api, "")
+	st.send("editor", "GET", api+"?ledgerId=L", "")
+	st.wantDates("mine", "2026-12-21", "2026-12-22", "2026-12-23")
+	st.wantDates("ours", "2026-12-22", "2026-12-23")
+	st.set("2026-12-24T04:00:00Z")
+	st.send("editor", "GET", api, "")
+	st.wantDates("mine", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24")
+}
+
 func TestProcessFailure(t *testing.T) {
 	t.Parallel()
 	st := start(t, testdb.New(t), "")

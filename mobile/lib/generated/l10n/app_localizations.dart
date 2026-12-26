@@ -3401,6 +3401,12 @@ abstract class AppLocalizations {
   /// **'沒有需要補記的'**
   String get uiRecurringNothing;
 
+  /// Web path: ui.recurring.sum.excluded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 筆不計入統計，沒有算進來。'**
+  String uiRecurringSumExcluded(Object count);
+
   /// Web path: ui.recurring.found.title
   ///
   /// In zh_Hant_TW, this message translates to:

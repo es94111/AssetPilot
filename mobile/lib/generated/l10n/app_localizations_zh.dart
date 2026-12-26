@@ -1840,6 +1840,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiRecurringNothing => '沒有需要補記的';
 
   @override
+  String uiRecurringSumExcluded(Object count) {
+    return '有 $count 筆不計入統計，沒有算進來。';
+  }
+
+  @override
   String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
@@ -17148,6 +17153,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiRecurringNothing => '沒有需要補記的';
+
+  @override
+  String uiRecurringSumExcluded(Object count) {
+    return '有 $count 筆不計入統計，沒有算進來。';
+  }
 
   @override
   String get uiRecurringFoundTitle => '可能是固定收支';

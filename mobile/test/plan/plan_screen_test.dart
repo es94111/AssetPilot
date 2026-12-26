@@ -114,6 +114,13 @@ void main() {
     await settle(tester);
   });
 
+  testWidgets('固定收支有不計入統計的，說每月平均沒有算進來', (tester) async {
+    row(server.rules, 'r1')['excludeFromStats'] = true;
+    await openTab(tester, PlanTab.recurring);
+    expect(says('有 1 筆不計入統計，沒有算進來。'), findsOneWidget);
+    await settle(tester);
+  });
+
   testWidgets('檢視者只能看，三頁都沒有新增、調整和刪除', (tester) async {
     await ApiClient.instance.setActiveLedgerId('family', readOnly: true);
     await openTab(tester, PlanTab.budget);

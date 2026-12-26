@@ -83,6 +83,9 @@ class HomeController extends ChangeNotifier {
   Future<void> _saving = Future.value();
   Future<void> _layoutRead = Future.value();
 
+  /// 版面在這裡改過、存好過幾次。在那以前就送出的讀取，帶回來的是舊的版面。
+  int _layoutEdits = 0;
+
   late final worth = HomeSection<List<HomeWorthPoint>>(
     () async => HomeWorthPoint.list(await _api.netWorth()),
   );
@@ -120,6 +123,8 @@ class HomeController extends ChangeNotifier {
     if (sent < _latestSent) return;
     _latestSent = sent;
     latest = next;
+    // 每個月的回應都有帳本的今天。還沒讀到本月就先看別的月份時，才知道哪個月是本月。
+    _currentKey = keyOf(next.today);
   }
 
   /// 要處理的事。這是「現在」的事，看過去的月份時不變。
@@ -247,6 +252,7 @@ class HomeController extends ChangeNotifier {
     final month = _month;
     final currentRequest = month == null ? ++_currentRequest : 0;
     final ledger = _api.activeLedgerId;
+    final edits = _layoutEdits;
     loading = true;
     _changed();
     try {
@@ -264,12 +270,14 @@ class HomeController extends ChangeNotifier {
         data = next;
         savedAt = now;
         failed = serverOld = false;
+        // 手機的日期和帳本不同時，選到的可能就是本月。
+        if (month != null && keyOf(month) == _currentKey) _month = null;
         _months[keyOf(next.month)] = (data: next, savedAt: now);
       }
       // 內容換好了才更新「今天」，不然會以為這份是昨天的又讀一次。
       if (newest) unawaited(LedgerClock.learn(json, ledgerId: ledger));
       if (request != _request) return;
-      _adoptLayout(next.layout);
+      _adoptLayout(edits == _layoutEdits ? next.layout : null);
       if (next.current) unawaited(_remember(json, ledger, now));
       _loadSections(refresh: _sectionsStale);
       _sectionsStale = false;
@@ -277,6 +285,12 @@ class HomeController extends ChangeNotifier {
       if (_disposed || request != _request) return;
       failed = true;
       serverOld = error is ApiException && error.serverOld;
+      if (error is ApiException &&
+          !serverOld &&
+          const [403, 404].contains(error.statusCode) &&
+          _api.activeLedgerId == ledger) {
+        _forget();
+      }
     }
     loading = false;
     waitingFresh = false;
@@ -284,11 +298,22 @@ class HomeController extends ChangeNotifier {
     _changed();
   }
 
+  /// 沒有權限或帳本已經不在，之前的內容也不能再看，和網頁相同。
+  void _forget() {
+    data = latest = _current = null;
+    savedAt = null;
+    _months.clear();
+    for (final section in [worth, invest, goals]) {
+      section.data = null;
+    }
+    unawaited(HomeCache.clear());
+  }
+
   /// 往前或往後一個月。未來的月份沒有東西可看，所以停在本月。
   void shiftMonth(int delta) {
     final target = DateTime(month.year, month.month + delta);
-    final current = _currentKey ?? (isCurrent ? keyOf(month) : null);
-    if (current != null && keyOf(target).compareTo(current) > 0) return;
+    final current = _currentKey ?? keyOf(LedgerClock.now());
+    if (keyOf(target).compareTo(current) > 0) return;
     showMonth(keyOf(target) == current ? null : target);
   }
 
@@ -389,6 +414,7 @@ class HomeController extends ChangeNotifier {
   Future<bool> saveLayout(HomeLayoutPreference next) async {
     layout = next;
     _layoutPending = true;
+    _layoutEdits++;
     _changed();
     _loadSections();
     await _store.saveHomeLayout(next, pending: true, userId: _userId);
@@ -402,6 +428,7 @@ class HomeController extends ChangeNotifier {
     final sent = layout;
     try {
       await _api.saveHomeLayout(sent.toJson());
+      _layoutEdits++;
       if (sent != layout) return;
       _layoutPending = false;
       await _store.saveHomeLayout(sent, pending: false, userId: _userId);

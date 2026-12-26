@@ -1,7 +1,7 @@
 'use client';
 
 import { CircleAlert, CircleCheck, Clock, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { ErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,10 @@ function Panel({ item, shown, onClose, onEdit, onDelete }: Props & { shown: Subs
   const { t } = useT();
   const { busy, failure, run } = useSubmit();
   const [wanted, setWanted] = useState<boolean | null>(null);
+  // 清單重讀之後就照新的顯示，別處剛改的才看得到。正在送出時讀到的可能是舊的，先不換。
+  const sending = useRef(busy);
+  useEffect(() => { sending.current = busy; });
+  useEffect(() => { if (!sending.current) setWanted(null); }, [shown]);
   const events = shown.events.map((event) => webhookEventLabelKey(event)).filter((key) => key !== null).map((key) => t(key)).join('、');
   const toggle = async (active: boolean) => {
     setWanted(active);

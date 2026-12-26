@@ -50,7 +50,7 @@ class _RateServer extends ReportServer {
         'baseCurrency': 'USD',
         'rateToBase': '32',
         'source': 'manual',
-        'fetchedAt': '2026-12-24T04:00:00Z',
+        'fetchedAt': '2026-12-24T09:00:00Z',
       },
       'availableCurrencies': ['EUR', 'TWD', 'USD'],
       'comparison': null,

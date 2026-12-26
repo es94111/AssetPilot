@@ -204,10 +204,13 @@ void main() {
     };
     await open(tester, '登入紀錄');
     expect(find.text('再看 20 筆'), findsOneWidget);
+    await press(tester, '篩選');
+    await press(tester, '全部結果');
     await press(tester, '只看失敗');
+    await press(tester, '看結果');
     expect(find.text('沒有對應的帳號'), findsOneWidget);
     await press(tester, '沒有對應的帳號');
-    expect(has('沒有通過真人驗證'), findsOneWidget);
+    expect(find.text('失敗・沒有通過真人驗證'), findsOneWidget);
     await press(tester, find.byTooltip('關閉'));
     await press(tester, find.byTooltip('返回'));
 

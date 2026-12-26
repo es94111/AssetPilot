@@ -25,12 +25,16 @@ class SectionPage extends StatelessWidget {
     this.dirty = false,
     this.busy = false,
     required this.children,
+    this.second = const [],
   });
 
   final String title, about;
   final bool canWrite, dirty, busy;
   final Future<void> Function() onRefresh;
   final List<Widget> children;
+
+  /// 平板放在右邊那一欄的卡片，手機接在 [children] 後面。
+  final List<Widget> second;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -61,6 +65,7 @@ class SectionPage extends StatelessWidget {
               ),
             ...children,
           ],
+          second: second,
         ),
       ),
     ),

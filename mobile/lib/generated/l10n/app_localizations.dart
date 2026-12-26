@@ -10777,6 +10777,18 @@ abstract class AppLocalizations {
   /// **'關'**
   String get uiAdminOff;
 
+  /// Web path: ui.admin.yes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'是'**
+  String get uiAdminYes;
+
+  /// Web path: ui.admin.no
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不是'**
+  String get uiAdminNo;
+
   /// Web path: ui.admin.undo
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -10975,6 +10987,24 @@ abstract class AppLocalizations {
   /// **'看上次備份是什麼時候、有沒有成功。'**
   String get uiAdminAboutBackup;
 
+  /// Web path: ui.admin.about.audit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出、還原、改設定、改權限都會留下紀錄。'**
+  String get uiAdminAboutAudit;
+
+  /// Web path: ui.admin.about.keys
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入、API 金鑰和照片各用一把金鑰加密，可以定期換新的。'**
+  String get uiAdminAboutKeys;
+
+  /// Web path: ui.admin.about.certs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網站放在 Cloudflare 後面時才需要。'**
+  String get uiAdminAboutCerts;
+
   /// Web path: ui.admin.about.time
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -10998,6 +11028,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。'**
   String get uiAdminActJobUnsure;
+
+  /// Web path: ui.admin.confirm.type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'輸入「{word}」'**
+  String uiAdminConfirmType(Object word);
 
   /// Web path: ui.admin.time.none
   ///
@@ -11611,17 +11647,83 @@ abstract class AppLocalizations {
   /// **'再看 {count} 筆'**
   String uiAdminRecordsMore(Object count);
 
+  /// Web path: ui.admin.records.recordsShown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看到 {shown} 筆，共 {total} 筆'**
+  String uiAdminRecordsRecordsShown(Object shown, Object total);
+
   /// Web path: ui.admin.records.clear
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'清除條件'**
   String get uiAdminRecordsClear;
 
+  /// Web path: ui.admin.records.filters
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'篩選'**
+  String get uiAdminRecordsFilters;
+
+  /// Web path: ui.admin.records.filtersOn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'篩選（{count}）'**
+  String uiAdminRecordsFiltersOn(Object count);
+
+  /// Web path: ui.admin.records.see
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看結果'**
+  String get uiAdminRecordsSee;
+
+  /// Web path: ui.admin.records.found
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆'**
+  String uiAdminRecordsFound(Object count);
+
+  /// Web path: ui.admin.records.from
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從哪一天'**
+  String get uiAdminRecordsFrom;
+
+  /// Web path: ui.admin.records.to
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到哪一天'**
+  String get uiAdminRecordsTo;
+
   /// Web path: ui.admin.records.anyResult
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'全部結果'**
   String get uiAdminRecordsAnyResult;
+
+  /// Web path: ui.admin.records.export
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 CSV'**
+  String get uiAdminRecordsExport;
+
+  /// Web path: ui.admin.records.pickShown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選取看得到的 {count} 筆'**
+  String uiAdminRecordsPickShown(Object count);
+
+  /// Web path: ui.admin.records.picked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已選 {count} 筆'**
+  String uiAdminRecordsPicked(Object count);
+
+  /// Web path: ui.admin.records.unpick
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'取消選取'**
+  String get uiAdminRecordsUnpick;
 
   /// Web path: ui.admin.role.user
   ///
@@ -12007,11 +12109,29 @@ abstract class AppLocalizations {
   /// **'還是要存'**
   String get uiAdminSignupLockGo;
 
+  /// Web path: ui.admin.logins.everyone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'所有人'**
+  String get uiAdminLoginsEveryone;
+
+  /// Web path: ui.admin.logins.mine
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我自己'**
+  String get uiAdminLoginsMine;
+
   /// Web path: ui.admin.logins.time
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'時間'**
   String get uiAdminLoginsTime;
+
+  /// Web path: ui.admin.logins.person
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'誰'**
+  String get uiAdminLoginsPerson;
 
   /// Web path: ui.admin.logins.how
   ///
@@ -12036,6 +12156,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'裝置'**
   String get uiAdminLoginsDevice;
+
+  /// Web path: ui.admin.logins.agent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'瀏覽器資訊'**
+  String get uiAdminLoginsAgent;
 
   /// Web path: ui.admin.logins.result
   ///
@@ -12072,6 +12198,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'沒有符合的登入紀錄'**
   String get uiAdminLoginsNone;
+
+  /// Web path: ui.admin.logins.limit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只列出最近 {count} 筆。'**
+  String uiAdminLoginsLimit(Object count);
 
   /// Web path: ui.admin.logins.method.password
   ///
@@ -12138,6 +12270,42 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'App 沒有通過檢查'**
   String get uiAdminLoginsReasonIntegrity;
+
+  /// Web path: ui.admin.logins.deleteOne
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這筆紀錄'**
+  String get uiAdminLoginsDeleteOne;
+
+  /// Web path: ui.admin.logins.deleteAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除 {count} 筆登入紀錄？'**
+  String uiAdminLoginsDeleteAsk(Object count);
+
+  /// Web path: ui.admin.logins.deleteGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除 {count} 筆'**
+  String uiAdminLoginsDeleteGo(Object count);
+
+  /// Web path: ui.admin.logins.deleteTrace
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'操作紀錄會留下是誰刪的、刪了幾筆。'**
+  String get uiAdminLoginsDeleteTrace;
+
+  /// Web path: ui.admin.logins.deleteKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只刪紀錄，不會把人登出。'**
+  String get uiAdminLoginsDeleteKeep;
+
+  /// Web path: ui.admin.logins.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除 {count} 筆登入紀錄'**
+  String uiAdminLoginsDeleted(Object count);
 
   /// Web path: ui.admin.email.title
   ///
@@ -13119,6 +13287,1128 @@ abstract class AppLocalizations {
   /// **'下載'**
   String get uiAdminBackupByDownload;
 
+  /// Web path: ui.admin.audit.who
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'誰'**
+  String get uiAdminAuditWho;
+
+  /// Web path: ui.admin.audit.kind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'哪一類'**
+  String get uiAdminAuditKind;
+
+  /// Web path: ui.admin.audit.anyKind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部動作'**
+  String get uiAdminAuditAnyKind;
+
+  /// Web path: ui.admin.audit.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有符合的操作紀錄'**
+  String get uiAdminAuditNone;
+
+  /// Web path: ui.admin.audit.gone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經刪除的使用者'**
+  String get uiAdminAuditGone;
+
+  /// Web path: ui.admin.audit.system
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'系統'**
+  String get uiAdminAuditSystem;
+
+  /// Web path: ui.admin.audit.pages
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換頁'**
+  String get uiAdminAuditPages;
+
+  /// Web path: ui.admin.audit.newer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比較新的'**
+  String get uiAdminAuditNewer;
+
+  /// Web path: ui.admin.audit.older
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比較舊的'**
+  String get uiAdminAuditOlder;
+
+  /// Web path: ui.admin.audit.page
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {page} 頁，共 {pages} 頁'**
+  String uiAdminAuditPage(Object page, Object pages);
+
+  /// Web path: ui.admin.audit.exportAll
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出全部 {count} 筆'**
+  String uiAdminAuditExportAll(Object count);
+
+  /// Web path: ui.admin.audit.exportSome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出符合的 {count} 筆'**
+  String uiAdminAuditExportSome(Object count);
+
+  /// Web path: ui.admin.audit.exported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已下載操作紀錄'**
+  String get uiAdminAuditExported;
+
+  /// Web path: ui.admin.audit.groups.people
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳號與權限'**
+  String get uiAdminAuditGroupsPeople;
+
+  /// Web path: ui.admin.audit.groups.settings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定'**
+  String get uiAdminAuditGroupsSettings;
+
+  /// Web path: ui.admin.audit.groups.backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份與還原'**
+  String get uiAdminAuditGroupsBackup;
+
+  /// Web path: ui.admin.audit.groups.security
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金鑰與憑證'**
+  String get uiAdminAuditGroupsSecurity;
+
+  /// Web path: ui.admin.audit.groups.purge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除紀錄'**
+  String get uiAdminAuditGroupsPurge;
+
+  /// Web path: ui.admin.audit.keep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留多久'**
+  String get uiAdminAuditKeep;
+
+  /// Web path: ui.admin.audit.keepHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'超過時間的紀錄每天會自動清掉。'**
+  String get uiAdminAuditKeepHint;
+
+  /// Web path: ui.admin.audit.keepFor
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留時間'**
+  String get uiAdminAuditKeepFor;
+
+  /// Web path: ui.admin.audit.days
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{days} 天'**
+  String uiAdminAuditDays(Object days);
+
+  /// Web path: ui.admin.audit.forever
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一直保留'**
+  String get uiAdminAuditForever;
+
+  /// Web path: ui.admin.audit.purge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除過期的紀錄'**
+  String get uiAdminAuditPurge;
+
+  /// Web path: ui.admin.audit.purgeHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不等每天的自動清理，現在就刪掉超過 {days} 天的。'**
+  String uiAdminAuditPurgeHint(Object days);
+
+  /// Web path: ui.admin.audit.purgeForever
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定成一直保留，沒有過期的紀錄可以清除。'**
+  String get uiAdminAuditPurgeForever;
+
+  /// Web path: ui.admin.audit.purgeUnsaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先把保留時間存好，才能清除。'**
+  String get uiAdminAuditPurgeUnsaved;
+
+  /// Web path: ui.admin.audit.purgeAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除過期的操作紀錄？'**
+  String get uiAdminAuditPurgeAsk;
+
+  /// Web path: ui.admin.audit.purgeWhat
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪掉超過 {days} 天的操作紀錄。'**
+  String uiAdminAuditPurgeWhat(Object days);
+
+  /// Web path: ui.admin.audit.purgeSafe
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留時間以內的不會動到。'**
+  String get uiAdminAuditPurgeSafe;
+
+  /// Web path: ui.admin.audit.purgeTrace
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次清除也會留下一筆紀錄。'**
+  String get uiAdminAuditPurgeTrace;
+
+  /// Web path: ui.admin.audit.purged
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除 {count} 筆 {time} 以前的紀錄。'**
+  String uiAdminAuditPurged(Object count, Object time);
+
+  /// Web path: ui.admin.audit.purgedNone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除 {count} 筆。'**
+  String uiAdminAuditPurgedNone(Object count);
+
+  /// Web path: ui.admin.audit.results.success
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'成功'**
+  String get uiAdminAuditResultsSuccess;
+
+  /// Web path: ui.admin.audit.results.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'失敗'**
+  String get uiAdminAuditResultsFailed;
+
+  /// Web path: ui.admin.audit.results.rolled_back
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'失敗，已復原'**
+  String get uiAdminAuditResultsRolledBack;
+
+  /// Web path: ui.admin.audit.roles.user
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一般使用者'**
+  String get uiAdminAuditRolesUser;
+
+  /// Web path: ui.admin.audit.roles.readonly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一般管理員'**
+  String get uiAdminAuditRolesReadonly;
+
+  /// Web path: ui.admin.audit.roles.super
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'超級管理員'**
+  String get uiAdminAuditRolesSuper;
+
+  /// Web path: ui.admin.audit.roles.super_admin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'超級管理員'**
+  String get uiAdminAuditRolesSuperAdmin;
+
+  /// Web path: ui.admin.audit.roles.admin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理員'**
+  String get uiAdminAuditRolesAdmin;
+
+  /// Web path: ui.admin.audit.roles.system
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'系統'**
+  String get uiAdminAuditRolesSystem;
+
+  /// Web path: ui.admin.audit.fields.publicRegistration
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開放註冊'**
+  String get uiAdminAuditFieldsPublicRegistration;
+
+  /// Web path: ui.admin.audit.fields.allowedRegistrationEmails
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'註冊名單'**
+  String get uiAdminAuditFieldsAllowedRegistrationEmails;
+
+  /// Web path: ui.admin.audit.fields.adminIpAllowlist
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理員位址'**
+  String get uiAdminAuditFieldsAdminIpAllowlist;
+
+  /// Web path: ui.admin.audit.fields.routeAuditMode
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'稽核模式'**
+  String get uiAdminAuditFieldsRouteAuditMode;
+
+  /// Web path: ui.admin.audit.fields.transactionPhotoStorage
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'照片位置'**
+  String get uiAdminAuditFieldsTransactionPhotoStorage;
+
+  /// Web path: ui.admin.audit.fields.transactionPhotoMaxBytes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'照片大小'**
+  String get uiAdminAuditFieldsTransactionPhotoMaxBytes;
+
+  /// Web path: ui.admin.audit.fields.stockAutoUpdateEnabled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股價自動更新'**
+  String get uiAdminAuditFieldsStockAutoUpdateEnabled;
+
+  /// Web path: ui.admin.audit.fields.stockAutoUpdateIntervalMin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股價更新間隔'**
+  String get uiAdminAuditFieldsStockAutoUpdateIntervalMin;
+
+  /// Web path: ui.admin.audit.fields.expectedInstanceCount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'副本數'**
+  String get uiAdminAuditFieldsExpectedInstanceCount;
+
+  /// Web path: ui.admin.audit.fields.backupConfirmation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份確認'**
+  String get uiAdminAuditFieldsBackupConfirmation;
+
+  /// Web path: ui.admin.audit.fields.scheduleSettings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'輪替排程'**
+  String get uiAdminAuditFieldsScheduleSettings;
+
+  /// Web path: ui.admin.audit.fields.resumed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'恢復'**
+  String get uiAdminAuditFieldsResumed;
+
+  /// Web path: ui.admin.audit.fields.paused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫停'**
+  String get uiAdminAuditFieldsPaused;
+
+  /// Web path: ui.admin.audit.meta.target_email
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對象'**
+  String get uiAdminAuditMetaTargetEmail;
+
+  /// Web path: ui.admin.audit.meta.target_user_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對象編號'**
+  String get uiAdminAuditMetaTargetUserId;
+
+  /// Web path: ui.admin.audit.meta.was_admin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'原本是管理員'**
+  String get uiAdminAuditMetaWasAdmin;
+
+  /// Web path: ui.admin.audit.meta.is_admin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在是管理員'**
+  String get uiAdminAuditMetaIsAdmin;
+
+  /// Web path: ui.admin.audit.meta.old_role
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'原本的角色'**
+  String get uiAdminAuditMetaOldRole;
+
+  /// Web path: ui.admin.audit.meta.new_role
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新的角色'**
+  String get uiAdminAuditMetaNewRole;
+
+  /// Web path: ui.admin.audit.meta.changed_fields
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改了'**
+  String get uiAdminAuditMetaChangedFields;
+
+  /// Web path: ui.admin.audit.meta.setting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定'**
+  String get uiAdminAuditMetaSetting;
+
+  /// Web path: ui.admin.audit.meta.cert_type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'憑證種類'**
+  String get uiAdminAuditMetaCertType;
+
+  /// Web path: ui.admin.audit.meta.deleted_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除筆數'**
+  String get uiAdminAuditMetaDeletedCount;
+
+  /// Web path: ui.admin.audit.meta.requested_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選了幾筆'**
+  String get uiAdminAuditMetaRequestedCount;
+
+  /// Web path: ui.admin.audit.meta.scope
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'範圍'**
+  String get uiAdminAuditMetaScope;
+
+  /// Web path: ui.admin.audit.meta.log_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'紀錄編號'**
+  String get uiAdminAuditMetaLogId;
+
+  /// Web path: ui.admin.audit.meta.self
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改自己的'**
+  String get uiAdminAuditMetaSelf;
+
+  /// Web path: ui.admin.audit.meta.filename
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔名'**
+  String get uiAdminAuditMetaFilename;
+
+  /// Web path: ui.admin.audit.meta.format
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'格式'**
+  String get uiAdminAuditMetaFormat;
+
+  /// Web path: ui.admin.audit.meta.rows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'筆數'**
+  String get uiAdminAuditMetaRows;
+
+  /// Web path: ui.admin.audit.meta.imported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入'**
+  String get uiAdminAuditMetaImported;
+
+  /// Web path: ui.admin.audit.meta.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'略過'**
+  String get uiAdminAuditMetaSkipped;
+
+  /// Web path: ui.admin.audit.meta.errors
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'失敗'**
+  String get uiAdminAuditMetaErrors;
+
+  /// Web path: ui.admin.audit.meta.warnings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'提醒'**
+  String get uiAdminAuditMetaWarnings;
+
+  /// Web path: ui.admin.audit.meta.byte_size
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'位元組'**
+  String get uiAdminAuditMetaByteSize;
+
+  /// Web path: ui.admin.audit.meta.transaction_summary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易'**
+  String get uiAdminAuditMetaTransactionSummary;
+
+  /// Web path: ui.admin.audit.meta.mcp_credential_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連線編號'**
+  String get uiAdminAuditMetaMcpCredentialId;
+
+  /// Web path: ui.admin.audit.meta.mcp_credential_name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連線名稱'**
+  String get uiAdminAuditMetaMcpCredentialName;
+
+  /// Web path: ui.admin.audit.meta.retention_days
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留天數'**
+  String get uiAdminAuditMetaRetentionDays;
+
+  /// Web path: ui.admin.audit.meta.cutoff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪到'**
+  String get uiAdminAuditMetaCutoff;
+
+  /// Web path: ui.admin.audit.meta.failure_reason
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'原因'**
+  String get uiAdminAuditMetaFailureReason;
+
+  /// Web path: ui.admin.audit.meta.failure_stage
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'停在'**
+  String get uiAdminAuditMetaFailureStage;
+
+  /// Web path: ui.admin.audit.meta.before_restore_path
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原前的副本'**
+  String get uiAdminAuditMetaBeforeRestorePath;
+
+  /// Web path: ui.admin.audit.meta.bucket
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存空間'**
+  String get uiAdminAuditMetaBucket;
+
+  /// Web path: ui.admin.audit.meta.object_key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案'**
+  String get uiAdminAuditMetaObjectKey;
+
+  /// Web path: ui.admin.audit.meta.endpoint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'位置'**
+  String get uiAdminAuditMetaEndpoint;
+
+  /// Web path: ui.admin.audit.meta.region
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'地區'**
+  String get uiAdminAuditMetaRegion;
+
+  /// Web path: ui.admin.audit.meta.storage
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存放'**
+  String get uiAdminAuditMetaStorage;
+
+  /// Web path: ui.admin.audit.meta.purpose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用途'**
+  String get uiAdminAuditMetaPurpose;
+
+  /// Web path: ui.admin.audit.meta.rotation_id
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'輪替編號'**
+  String get uiAdminAuditMetaRotationId;
+
+  /// Web path: ui.admin.audit.meta.error_code
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤代碼'**
+  String get uiAdminAuditMetaErrorCode;
+
+  /// Web path: ui.admin.audit.meta.enabled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用'**
+  String get uiAdminAuditMetaEnabled;
+
+  /// Web path: ui.admin.audit.meta.interval_hours
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每幾小時'**
+  String get uiAdminAuditMetaIntervalHours;
+
+  /// Web path: ui.admin.audit.meta.minimum_snapshots
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最少份數'**
+  String get uiAdminAuditMetaMinimumSnapshots;
+
+  /// Web path: ui.admin.audit.meta.date_from
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從'**
+  String get uiAdminAuditMetaDateFrom;
+
+  /// Web path: ui.admin.audit.meta.date_to
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到'**
+  String get uiAdminAuditMetaDateTo;
+
+  /// Web path: ui.admin.audit.meta.api_token_name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 金鑰'**
+  String get uiAdminAuditMetaApiTokenName;
+
+  /// Web path: ui.admin.audit.meta.api_token_scopes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'權限'**
+  String get uiAdminAuditMetaApiTokenScopes;
+
+  /// Web path: ui.admin.audit.meta.webhook_url
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網址'**
+  String get uiAdminAuditMetaWebhookUrl;
+
+  /// Web path: ui.admin.audit.meta.webhook_events
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'事件'**
+  String get uiAdminAuditMetaWebhookEvents;
+
+  /// Web path: ui.admin.audit.meta.provider
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'服務'**
+  String get uiAdminAuditMetaProvider;
+
+  /// Web path: ui.admin.audit.meta.status
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'狀態'**
+  String get uiAdminAuditMetaStatus;
+
+  /// Web path: ui.admin.audit.meta.source
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'來源'**
+  String get uiAdminAuditMetaSource;
+
+  /// Web path: ui.admin.audit.meta.path
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'頁面'**
+  String get uiAdminAuditMetaPath;
+
+  /// Web path: ui.admin.audit.meta.recovery_code_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'復原碼數'**
+  String get uiAdminAuditMetaRecoveryCodeCount;
+
+  /// Web path: ui.admin.audit.meta.removed_passkey_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'移除的 Passkey'**
+  String get uiAdminAuditMetaRemovedPasskeyCount;
+
+  /// Web path: ui.admin.audit.meta.revoked_session_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登出的裝置'**
+  String get uiAdminAuditMetaRevokedSessionCount;
+
+  /// Web path: ui.admin.audit.meta.revoked_api_token_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷的 API 金鑰'**
+  String get uiAdminAuditMetaRevokedApiTokenCount;
+
+  /// Web path: ui.admin.audit.meta.revoked_ai_connection_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中斷的 AI 工具'**
+  String get uiAdminAuditMetaRevokedAiConnectionCount;
+
+  /// Web path: ui.admin.audit.meta.unlinked_google
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除 Google'**
+  String get uiAdminAuditMetaUnlinkedGoogle;
+
+  /// Web path: ui.admin.audit.meta.disabled_webhook_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'停用的 Webhook'**
+  String get uiAdminAuditMetaDisabledWebhookCount;
+
+  /// Web path: ui.admin.audit.meta.removed_push_subscription_count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'移除的推播'**
+  String get uiAdminAuditMetaRemovedPushSubscriptionCount;
+
+  /// Web path: ui.admin.audit.actions.export_accounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出帳戶'**
+  String get uiAdminAuditActionsExportAccounts;
+
+  /// Web path: ui.admin.audit.actions.import_accounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入帳戶'**
+  String get uiAdminAuditActionsImportAccounts;
+
+  /// Web path: ui.admin.audit.actions.export_categories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出分類'**
+  String get uiAdminAuditActionsExportCategories;
+
+  /// Web path: ui.admin.audit.actions.import_categories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入分類'**
+  String get uiAdminAuditActionsImportCategories;
+
+  /// Web path: ui.admin.audit.actions.export_transactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出交易'**
+  String get uiAdminAuditActionsExportTransactions;
+
+  /// Web path: ui.admin.audit.actions.import_transactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入交易'**
+  String get uiAdminAuditActionsImportTransactions;
+
+  /// Web path: ui.admin.audit.actions.export_reports
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出報表'**
+  String get uiAdminAuditActionsExportReports;
+
+  /// Web path: ui.admin.audit.actions.export_stock_transactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出股票交易'**
+  String get uiAdminAuditActionsExportStockTransactions;
+
+  /// Web path: ui.admin.audit.actions.import_stock_transactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入股票交易'**
+  String get uiAdminAuditActionsImportStockTransactions;
+
+  /// Web path: ui.admin.audit.actions.export_stock_dividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出股利'**
+  String get uiAdminAuditActionsExportStockDividends;
+
+  /// Web path: ui.admin.audit.actions.import_stock_dividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入股利'**
+  String get uiAdminAuditActionsImportStockDividends;
+
+  /// Web path: ui.admin.audit.actions.export_stock_performance
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出投資績效'**
+  String get uiAdminAuditActionsExportStockPerformance;
+
+  /// Web path: ui.admin.audit.actions.export_data_bundle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載個人完整備份'**
+  String get uiAdminAuditActionsExportDataBundle;
+
+  /// Web path: ui.admin.audit.actions.restore_data_bundle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原個人完整備份'**
+  String get uiAdminAuditActionsRestoreDataBundle;
+
+  /// Web path: ui.admin.audit.actions.download_backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載整站備份'**
+  String get uiAdminAuditActionsDownloadBackup;
+
+  /// Web path: ui.admin.audit.actions.restore_backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原整站備份'**
+  String get uiAdminAuditActionsRestoreBackup;
+
+  /// Web path: ui.admin.audit.actions.restore_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原整站備份失敗'**
+  String get uiAdminAuditActionsRestoreFailed;
+
+  /// Web path: ui.admin.audit.actions.mega_s4_backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳備份到 MEGA S4'**
+  String get uiAdminAuditActionsMegaS4Backup;
+
+  /// Web path: ui.admin.audit.actions.mega_s4_config_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改雲端備份位置'**
+  String get uiAdminAuditActionsMegaS4ConfigUpdate;
+
+  /// Web path: ui.admin.audit.actions.restic_backup_requested
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始自動備份'**
+  String get uiAdminAuditActionsResticBackupRequested;
+
+  /// Web path: ui.admin.audit.actions.restic_backup_settings_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改自動備份條件'**
+  String get uiAdminAuditActionsResticBackupSettingsUpdate;
+
+  /// Web path: ui.admin.audit.actions.user_timezone_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改時區'**
+  String get uiAdminAuditActionsUserTimezoneUpdate;
+
+  /// Web path: ui.admin.audit.actions.admin_user_create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增使用者'**
+  String get uiAdminAuditActionsAdminUserCreate;
+
+  /// Web path: ui.admin.audit.actions.admin_user_role_change
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改使用者角色'**
+  String get uiAdminAuditActionsAdminUserRoleChange;
+
+  /// Web path: ui.admin.audit.actions.admin_user_delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除使用者'**
+  String get uiAdminAuditActionsAdminUserDelete;
+
+  /// Web path: ui.admin.audit.actions.admin_user_password_reset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重設密碼'**
+  String get uiAdminAuditActionsAdminUserPasswordReset;
+
+  /// Web path: ui.admin.audit.actions.admin_system_settings_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改系統設定'**
+  String get uiAdminAuditActionsAdminSystemSettingsUpdate;
+
+  /// Web path: ui.admin.audit.actions.admin_notification_ai_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改通知辨識設定'**
+  String get uiAdminAuditActionsAdminNotificationAiUpdate;
+
+  /// Web path: ui.admin.audit.actions.admin_audit_purge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除操作紀錄'**
+  String get uiAdminAuditActionsAdminAuditPurge;
+
+  /// Web path: ui.admin.audit.actions.admin_audit_retention_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改紀錄保留時間'**
+  String get uiAdminAuditActionsAdminAuditRetentionUpdate;
+
+  /// Web path: ui.admin.audit.actions.admin_login_audit_delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除登入紀錄'**
+  String get uiAdminAuditActionsAdminLoginAuditDelete;
+
+  /// Web path: ui.admin.audit.actions.admin_login_audit_batch_delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除多筆登入紀錄'**
+  String get uiAdminAuditActionsAdminLoginAuditBatchDelete;
+
+  /// Web path: ui.admin.audit.actions.admin_cert_deploy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更新網站憑證'**
+  String get uiAdminAuditActionsAdminCertDeploy;
+
+  /// Web path: ui.admin.audit.actions.admin_cert_delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除網站憑證'**
+  String get uiAdminAuditActionsAdminCertDelete;
+
+  /// Web path: ui.admin.audit.actions.admin_server_time_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除校時結果'**
+  String get uiAdminAuditActionsAdminServerTimeUpdate;
+
+  /// Web path: ui.admin.audit.actions.admin_keyring_rotation_settings_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改金鑰輪替設定'**
+  String get uiAdminAuditActionsAdminKeyringRotationSettingsUpdate;
+
+  /// Web path: ui.admin.audit.actions.admin_keyring_rotation_pause
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫停金鑰輪替'**
+  String get uiAdminAuditActionsAdminKeyringRotationPause;
+
+  /// Web path: ui.admin.audit.actions.admin_keyring_rotation_resume
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'恢復金鑰輪替'**
+  String get uiAdminAuditActionsAdminKeyringRotationResume;
+
+  /// Web path: ui.admin.audit.actions.keyring_rotation_completed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金鑰輪替完成'**
+  String get uiAdminAuditActionsKeyringRotationCompleted;
+
+  /// Web path: ui.admin.audit.actions.keyring_rotation_paused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金鑰輪替停止'**
+  String get uiAdminAuditActionsKeyringRotationPaused;
+
+  /// Web path: ui.admin.audit.actions.compress_transaction_photos
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'壓縮照片'**
+  String get uiAdminAuditActionsCompressTransactionPhotos;
+
+  /// Web path: ui.admin.audit.actions.encrypt_transaction_photos
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加密照片'**
+  String get uiAdminAuditActionsEncryptTransactionPhotos;
+
+  /// Web path: ui.admin.audit.actions.upload_transaction_photo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳照片'**
+  String get uiAdminAuditActionsUploadTransactionPhoto;
+
+  /// Web path: ui.admin.audit.actions.delete_transaction_photo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除照片'**
+  String get uiAdminAuditActionsDeleteTransactionPhoto;
+
+  /// Web path: ui.admin.audit.actions.receipt_ocr
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'辨識收據'**
+  String get uiAdminAuditActionsReceiptOcr;
+
+  /// Web path: ui.admin.audit.actions.account_self_delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除自己的帳號'**
+  String get uiAdminAuditActionsAccountSelfDelete;
+
+  /// Web path: ui.admin.audit.actions.account_password_change
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改密碼'**
+  String get uiAdminAuditActionsAccountPasswordChange;
+
+  /// Web path: ui.admin.audit.actions.recovery_session_start
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始用復原碼'**
+  String get uiAdminAuditActionsRecoverySessionStart;
+
+  /// Web path: ui.admin.audit.actions.recovery_complete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用復原碼救回帳號'**
+  String get uiAdminAuditActionsRecoveryComplete;
+
+  /// Web path: ui.admin.audit.actions.api_token_create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增 API 金鑰'**
+  String get uiAdminAuditActionsApiTokenCreate;
+
+  /// Web path: ui.admin.audit.actions.api_token_revoke
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'撤銷 API 金鑰'**
+  String get uiAdminAuditActionsApiTokenRevoke;
+
+  /// Web path: ui.admin.audit.actions.webhook_subscription_create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增 Webhook'**
+  String get uiAdminAuditActionsWebhookSubscriptionCreate;
+
+  /// Web path: ui.admin.audit.actions.webhook_subscription_update
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改 Webhook'**
+  String get uiAdminAuditActionsWebhookSubscriptionUpdate;
+
+  /// Web path: ui.admin.audit.actions.webhook_subscription_delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除 Webhook'**
+  String get uiAdminAuditActionsWebhookSubscriptionDelete;
+
+  /// Web path: ui.admin.audit.actions.mcp_query
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'AI 工具查詢資料'**
+  String get uiAdminAuditActionsMcpQuery;
+
+  /// Web path: ui.admin.audit.actions.mcp_create_transaction
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'AI 工具記一筆'**
+  String get uiAdminAuditActionsMcpCreateTransaction;
+
+  /// Web path: ui.admin.audit.actions.mcp_update_transaction_note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'AI 工具改備註'**
+  String get uiAdminAuditActionsMcpUpdateTransactionNote;
+
+  /// Web path: ui.admin.audit.actions.mcp_create_credit_card_repayment
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'AI 工具記還款'**
+  String get uiAdminAuditActionsMcpCreateCreditCardRepayment;
+
+  /// Web path: ui.admin.audit.actions.restore_ai_created_transaction
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'復原 AI 記的交易'**
+  String get uiAdminAuditActionsRestoreAiCreatedTransaction;
+
+  /// Web path: ui.admin.audit.actions.restore_ai_modified_note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'復原 AI 改的備註'**
+  String get uiAdminAuditActionsRestoreAiModifiedNote;
+
+  /// Web path: ui.admin.audit.actions.import_reconciliation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入對帳檔'**
+  String get uiAdminAuditActionsImportReconciliation;
+
+  /// Web path: ui.admin.audit.actions.delete_reconciliation_profile
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除對帳設定'**
+  String get uiAdminAuditActionsDeleteReconciliationProfile;
+
+  /// Web path: ui.admin.audit.actions.recurring_generated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'固定收支入帳'**
+  String get uiAdminAuditActionsRecurringGenerated;
+
+  /// Web path: ui.admin.audit.actions.stock_recurring_generated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'定期定額入帳'**
+  String get uiAdminAuditActionsStockRecurringGenerated;
+
+  /// Web path: ui.admin.audit.actions.denied_read_only
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'唯讀被拒絕'**
+  String get uiAdminAuditActionsDeniedReadOnly;
+
+  /// Web path: ui.admin.audit.actions.invitation_accepted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'接受帳本邀請'**
+  String get uiAdminAuditActionsInvitationAccepted;
+
+  /// Web path: ui.admin.audit.actions.invitation_revoked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收回帳本邀請'**
+  String get uiAdminAuditActionsInvitationRevoked;
+
+  /// Web path: ui.admin.audit.actions.ledger_created
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'建立共用帳本'**
+  String get uiAdminAuditActionsLedgerCreated;
+
+  /// Web path: ui.admin.audit.actions.ledger_ownership_transferred
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'移交帳本'**
+  String get uiAdminAuditActionsLedgerOwnershipTransferred;
+
+  /// Web path: ui.admin.keys.now
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'三把金鑰'**
+  String get uiAdminKeysNow;
+
+  /// Web path: ui.admin.keys.nowHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換金鑰不會把人登出，也不會改到帳目。舊的金鑰會留著，以前的備份才打得開。'**
+  String get uiAdminKeysNowHint;
+
+  /// Web path: ui.admin.keys.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這台伺服器還沒啟用金鑰輪替，現在用的是固定的金鑰。功能都正常，只是不能自動換。'**
+  String get uiAdminKeysOff;
+
+  /// Web path: ui.admin.keys.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要先備份，再照說明文件的順序設定，順序錯了會讀不到資料。文件在 docs/key-rotation-runbooks.md。'**
+  String get uiAdminKeysHowTo;
+
   /// Web path: ui.admin.keys.purpose.jwt
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13136,6 +14426,666 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'照片'**
   String get uiAdminKeysPurposePhoto;
+
+  /// Web path: ui.admin.keys.about.jwt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'證明這個人已經登入。'**
+  String get uiAdminKeysAboutJwt;
+
+  /// Web path: ui.admin.keys.about.api-token
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保護每個人建立的 API 金鑰與 Webhook。'**
+  String get uiAdminKeysAboutApiToken;
+
+  /// Web path: ui.admin.keys.about.photo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保護每張照片的加密金鑰。'**
+  String get uiAdminKeysAboutPhoto;
+
+  /// Web path: ui.admin.keys.plan
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每 {days} 天自動換，下次是 {date}'**
+  String uiAdminKeysPlan(Object days, Object date);
+
+  /// Web path: ui.admin.keys.planPaused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每 {days} 天自動換，已暫停'**
+  String uiAdminKeysPlanPaused(Object days);
+
+  /// Web path: ui.admin.keys.noPlan
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有自動換'**
+  String get uiAdminKeysNoPlan;
+
+  /// Web path: ui.admin.keys.current
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在用的是 {kid}，{date} 建立'**
+  String uiAdminKeysCurrent(Object kid, Object date);
+
+  /// Web path: ui.admin.keys.noKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有金鑰'**
+  String get uiAdminKeysNoKey;
+
+  /// Web path: ui.admin.keys.steps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」輪替的進度'**
+  String uiAdminKeysSteps(Object name);
+
+  /// Web path: ui.admin.keys.stepDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'，已完成'**
+  String get uiAdminKeysStepDone;
+
+  /// Web path: ui.admin.keys.step.made
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備好新金鑰'**
+  String get uiAdminKeysStepMade;
+
+  /// Web path: ui.admin.keys.step.checked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認讀得到'**
+  String get uiAdminKeysStepChecked;
+
+  /// Web path: ui.admin.keys.step.reencrypt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換上並重新加密'**
+  String get uiAdminKeysStepReencrypt;
+
+  /// Web path: ui.admin.keys.step.finish
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成'**
+  String get uiAdminKeysStepFinish;
+
+  /// Web path: ui.admin.keys.waiting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等每一台伺服器確認讀得到新金鑰，{ready}/{expected} 台好了。全部通過以前，用的還是舊金鑰。'**
+  String uiAdminKeysWaiting(Object ready, Object expected);
+
+  /// Web path: ui.admin.keys.working
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經重新加密 {count} 筆，會自己做完。'**
+  String uiAdminKeysWorking(Object count);
+
+  /// Web path: ui.admin.keys.stopped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'停在這一步，已經重新加密 {count} 筆。{time} 之後沒有再動。'**
+  String uiAdminKeysStopped(Object count, Object time);
+
+  /// Web path: ui.admin.keys.stoppedEarly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'停在這一步，還沒有換，用的還是舊金鑰。'**
+  String get uiAdminKeysStoppedEarly;
+
+  /// Web path: ui.admin.keys.readyFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 台讀不到。'**
+  String uiAdminKeysReadyFailed(Object count);
+
+  /// Web path: ui.admin.keys.resumed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」已恢復'**
+  String uiAdminKeysResumed(Object name);
+
+  /// Web path: ui.admin.keys.pausedDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」已暫停'**
+  String uiAdminKeysPausedDone(Object name);
+
+  /// Web path: ui.admin.keys.pauseAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫停「{name}」的輪替？'**
+  String uiAdminKeysPauseAsk(Object name);
+
+  /// Web path: ui.admin.keys.pauseHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'隨時可以再恢復。'**
+  String get uiAdminKeysPauseHint;
+
+  /// Web path: ui.admin.keys.pauseBatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在處理的這一批會做完，然後停在這一步。'**
+  String get uiAdminKeysPauseBatch;
+
+  /// Web path: ui.admin.keys.pausePlan
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'時間到了也不會開始，等你按「恢復」。'**
+  String get uiAdminKeysPausePlan;
+
+  /// Web path: ui.admin.keys.pauseSafe
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫停期間，新舊金鑰都讀得到，登入和資料不受影響。'**
+  String get uiAdminKeysPauseSafe;
+
+  /// Web path: ui.admin.keys.replicas
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'執行中的伺服器'**
+  String get uiAdminKeysReplicas;
+
+  /// Web path: ui.admin.keys.replicasHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同時執行好幾台時，要每一台都讀得到新金鑰才會換。'**
+  String get uiAdminKeysReplicasHint;
+
+  /// Web path: ui.admin.keys.online
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在線'**
+  String get uiAdminKeysOnline;
+
+  /// Web path: ui.admin.keys.onlineOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{online} 台，應該有 {expected} 台'**
+  String uiAdminKeysOnlineOf(Object online, Object expected);
+
+  /// Web path: ui.admin.keys.few
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只看到 {online} 台，設定是 {expected} 台。到齊以前不會換金鑰。'**
+  String uiAdminKeysFew(Object online, Object expected);
+
+  /// Web path: ui.admin.keys.replica
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器 {id}'**
+  String uiAdminKeysReplica(Object id);
+
+  /// Web path: ui.admin.keys.ready
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正常'**
+  String get uiAdminKeysReady;
+
+  /// Web path: ui.admin.keys.notReady
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到金鑰'**
+  String get uiAdminKeysNotReady;
+
+  /// Web path: ui.admin.keys.lost
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有回應'**
+  String get uiAdminKeysLost;
+
+  /// Web path: ui.admin.keys.seen
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{time} 回報'**
+  String uiAdminKeysSeen(Object time);
+
+  /// Web path: ui.admin.keys.backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份確認'**
+  String get uiAdminKeysBackup;
+
+  /// Web path: ui.admin.keys.backupDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理員 {time} 確認過備份可以用'**
+  String uiAdminKeysBackupDone(Object time);
+
+  /// Web path: ui.admin.keys.backupNot
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有人確認過'**
+  String get uiAdminKeysBackupNot;
+
+  /// Web path: ui.admin.keys.settings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動輪替設定'**
+  String get uiAdminKeysSettings;
+
+  /// Web path: ui.admin.keys.settingsHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'時間到了會自己開始，做完再排下一次。'**
+  String get uiAdminKeysSettingsHint;
+
+  /// Web path: ui.admin.keys.settingsOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用金鑰輪替以後，才能在這裡設定。'**
+  String get uiAdminKeysSettingsOff;
+
+  /// Web path: ui.admin.keys.auto
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動換「{name}」'**
+  String uiAdminKeysAuto(Object name);
+
+  /// Web path: ui.admin.keys.days
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」多久換一次'**
+  String uiAdminKeysDays(Object name);
+
+  /// Web path: ui.admin.keys.day
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'天'**
+  String get uiAdminKeysDay;
+
+  /// Web path: ui.admin.keys.wrongDays
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填 1 到 3650 的整數。'**
+  String get uiAdminKeysWrongDays;
+
+  /// Web path: ui.admin.keys.expected
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'應該有幾台伺服器'**
+  String get uiAdminKeysExpected;
+
+  /// Web path: ui.admin.keys.expectedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會處理使用者請求的都要算。沒有到齊就不會換。'**
+  String get uiAdminKeysExpectedHint;
+
+  /// Web path: ui.admin.keys.wrongInstances
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填 1 到 100 的整數。'**
+  String get uiAdminKeysWrongInstances;
+
+  /// Web path: ui.admin.keys.confirmBackup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我確認資料庫備份已經設定好，而且試過可以還原'**
+  String get uiAdminKeysConfirmBackup;
+
+  /// Web path: ui.admin.keys.confirmBackupHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'系統不會替你檢查外面的備份。換金鑰途中出事時，只能靠備份救回來。'**
+  String get uiAdminKeysConfirmBackupHint;
+
+  /// Web path: ui.admin.keys.openAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開自動輪替？'**
+  String get uiAdminKeysOpenAsk;
+
+  /// Web path: ui.admin.keys.openHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'時間到了會自己開始，不會再問一次。'**
+  String get uiAdminKeysOpenHint;
+
+  /// Web path: ui.admin.keys.openGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開'**
+  String get uiAdminKeysOpenGo;
+
+  /// Web path: ui.admin.keys.openItem
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name}：每 {days} 天'**
+  String uiAdminKeysOpenItem(Object name, Object days);
+
+  /// Web path: ui.admin.keys.openWait
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一台伺服器都讀得到新金鑰以後才會換。'**
+  String get uiAdminKeysOpenWait;
+
+  /// Web path: ui.admin.keys.openRewrite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換上之後，會分批把舊資料用新金鑰重新加密。中途可以暫停。'**
+  String get uiAdminKeysOpenRewrite;
+
+  /// Web path: ui.admin.keys.openKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'舊的金鑰會留著，以前的備份才打得開。'**
+  String get uiAdminKeysOpenKeep;
+
+  /// Web path: ui.admin.keys.codes.other
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有做完，代碼 {code}。'**
+  String uiAdminKeysCodesOther(Object code);
+
+  /// Web path: ui.admin.keys.codes.KEYRING_CONFIGURATION_FAILED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金鑰的設定有問題，檢查主機上的金鑰設定。'**
+  String get uiAdminKeysCodesKEYRINGCONFIGURATIONFAILED;
+
+  /// Web path: ui.admin.keys.codes.KEYRING_CHECK_FAILED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檢查金鑰時出錯，可能是資料庫暫時沒有回應。'**
+  String get uiAdminKeysCodesKEYRINGCHECKFAILED;
+
+  /// Web path: ui.admin.keys.codes.KEYRING_DISABLED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金鑰輪替還沒啟用，不能打開自動輪替。'**
+  String get uiAdminKeysCodesKEYRINGDISABLED;
+
+  /// Web path: ui.admin.keys.codes.BACKUP_NOT_CONFIRMED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先勾選確認備份，才能打開自動輪替。'**
+  String get uiAdminKeysCodesBACKUPNOTCONFIRMED;
+
+  /// Web path: ui.admin.keys.codes.ACTIVE_KEY_MISSING
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有可以用的金鑰，不能開始換。'**
+  String get uiAdminKeysCodesACTIVEKEYMISSING;
+
+  /// Web path: ui.admin.keys.codes.SCHEDULE_NOT_FOUND
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有這個排程，先把設定存好。'**
+  String get uiAdminKeysCodesSCHEDULENOTFOUND;
+
+  /// Web path: ui.admin.keys.codes.INVALID_INSTANCE_COUNT
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器台數要是 1 到 100。'**
+  String get uiAdminKeysCodesINVALIDINSTANCECOUNT;
+
+  /// Web path: ui.admin.keys.codes.INVALID_ROTATION_SETTINGS
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定的內容不對，重新整理後再試。'**
+  String get uiAdminKeysCodesINVALIDROTATIONSETTINGS;
+
+  /// Web path: ui.admin.keys.codes.ROTATION_BUSY
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'另一台伺服器正在處理，等一下再試。'**
+  String get uiAdminKeysCodesROTATIONBUSY;
+
+  /// Web path: ui.admin.keys.codes.ROTATION_IN_PROGRESS
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一次還沒換完。'**
+  String get uiAdminKeysCodesROTATIONINPROGRESS;
+
+  /// Web path: ui.admin.keys.codes.ROTATION_BATCH_FAILED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新加密到一半出錯。已經做完的不受影響，按「恢復」會接著做。'**
+  String get uiAdminKeysCodesROTATIONBATCHFAILED;
+
+  /// Web path: ui.admin.keys.codes.ROTATION_RUN_FAILED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有開始成功，會自己再試。'**
+  String get uiAdminKeysCodesROTATIONRUNFAILED;
+
+  /// Web path: ui.admin.keys.codes.RETRY_LIMIT_EXCEEDED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'試了好幾次都沒有成功，已經停下來。查出原因後按「恢復」。'**
+  String get uiAdminKeysCodesRETRYLIMITEXCEEDED;
+
+  /// Web path: ui.admin.keys.codes.REPLICA_READINESS_FAILED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有伺服器讀不到新金鑰，所以沒有換。檢查那一台的金鑰設定。'**
+  String get uiAdminKeysCodesREPLICAREADINESSFAILED;
+
+  /// Web path: ui.admin.keys.codes.REPLICA_READINESS_INCOMPLETE
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器沒有到齊，所以沒有換。確認台數設定對不對。'**
+  String get uiAdminKeysCodesREPLICAREADINESSINCOMPLETE;
+
+  /// Web path: ui.admin.keys.codes.PENDING_KEY_SELF_TEST_FAILED
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新金鑰沒有通過測試，所以沒有換。'**
+  String get uiAdminKeysCodesPENDINGKEYSELFTESTFAILED;
+
+  /// Web path: ui.admin.keys.codes.NODE_STILL_RUNNING
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有舊版的伺服器在執行，全部更新後才能換。'**
+  String get uiAdminKeysCodesNODESTILLRUNNING;
+
+  /// Web path: ui.admin.keys.codes.DATABASE_UNAVAILABLE
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫暫時沒有回應。'**
+  String get uiAdminKeysCodesDATABASEUNAVAILABLE;
+
+  /// Web path: ui.admin.certs.site
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網站憑證與私鑰'**
+  String get uiAdminCertsSite;
+
+  /// Web path: ui.admin.certs.siteHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讓 Cloudflare 到這台主機的連線也加密。'**
+  String get uiAdminCertsSiteHint;
+
+  /// Web path: ui.admin.certs.cert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'憑證'**
+  String get uiAdminCertsCert;
+
+  /// Web path: ui.admin.certs.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'私鑰'**
+  String get uiAdminCertsKey;
+
+  /// Web path: ui.admin.certs.keyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只送出這一次，之後不會顯示。只換憑證時留空，會和現在的私鑰核對。'**
+  String get uiAdminCertsKeyHint;
+
+  /// Web path: ui.admin.certs.ca
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Cloudflare 的根憑證'**
+  String get uiAdminCertsCa;
+
+  /// Web path: ui.admin.certs.caHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用來確認連進來的真的是 Cloudflare。'**
+  String get uiAdminCertsCaHint;
+
+  /// Web path: ui.admin.certs.range
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{from} 到 {to}'**
+  String uiAdminCertsRange(Object from, Object to);
+
+  /// Web path: ui.admin.certs.paste
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'貼上新的憑證或私鑰'**
+  String get uiAdminCertsPaste;
+
+  /// Web path: ui.admin.certs.pasteCa
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'貼上根憑證'**
+  String get uiAdminCertsPasteCa;
+
+  /// Web path: ui.admin.certs.deploy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換上'**
+  String get uiAdminCertsDeploy;
+
+  /// Web path: ui.admin.certs.deployed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經換上新的憑證。'**
+  String get uiAdminCertsDeployed;
+
+  /// Web path: ui.admin.certs.caDeployed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經換上新的根憑證。'**
+  String get uiAdminCertsCaDeployed;
+
+  /// Web path: ui.admin.certs.restart
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新啟動伺服器後才會生效。'**
+  String get uiAdminCertsRestart;
+
+  /// Web path: ui.admin.certs.removeCert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除憑證'**
+  String get uiAdminCertsRemoveCert;
+
+  /// Web path: ui.admin.certs.removeKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除私鑰'**
+  String get uiAdminCertsRemoveKey;
+
+  /// Web path: ui.admin.certs.removeCa
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除根憑證'**
+  String get uiAdminCertsRemoveCa;
+
+  /// Web path: ui.admin.certs.removeCertHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只刪憑證，私鑰留著。'**
+  String get uiAdminCertsRemoveCertHint;
+
+  /// Web path: ui.admin.certs.removeKeyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只刪私鑰。沒有另外留一份的話，拿不回來。'**
+  String get uiAdminCertsRemoveKeyHint;
+
+  /// Web path: ui.admin.certs.removeCaHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只刪根憑證，網站憑證和私鑰留著。'**
+  String get uiAdminCertsRemoveCaHint;
+
+  /// Web path: ui.admin.certs.noKeyBack
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這裡不能把私鑰顯示或下載出來，刪除後不能復原。'**
+  String get uiAdminCertsNoKeyBack;
+
+  /// Web path: ui.admin.certs.canPaste
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手上有原本的檔案，就可以再貼回來。'**
+  String get uiAdminCertsCanPaste;
+
+  /// Web path: ui.admin.certs.word
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除私鑰'**
+  String get uiAdminCertsWord;
+
+  /// Web path: ui.admin.certs.others
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'其他的檔案不受影響。'**
+  String get uiAdminCertsOthers;
+
+  /// Web path: ui.admin.certs.ask.cert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除網站憑證？'**
+  String get uiAdminCertsAskCert;
+
+  /// Web path: ui.admin.certs.ask.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除私鑰？'**
+  String get uiAdminCertsAskKey;
+
+  /// Web path: ui.admin.certs.ask.ca
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除根憑證？'**
+  String get uiAdminCertsAskCa;
+
+  /// Web path: ui.admin.certs.effect.cert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新啟動後，Cloudflare 可能連不到這個網站。'**
+  String get uiAdminCertsEffectCert;
+
+  /// Web path: ui.admin.certs.effect.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新啟動後，網站可能打不開，要換上新的憑證和私鑰才會恢復。'**
+  String get uiAdminCertsEffectKey;
+
+  /// Web path: ui.admin.certs.effect.ca
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重新啟動後，不會再確認連進來的是不是 Cloudflare。'**
+  String get uiAdminCertsEffectCa;
+
+  /// Web path: ui.admin.certs.gone.cert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除網站憑證，私鑰還在。'**
+  String get uiAdminCertsGoneCert;
+
+  /// Web path: ui.admin.certs.gone.key
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除私鑰，憑證還在。'**
+  String get uiAdminCertsGoneKey;
+
+  /// Web path: ui.admin.certs.gone.ca
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除根憑證。'**
+  String get uiAdminCertsGoneCa;
 
   /// Web path: ui.admin.clock.title
   ///
@@ -17073,23 +19023,41 @@ abstract class AppLocalizations {
   /// **'沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。'**
   String get uiAppAdminAiTestUnsure;
 
-  /// Web path: ui.appAdmin.loginsMore
+  /// Web path: ui.appAdmin.loginsExported
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'更多'**
-  String get uiAppAdminLoginsMore;
+  /// **'已下載登入紀錄'**
+  String get uiAppAdminLoginsExported;
 
-  /// Web path: ui.appAdmin.loginsWeb
+  /// Web path: ui.appAdmin.exportFailed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'到網頁版處理'**
-  String get uiAppAdminLoginsWeb;
+  /// **'檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。'**
+  String get uiAppAdminExportFailed;
 
-  /// Web path: ui.appAdmin.loginsWebHint
+  /// Web path: ui.appAdmin.certsReplaceAsk
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'依日期和人篩選、匯出或刪除紀錄'**
-  String get uiAppAdminLoginsWebHint;
+  /// **'換掉現在放的檔案？'**
+  String get uiAppAdminCertsReplaceAsk;
+
+  /// Web path: ui.appAdmin.certsReplaceOld
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'原本的會被蓋掉，這裡拿不回來。先確認手上另外留了一份。'**
+  String get uiAppAdminCertsReplaceOld;
+
+  /// Web path: ui.appAdmin.certsReplaceCheck
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'格式不對，或憑證和私鑰不相配，就不會換。'**
+  String get uiAppAdminCertsReplaceCheck;
+
+  /// Web path: ui.appAdmin.certsMasked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'貼上後只看得到圓點。'**
+  String get uiAppAdminCertsMasked;
 
   /// Web path: ui.board.saved
   ///

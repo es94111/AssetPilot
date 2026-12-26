@@ -108,6 +108,29 @@ void main() {
     );
   });
 
+  testWidgets('下載沒成功的：存檔的時候連按兩下，只存一次，也不會說沒有存好', (tester) async {
+    final slow = server.files.hold = Completer<void>();
+    await open(tester);
+    await choose(tester, '$header${row(7, '新的')}壞,支出,9,錢包,看不懂\r\n');
+    await press(tester, '匯入 1 筆');
+    await settleFiles(tester);
+    for (var i = 0; i < 2; i++) {
+      await press(tester, '下載沒成功的 1 列');
+      for (var n = 0; n < 200 && server.files.asked <= i; n++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await tester.pump();
+        if (i == 1 && n > 20) break; // 第二次不該再問，等一下就好
+      }
+    }
+    expect(server.files.asked, 1);
+    slow.complete();
+    await settleFiles(tester);
+    expect(server.files.saved, hasLength(1));
+    expect(enabled(tester, '下載沒成功的 1 列'), isTrue);
+  });
+
   testWidgets('別的 App 的檔案：選好類型才能匯入，隱藏金額時預覽也看不到', (tester) async {
     addTearDown(() => amountsHidden.value ? setAmountsHidden(false) : null);
     await open(tester);

@@ -37,7 +37,16 @@ class ImportResultView extends StatefulWidget {
 }
 
 class _ImportResultViewState extends State<ImportResultView> {
+  bool _saving = false;
+
   Future<void> _download() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    await _save();
+    if (mounted) setState(() => _saving = false);
+  }
+
+  Future<void> _save() async {
     final ImportOrder(:file!, :name) = widget.order;
     final text = failedCsv(file, [
       for (final (:row, :reason) in widget.reply.errors)
@@ -165,6 +174,7 @@ class _ImportResultViewState extends State<ImportResultView> {
                 'count': reply.errors.length,
               }),
               icon: ApIcons.download,
+              busy: _saving,
               onPressed: _download,
             ),
           ),

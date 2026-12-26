@@ -21,6 +21,7 @@ const _looks = [
   (longIos, _light, 1.0),
   (Device.tablet, _light, 1.0),
   (padWide, _dark, 1.0),
+  (phoneWide, _light, 1.0),
   (longNarrow, _light, 2.0),
 ];
 
@@ -147,7 +148,7 @@ void main() {
     'add',
     page: result,
     act: (tester) async {
-      await tap(tester, find.text('補記這一筆').first);
+      await tap(tester, find.text('補記這一筆'));
     },
   );
 }

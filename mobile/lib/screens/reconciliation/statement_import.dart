@@ -150,9 +150,18 @@ class StatementImport extends ChangeNotifier {
     _changed();
   }
 
-  /// 剛存好或剛刪掉的格式。
-  void useSaved(String id) {
+  /// [saved] 剛存成 [id]。存的時候換了帳戶或檔案，現在的格式就不是存好的那個。
+  void useSaved(String id, StatementFormat saved) {
+    if (!identical(saved, format)) return;
     formatId = id;
+    // 存好就是確認過的，之後選了信用卡也不再自動改正負號。
+    _guessed = false;
+    _changed();
+  }
+
+  /// 正在用的格式剛刪掉，內容照樣留著。
+  void forgetSaved() {
+    formatId = '';
     _changed();
   }
 

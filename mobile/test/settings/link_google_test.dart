@@ -120,6 +120,18 @@ void main() {
     expect(find.textContaining('沒有綁定成功'), findsNothing);
   });
 
+  testWidgets('還沒送出就連不上：確定沒有改，不說不確定', (tester) async {
+    await open(tester);
+    server.others['/api/auth/google/state'] = (_) =>
+        throw http.ClientException('offline');
+    await server.press(tester, go);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('什麼都沒有改'), findsOneWidget);
+    expect(find.textContaining('不確定'), findsNothing);
+    expect(unsure, 0);
+    expect(server.opened, isEmpty);
+  });
+
   testWidgets('取消：不送出，之後才回來的也不算', (tester) async {
     await open(tester);
     await server.press(tester, go);

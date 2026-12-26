@@ -11,6 +11,8 @@ import '../../ui/ui.dart';
 import '../add/plain_error.dart';
 import '../entry/login_problem.dart';
 import '../entry/provider_button.dart';
+import '../plan/plan_save.dart' show planUncertain;
+import '../plan/plan_source.dart' show planOffline;
 import 'confirm_identity.dart';
 import 'settings_notice.dart';
 
@@ -62,7 +64,7 @@ class _LinkGoogleState extends State<_LinkGoogle> {
     });
     final api = ApiClient.instance;
     String? problem;
-    var linked = false;
+    var started = false, linked = false;
     try {
       var link = await api.googleLinkState();
       if (link.proof == 'passkey' || link.proof == 'login') {
@@ -76,6 +78,7 @@ class _LinkGoogleState extends State<_LinkGoogle> {
       }
       final config = await api.config();
       if (cancelled.isCompleted) return;
+      started = true;
       await GoogleAuth.link(
         clientId: '${config['googleClientId'] ?? ''}',
         baseUrl: api.baseUrl,
@@ -84,7 +87,7 @@ class _LinkGoogleState extends State<_LinkGoogle> {
       );
       linked = true;
     } catch (error) {
-      problem = _explain(error);
+      problem = _explain(error, started: started);
     }
     if (!mounted || cancelled.isCompleted) {
       // 授權碼送出以後才取消，伺服器已經綁好了，要重讀現在的樣子。
@@ -98,8 +101,14 @@ class _LinkGoogleState extends State<_LinkGoogle> {
     });
   }
 
-  String _explain(Object error) {
+  String _explain(Object error, {required bool started}) {
     final trouble = LoginProblem.from(error, LoginTrouble.google).trouble;
+    // 還沒打開 Google 就讀不到，確定什麼都沒有改。
+    if (!started && planUncertain(error)) {
+      return trKey(
+        planOffline(error) ? 'uiSettingsOffline' : 'uiAddServerBusy',
+      );
+    }
     if (trouble == LoginTrouble.browser) {
       return '${trouble.title}。${trouble.hint}';
     }

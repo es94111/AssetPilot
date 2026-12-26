@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/Card';
 import { Field, SelectField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
-import { errorText } from '@/lib/clientApi';
+import { errorText, isNetworkError, isUncertain } from '@/lib/clientApi';
 import type { SectionProps } from '../AdminClient';
 import { send, useAction } from '../api';
 import { API, type AuditLog, type AuditPage, type User } from '../data';
@@ -147,7 +147,8 @@ function Retention({ canWrite, onPurged }: { canWrite: boolean; onPurged: () => 
   const show = useToast();
   const saved = useFresh<{ retention_days: string }>(API.retention);
   const [draft, setDraft] = useState('');
-  const [asking, setAsking] = useState(false);
+  /** 確認視窗上寫的保留時間。空白時沒有在問。 */
+  const [asking, setAsking] = useState('');
   const [done, setDone] = useState('');
   const { busy, failure, run, clear } = useAction(saved.reload);
   const name = (days: string) => (days === 'forever' ? t('ui.admin.audit.forever') : t('ui.admin.audit.days', { days }));
@@ -158,9 +159,19 @@ function Retention({ canWrite, onPurged }: { canWrite: boolean; onPurged: () => 
     show(t('ui.admin.act.saved'), 'success');
   });
   const purge = () => run('purge', async () => {
+    // 伺服器照它現在的保留時間刪。別人剛改過的話，會刪掉和視窗上寫的不一樣的紀錄，要停下來。
+    const { retention_days: now } = await send('GET', API.retention).catch((error) => {
+      if (!isUncertain(error)) throw error;
+      // 還沒有送出，確定什麼都沒刪。
+      throw new Error(t(isNetworkError(error) ? 'ui.settings.offline' : 'ui.add.serverBusy'));
+    });
+    if (now !== asking) {
+      saved.apply({ retention_days: now });
+      throw new Error(t('ui.admin.audit.purgeChanged', { keep: name(now) }));
+    }
     const result = await send('POST', `${API.audit}/purge`, { confirm: 'PURGE_EXPIRED_AUDIT_LOGS' });
     setDone(t(result.cutoff ? 'ui.admin.audit.purged' : 'ui.admin.audit.purgedNone', { count: (result.deleted || 0).toLocaleString('zh-TW'), time: exact(result.cutoff) }));
-    setAsking(false);
+    setAsking('');
     onPurged();
   });
   return (
@@ -179,14 +190,14 @@ function Retention({ canWrite, onPurged }: { canWrite: boolean; onPurged: () => 
               <ul className="ad-danger border-t border-line">
                 <li>
                   <div><p className="type-row">{t('ui.admin.audit.purge')}</p><p className="type-sub text-text2">{t(days === 'forever' ? 'ui.admin.audit.purgeForever' : dirty ? 'ui.admin.audit.purgeUnsaved' : 'ui.admin.audit.purgeHint', { days })}</p></div>
-                  {days !== 'forever' && <Button type="button" variant="destructive" disabled={dirty || !!busy} onClick={() => { clear(); setDone(''); setAsking(true); }}><Trash2 aria-hidden="true" strokeWidth={1.75} />{t('ui.admin.audit.purge')}</Button>}
+                  {days !== 'forever' && <Button type="button" variant="destructive" disabled={dirty || !!busy} onClick={() => { clear(); setDone(''); setAsking(days); }}><Trash2 aria-hidden="true" strokeWidth={1.75} />{t('ui.admin.audit.purge')}</Button>}
                 </li>
               </ul>
               {done && <Note tone="good" role="status">{done}</Note>}
               {asking && (
                 <ConfirmDialog
-                  title={t('ui.admin.audit.purgeAsk')} description={t('ui.plan.noUndo')} effects={[t('ui.admin.audit.purgeWhat', { days }), t('ui.admin.audit.purgeSafe'), t('ui.admin.audit.purgeTrace')]}
-                  action={t('ui.admin.audit.purge')} busy={!!busy} failure={failure?.name === 'purge' ? failure.text : null} onClose={() => setAsking(false)} onConfirm={purge}
+                  title={t('ui.admin.audit.purgeAsk')} description={t('ui.plan.noUndo')} effects={[t('ui.admin.audit.purgeWhat', { days: asking }), t('ui.admin.audit.purgeSafe'), t('ui.admin.audit.purgeTrace')]}
+                  action={t('ui.admin.audit.purge')} busy={!!busy} failure={failure?.name === 'purge' ? failure.text : null} onClose={() => setAsking('')} onConfirm={purge}
                 />
               )}
             </>

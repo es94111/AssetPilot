@@ -89,7 +89,7 @@ class RetentionCard extends StatelessWidget {
     }
     if (now == days) return;
     from.days.put(now);
-    throw AddRefusal(trKey('uiAppAdminPurgeChanged', {'keep': _name(now)}));
+    throw AddRefusal(trKey('uiAdminAuditPurgeChanged', {'keep': _name(now)}));
   }
 
   Future<void> _purge(BuildContext context, String days) async {

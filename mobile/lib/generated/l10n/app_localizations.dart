@@ -13491,6 +13491,12 @@ abstract class AppLocalizations {
   /// **'已刪除 {count} 筆。'**
   String uiAdminAuditPurgedNone(Object count);
 
+  /// Web path: ui.admin.audit.purgeChanged
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。'**
+  String uiAdminAuditPurgeChanged(Object keep);
+
   /// Web path: ui.admin.audit.results.success
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -19046,12 +19052,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。'**
   String get uiAppAdminExportFailed;
-
-  /// Web path: ui.appAdmin.purgeChanged
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。'**
-  String uiAppAdminPurgeChanged(Object keep);
 
   /// Web path: ui.appAdmin.certsReplaceAsk
   ///

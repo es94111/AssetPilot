@@ -5,13 +5,13 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { apiFetch, ApiResponseError, BAD_REPLY, isNetworkError, isUncertain, TIMEOUT_MS } from '@/lib/clientApi';
 import { ReauthNeeded } from '@/lib/reauthClient';
 
-type Method = 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** 送出一個後台操作。太久沒有回應當成沒收到；wait 是 0 時不計時，給照片壓縮這類本來就要做很久的。 */
 export async function send(method: Method, url: string, body?: unknown, wait = TIMEOUT_MS): Promise<any> {
   const signal = wait ? AbortSignal.timeout(wait) : undefined;
   try {
-    return await apiFetch(url, { method, signal, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return await apiFetch(url, { method, signal, cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch (error) {
     throw signal?.aborted ? new TypeError('伺服器沒有回應') : error;
   }

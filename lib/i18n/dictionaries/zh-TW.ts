@@ -2344,6 +2344,7 @@ export const zhTW = {
         purgeTrace: "這次清除也會留下一筆紀錄。",
         purged: "已刪除 {count} 筆 {time} 以前的紀錄。",
         purgedNone: "已刪除 {count} 筆。",
+        purgeChanged: "保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。",
         results: {
           success: "成功",
           failed: "失敗",

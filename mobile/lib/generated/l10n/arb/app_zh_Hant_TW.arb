@@ -13563,6 +13563,14 @@
       "count": {}
     }
   },
+  "uiAdminAuditPurgeChanged": "保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。",
+  "@uiAdminAuditPurgeChanged": {
+    "description": "Web path: ui.admin.audit.purgeChanged",
+    "placeholders": {
+      "keep": {}
+    },
+    "x-webPath": "ui.admin.audit.purgeChanged"
+  },
   "uiAdminAuditResultsSuccess": "成功",
   "@uiAdminAuditResultsSuccess": {
     "description": "Web path: ui.admin.audit.results.success",
@@ -18916,15 +18924,6 @@
   "@uiAppAdminExportFailed": {
     "description": "Web path: ui.appAdmin.exportFailed",
     "x-webPath": "ui.appAdmin.exportFailed",
-    "x-only": "app"
-  },
-  "uiAppAdminPurgeChanged": "保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。",
-  "@uiAppAdminPurgeChanged": {
-    "description": "Web path: ui.appAdmin.purgeChanged",
-    "placeholders": {
-      "keep": {}
-    },
-    "x-webPath": "ui.appAdmin.purgeChanged",
     "x-only": "app"
   },
   "uiAppAdminCertsReplaceAsk": "換掉現在放的檔案？",

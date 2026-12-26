@@ -7702,6 +7702,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String uiAdminAuditPurgeChanged(Object keep) {
+    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
+  }
+
+  @override
   String get uiAdminAuditResultsSuccess => '成功';
 
   @override
@@ -10856,11 +10861,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
-
-  @override
-  String uiAppAdminPurgeChanged(Object keep) {
-    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
-  }
 
   @override
   String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';
@@ -22541,6 +22541,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String uiAdminAuditPurgeChanged(Object keep) {
+    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
+  }
+
+  @override
   String get uiAdminAuditResultsSuccess => '成功';
 
   @override
@@ -25695,11 +25700,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
-
-  @override
-  String uiAppAdminPurgeChanged(Object keep) {
-    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
-  }
 
   @override
   String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';

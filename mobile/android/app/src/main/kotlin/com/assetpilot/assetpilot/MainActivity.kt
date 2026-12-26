@@ -2,10 +2,15 @@ package com.assetpilot.assetpilot
 
 import android.Manifest
 import android.app.LocaleManager
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
+import android.os.PersistableBundle
+import android.view.WindowManager
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.play.core.integrity.IntegrityManagerFactory
 import com.google.android.play.core.integrity.IntegrityTokenRequest
@@ -72,6 +77,26 @@ class MainActivity : FlutterFragmentActivity() {
                 ),
             )
         }
+        // 顯示密鑰和復原碼時用。Dart 端在 lib/platform/private_screen.dart。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/private").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "protect" -> {
+                    if (call.arguments == true) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    result.success(null)
+                }
+                "copy" -> try {
+                    copyPrivate(call.arguments as String)
+                    result.success(null)
+                } catch (error: RuntimeException) {
+                    result.error("COPY_FAILED", error.javaClass.simpleName, null)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pushChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "status" -> result.success(PushNotifications.permission(this))
@@ -131,6 +156,13 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** 標成敏感內容，系統複製後的預覽才會遮住。Android 13 以前沒有預覽，標了也沒關係。 */
+    private fun copyPrivate(text: String) {
+        val clip = ClipData.newPlainText("AssetPilot", text)
+        clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
     }
 
     private fun requestNotifications(result: MethodChannel.Result) {

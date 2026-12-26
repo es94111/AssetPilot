@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n.dart';
+import '../../../platform/private_screen.dart';
 import '../../../ui/ui.dart';
 
 /// 給程式看的文字用等寬字，l 和 1、O 和 0 才分得出來。
@@ -18,6 +19,7 @@ class CopyField extends StatefulWidget {
     required this.label,
     required this.value,
     this.covered = false,
+    this.private = false,
     this.solid = false,
     this.onResult,
   });
@@ -26,6 +28,9 @@ class CopyField extends StatefulWidget {
 
   /// 暫時蓋住內容，長度不變，畫面才不會跳。
   final bool covered;
+
+  /// 這是密鑰，複製時要請系統不要把內容顯示出來。
+  final bool private;
 
   /// 這是畫面上最該按的按鈕。
   final bool solid;
@@ -41,7 +46,9 @@ class _CopyFieldState extends State<CopyField> {
   Future<void> _copy() async {
     bool done;
     try {
-      await Clipboard.setData(ClipboardData(text: widget.value));
+      widget.private
+          ? await copyPrivate(widget.value)
+          : await Clipboard.setData(ClipboardData(text: widget.value));
       done = true;
     } catch (_) {
       done = false;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n.dart';
 import '../../../ledger_pages.dart';
+import '../../../platform/private_screen.dart';
 import '../../../ui/ui.dart';
 import 'connect_parts.dart';
 import 'copy_field.dart';
@@ -20,12 +21,15 @@ Future<void> showSecret(
   context: context,
   barrierDismissible: false,
   builder: (_) => KeepOpen(
-    child: _SecretDialog(
-      title: title,
-      warning: warning,
-      label: label,
-      value: value,
-      extra: extra,
+    child: PrivateScreen(
+      builder: (_, covered) => _SecretDialog(
+        title: title,
+        warning: warning,
+        label: label,
+        value: value,
+        covered: covered,
+        extra: extra,
+      ),
     ),
   ),
 );
@@ -36,41 +40,25 @@ class _SecretDialog extends StatefulWidget {
     required this.warning,
     required this.label,
     required this.value,
+    required this.covered,
     this.extra,
   });
 
   final String title, warning, label, value;
+
+  /// 離開 App 時先蓋住，切換 App 的縮圖才不會拍到。
+  final bool covered;
   final Widget? extra;
 
   @override
   State<_SecretDialog> createState() => _SecretDialogState();
 }
 
-class _SecretDialogState extends State<_SecretDialog>
-    with WidgetsBindingObserver {
+class _SecretDialogState extends State<_SecretDialog> {
   bool _kept = false;
 
   /// 沒有複製到，或還沒存好就想離開：讓人自己確認已經抄下來。
   bool _ask = false;
-
-  /// 離開 App 時先蓋住，切換 App 的縮圖才不會拍到。
-  bool _covered = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) =>
-      setState(() => _covered = state != AppLifecycleState.resumed);
 
   void _copied(bool done) => setState(() {
     if (done) _kept = true;
@@ -109,7 +97,8 @@ class _SecretDialogState extends State<_SecretDialog>
                 CopyField(
                   label: widget.label,
                   value: widget.value,
-                  covered: _covered,
+                  covered: widget.covered,
+                  private: true,
                   solid: !_kept,
                   onResult: _copied,
                 ),

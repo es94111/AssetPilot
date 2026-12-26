@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:assetpilot/platform/exchange_folder.dart';
 import 'package:assetpilot/platform/file_exchange.dart';
+import 'package:assetpilot/platform/platform_info.dart';
 import 'package:assetpilot/screens/security_screens.dart';
 import 'package:assetpilot/screens/settings/confirm_identity.dart';
 import 'package:flutter/services.dart';
@@ -104,6 +105,56 @@ void main() {
     expect(find.text('把復原碼存好'), findsNothing);
     expect(find.byKey(ValueKey(recoveryCodes.first)), findsNothing);
     expect(find.text('還有 10 組可以用'), findsOneWidget);
+  });
+
+  testWidgets('Android：顯示時不能截圖，複製標成敏感內容，關掉才恢復', (tester) async {
+    const channel = MethodChannel('assetpilot/private');
+    final native = <String>[];
+    PlatformInfo.override = AppPlatform.android;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+      call,
+    ) async {
+      native.add('${call.method} ${call.arguments}');
+      return null;
+    });
+    addTearDown(() {
+      PlatformInfo.override = null;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      );
+    });
+    await open(tester);
+    expect(native, isEmpty);
+    await make(tester);
+    expect(native, ['protect true']);
+    await press(tester, '複製');
+    expect(native.last, 'copy ${recoveryCodes.join('\n')}\n');
+    expect(copied, isNull, reason: '不能再用一般的方式複製一次');
+    await press(tester, '我存好了');
+    expect(native.last, 'protect false');
+  });
+
+  testWidgets('離開 App 時先蓋住復原碼，回來再顯示', (tester) async {
+    await open(tester);
+    await make(tester);
+    bool shown() => tester
+        .widget<Visibility>(
+          find
+              .ancestor(
+                of: find.byKey(ValueKey(recoveryCodes.first)),
+                matching: find.byType(Visibility),
+              )
+              .first,
+        )
+        .visible;
+    expect(shown(), isTrue);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(shown(), isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(shown(), isTrue);
   });
 
   testWidgets('還沒存好就離開：先問一次，返回鍵也一樣', (tester) async {

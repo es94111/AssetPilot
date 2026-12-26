@@ -1,6 +1,5 @@
 import 'dart:io' show File;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../api/login_api.dart';
@@ -9,6 +8,7 @@ import '../../l10n.dart';
 import '../../ledger_pages.dart';
 import '../../platform/exchange_folder.dart';
 import '../../platform/file_exchange.dart';
+import '../../platform/private_screen.dart';
 import '../../ui/ui.dart';
 import '../add/plain_error.dart';
 import 'account_safety.dart';
@@ -55,7 +55,11 @@ Future<void> makeRecoveryCodes(
   await showDialog<void>(
     context: root,
     barrierDismissible: false,
-    builder: (_) => KeepOpen(child: _CodesDialog(codes!)),
+    builder: (_) => KeepOpen(
+      child: PrivateScreen(
+        builder: (_, covered) => _CodesDialog(codes!, covered: covered),
+      ),
+    ),
   );
 }
 
@@ -63,9 +67,12 @@ enum _Kept { no, copied, saved }
 
 /// 剛產生的復原碼。還沒複製也沒存成檔案時，關掉以前先問一次。
 class _CodesDialog extends StatefulWidget {
-  const _CodesDialog(this.codes);
+  const _CodesDialog(this.codes, {required this.covered});
 
   final List<String> codes;
+
+  /// 離開 App 時先蓋住，切換 App 的縮圖才不會拍到。
+  final bool covered;
 
   @override
   State<_CodesDialog> createState() => _CodesDialogState();
@@ -87,7 +94,7 @@ class _CodesDialogState extends State<_CodesDialog> {
 
   Future<void> _copy() async {
     try {
-      await Clipboard.setData(ClipboardData(text: _text));
+      await copyPrivate(_text);
       if (mounted) _done(_Kept.copied);
     } catch (_) {
       if (mounted) setState(() => _problem = trKey('uiAppCodesCopyFailed'));
@@ -182,7 +189,11 @@ class _CodesDialogState extends State<_CodesDialog> {
           child: Text(trKey('uiSettingsCodesShowTitle'), style: ApType.section),
         ),
         Text(trKey('uiSettingsCodesShowHint'), style: quiet),
-        _CodeList(widget.codes),
+        // 位置留著，回來時畫面才不會跳。
+        Visibility.maintain(
+          visible: !widget.covered,
+          child: _CodeList(widget.codes),
+        ),
         Text(trKey('uiSettingsCodesWhere'), style: quiet),
       ],
     ),

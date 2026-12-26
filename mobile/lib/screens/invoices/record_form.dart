@@ -139,22 +139,23 @@ class RecordForm extends ChangeNotifier {
     }
     saving = true;
     _tell();
+    final sender = RecordSender.of(invoice.id);
+    Future<String> send() => store.run(
+      () => sender.create({
+        'date': LedgerDate.ymd(date),
+        'type': 'expense',
+        'amount': value,
+        'categoryId': categoryId.isEmpty ? null : categoryId,
+        'accountId': accountId.isEmpty ? null : accountId,
+        'note': note.text.trim(),
+        'excludeFromStats': false,
+        'tagIds': const <String>[],
+        'currency': 'TWD',
+      }),
+    );
     try {
-      _booked ??= await sendChange(
-        () => store.run(
-          () => RecordSender.of(invoice.id).create({
-            'date': LedgerDate.ymd(date),
-            'type': 'expense',
-            'amount': value,
-            'categoryId': categoryId.isEmpty ? null : categoryId,
-            'accountId': accountId.isEmpty ? null : accountId,
-            'note': note.text.trim(),
-            'excludeFromStats': false,
-            'tagIds': const <String>[],
-            'currency': 'TWD',
-          }),
-        ),
-      );
+      // 上次可能已經記好了，這時沒有網路也不能說「還沒有送出」。
+      _booked ??= await (sender.unsure ? send() : sendChange(send));
     } catch (error) {
       problem = planUncertain(error)
           ? trKey('uiInvoicesRecordUnsure')

@@ -1,6 +1,7 @@
 // 平板並排時，存到一半改看別張、或舊的回應比較慢到：不出錯、不漏說結果、不蓋掉新的內容。
 import 'dart:async';
 
+import 'package:assetpilot/offline/connectivity_service.dart';
 import 'package:assetpilot/screens/invoices/invoices_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,5 +70,20 @@ void main() {
     await settle(tester);
     expect(tester.takeException(), isNull);
     expect(has('不確定有沒有記好'), findsOneWidget);
+  });
+
+  testWidgets('不確定有沒有記好時斷線：仍然說不確定，不說還沒有送出', (tester) async {
+    await record(tester);
+    server.lost.add(_create);
+    await press(tester, '存好並綁定');
+    expect(has('不確定有沒有記好'), findsOneWidget);
+    ConnectivityService.instance.isOnline.value = false;
+    server.down = true;
+    await press(tester, '存好並綁定');
+    expect(has('還沒有送出'), findsNothing);
+    expect(has('不確定有沒有記好'), findsOneWidget);
+    expect(booked(), hasLength(1));
+    // 讀取失敗會隔兩秒自己再試一次。
+    await tester.pump(const Duration(seconds: 3));
   });
 }

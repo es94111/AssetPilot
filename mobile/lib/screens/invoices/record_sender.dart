@@ -24,6 +24,7 @@ class RecordSender {
 
   /// 送出後不知道結果的內容，伺服器可能已經記好。
   Map<String, dynamic>? _unsure;
+  bool get unsure => _unsure != null;
 
   /// 那一筆後來可能又被改成別的內容，就算和 [_unsure] 相同也要再更新一次。
   bool _changed = false;

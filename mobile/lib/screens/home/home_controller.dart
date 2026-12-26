@@ -83,6 +83,9 @@ class HomeController extends ChangeNotifier {
   Future<void> _saving = Future.value();
   Future<void> _layoutRead = Future.value();
 
+  /// 版面在這裡改過、存好過幾次。在那以前就送出的讀取，帶回來的是舊的版面。
+  int _layoutEdits = 0;
+
   late final worth = HomeSection<List<HomeWorthPoint>>(
     () async => HomeWorthPoint.list(await _api.netWorth()),
   );
@@ -247,6 +250,7 @@ class HomeController extends ChangeNotifier {
     final month = _month;
     final currentRequest = month == null ? ++_currentRequest : 0;
     final ledger = _api.activeLedgerId;
+    final edits = _layoutEdits;
     loading = true;
     _changed();
     try {
@@ -269,7 +273,7 @@ class HomeController extends ChangeNotifier {
       // 內容換好了才更新「今天」，不然會以為這份是昨天的又讀一次。
       if (newest) unawaited(LedgerClock.learn(json, ledgerId: ledger));
       if (request != _request) return;
-      _adoptLayout(next.layout);
+      _adoptLayout(edits == _layoutEdits ? next.layout : null);
       if (next.current) unawaited(_remember(json, ledger, now));
       _loadSections(refresh: _sectionsStale);
       _sectionsStale = false;
@@ -389,6 +393,7 @@ class HomeController extends ChangeNotifier {
   Future<bool> saveLayout(HomeLayoutPreference next) async {
     layout = next;
     _layoutPending = true;
+    _layoutEdits++;
     _changed();
     _loadSections();
     await _store.saveHomeLayout(next, pending: true, userId: _userId);
@@ -402,6 +407,7 @@ class HomeController extends ChangeNotifier {
     final sent = layout;
     try {
       await _api.saveHomeLayout(sent.toJson());
+      _layoutEdits++;
       if (sent != layout) return;
       _layoutPending = false;
       await _store.saveHomeLayout(sent, pending: false, userId: _userId);

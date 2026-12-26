@@ -303,6 +303,23 @@ void main() {
         expect((await store.loadHomeLayout(userId: 'demo'))!.pending, isFalse);
       });
 
+      test('存好以前就送出的讀取比較晚回來，不能換回舊的版面', () async {
+        final home = await open();
+        final slow = Completer<void>();
+        ApiClient.testClientFactory = () => MockClient((request) async {
+          final reply = await server.handle(request);
+          if (request.url.path == '/api/home') await slow.future;
+          return reply;
+        });
+        final reading = home.refresh();
+        await pumpEventQueue();
+        expect(await home.saveLayout(mine), isTrue);
+        slow.complete();
+        await reading;
+        expect(home.layout, mine);
+        expect((await store.loadHomeLayout(userId: 'demo'))!.layout, mine);
+      });
+
       test('連續改兩次，最後送出的是後面那次', () async {
         final home = await open();
         final defaults = HomeLayoutPreference.defaults();

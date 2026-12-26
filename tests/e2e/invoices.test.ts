@@ -133,6 +133,26 @@ test('「已綁定」換到「全部」時，沒綁定的也在，數量跟著�
   await expect(page.getByRole('button', { name: /全聯/ })).toBeVisible();
 });
 
+test('發票存摺連不上時說沒有更新、沒有存好；沒收到回應才說不確定', async ({ authedPage: page }) => {
+  const settings = { configured: true, connected: true, allocationMethod: 'proportional' };
+  const refusal = { status: 502, json: { error: '目前無法連線到發票存摺，請稍後再試', code: 'InvoiceProviderUnavailable' } };
+  let down = true;
+  await page.route('**/api/invoices/settings', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: settings }) : route.fulfill(refusal)));
+  await page.route('**/api/invoices/sync', (route) => (down ? route.fulfill(refusal) : route.fulfill({ status: 502, body: '<html></html>' })));
+  await page.goto('/finance/invoices');
+  await page.getByRole('button', { name: '更新發票' }).click();
+  await expect(page.getByText('的發票沒有更新')).toBeVisible();
+  await expect(page.getByText('目前無法連線到發票存摺')).toBeVisible();
+  down = false;
+  await page.getByRole('button', { name: '更新發票' }).click();
+  await expect(page.getByText('不確定有沒有更新完')).toBeVisible();
+
+  await page.getByRole('button', { name: '發票設定' }).click();
+  await page.getByLabel('發票存摺唯讀金鑰').fill('inv_test');
+  await page.getByRole('button', { name: '存好設定' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('目前無法連線到發票存摺');
+});
+
 test('共用帳本說明發票只在個人帳本，讀取失敗可以再試', async ({ authedPage: page }) => {
   const ledger = await createSharedLedger(page, '家用');
   await page.goto('/finance/invoices');

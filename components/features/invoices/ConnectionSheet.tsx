@@ -12,7 +12,7 @@ import { useToast } from '@/components/ui/Toast';
 import type { InvoiceAllocationMethod } from '@/types/api';
 import { isUncertain, write } from '../accounts/save';
 import { Note } from '../data-transfer/Note';
-import { useWords } from './useWords';
+import { isRefused, useWords } from './useWords';
 
 export type ConnectionSettings = { configured: boolean; connected: boolean; allocationMethod: InvoiceAllocationMethod };
 const isSettings = (reply: any) => typeof reply?.connected === 'boolean';
@@ -39,7 +39,7 @@ export function ConnectionSheet({ settings, error: loadError, onSaved, onClose }
       onSaved();
       onClose();
     } catch (failure) {
-      setError(isUncertain(failure) ? t('ui.invoices.settings.unsure') : reason(failure));
+      setError(isUncertain(failure) && !isRefused(failure) ? t('ui.invoices.settings.unsure') : reason(failure));
       onSaved();
     }
     setBusy('');

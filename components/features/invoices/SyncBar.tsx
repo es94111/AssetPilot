@@ -10,7 +10,7 @@ import { write } from '../accounts/save';
 import { Note } from '../data-transfer/Note';
 import type { ConnectionSettings } from './ConnectionSheet';
 import { recentPeriods } from './model';
-import { useWords } from './useWords';
+import { isRefused, useWords } from './useWords';
 
 type Outcome = { tone: 'good' | 'warn' | 'bad' | 'info'; title: string; text?: string };
 
@@ -38,7 +38,7 @@ export function SyncBar({ settings, today, onSettings, onSynced }: {
       });
     } catch (error) {
       if (error instanceof ApiResponseError && error.code === 'InvoiceSyncInProgress') setOutcome({ tone: 'info', title: t('ui.invoices.sync.running'), text: t('ui.invoices.sync.runningHint') });
-      else if (isUncertain(error)) setOutcome({ tone: 'warn', title: t('ui.invoices.sync.unsure'), text: t('ui.invoices.sync.unsureHint') });
+      else if (isUncertain(error) && !isRefused(error)) setOutcome({ tone: 'warn', title: t('ui.invoices.sync.unsure'), text: t('ui.invoices.sync.unsureHint') });
       else setOutcome({ tone: 'bad', title: t('ui.invoices.sync.failed', { period: name }), text: reason(error) });
     }
     setBusy(false);

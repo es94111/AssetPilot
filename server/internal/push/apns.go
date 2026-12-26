@@ -97,13 +97,9 @@ func (a *apns) send(ctx context.Context, d dbq.PushDevice, m alert) (int64, erro
 		return d.Sandbox, err
 	}
 	other := 1 - d.Sandbox
-	again := a.push(ctx, d, other, m)
-	if again == nil {
-		return other, nil
-	}
-	var busy temporaryError
-	if errors.As(again, &busy) { // 還不知道是不是屬於這個環境，不能怪裝置
-		return d.Sandbox, again
+	// 兩個環境都說權杖不對才怪裝置。另一個環境忙碌、斷線或金鑰不能用時，還不知道權杖對不對。
+	if again := a.push(ctx, d, other, m); !errors.As(again, &rejected) {
+		return other, again
 	}
 	return d.Sandbox, err
 }

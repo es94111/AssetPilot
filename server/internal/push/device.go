@@ -131,7 +131,8 @@ func (h handlers) testDevice(r *http.Request, id auth.Identity) (*httpapi.Respon
 	defer cancel()
 	var out result
 	sandbox, sent := to.send(ctx, d, testAlert()) // 使用者可以再按一次
-	if err := h.s.recordNative(context.WithoutCancel(r.Context()), &out, d, sandbox, sent); err != nil {
+	saving := context.WithoutCancel(r.Context())
+	if err := errors.Join(h.s.recordNative(saving, &out, d, sandbox, sent), h.s.countRefused(saving, out.refused)); err != nil {
 		return nil, err
 	}
 	if sent != nil {

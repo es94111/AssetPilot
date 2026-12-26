@@ -44,8 +44,10 @@ const (
 type result struct {
 	status                     string
 	delivered, expired, failed int
-	postponed                  int      // failed 裡確定沒有送出、可以再送的手機
-	reasons                    []string // 最多三個
+	postponed                  int              // failed 裡確定沒有送出、可以再送的手機
+	unknown                    int              // failed 裡沒有收到回應、不知道有沒有送到的手機
+	refused                    []dbq.PushDevice // failed 裡權杖被拒絕的手機，還沒累計次數
+	reasons                    []string         // 最多三個
 }
 
 func (r result) reason() string {
@@ -58,7 +60,7 @@ func (r result) reason() string {
 // dispatch 對應 dispatchPushEvent：依序檢查種類開關、訂閱、是否送過，再發送。
 //
 // 沒有訂閱時不留紀錄，之後訂閱仍收得到。送過就算失敗也不重試，只有一個例外：
-// 只送手機，而且推播服務明確說暫時收不下時取消紀錄，下次掃描再送。
+// 確定沒有裝置收到，而且有手機的推播服務暫時收不下時取消紀錄，下次掃描再送。
 func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event Event) (result, error) {
 	q := dbq.New(s.d.Store.Pool)
 	allowed, err := preferences(ctx, q, userID)
@@ -101,11 +103,17 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 		return result{status: statusDuplicate}, nil
 	}
 	out, err := s.deliver(ctx, keys, payload, subscriptions)
+	// 瀏覽器的失敗會累計次數，每五分鐘重送會太快停用它。狀態沒有寫完時，也可能有瀏覽器已經收到。
+	final := err != nil || out.failed > 0
 	err = errors.Join(err, s.deliverNative(ctx, &out, devices, event.alert()))
 	out.settle()
+	again := !final && out.delivered == 0 && out.postponed > 0 && out.unknown == 0
+	if !again { // 重送時不累計，一則最多算一次
+		err = errors.Join(err, s.countRefused(ctx, out.refused))
+	}
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	if len(subscriptions) == 0 && out.delivered == 0 && out.postponed > 0 && out.postponed == out.failed {
+	if again {
 		out.status = statusPostponed
 		return out, joinFinish(err, q.PushUnclaim(ctx, id))
 	}

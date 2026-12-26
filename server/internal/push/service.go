@@ -47,6 +47,8 @@ type Service struct {
 	heartbeat time.Duration
 	fcm       *fcm  // Android，沒有設定憑證時是 nil
 	apns      *apns // iPhone，沒有設定憑證時是 nil
+	waits     waits
+	keyIssue  atomic.Value // 上次寫進紀錄的金鑰問題（string），同一個問題只寫一次
 }
 
 func From(d *core.Deps) *Service { return core.Shared(d, New) }
@@ -180,9 +182,16 @@ func (s *Service) runUser(ctx context.Context, to browser, userID, timezone stri
 	if !s.cooldown.TryAcquire(userID, now) {
 		return nil
 	}
-	if to.foreign { // 一則只送一次。他也用瀏覽器時，留給金鑰相符的執行個體一起送
-		if n, err := dbq.New(s.d.Store.Pool).PushCountActive(ctx, userID); err != nil || n > 0 {
+	yield := false // 一則只送一次。他也用瀏覽器時，先留給金鑰相符的執行個體一起送，見 wait.go
+	if to.foreign {
+		n, err := dbq.New(s.d.Store.Pool).PushCountActive(ctx, userID)
+		if err != nil {
 			return err
+		}
+		if yield = n > 0; yield {
+			if devices, err := s.devicesOf(ctx, userID); err != nil || len(devices) == 0 {
+				return err
+			}
 		}
 	}
 	events, err := scan(ctx, s.d.Store.Pool, userID, timezone, now)
@@ -192,6 +201,13 @@ func (s *Service) runUser(ctx context.Context, to browser, userID, timezone stri
 	for _, event := range events {
 		if stopped() {
 			return nil
+		}
+		if yield {
+			if ready, err := s.abandoned(ctx, userID, event, now); err != nil {
+				return err
+			} else if !ready {
+				continue
+			}
 		}
 		if _, err := s.dispatch(ctx, to.keys, userID, event); err != nil {
 			s.d.Log.Error("推播發送失敗", "user_id", userID, "category", event.Category, "err", err)

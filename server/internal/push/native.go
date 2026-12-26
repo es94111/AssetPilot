@@ -141,6 +141,7 @@ func (s *Service) current(ctx context.Context, d dbq.PushDevice) (dbq.PushDevice
 	return dbq.New(s.d.Store.Pool).PushDeviceCurrent(ctx, dbq.PushDeviceCurrentParams{ID: d.ID, Token: d.Token, UserID: d.UserID, Since: s.staleBefore()})
 }
 
+// recordNative 記下一支手機的結果。被拒絕的只放進 out.refused，由呼叫端決定要不要累計。
 func (s *Service) recordNative(ctx context.Context, out *result, d dbq.PushDevice, sandbox int64, sent error) error {
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
@@ -158,16 +159,34 @@ func (s *Service) recordNative(ctx context.Context, out *result, d dbq.PushDevic
 	if len(out.reasons) < 3 {
 		out.reasons = append(out.reasons, textx.Storable(sent.Error(), 200))
 	}
-	var busy temporaryError
-	if errors.As(sent, &busy) {
-		out.postponed++
-	}
-	var rejected rejectedError
-	if !errors.As(sent, &rejected) { // 設定錯誤、對方忙碌或斷線，不能算在裝置頭上
-		s.d.Log.Warn("手機推播沒有送出", "platform", d.Platform, "err", sent)
+	var (
+		busy     temporaryError
+		setup    setupError
+		rejected rejectedError
+	)
+	switch {
+	case errors.As(sent, &rejected):
+		out.refused = append(out.refused, d)
 		return nil
+	case errors.As(sent, &busy):
+		out.postponed++
+	case !errors.As(sent, &setup):
+		out.unknown++
 	}
-	return q.PushDeviceFailed(ctx, dbq.PushDeviceFailedParams{ID: d.ID, Token: d.Token, MaxFailures: maxFailures})
+	// 設定錯誤、對方忙碌或斷線，不能算在裝置頭上
+	s.d.Log.Warn("手機推播沒有送出", "platform", d.Platform, "err", sent)
+	return nil
+}
+
+// countRefused 累計權杖被拒絕的次數，太多次就刪除裝置。
+func (s *Service) countRefused(ctx context.Context, devices []dbq.PushDevice) error {
+	var errs []error
+	for _, d := range devices {
+		ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+		errs = append(errs, dbq.New(s.d.Store.Pool).PushDeviceFailed(ctx, dbq.PushDeviceFailedParams{ID: d.ID, Token: d.Token, MaxFailures: maxFailures}))
+		cancel()
+	}
+	return errors.Join(errs...)
 }
 
 // reply 是推播服務的回應。

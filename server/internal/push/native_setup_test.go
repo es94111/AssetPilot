@@ -71,6 +71,9 @@ func phoneEnv() map[string]string {
 	}
 }
 
+// noReply 是 gateway.answer 用來表示連線中斷的狀態碼。
+const noReply = -1
+
 // gateway 是 Google 與 Apple 的替身。answer 決定某個請求的回應，nil 或回傳 0 代表收下。
 type gateway struct {
 	t      *testing.T
@@ -79,6 +82,8 @@ type gateway struct {
 	tokens int // 換過幾次 Google 的存取權杖
 	answer func(call) (status int, body string)
 	down   bool
+
+	noLogin bool // 只有 Google 的登入服務連不上
 }
 
 type call struct {
@@ -96,7 +101,7 @@ func (g *gateway) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	if g.down {
+	if g.down || g.noLogin && r.URL.Host == googleLogin {
 		return nil, fmt.Errorf("dial %s: connection refused", r.URL)
 	}
 	status, body := 200, "{}"
@@ -110,6 +115,9 @@ func (g *gateway) RoundTrip(r *http.Request) (*http.Response, error) {
 		if g.answer != nil {
 			if s, text := g.answer(c); s != 0 {
 				status, body = s, text
+			}
+			if status == noReply {
+				return nil, fmt.Errorf("read %s: connection reset", r.URL)
 			}
 		}
 	}

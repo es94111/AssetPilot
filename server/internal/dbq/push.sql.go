@@ -134,6 +134,23 @@ func (q *Queries) PushClaim(ctx context.Context, arg PushClaimParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const pushClaimed = `-- name: PushClaimed :one
+SELECT EXISTS (SELECT FROM web_push_send_log WHERE user_id = $1 AND category = $2 AND event_key = $3)
+`
+
+type PushClaimedParams struct {
+	UserID   string
+	Category string
+	EventKey string
+}
+
+func (q *Queries) PushClaimed(ctx context.Context, arg PushClaimedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, pushClaimed, arg.UserID, arg.Category, arg.EventKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const pushCountActive = `-- name: PushCountActive :one
 SELECT count(*) FROM web_push_subscriptions WHERE user_id = $1 AND disabled_at = 0
 `

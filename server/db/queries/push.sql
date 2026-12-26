@@ -74,6 +74,9 @@ INSERT INTO web_push_send_log (id, user_id, category, event_key, sent_at_utc, se
 VALUES (@id, @user_id, @category, @event_key, @sent_at, 'success', 0, '')
 ON CONFLICT DO NOTHING;
 
+-- name: PushClaimed :one
+SELECT EXISTS (SELECT FROM web_push_send_log WHERE user_id = @user_id AND category = @category AND event_key = @event_key);
+
 -- name: PushFinish :exec
 UPDATE web_push_send_log SET send_status = @send_status, delivered = @delivered, error_message = @error_message WHERE id = @id;
 

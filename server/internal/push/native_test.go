@@ -304,29 +304,33 @@ func TestPhoneWriteFailureDoesNotStopOthers(t *testing.T) {
 	}
 }
 
-// 只有確定誰都沒收到、也還有機會送到時，才留到下次。
+// 只有確定誰都沒收到、也還有機會送到時，才留到下次。第二支手機一直忙碌。
 func TestPostponedOnlyWhenNobodyReceived(t *testing.T) {
 	const wrongKey = `{"error":{"status":"PERMISSION_DENIED"}}`
 	for _, c := range []struct {
 		name    string
 		first   int
 		body    string
-		browser bool
+		browser int // 瀏覽器推播的回應，0 是沒有瀏覽器
 		want    string
 	}{
-		{"另一支收到了", 200, "{}", false, statusCompleted},
-		{"另一支已經移除", 404, unregistered, false, statusPostponed},
-		{"另一支也忙碌", 503, "", false, statusPostponed},
-		{"另一支的設定有問題", 403, wrongKey, false, statusFailed},
-		{"瀏覽器已經送過", 503, "", true, statusFailed},
+		{"另一支收到了", 200, "{}", 0, statusCompleted},
+		{"另一支已經移除", 404, unregistered, 0, statusPostponed},
+		{"另一支也忙碌", 503, "", 0, statusPostponed},
+		{"另一支的設定有問題", 403, wrongKey, 0, statusPostponed},
+		{"另一支的識別碼不對", 400, badArgument, 0, statusPostponed},
+		{"另一支沒有回應，可能收到了", noReply, "", 0, statusFailed},
+		{"瀏覽器收到了", 503, "", 201, statusCompleted},
+		{"瀏覽器失敗，會累計次數", 503, "", 500, statusFailed},
+		{"瀏覽器的訂閱已經失效", 503, "", 410, statusPostponed},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			db := testdb.New(t)
 			testdb.User(t, db, "u1")
 			s, g := phoneService(t, db, phoneEnv())
-			if c.browser {
+			if c.browser != 0 {
 				browser := &service{}
-				browser.reply(500, nil)
+				browser.reply(c.browser, nil)
 				simulated(s, browser)
 				subscribe(t, s, "u1", device1("a"))
 			}

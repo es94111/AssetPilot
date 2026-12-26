@@ -94,7 +94,7 @@ func (s *Service) configured(ctx context.Context) (vapid, bool) {
 // browser 是掃描時能不能用瀏覽器推播。keys 是空的時候只送手機。
 type browser struct {
 	keys    vapid
-	foreign bool // 金鑰和資料庫登記的不同，別的執行個體才送得到瀏覽器
+	foreign bool // 金鑰和資料庫登記的不同，可能有別的執行個體送得到瀏覽器
 }
 
 // channels 決定這次掃描送到哪裡。ok 是 false 時沒有任何管道。
@@ -104,10 +104,18 @@ func (s *Service) channels(ctx context.Context) (to browser, ok bool, err error)
 	to.keys, err = s.keys.load(ctx, s.d)
 	switch to.foreign = errors.Is(err, errKeyMismatch); {
 	case err == nil:
+		s.keyIssue.Store("")
 		return to, true, nil
 	case to.foreign || errors.Is(err, errNoKeys):
-		s.d.Log.Warn("瀏覽器推播沒有可用的金鑰", "err", err)
-		return to, len(s.phones()) > 0, nil
+		phones := len(s.phones()) > 0
+		if old, _ := s.keyIssue.Swap(err.Error()).(string); old != err.Error() { // 每個請求都會到這裡
+			effect := "這個執行個體送不到瀏覽器"
+			if to.foreign && phones {
+				effect += "。有瀏覽器推播的人，要等 15 分鐘沒有別的執行個體送出，才會只通知手機"
+			}
+			s.d.Log.Warn("瀏覽器推播沒有可用的金鑰，"+effect, "err", err)
+		}
+		return to, phones, nil
 	}
 	return browser{}, false, err
 }

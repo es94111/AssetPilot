@@ -110,8 +110,8 @@ func (f *fcm) access(ctx context.Context, renew string) (string, error) {
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res, err := exchange(f.http, req)
-	if err != nil {
-		return "", err
+	if err != nil { // 通知還沒送出，不會重複
+		return "", temporaryError{"連不上 Google 登入服務"}
 	}
 	var login struct {
 		AccessToken string `json:"access_token"`

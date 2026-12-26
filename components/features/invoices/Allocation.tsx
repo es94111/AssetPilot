@@ -56,12 +56,14 @@ export function Allocation({ detail, categories, locked, onSave }: {
     notifyDataChanged('transactions');
   }
 
-  const summary = detail.allocationStatus === 'pending' ? t('ui.invoices.pay.pending') : undefined;
+  /** 支出的金額改過之後要重新確認，內容沒有改也能存。 */
+  const pending = detail.allocationStatus === 'pending';
+  const summary = pending ? t('ui.invoices.pay.pending') : undefined;
   return (
     <Disclosure title={t('ui.invoices.pay.title')} hint={summary} className="inv-pay">
       <form onSubmit={save} noValidate>
         <fieldset disabled={saving || locked} className="grid min-w-0 grid-cols-1 gap-5">
-          {detail.allocationStatus === 'pending' && <Note tone="warn">{t('features.invoices.pendingAllocation')}{detail.unallocatedAmount > 0 && <> {t('ui.invoices.pay.unallocated')} <Money value={detail.unallocatedAmount} /></>}</Note>}
+          {pending && <Note tone="warn">{t('features.invoices.pendingAllocation')}{detail.unallocatedAmount > 0 && <> {t('ui.invoices.pay.unallocated')} <Money value={detail.unallocatedAmount} /></>}</Note>}
           <Field label={t('features.invoices.voucherAmount')} optional inputMode="numeric" autoComplete="off" value={covered ? String(detail.invoiceTotal) : voucher} disabled={covered} hint={t('ui.invoices.pay.voucherHint')} onChange={(event) => setVoucher(event.target.value)} />
           {!detail.transactionId && detail.invoiceTotal > 0 && (
             <label className="inv-check">
@@ -88,7 +90,7 @@ export function Allocation({ detail, categories, locked, onSave }: {
             </>
           )}
           {error && <p role="alert" className="type-body font-medium text-danger">{error}</p>}
-          <Button type="submit" variant="outline" className="justify-self-start" loading={saving} disabled={!dirty}>{t('ui.invoices.pay.save')}</Button>
+          <Button type="submit" variant="outline" className="justify-self-start" loading={saving} disabled={!dirty && !pending}>{t('ui.invoices.pay.save')}</Button>
         </fieldset>
       </form>
     </Disclosure>

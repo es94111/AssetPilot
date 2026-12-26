@@ -49,9 +49,10 @@ class _WebhookFormState extends State<WebhookForm> {
     super.dispose();
   }
 
-  bool _dirty() =>
-      _url.text.trim() != (widget.hook?.url ?? '') ||
-      _events.join(' ') != _before.join(' ');
+  bool get _urlChanged => _url.text.trim() != (widget.hook?.url ?? '');
+  bool get _eventsChanged => _events.join(' ') != _before.join(' ');
+
+  bool _dirty() => _urlChanged || _eventsChanged;
 
   String? _wrongUrl(String url) {
     if (url.isEmpty) return trKey('uiApiHookNeedUrl');
@@ -71,12 +72,20 @@ class _WebhookFormState extends State<WebhookForm> {
     if (_urlError != null || _eventError != null) return;
     FocusScope.of(context).unfocus();
     final hook = widget.hook;
-    final body = {'url': url, 'events': _events};
     var secret = '';
     final done = await _act.run(() async {
-      hook == null
-          ? secret = await widget.once.create(body)
-          : await ApiClient.instance.editWebhook(hook.id, body);
+      if (hook == null) {
+        secret = await widget.once.create({'url': url, 'events': _events});
+        return;
+      }
+      // 只送改過的，才不會蓋掉別處剛改的。
+      final patch = {
+        if (_urlChanged) 'url': url,
+        if (_eventsChanged) 'events': _events,
+      };
+      if (patch.isNotEmpty) {
+        await ApiClient.instance.editWebhook(hook.id, patch);
+      }
     }, unsure: trKey('uiPlanUnsure'));
     if (!mounted) return;
     unawaited(widget.feed.load());

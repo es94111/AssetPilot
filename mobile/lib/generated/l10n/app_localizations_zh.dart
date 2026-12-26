@@ -1581,6 +1581,583 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
+  String get uiTransferAdminTitle => '管理這個網站的備份';
+
+  @override
+  String get uiTransferViewerTitle => '你在這本帳本只能查看，所以不能匯入';
+
+  @override
+  String get uiTransferViewerHint => '仍然可以匯出。要匯入資料，請帳本的擁有者把你改成可以編輯。';
+
+  @override
+  String get uiTransferImportTitle => '把試算表或別的 App 的資料放進來';
+
+  @override
+  String get uiTransferImportHint => '選好檔案後會先給你看會新增幾筆，按下「匯入」以前都不會改到帳。';
+
+  @override
+  String get uiTransferImportChoose => '選擇 CSV 檔案';
+
+  @override
+  String get uiTransferImportChange => '換一個';
+
+  @override
+  String get uiTransferImportAnother => '再匯入一個檔案';
+
+  @override
+  String get uiTransferImportFileHint =>
+      '逗號、分號、Tab 分隔和 Big5 都認得。一次最多 10 MB、20,000 筆。';
+
+  @override
+  String uiTransferImportRows(Object count) {
+    return '$count 筆資料';
+  }
+
+  @override
+  String get uiTransferImportEmpty => '這個檔案沒有可以匯入的資料。第一列要是欄位名稱，第二列開始才是內容。';
+
+  @override
+  String get uiTransferImportUnreadable => '這個檔案讀不到。確認檔案還在原本的位置，再選一次。';
+
+  @override
+  String get uiTransferImportColumnsTitle => '檔案可以有哪些欄位';
+
+  @override
+  String get uiTransferImportMust => '（必填）';
+
+  @override
+  String get uiTransferImportColumnsHint =>
+      '從這裡匯出的檔案可以直接匯入。欄位名稱不一樣也沒關係，選好檔案後可以自己對應。';
+
+  @override
+  String get uiTransferImportKind => '檔案裡是什麼資料';
+
+  @override
+  String get uiTransferImportKindHint => '依欄位名稱猜的，不對就改。';
+
+  @override
+  String uiTransferImportGo(Object count) {
+    return '匯入 $count 筆';
+  }
+
+  @override
+  String get uiTransferImportGoAnyway => '仍然匯入';
+
+  @override
+  String get uiTransferImportGoPlain => '匯入';
+
+  @override
+  String uiTransferImportInto(Object ledger) {
+    return '會存進「$ledger」。帳上已經有的會略過，不會改到原本的內容。';
+  }
+
+  @override
+  String uiTransferImportIntoShared(Object ledger) {
+    return '會存進共用帳本「$ledger」，其他成員也看得到。帳上已經有的會略過。';
+  }
+
+  @override
+  String get uiTransferImportUnsure =>
+      '沒收到完整的回應，不確定有沒有寫入，伺服器可能還在處理。過幾分鐘再匯入同一個檔案，帳上已經有的會自動略過。';
+
+  @override
+  String uiTransferImportOpenQuote(Object row) {
+    return '第 $row 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆，所以還沒有匯入任何資料。用試算表打開檔案，重新另存成 CSV 再選一次。';
+  }
+
+  @override
+  String get uiTransferMapTitle => '欄位對應';
+
+  @override
+  String uiTransferMapCount(Object count) {
+    return '對應了 $count 欄';
+  }
+
+  @override
+  String get uiTransferMapHint => '每一格是這裡的欄位，選檔案裡的哪一欄要放進來。';
+
+  @override
+  String uiTransferMapExample(Object text) {
+    return '例如：$text';
+  }
+
+  @override
+  String get uiTransferMapPick => '選擇一欄';
+
+  @override
+  String get uiTransferMapNone => '不使用';
+
+  @override
+  String get uiTransferMapAllExpense => '每一筆都是支出';
+
+  @override
+  String get uiTransferMapAllIncome => '每一筆都是收入';
+
+  @override
+  String uiTransferMapMissing(Object names) {
+    return '檔案裡找不到$names，在「欄位對應」選一欄才能匯入。';
+  }
+
+  @override
+  String get uiTransferMapRenamed => '檔案裡有同名的欄位，後面的加上了編號';
+
+  @override
+  String uiTransferMapRenamedAs(Object name, Object text) {
+    return '「$name」，例如：$text';
+  }
+
+  @override
+  String get uiTransferPreviewCounting => '正在和帳上的比對…';
+
+  @override
+  String uiTransferPreviewTitle(Object count) {
+    return '會新增 $count 筆';
+  }
+
+  @override
+  String get uiTransferPreviewNothing => '沒有新的可以匯入';
+
+  @override
+  String uiTransferPreviewSkipped(Object count) {
+    return '大約略過 $count 筆，帳上已經有一樣的。';
+  }
+
+  @override
+  String get uiTransferPreviewUnknown => '帳上已經有的會在匯入時略過，結果會寫幾筆。';
+
+  @override
+  String uiTransferPreviewAccounts(Object count, Object names) {
+    return '會自動建立 $count 個帳戶：$names';
+  }
+
+  @override
+  String uiTransferPreviewCategories(Object count, Object names) {
+    return '會自動建立 $count 個分類：$names';
+  }
+
+  @override
+  String uiTransferPreviewAndMore(Object count) {
+    return ' 等 $count 個';
+  }
+
+  @override
+  String uiTransferPreviewProblems(Object count) {
+    return '$count 筆有問題，不會匯入';
+  }
+
+  @override
+  String uiTransferPreviewRow(Object row, Object reason) {
+    return '第 $row 列：$reason';
+  }
+
+  @override
+  String uiTransferPreviewMoreRows(Object count) {
+    return '還有 $count 筆';
+  }
+
+  @override
+  String get uiTransferPreviewProblemsHint =>
+      '可以先回去改檔案，也可以先匯入其他的。匯入後能下載沒成功的那幾列。';
+
+  @override
+  String get uiTransferPreviewSample => '前幾筆長這樣';
+
+  @override
+  String uiTransferPreviewShort(Object count, Object rows) {
+    return '$count 列的格子比標題少，少的當成空白：第 $rows 列';
+  }
+
+  @override
+  String uiTransferPreviewUnused(Object names) {
+    return '沒有用到、不會匯入的欄位：$names';
+  }
+
+  @override
+  String get uiTransferProblemDate => '日期看不懂，要像 2026/12/24';
+
+  @override
+  String get uiTransferProblemAmount => '金額看不懂，要是大於 0 的數字';
+
+  @override
+  String get uiTransferProblemType => '類型看不懂，要是收入、支出、轉出或轉入（股票是買進或賣出）';
+
+  @override
+  String get uiTransferProblemName => '名稱是空的';
+
+  @override
+  String get uiTransferProblemSymbol => '沒有股票代號';
+
+  @override
+  String get uiTransferProblemNumber => '數字不對，或彼此不一致';
+
+  @override
+  String get uiTransferProblemDay => '結帳日要是 1 到 31';
+
+  @override
+  String get uiTransferProblemParent => '找不到上層分類';
+
+  @override
+  String get uiTransferProblemEmpty => '現金股利和股票股利都是空的';
+
+  @override
+  String get uiTransferProblemExtra => '格子比標題多，可能是內容裡的逗號沒有加引號';
+
+  @override
+  String get uiTransferProgressLabel => '匯入進度';
+
+  @override
+  String uiTransferProgressCount(Object count, Object total) {
+    return '正在匯入 $count／$total 筆';
+  }
+
+  @override
+  String uiTransferProgressPlain(Object total) {
+    return '正在匯入 $total 筆…';
+  }
+
+  @override
+  String get uiTransferProgressElsewhere => '上一個匯入還在進行';
+
+  @override
+  String get uiTransferProgressElsewhereHint => '做完以後才能匯入下一個檔案。';
+
+  @override
+  String get uiTransferProgressPhaseParsing => '正在讀檔案';
+
+  @override
+  String get uiTransferProgressPhaseValidating => '正在檢查每一筆';
+
+  @override
+  String get uiTransferProgressPhaseAuto_create => '正在建立帳戶和分類';
+
+  @override
+  String get uiTransferProgressPhaseWriting => '正在存進帳本';
+
+  @override
+  String get uiTransferProgressPhasePairing => '正在配對轉帳';
+
+  @override
+  String get uiTransferProgressPhaseFinalizing => '快好了';
+
+  @override
+  String get uiTransferProgressPhaseMatching => '正在比對發票';
+
+  @override
+  String uiTransferResultDownload(Object count) {
+    return '下載沒成功的 $count 列';
+  }
+
+  @override
+  String get uiTransferResultDownloadHint => '最後多一欄寫原因。改好後可以直接匯入這個檔案。';
+
+  @override
+  String get uiTransferResultReasonColumn => '錯誤原因';
+
+  @override
+  String get uiTransferResultFailedName => '沒成功的';
+
+  @override
+  String get uiTransferResultSeeTransactions => '去看交易';
+
+  @override
+  String get uiTransferResultSeeAccounts => '去看帳戶';
+
+  @override
+  String get uiTransferResultSeeCategories => '去看分類';
+
+  @override
+  String get uiTransferResultSeeStocks => '去看持股';
+
+  @override
+  String get uiTransferResultSeeDividends => '去看股利';
+
+  @override
+  String get uiTransferExportTitle => '拿去試算表看';
+
+  @override
+  String get uiTransferExportHint =>
+      '匯出目前這本帳本的資料，用 Excel、Numbers 或 Google 試算表打開。';
+
+  @override
+  String get uiTransferExportReal =>
+      '匯出的檔案一律是真正的金額。畫面上隱藏金額時，檔案裡也不會隱藏，分享以前請先看一下。';
+
+  @override
+  String get uiTransferExportHiddenNow => '你現在隱藏了金額，但匯出的檔案仍然是真正的金額。分享以前請先看一下。';
+
+  @override
+  String get uiTransferExportEverything => '從第一筆到現在';
+
+  @override
+  String get uiTransferExportInRange => '只有上面選的期間';
+
+  @override
+  String get uiTransferExportNoRange => '全部，不受期間影響';
+
+  @override
+  String get uiTransferExportBackwards => '結束日要在起始日之後。';
+
+  @override
+  String uiTransferExportActionOf(Object action, Object name) {
+    return '$action：$name';
+  }
+
+  @override
+  String uiTransferExportFailed(Object name) {
+    return '「$name」沒有匯出。確認網路後再試一次。';
+  }
+
+  @override
+  String get uiTransferBundleTitle => '換伺服器，或自己留一份';
+
+  @override
+  String get uiTransferBundleHint => '把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。';
+
+  @override
+  String get uiTransferBundleInside =>
+      '裡面有交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及收據照片。';
+
+  @override
+  String get uiTransferBundleOutside =>
+      '沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。';
+
+  @override
+  String get uiTransferBundleMerge => '補回時只加進缺少的，不會刪除或覆蓋你現在的資料。';
+
+  @override
+  String get uiTransferBundleDownload => '下載我的資料';
+
+  @override
+  String get uiTransferBundleRestore => '從檔案補回';
+
+  @override
+  String get uiTransferBundleDownloaded => '下載好了。檔案沒有加密，請收在安全的地方。';
+
+  @override
+  String get uiTransferBundleDownloadFailed => '沒有下載成功。確認網路後再試一次。';
+
+  @override
+  String get uiTransferBundlePacking => '正在打包，照片多的話要幾分鐘。先留在這一頁。';
+
+  @override
+  String get uiTransferBundleUnsure =>
+      '沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。';
+
+  @override
+  String get uiTransferBundleAsk => '用這個檔案補回資料？';
+
+  @override
+  String uiTransferBundleAskHint(Object name) {
+    return '「$name」裡有、而你現在沒有的資料會加進個人帳本。現有的不會刪除或覆蓋，但加進來以後不能一次全部拿掉。';
+  }
+
+  @override
+  String get uiTransferBundleAskYes => '補回資料';
+
+  @override
+  String uiAppTransferLedgerSwitched(Object ledger) {
+    return '帳本換成「$ledger」了，剛才選的檔案沒有匯入。要匯入到這一本，請再選一次。';
+  }
+
+  @override
+  String uiAppTransferToLedger(Object ledger) {
+    return '匯入到「$ledger」';
+  }
+
+  @override
+  String get uiAppTransferLeave => '可以離開這一頁，伺服器會繼續做完。之後回到這裡就看得到結果。';
+
+  @override
+  String get uiAppTransferNotSent => '連不上伺服器，還沒有送出，什麼都沒有改。連上網路後再按一次就好。';
+
+  @override
+  String get uiAppTransferChecking => '沒收到回應，正在向伺服器查這次到底有沒有做完。先不要再送一次。';
+
+  @override
+  String get uiAppTransferCheckAgain => '再查一次';
+
+  @override
+  String get uiAppTransferNotReceived => '伺服器沒有收到這次匯入，帳本沒有改到。再按一次匯入就好。';
+
+  @override
+  String get uiAppTransferFromLog => '回應沒有收完整，這是伺服器記下的筆數。';
+
+  @override
+  String get uiAppTransferFromLogErrors =>
+      '想看是哪幾列、為什麼，再匯入同一個檔案就會列出來，帳上已經有的會自動略過。';
+
+  @override
+  String get uiAppTransferReading => '正在讀檔案…';
+
+  @override
+  String get uiAppTransferSaved => '存好了。';
+
+  @override
+  String get uiAppTransferNotSaved => '檔案沒有存成功。確認手機還有空間，再試一次。';
+
+  @override
+  String uiAppTransferExported(Object name) {
+    return '匯出了「$name」，檔案在你剛才選的位置。';
+  }
+
+  @override
+  String get uiAppTransferNoLimit => '不限';
+
+  @override
+  String uiAppTransferClearDay(Object name) {
+    return '清除$name';
+  }
+
+  @override
+  String uiAppTransferOnlyLedger(Object ledger) {
+    return '這裡匯出的是「$ledger」。';
+  }
+
+  @override
+  String get uiAppTransferLedgerBundle => '整本帳本的資料和照片';
+
+  @override
+  String get uiAppTransferLedgerBundleHint =>
+      '把這本帳本的資料和照片裝成一個檔案。檔案沒有加密，請收在安全的地方。';
+
+  @override
+  String get uiAppTransferLedgerBundleGet => '下載整本帳本';
+
+  @override
+  String get uiAppTransferBundleRestoring =>
+      '正在補回，照片多的話最久 30 分鐘。檔案傳完以前不要離開 App，否則會中斷。';
+
+  @override
+  String uiAppTransferBundleSent(Object done, Object total) {
+    return '已經傳了 $done／$total MB';
+  }
+
+  @override
+  String get uiAppTransferBundleArrived => '檔案傳好了，伺服器正在補回。';
+
+  @override
+  String uiAppTransferBundleGot(Object done) {
+    return '已經下載 $done MB';
+  }
+
+  @override
+  String get uiAppTransferBundleCut => '檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。';
+
+  @override
+  String get uiAppTransferBundleTooLarge => '這個檔案超過 200 MB，伺服器不收。';
+
+  @override
+  String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
+
+  @override
+  String uiAppTransferBundleFromLog(Object imported, Object skipped) {
+    return '補好了：新增 $imported 筆，略過 $skipped 筆已經有的。';
+  }
+
+  @override
+  String uiAppTransferBundlePhotos(Object count) {
+    return '有 $count 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。';
+  }
+
+  @override
+  String get featuresDataTransferExportStartDate => '匯出起始日';
+
+  @override
+  String get featuresDataTransferExportEndDate => '匯出結束日';
+
+  @override
+  String get featuresDataTransferExportCsv => '匯出 CSV';
+
+  @override
+  String get featuresDataTransferExportFormat => '匯出格式';
+
+  @override
+  String get featuresDataTransferExportFormatCsv => 'CSV（.csv）';
+
+  @override
+  String get featuresDataTransferExportFormatXlsx => 'Excel（.xlsx）';
+
+  @override
+  String get featuresDataTransferExportXlsx => '匯出 Excel';
+
+  @override
+  String featuresDataTransferImported(Object count) {
+    return '匯入成功：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferSkipped(Object count) {
+    return '略過（帳本已經有）：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferErrorCount(Object count) {
+    return '錯誤：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferCreatedCategories(Object items) {
+    return '自動建立分類：$items';
+  }
+
+  @override
+  String featuresDataTransferCreatedAccounts(Object items) {
+    return '自動建立帳戶：$items';
+  }
+
+  @override
+  String get featuresDataTransferWarning => '警告';
+
+  @override
+  String get featuresDataTransferError => '錯誤';
+
+  @override
+  String featuresDataTransferRowIssue(Object row, Object reason) {
+    return '第 $row 列：$reason';
+  }
+
+  @override
+  String featuresDataTransferMoreIssues(Object count) {
+    return '還有 $count 筆，全部顯示';
+  }
+
+  @override
+  String featuresDataTransferFewerIssues(Object count) {
+    return '只顯示前 $count 筆';
+  }
+
+  @override
+  String get featuresDataTransferModulesAccounts => '帳戶';
+
+  @override
+  String get featuresDataTransferModulesTransactions => '交易記錄';
+
+  @override
+  String get featuresDataTransferModulesCategories => '分類';
+
+  @override
+  String get featuresDataTransferModulesStockTransactions => '股票交易';
+
+  @override
+  String get featuresDataTransferModulesStockDividends => '股利紀錄';
+
+  @override
+  String featuresDataTransferMessagesImportComplete(Object name) {
+    return '$name 匯入完成';
+  }
+
+  @override
+  String get featuresDataTransferMessagesImportNotWritten =>
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+
+  @override
+  String get featuresDataTransferMessagesImportTooLarge =>
+      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
+
+  @override
+  String get featuresDataTransferMessagesRestoreDone => '還原完成';
+
+  @override
   String get featuresAccountsTypeLabelsSecurities => '證券帳戶';
 
   @override
@@ -6466,6 +7043,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ledgerNoLedger => '找不到可存取的帳本。';
+
+  @override
+  String uiReconcileFormatNth(Object number) {
+    return '第 $number 欄';
+  }
 
   @override
   String get uiReportsViewHeatmap => '熱力圖';
@@ -11137,6 +11719,583 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
+  String get uiTransferAdminTitle => '管理這個網站的備份';
+
+  @override
+  String get uiTransferViewerTitle => '你在這本帳本只能查看，所以不能匯入';
+
+  @override
+  String get uiTransferViewerHint => '仍然可以匯出。要匯入資料，請帳本的擁有者把你改成可以編輯。';
+
+  @override
+  String get uiTransferImportTitle => '把試算表或別的 App 的資料放進來';
+
+  @override
+  String get uiTransferImportHint => '選好檔案後會先給你看會新增幾筆，按下「匯入」以前都不會改到帳。';
+
+  @override
+  String get uiTransferImportChoose => '選擇 CSV 檔案';
+
+  @override
+  String get uiTransferImportChange => '換一個';
+
+  @override
+  String get uiTransferImportAnother => '再匯入一個檔案';
+
+  @override
+  String get uiTransferImportFileHint =>
+      '逗號、分號、Tab 分隔和 Big5 都認得。一次最多 10 MB、20,000 筆。';
+
+  @override
+  String uiTransferImportRows(Object count) {
+    return '$count 筆資料';
+  }
+
+  @override
+  String get uiTransferImportEmpty => '這個檔案沒有可以匯入的資料。第一列要是欄位名稱，第二列開始才是內容。';
+
+  @override
+  String get uiTransferImportUnreadable => '這個檔案讀不到。確認檔案還在原本的位置，再選一次。';
+
+  @override
+  String get uiTransferImportColumnsTitle => '檔案可以有哪些欄位';
+
+  @override
+  String get uiTransferImportMust => '（必填）';
+
+  @override
+  String get uiTransferImportColumnsHint =>
+      '從這裡匯出的檔案可以直接匯入。欄位名稱不一樣也沒關係，選好檔案後可以自己對應。';
+
+  @override
+  String get uiTransferImportKind => '檔案裡是什麼資料';
+
+  @override
+  String get uiTransferImportKindHint => '依欄位名稱猜的，不對就改。';
+
+  @override
+  String uiTransferImportGo(Object count) {
+    return '匯入 $count 筆';
+  }
+
+  @override
+  String get uiTransferImportGoAnyway => '仍然匯入';
+
+  @override
+  String get uiTransferImportGoPlain => '匯入';
+
+  @override
+  String uiTransferImportInto(Object ledger) {
+    return '會存進「$ledger」。帳上已經有的會略過，不會改到原本的內容。';
+  }
+
+  @override
+  String uiTransferImportIntoShared(Object ledger) {
+    return '會存進共用帳本「$ledger」，其他成員也看得到。帳上已經有的會略過。';
+  }
+
+  @override
+  String get uiTransferImportUnsure =>
+      '沒收到完整的回應，不確定有沒有寫入，伺服器可能還在處理。過幾分鐘再匯入同一個檔案，帳上已經有的會自動略過。';
+
+  @override
+  String uiTransferImportOpenQuote(Object row) {
+    return '第 $row 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆，所以還沒有匯入任何資料。用試算表打開檔案，重新另存成 CSV 再選一次。';
+  }
+
+  @override
+  String get uiTransferMapTitle => '欄位對應';
+
+  @override
+  String uiTransferMapCount(Object count) {
+    return '對應了 $count 欄';
+  }
+
+  @override
+  String get uiTransferMapHint => '每一格是這裡的欄位，選檔案裡的哪一欄要放進來。';
+
+  @override
+  String uiTransferMapExample(Object text) {
+    return '例如：$text';
+  }
+
+  @override
+  String get uiTransferMapPick => '選擇一欄';
+
+  @override
+  String get uiTransferMapNone => '不使用';
+
+  @override
+  String get uiTransferMapAllExpense => '每一筆都是支出';
+
+  @override
+  String get uiTransferMapAllIncome => '每一筆都是收入';
+
+  @override
+  String uiTransferMapMissing(Object names) {
+    return '檔案裡找不到$names，在「欄位對應」選一欄才能匯入。';
+  }
+
+  @override
+  String get uiTransferMapRenamed => '檔案裡有同名的欄位，後面的加上了編號';
+
+  @override
+  String uiTransferMapRenamedAs(Object name, Object text) {
+    return '「$name」，例如：$text';
+  }
+
+  @override
+  String get uiTransferPreviewCounting => '正在和帳上的比對…';
+
+  @override
+  String uiTransferPreviewTitle(Object count) {
+    return '會新增 $count 筆';
+  }
+
+  @override
+  String get uiTransferPreviewNothing => '沒有新的可以匯入';
+
+  @override
+  String uiTransferPreviewSkipped(Object count) {
+    return '大約略過 $count 筆，帳上已經有一樣的。';
+  }
+
+  @override
+  String get uiTransferPreviewUnknown => '帳上已經有的會在匯入時略過，結果會寫幾筆。';
+
+  @override
+  String uiTransferPreviewAccounts(Object count, Object names) {
+    return '會自動建立 $count 個帳戶：$names';
+  }
+
+  @override
+  String uiTransferPreviewCategories(Object count, Object names) {
+    return '會自動建立 $count 個分類：$names';
+  }
+
+  @override
+  String uiTransferPreviewAndMore(Object count) {
+    return ' 等 $count 個';
+  }
+
+  @override
+  String uiTransferPreviewProblems(Object count) {
+    return '$count 筆有問題，不會匯入';
+  }
+
+  @override
+  String uiTransferPreviewRow(Object row, Object reason) {
+    return '第 $row 列：$reason';
+  }
+
+  @override
+  String uiTransferPreviewMoreRows(Object count) {
+    return '還有 $count 筆';
+  }
+
+  @override
+  String get uiTransferPreviewProblemsHint =>
+      '可以先回去改檔案，也可以先匯入其他的。匯入後能下載沒成功的那幾列。';
+
+  @override
+  String get uiTransferPreviewSample => '前幾筆長這樣';
+
+  @override
+  String uiTransferPreviewShort(Object count, Object rows) {
+    return '$count 列的格子比標題少，少的當成空白：第 $rows 列';
+  }
+
+  @override
+  String uiTransferPreviewUnused(Object names) {
+    return '沒有用到、不會匯入的欄位：$names';
+  }
+
+  @override
+  String get uiTransferProblemDate => '日期看不懂，要像 2026/12/24';
+
+  @override
+  String get uiTransferProblemAmount => '金額看不懂，要是大於 0 的數字';
+
+  @override
+  String get uiTransferProblemType => '類型看不懂，要是收入、支出、轉出或轉入（股票是買進或賣出）';
+
+  @override
+  String get uiTransferProblemName => '名稱是空的';
+
+  @override
+  String get uiTransferProblemSymbol => '沒有股票代號';
+
+  @override
+  String get uiTransferProblemNumber => '數字不對，或彼此不一致';
+
+  @override
+  String get uiTransferProblemDay => '結帳日要是 1 到 31';
+
+  @override
+  String get uiTransferProblemParent => '找不到上層分類';
+
+  @override
+  String get uiTransferProblemEmpty => '現金股利和股票股利都是空的';
+
+  @override
+  String get uiTransferProblemExtra => '格子比標題多，可能是內容裡的逗號沒有加引號';
+
+  @override
+  String get uiTransferProgressLabel => '匯入進度';
+
+  @override
+  String uiTransferProgressCount(Object count, Object total) {
+    return '正在匯入 $count／$total 筆';
+  }
+
+  @override
+  String uiTransferProgressPlain(Object total) {
+    return '正在匯入 $total 筆…';
+  }
+
+  @override
+  String get uiTransferProgressElsewhere => '上一個匯入還在進行';
+
+  @override
+  String get uiTransferProgressElsewhereHint => '做完以後才能匯入下一個檔案。';
+
+  @override
+  String get uiTransferProgressPhaseParsing => '正在讀檔案';
+
+  @override
+  String get uiTransferProgressPhaseValidating => '正在檢查每一筆';
+
+  @override
+  String get uiTransferProgressPhaseAuto_create => '正在建立帳戶和分類';
+
+  @override
+  String get uiTransferProgressPhaseWriting => '正在存進帳本';
+
+  @override
+  String get uiTransferProgressPhasePairing => '正在配對轉帳';
+
+  @override
+  String get uiTransferProgressPhaseFinalizing => '快好了';
+
+  @override
+  String get uiTransferProgressPhaseMatching => '正在比對發票';
+
+  @override
+  String uiTransferResultDownload(Object count) {
+    return '下載沒成功的 $count 列';
+  }
+
+  @override
+  String get uiTransferResultDownloadHint => '最後多一欄寫原因。改好後可以直接匯入這個檔案。';
+
+  @override
+  String get uiTransferResultReasonColumn => '錯誤原因';
+
+  @override
+  String get uiTransferResultFailedName => '沒成功的';
+
+  @override
+  String get uiTransferResultSeeTransactions => '去看交易';
+
+  @override
+  String get uiTransferResultSeeAccounts => '去看帳戶';
+
+  @override
+  String get uiTransferResultSeeCategories => '去看分類';
+
+  @override
+  String get uiTransferResultSeeStocks => '去看持股';
+
+  @override
+  String get uiTransferResultSeeDividends => '去看股利';
+
+  @override
+  String get uiTransferExportTitle => '拿去試算表看';
+
+  @override
+  String get uiTransferExportHint =>
+      '匯出目前這本帳本的資料，用 Excel、Numbers 或 Google 試算表打開。';
+
+  @override
+  String get uiTransferExportReal =>
+      '匯出的檔案一律是真正的金額。畫面上隱藏金額時，檔案裡也不會隱藏，分享以前請先看一下。';
+
+  @override
+  String get uiTransferExportHiddenNow => '你現在隱藏了金額，但匯出的檔案仍然是真正的金額。分享以前請先看一下。';
+
+  @override
+  String get uiTransferExportEverything => '從第一筆到現在';
+
+  @override
+  String get uiTransferExportInRange => '只有上面選的期間';
+
+  @override
+  String get uiTransferExportNoRange => '全部，不受期間影響';
+
+  @override
+  String get uiTransferExportBackwards => '結束日要在起始日之後。';
+
+  @override
+  String uiTransferExportActionOf(Object action, Object name) {
+    return '$action：$name';
+  }
+
+  @override
+  String uiTransferExportFailed(Object name) {
+    return '「$name」沒有匯出。確認網路後再試一次。';
+  }
+
+  @override
+  String get uiTransferBundleTitle => '換伺服器，或自己留一份';
+
+  @override
+  String get uiTransferBundleHint => '把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。';
+
+  @override
+  String get uiTransferBundleInside =>
+      '裡面有交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及收據照片。';
+
+  @override
+  String get uiTransferBundleOutside =>
+      '沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。';
+
+  @override
+  String get uiTransferBundleMerge => '補回時只加進缺少的，不會刪除或覆蓋你現在的資料。';
+
+  @override
+  String get uiTransferBundleDownload => '下載我的資料';
+
+  @override
+  String get uiTransferBundleRestore => '從檔案補回';
+
+  @override
+  String get uiTransferBundleDownloaded => '下載好了。檔案沒有加密，請收在安全的地方。';
+
+  @override
+  String get uiTransferBundleDownloadFailed => '沒有下載成功。確認網路後再試一次。';
+
+  @override
+  String get uiTransferBundlePacking => '正在打包，照片多的話要幾分鐘。先留在這一頁。';
+
+  @override
+  String get uiTransferBundleUnsure =>
+      '沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。';
+
+  @override
+  String get uiTransferBundleAsk => '用這個檔案補回資料？';
+
+  @override
+  String uiTransferBundleAskHint(Object name) {
+    return '「$name」裡有、而你現在沒有的資料會加進個人帳本。現有的不會刪除或覆蓋，但加進來以後不能一次全部拿掉。';
+  }
+
+  @override
+  String get uiTransferBundleAskYes => '補回資料';
+
+  @override
+  String uiAppTransferLedgerSwitched(Object ledger) {
+    return '帳本換成「$ledger」了，剛才選的檔案沒有匯入。要匯入到這一本，請再選一次。';
+  }
+
+  @override
+  String uiAppTransferToLedger(Object ledger) {
+    return '匯入到「$ledger」';
+  }
+
+  @override
+  String get uiAppTransferLeave => '可以離開這一頁，伺服器會繼續做完。之後回到這裡就看得到結果。';
+
+  @override
+  String get uiAppTransferNotSent => '連不上伺服器，還沒有送出，什麼都沒有改。連上網路後再按一次就好。';
+
+  @override
+  String get uiAppTransferChecking => '沒收到回應，正在向伺服器查這次到底有沒有做完。先不要再送一次。';
+
+  @override
+  String get uiAppTransferCheckAgain => '再查一次';
+
+  @override
+  String get uiAppTransferNotReceived => '伺服器沒有收到這次匯入，帳本沒有改到。再按一次匯入就好。';
+
+  @override
+  String get uiAppTransferFromLog => '回應沒有收完整，這是伺服器記下的筆數。';
+
+  @override
+  String get uiAppTransferFromLogErrors =>
+      '想看是哪幾列、為什麼，再匯入同一個檔案就會列出來，帳上已經有的會自動略過。';
+
+  @override
+  String get uiAppTransferReading => '正在讀檔案…';
+
+  @override
+  String get uiAppTransferSaved => '存好了。';
+
+  @override
+  String get uiAppTransferNotSaved => '檔案沒有存成功。確認手機還有空間，再試一次。';
+
+  @override
+  String uiAppTransferExported(Object name) {
+    return '匯出了「$name」，檔案在你剛才選的位置。';
+  }
+
+  @override
+  String get uiAppTransferNoLimit => '不限';
+
+  @override
+  String uiAppTransferClearDay(Object name) {
+    return '清除$name';
+  }
+
+  @override
+  String uiAppTransferOnlyLedger(Object ledger) {
+    return '這裡匯出的是「$ledger」。';
+  }
+
+  @override
+  String get uiAppTransferLedgerBundle => '整本帳本的資料和照片';
+
+  @override
+  String get uiAppTransferLedgerBundleHint =>
+      '把這本帳本的資料和照片裝成一個檔案。檔案沒有加密，請收在安全的地方。';
+
+  @override
+  String get uiAppTransferLedgerBundleGet => '下載整本帳本';
+
+  @override
+  String get uiAppTransferBundleRestoring =>
+      '正在補回，照片多的話最久 30 分鐘。檔案傳完以前不要離開 App，否則會中斷。';
+
+  @override
+  String uiAppTransferBundleSent(Object done, Object total) {
+    return '已經傳了 $done／$total MB';
+  }
+
+  @override
+  String get uiAppTransferBundleArrived => '檔案傳好了，伺服器正在補回。';
+
+  @override
+  String uiAppTransferBundleGot(Object done) {
+    return '已經下載 $done MB';
+  }
+
+  @override
+  String get uiAppTransferBundleCut => '檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。';
+
+  @override
+  String get uiAppTransferBundleTooLarge => '這個檔案超過 200 MB，伺服器不收。';
+
+  @override
+  String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
+
+  @override
+  String uiAppTransferBundleFromLog(Object imported, Object skipped) {
+    return '補好了：新增 $imported 筆，略過 $skipped 筆已經有的。';
+  }
+
+  @override
+  String uiAppTransferBundlePhotos(Object count) {
+    return '有 $count 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。';
+  }
+
+  @override
+  String get featuresDataTransferExportStartDate => '匯出起始日';
+
+  @override
+  String get featuresDataTransferExportEndDate => '匯出結束日';
+
+  @override
+  String get featuresDataTransferExportCsv => '匯出 CSV';
+
+  @override
+  String get featuresDataTransferExportFormat => '匯出格式';
+
+  @override
+  String get featuresDataTransferExportFormatCsv => 'CSV（.csv）';
+
+  @override
+  String get featuresDataTransferExportFormatXlsx => 'Excel（.xlsx）';
+
+  @override
+  String get featuresDataTransferExportXlsx => '匯出 Excel';
+
+  @override
+  String featuresDataTransferImported(Object count) {
+    return '匯入成功：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferSkipped(Object count) {
+    return '略過（帳本已經有）：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferErrorCount(Object count) {
+    return '錯誤：$count 筆';
+  }
+
+  @override
+  String featuresDataTransferCreatedCategories(Object items) {
+    return '自動建立分類：$items';
+  }
+
+  @override
+  String featuresDataTransferCreatedAccounts(Object items) {
+    return '自動建立帳戶：$items';
+  }
+
+  @override
+  String get featuresDataTransferWarning => '警告';
+
+  @override
+  String get featuresDataTransferError => '錯誤';
+
+  @override
+  String featuresDataTransferRowIssue(Object row, Object reason) {
+    return '第 $row 列：$reason';
+  }
+
+  @override
+  String featuresDataTransferMoreIssues(Object count) {
+    return '還有 $count 筆，全部顯示';
+  }
+
+  @override
+  String featuresDataTransferFewerIssues(Object count) {
+    return '只顯示前 $count 筆';
+  }
+
+  @override
+  String get featuresDataTransferModulesAccounts => '帳戶';
+
+  @override
+  String get featuresDataTransferModulesTransactions => '交易記錄';
+
+  @override
+  String get featuresDataTransferModulesCategories => '分類';
+
+  @override
+  String get featuresDataTransferModulesStockTransactions => '股票交易';
+
+  @override
+  String get featuresDataTransferModulesStockDividends => '股利紀錄';
+
+  @override
+  String featuresDataTransferMessagesImportComplete(Object name) {
+    return '$name 匯入完成';
+  }
+
+  @override
+  String get featuresDataTransferMessagesImportNotWritten =>
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+
+  @override
+  String get featuresDataTransferMessagesImportTooLarge =>
+      '檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。';
+
+  @override
+  String get featuresDataTransferMessagesRestoreDone => '還原完成';
+
+  @override
   String get featuresAccountsTypeLabelsSecurities => '證券帳戶';
 
   @override
@@ -16022,6 +17181,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get ledgerNoLedger => '找不到可存取的帳本。';
+
+  @override
+  String uiReconcileFormatNth(Object number) {
+    return '第 $number 欄';
+  }
 
   @override
   String get uiReportsViewHeatmap => '熱力圖';

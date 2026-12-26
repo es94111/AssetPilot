@@ -2679,6 +2679,968 @@
     "description": "Web path: ui.recurring.found.title",
     "x-webPath": "ui.recurring.found.title"
   },
+  "uiTransferAdminTitle": "管理這個網站的備份",
+  "@uiTransferAdminTitle": {
+    "description": "Web path: ui.transfer.adminTitle",
+    "x-webPath": "ui.transfer.adminTitle"
+  },
+  "uiTransferViewerTitle": "你在這本帳本只能查看，所以不能匯入",
+  "@uiTransferViewerTitle": {
+    "description": "Web path: ui.transfer.viewer.title",
+    "x-webPath": "ui.transfer.viewer.title"
+  },
+  "uiTransferViewerHint": "仍然可以匯出。要匯入資料，請帳本的擁有者把你改成可以編輯。",
+  "@uiTransferViewerHint": {
+    "description": "Web path: ui.transfer.viewer.hint",
+    "x-webPath": "ui.transfer.viewer.hint"
+  },
+  "uiTransferImportTitle": "把試算表或別的 App 的資料放進來",
+  "@uiTransferImportTitle": {
+    "description": "Web path: ui.transfer.import.title",
+    "x-webPath": "ui.transfer.import.title"
+  },
+  "uiTransferImportHint": "選好檔案後會先給你看會新增幾筆，按下「匯入」以前都不會改到帳。",
+  "@uiTransferImportHint": {
+    "description": "Web path: ui.transfer.import.hint",
+    "x-webPath": "ui.transfer.import.hint"
+  },
+  "uiTransferImportChoose": "選擇 CSV 檔案",
+  "@uiTransferImportChoose": {
+    "description": "Web path: ui.transfer.import.choose",
+    "x-webPath": "ui.transfer.import.choose"
+  },
+  "uiTransferImportChange": "換一個",
+  "@uiTransferImportChange": {
+    "description": "Web path: ui.transfer.import.change",
+    "x-webPath": "ui.transfer.import.change"
+  },
+  "uiTransferImportAnother": "再匯入一個檔案",
+  "@uiTransferImportAnother": {
+    "description": "Web path: ui.transfer.import.another",
+    "x-webPath": "ui.transfer.import.another"
+  },
+  "uiTransferImportFileHint": "逗號、分號、Tab 分隔和 Big5 都認得。一次最多 10 MB、20,000 筆。",
+  "@uiTransferImportFileHint": {
+    "description": "Web path: ui.transfer.import.fileHint",
+    "x-webPath": "ui.transfer.import.fileHint"
+  },
+  "uiTransferImportRows": "{count} 筆資料",
+  "@uiTransferImportRows": {
+    "description": "Web path: ui.transfer.import.rows",
+    "x-webPath": "ui.transfer.import.rows",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferImportEmpty": "這個檔案沒有可以匯入的資料。第一列要是欄位名稱，第二列開始才是內容。",
+  "@uiTransferImportEmpty": {
+    "description": "Web path: ui.transfer.import.empty",
+    "x-webPath": "ui.transfer.import.empty"
+  },
+  "uiTransferImportUnreadable": "這個檔案讀不到。確認檔案還在原本的位置，再選一次。",
+  "@uiTransferImportUnreadable": {
+    "description": "Web path: ui.transfer.import.unreadable",
+    "x-webPath": "ui.transfer.import.unreadable"
+  },
+  "uiTransferImportColumnsTitle": "檔案可以有哪些欄位",
+  "@uiTransferImportColumnsTitle": {
+    "description": "Web path: ui.transfer.import.columnsTitle",
+    "x-webPath": "ui.transfer.import.columnsTitle"
+  },
+  "uiTransferImportMust": "（必填）",
+  "@uiTransferImportMust": {
+    "description": "Web path: ui.transfer.import.must",
+    "x-webPath": "ui.transfer.import.must"
+  },
+  "uiTransferImportColumnsHint": "從這裡匯出的檔案可以直接匯入。欄位名稱不一樣也沒關係，選好檔案後可以自己對應。",
+  "@uiTransferImportColumnsHint": {
+    "description": "Web path: ui.transfer.import.columnsHint",
+    "x-webPath": "ui.transfer.import.columnsHint"
+  },
+  "uiTransferImportKind": "檔案裡是什麼資料",
+  "@uiTransferImportKind": {
+    "description": "Web path: ui.transfer.import.kind",
+    "x-webPath": "ui.transfer.import.kind"
+  },
+  "uiTransferImportKindHint": "依欄位名稱猜的，不對就改。",
+  "@uiTransferImportKindHint": {
+    "description": "Web path: ui.transfer.import.kindHint",
+    "x-webPath": "ui.transfer.import.kindHint"
+  },
+  "uiTransferImportGo": "匯入 {count} 筆",
+  "@uiTransferImportGo": {
+    "description": "Web path: ui.transfer.import.go",
+    "x-webPath": "ui.transfer.import.go",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferImportGoAnyway": "仍然匯入",
+  "@uiTransferImportGoAnyway": {
+    "description": "Web path: ui.transfer.import.goAnyway",
+    "x-webPath": "ui.transfer.import.goAnyway"
+  },
+  "uiTransferImportGoPlain": "匯入",
+  "@uiTransferImportGoPlain": {
+    "description": "Web path: ui.transfer.import.goPlain",
+    "x-webPath": "ui.transfer.import.goPlain"
+  },
+  "uiTransferImportInto": "會存進「{ledger}」。帳上已經有的會略過，不會改到原本的內容。",
+  "@uiTransferImportInto": {
+    "description": "Web path: ui.transfer.import.into",
+    "x-webPath": "ui.transfer.import.into",
+    "placeholders": {
+      "ledger": {}
+    }
+  },
+  "uiTransferImportIntoShared": "會存進共用帳本「{ledger}」，其他成員也看得到。帳上已經有的會略過。",
+  "@uiTransferImportIntoShared": {
+    "description": "Web path: ui.transfer.import.intoShared",
+    "x-webPath": "ui.transfer.import.intoShared",
+    "placeholders": {
+      "ledger": {}
+    }
+  },
+  "uiTransferImportUnsure": "沒收到完整的回應，不確定有沒有寫入，伺服器可能還在處理。過幾分鐘再匯入同一個檔案，帳上已經有的會自動略過。",
+  "@uiTransferImportUnsure": {
+    "description": "Web path: ui.transfer.import.unsure",
+    "x-webPath": "ui.transfer.import.unsure"
+  },
+  "uiTransferImportOpenQuote": "第 {row} 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆，所以還沒有匯入任何資料。用試算表打開檔案，重新另存成 CSV 再選一次。",
+  "@uiTransferImportOpenQuote": {
+    "description": "Web path: ui.transfer.import.openQuote",
+    "x-webPath": "ui.transfer.import.openQuote",
+    "placeholders": {
+      "row": {}
+    }
+  },
+  "uiTransferMapTitle": "欄位對應",
+  "@uiTransferMapTitle": {
+    "description": "Web path: ui.transfer.map.title",
+    "x-webPath": "ui.transfer.map.title"
+  },
+  "uiTransferMapCount": "對應了 {count} 欄",
+  "@uiTransferMapCount": {
+    "description": "Web path: ui.transfer.map.count",
+    "x-webPath": "ui.transfer.map.count",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferMapHint": "每一格是這裡的欄位，選檔案裡的哪一欄要放進來。",
+  "@uiTransferMapHint": {
+    "description": "Web path: ui.transfer.map.hint",
+    "x-webPath": "ui.transfer.map.hint"
+  },
+  "uiTransferMapExample": "例如：{text}",
+  "@uiTransferMapExample": {
+    "description": "Web path: ui.transfer.map.example",
+    "x-webPath": "ui.transfer.map.example",
+    "placeholders": {
+      "text": {}
+    }
+  },
+  "uiTransferMapPick": "選擇一欄",
+  "@uiTransferMapPick": {
+    "description": "Web path: ui.transfer.map.pick",
+    "x-webPath": "ui.transfer.map.pick"
+  },
+  "uiTransferMapNone": "不使用",
+  "@uiTransferMapNone": {
+    "description": "Web path: ui.transfer.map.none",
+    "x-webPath": "ui.transfer.map.none"
+  },
+  "uiTransferMapAllExpense": "每一筆都是支出",
+  "@uiTransferMapAllExpense": {
+    "description": "Web path: ui.transfer.map.allExpense",
+    "x-webPath": "ui.transfer.map.allExpense"
+  },
+  "uiTransferMapAllIncome": "每一筆都是收入",
+  "@uiTransferMapAllIncome": {
+    "description": "Web path: ui.transfer.map.allIncome",
+    "x-webPath": "ui.transfer.map.allIncome"
+  },
+  "uiTransferMapMissing": "檔案裡找不到{names}，在「欄位對應」選一欄才能匯入。",
+  "@uiTransferMapMissing": {
+    "description": "Web path: ui.transfer.map.missing",
+    "x-webPath": "ui.transfer.map.missing",
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "uiTransferMapRenamed": "檔案裡有同名的欄位，後面的加上了編號",
+  "@uiTransferMapRenamed": {
+    "description": "Web path: ui.transfer.map.renamed",
+    "x-webPath": "ui.transfer.map.renamed"
+  },
+  "uiTransferMapRenamedAs": "「{name}」，例如：{text}",
+  "@uiTransferMapRenamedAs": {
+    "description": "Web path: ui.transfer.map.renamedAs",
+    "x-webPath": "ui.transfer.map.renamedAs",
+    "placeholders": {
+      "name": {},
+      "text": {}
+    }
+  },
+  "uiTransferPreviewCounting": "正在和帳上的比對…",
+  "@uiTransferPreviewCounting": {
+    "description": "Web path: ui.transfer.preview.counting",
+    "x-webPath": "ui.transfer.preview.counting"
+  },
+  "uiTransferPreviewTitle": "會新增 {count} 筆",
+  "@uiTransferPreviewTitle": {
+    "description": "Web path: ui.transfer.preview.title",
+    "x-webPath": "ui.transfer.preview.title",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferPreviewNothing": "沒有新的可以匯入",
+  "@uiTransferPreviewNothing": {
+    "description": "Web path: ui.transfer.preview.nothing",
+    "x-webPath": "ui.transfer.preview.nothing"
+  },
+  "uiTransferPreviewSkipped": "大約略過 {count} 筆，帳上已經有一樣的。",
+  "@uiTransferPreviewSkipped": {
+    "description": "Web path: ui.transfer.preview.skipped",
+    "x-webPath": "ui.transfer.preview.skipped",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferPreviewUnknown": "帳上已經有的會在匯入時略過，結果會寫幾筆。",
+  "@uiTransferPreviewUnknown": {
+    "description": "Web path: ui.transfer.preview.unknown",
+    "x-webPath": "ui.transfer.preview.unknown"
+  },
+  "uiTransferPreviewAccounts": "會自動建立 {count} 個帳戶：{names}",
+  "@uiTransferPreviewAccounts": {
+    "description": "Web path: ui.transfer.preview.accounts",
+    "x-webPath": "ui.transfer.preview.accounts",
+    "placeholders": {
+      "count": {},
+      "names": {}
+    }
+  },
+  "uiTransferPreviewCategories": "會自動建立 {count} 個分類：{names}",
+  "@uiTransferPreviewCategories": {
+    "description": "Web path: ui.transfer.preview.categories",
+    "x-webPath": "ui.transfer.preview.categories",
+    "placeholders": {
+      "count": {},
+      "names": {}
+    }
+  },
+  "uiTransferPreviewAndMore": " 等 {count} 個",
+  "@uiTransferPreviewAndMore": {
+    "description": "Web path: ui.transfer.preview.andMore",
+    "x-webPath": "ui.transfer.preview.andMore",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferPreviewProblems": "{count} 筆有問題，不會匯入",
+  "@uiTransferPreviewProblems": {
+    "description": "Web path: ui.transfer.preview.problems",
+    "x-webPath": "ui.transfer.preview.problems",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferPreviewRow": "第 {row} 列：{reason}",
+  "@uiTransferPreviewRow": {
+    "description": "Web path: ui.transfer.preview.row",
+    "x-webPath": "ui.transfer.preview.row",
+    "placeholders": {
+      "row": {},
+      "reason": {}
+    }
+  },
+  "uiTransferPreviewMoreRows": "還有 {count} 筆",
+  "@uiTransferPreviewMoreRows": {
+    "description": "Web path: ui.transfer.preview.moreRows",
+    "x-webPath": "ui.transfer.preview.moreRows",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferPreviewProblemsHint": "可以先回去改檔案，也可以先匯入其他的。匯入後能下載沒成功的那幾列。",
+  "@uiTransferPreviewProblemsHint": {
+    "description": "Web path: ui.transfer.preview.problemsHint",
+    "x-webPath": "ui.transfer.preview.problemsHint"
+  },
+  "uiTransferPreviewSample": "前幾筆長這樣",
+  "@uiTransferPreviewSample": {
+    "description": "Web path: ui.transfer.preview.sample",
+    "x-webPath": "ui.transfer.preview.sample"
+  },
+  "uiTransferPreviewShort": "{count} 列的格子比標題少，少的當成空白：第 {rows} 列",
+  "@uiTransferPreviewShort": {
+    "description": "Web path: ui.transfer.preview.short",
+    "x-webPath": "ui.transfer.preview.short",
+    "placeholders": {
+      "count": {},
+      "rows": {}
+    }
+  },
+  "uiTransferPreviewUnused": "沒有用到、不會匯入的欄位：{names}",
+  "@uiTransferPreviewUnused": {
+    "description": "Web path: ui.transfer.preview.unused",
+    "x-webPath": "ui.transfer.preview.unused",
+    "placeholders": {
+      "names": {}
+    }
+  },
+  "uiTransferProblemDate": "日期看不懂，要像 2026/12/24",
+  "@uiTransferProblemDate": {
+    "description": "Web path: ui.transfer.problem.date",
+    "x-webPath": "ui.transfer.problem.date"
+  },
+  "uiTransferProblemAmount": "金額看不懂，要是大於 0 的數字",
+  "@uiTransferProblemAmount": {
+    "description": "Web path: ui.transfer.problem.amount",
+    "x-webPath": "ui.transfer.problem.amount"
+  },
+  "uiTransferProblemType": "類型看不懂，要是收入、支出、轉出或轉入（股票是買進或賣出）",
+  "@uiTransferProblemType": {
+    "description": "Web path: ui.transfer.problem.type",
+    "x-webPath": "ui.transfer.problem.type"
+  },
+  "uiTransferProblemName": "名稱是空的",
+  "@uiTransferProblemName": {
+    "description": "Web path: ui.transfer.problem.name",
+    "x-webPath": "ui.transfer.problem.name"
+  },
+  "uiTransferProblemSymbol": "沒有股票代號",
+  "@uiTransferProblemSymbol": {
+    "description": "Web path: ui.transfer.problem.symbol",
+    "x-webPath": "ui.transfer.problem.symbol"
+  },
+  "uiTransferProblemNumber": "數字不對，或彼此不一致",
+  "@uiTransferProblemNumber": {
+    "description": "Web path: ui.transfer.problem.number",
+    "x-webPath": "ui.transfer.problem.number"
+  },
+  "uiTransferProblemDay": "結帳日要是 1 到 31",
+  "@uiTransferProblemDay": {
+    "description": "Web path: ui.transfer.problem.day",
+    "x-webPath": "ui.transfer.problem.day"
+  },
+  "uiTransferProblemParent": "找不到上層分類",
+  "@uiTransferProblemParent": {
+    "description": "Web path: ui.transfer.problem.parent",
+    "x-webPath": "ui.transfer.problem.parent"
+  },
+  "uiTransferProblemEmpty": "現金股利和股票股利都是空的",
+  "@uiTransferProblemEmpty": {
+    "description": "Web path: ui.transfer.problem.empty",
+    "x-webPath": "ui.transfer.problem.empty"
+  },
+  "uiTransferProblemExtra": "格子比標題多，可能是內容裡的逗號沒有加引號",
+  "@uiTransferProblemExtra": {
+    "description": "Web path: ui.transfer.problem.extra",
+    "x-webPath": "ui.transfer.problem.extra"
+  },
+  "uiTransferProgressLabel": "匯入進度",
+  "@uiTransferProgressLabel": {
+    "description": "Web path: ui.transfer.progress.label",
+    "x-webPath": "ui.transfer.progress.label"
+  },
+  "uiTransferProgressCount": "正在匯入 {count}／{total} 筆",
+  "@uiTransferProgressCount": {
+    "description": "Web path: ui.transfer.progress.count",
+    "x-webPath": "ui.transfer.progress.count",
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "uiTransferProgressPlain": "正在匯入 {total} 筆…",
+  "@uiTransferProgressPlain": {
+    "description": "Web path: ui.transfer.progress.plain",
+    "x-webPath": "ui.transfer.progress.plain",
+    "placeholders": {
+      "total": {}
+    }
+  },
+  "uiTransferProgressElsewhere": "上一個匯入還在進行",
+  "@uiTransferProgressElsewhere": {
+    "description": "Web path: ui.transfer.progress.elsewhere",
+    "x-webPath": "ui.transfer.progress.elsewhere"
+  },
+  "uiTransferProgressElsewhereHint": "做完以後才能匯入下一個檔案。",
+  "@uiTransferProgressElsewhereHint": {
+    "description": "Web path: ui.transfer.progress.elsewhereHint",
+    "x-webPath": "ui.transfer.progress.elsewhereHint"
+  },
+  "uiTransferProgressPhaseParsing": "正在讀檔案",
+  "@uiTransferProgressPhaseParsing": {
+    "description": "Web path: ui.transfer.progress.phase.parsing",
+    "x-webPath": "ui.transfer.progress.phase.parsing"
+  },
+  "uiTransferProgressPhaseValidating": "正在檢查每一筆",
+  "@uiTransferProgressPhaseValidating": {
+    "description": "Web path: ui.transfer.progress.phase.validating",
+    "x-webPath": "ui.transfer.progress.phase.validating"
+  },
+  "uiTransferProgressPhaseAuto_create": "正在建立帳戶和分類",
+  "@uiTransferProgressPhaseAuto_create": {
+    "description": "Web path: ui.transfer.progress.phase.auto_create",
+    "x-webPath": "ui.transfer.progress.phase.auto_create"
+  },
+  "uiTransferProgressPhaseWriting": "正在存進帳本",
+  "@uiTransferProgressPhaseWriting": {
+    "description": "Web path: ui.transfer.progress.phase.writing",
+    "x-webPath": "ui.transfer.progress.phase.writing"
+  },
+  "uiTransferProgressPhasePairing": "正在配對轉帳",
+  "@uiTransferProgressPhasePairing": {
+    "description": "Web path: ui.transfer.progress.phase.pairing",
+    "x-webPath": "ui.transfer.progress.phase.pairing"
+  },
+  "uiTransferProgressPhaseFinalizing": "快好了",
+  "@uiTransferProgressPhaseFinalizing": {
+    "description": "Web path: ui.transfer.progress.phase.finalizing",
+    "x-webPath": "ui.transfer.progress.phase.finalizing"
+  },
+  "uiTransferProgressPhaseMatching": "正在比對發票",
+  "@uiTransferProgressPhaseMatching": {
+    "description": "Web path: ui.transfer.progress.phase.matching",
+    "x-webPath": "ui.transfer.progress.phase.matching"
+  },
+  "uiTransferResultDownload": "下載沒成功的 {count} 列",
+  "@uiTransferResultDownload": {
+    "description": "Web path: ui.transfer.result.download",
+    "x-webPath": "ui.transfer.result.download",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferResultDownloadHint": "最後多一欄寫原因。改好後可以直接匯入這個檔案。",
+  "@uiTransferResultDownloadHint": {
+    "description": "Web path: ui.transfer.result.downloadHint",
+    "x-webPath": "ui.transfer.result.downloadHint"
+  },
+  "uiTransferResultReasonColumn": "錯誤原因",
+  "@uiTransferResultReasonColumn": {
+    "description": "Web path: ui.transfer.result.reasonColumn",
+    "x-webPath": "ui.transfer.result.reasonColumn"
+  },
+  "uiTransferResultFailedName": "沒成功的",
+  "@uiTransferResultFailedName": {
+    "description": "Web path: ui.transfer.result.failedName",
+    "x-webPath": "ui.transfer.result.failedName"
+  },
+  "uiTransferResultSeeTransactions": "去看交易",
+  "@uiTransferResultSeeTransactions": {
+    "description": "Web path: ui.transfer.result.seeTransactions",
+    "x-webPath": "ui.transfer.result.seeTransactions"
+  },
+  "uiTransferResultSeeAccounts": "去看帳戶",
+  "@uiTransferResultSeeAccounts": {
+    "description": "Web path: ui.transfer.result.seeAccounts",
+    "x-webPath": "ui.transfer.result.seeAccounts"
+  },
+  "uiTransferResultSeeCategories": "去看分類",
+  "@uiTransferResultSeeCategories": {
+    "description": "Web path: ui.transfer.result.seeCategories",
+    "x-webPath": "ui.transfer.result.seeCategories"
+  },
+  "uiTransferResultSeeStocks": "去看持股",
+  "@uiTransferResultSeeStocks": {
+    "description": "Web path: ui.transfer.result.seeStocks",
+    "x-webPath": "ui.transfer.result.seeStocks"
+  },
+  "uiTransferResultSeeDividends": "去看股利",
+  "@uiTransferResultSeeDividends": {
+    "description": "Web path: ui.transfer.result.seeDividends",
+    "x-webPath": "ui.transfer.result.seeDividends"
+  },
+  "uiTransferExportTitle": "拿去試算表看",
+  "@uiTransferExportTitle": {
+    "description": "Web path: ui.transfer.export.title",
+    "x-webPath": "ui.transfer.export.title"
+  },
+  "uiTransferExportHint": "匯出目前這本帳本的資料，用 Excel、Numbers 或 Google 試算表打開。",
+  "@uiTransferExportHint": {
+    "description": "Web path: ui.transfer.export.hint",
+    "x-webPath": "ui.transfer.export.hint"
+  },
+  "uiTransferExportReal": "匯出的檔案一律是真正的金額。畫面上隱藏金額時，檔案裡也不會隱藏，分享以前請先看一下。",
+  "@uiTransferExportReal": {
+    "description": "Web path: ui.transfer.export.real",
+    "x-webPath": "ui.transfer.export.real"
+  },
+  "uiTransferExportHiddenNow": "你現在隱藏了金額，但匯出的檔案仍然是真正的金額。分享以前請先看一下。",
+  "@uiTransferExportHiddenNow": {
+    "description": "Web path: ui.transfer.export.hiddenNow",
+    "x-webPath": "ui.transfer.export.hiddenNow"
+  },
+  "uiTransferExportEverything": "從第一筆到現在",
+  "@uiTransferExportEverything": {
+    "description": "Web path: ui.transfer.export.everything",
+    "x-webPath": "ui.transfer.export.everything"
+  },
+  "uiTransferExportInRange": "只有上面選的期間",
+  "@uiTransferExportInRange": {
+    "description": "Web path: ui.transfer.export.inRange",
+    "x-webPath": "ui.transfer.export.inRange"
+  },
+  "uiTransferExportNoRange": "全部，不受期間影響",
+  "@uiTransferExportNoRange": {
+    "description": "Web path: ui.transfer.export.noRange",
+    "x-webPath": "ui.transfer.export.noRange"
+  },
+  "uiTransferExportBackwards": "結束日要在起始日之後。",
+  "@uiTransferExportBackwards": {
+    "description": "Web path: ui.transfer.export.backwards",
+    "x-webPath": "ui.transfer.export.backwards"
+  },
+  "uiTransferExportActionOf": "{action}：{name}",
+  "@uiTransferExportActionOf": {
+    "description": "Web path: ui.transfer.export.actionOf",
+    "x-webPath": "ui.transfer.export.actionOf",
+    "placeholders": {
+      "action": {},
+      "name": {}
+    }
+  },
+  "uiTransferExportFailed": "「{name}」沒有匯出。確認網路後再試一次。",
+  "@uiTransferExportFailed": {
+    "description": "Web path: ui.transfer.export.failed",
+    "x-webPath": "ui.transfer.export.failed",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiTransferBundleTitle": "換伺服器，或自己留一份",
+  "@uiTransferBundleTitle": {
+    "description": "Web path: ui.transfer.bundle.title",
+    "x-webPath": "ui.transfer.bundle.title"
+  },
+  "uiTransferBundleHint": "把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。",
+  "@uiTransferBundleHint": {
+    "description": "Web path: ui.transfer.bundle.hint",
+    "x-webPath": "ui.transfer.bundle.hint"
+  },
+  "uiTransferBundleInside": "裡面有交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及收據照片。",
+  "@uiTransferBundleInside": {
+    "description": "Web path: ui.transfer.bundle.inside",
+    "x-webPath": "ui.transfer.bundle.inside"
+  },
+  "uiTransferBundleOutside": "沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。",
+  "@uiTransferBundleOutside": {
+    "description": "Web path: ui.transfer.bundle.outside",
+    "x-webPath": "ui.transfer.bundle.outside"
+  },
+  "uiTransferBundleMerge": "補回時只加進缺少的，不會刪除或覆蓋你現在的資料。",
+  "@uiTransferBundleMerge": {
+    "description": "Web path: ui.transfer.bundle.merge",
+    "x-webPath": "ui.transfer.bundle.merge"
+  },
+  "uiTransferBundleDownload": "下載我的資料",
+  "@uiTransferBundleDownload": {
+    "description": "Web path: ui.transfer.bundle.download",
+    "x-webPath": "ui.transfer.bundle.download"
+  },
+  "uiTransferBundleRestore": "從檔案補回",
+  "@uiTransferBundleRestore": {
+    "description": "Web path: ui.transfer.bundle.restore",
+    "x-webPath": "ui.transfer.bundle.restore"
+  },
+  "uiTransferBundleDownloaded": "下載好了。檔案沒有加密，請收在安全的地方。",
+  "@uiTransferBundleDownloaded": {
+    "description": "Web path: ui.transfer.bundle.downloaded",
+    "x-webPath": "ui.transfer.bundle.downloaded"
+  },
+  "uiTransferBundleDownloadFailed": "沒有下載成功。確認網路後再試一次。",
+  "@uiTransferBundleDownloadFailed": {
+    "description": "Web path: ui.transfer.bundle.downloadFailed",
+    "x-webPath": "ui.transfer.bundle.downloadFailed"
+  },
+  "uiTransferBundlePacking": "正在打包，照片多的話要幾分鐘。先留在這一頁。",
+  "@uiTransferBundlePacking": {
+    "description": "Web path: ui.transfer.bundle.packing",
+    "x-webPath": "ui.transfer.bundle.packing"
+  },
+  "uiTransferBundleUnsure": "沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。",
+  "@uiTransferBundleUnsure": {
+    "description": "Web path: ui.transfer.bundle.unsure",
+    "x-webPath": "ui.transfer.bundle.unsure"
+  },
+  "uiTransferBundleAsk": "用這個檔案補回資料？",
+  "@uiTransferBundleAsk": {
+    "description": "Web path: ui.transfer.bundle.ask",
+    "x-webPath": "ui.transfer.bundle.ask"
+  },
+  "uiTransferBundleAskHint": "「{name}」裡有、而你現在沒有的資料會加進個人帳本。現有的不會刪除或覆蓋，但加進來以後不能一次全部拿掉。",
+  "@uiTransferBundleAskHint": {
+    "description": "Web path: ui.transfer.bundle.askHint",
+    "x-webPath": "ui.transfer.bundle.askHint",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiTransferBundleAskYes": "補回資料",
+  "@uiTransferBundleAskYes": {
+    "description": "Web path: ui.transfer.bundle.askYes",
+    "x-webPath": "ui.transfer.bundle.askYes"
+  },
+  "uiAppTransferLedgerSwitched": "帳本換成「{ledger}」了，剛才選的檔案沒有匯入。要匯入到這一本，請再選一次。",
+  "@uiAppTransferLedgerSwitched": {
+    "description": "Web path: ui.appTransfer.ledgerSwitched",
+    "x-webPath": "ui.appTransfer.ledgerSwitched",
+    "placeholders": {
+      "ledger": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferToLedger": "匯入到「{ledger}」",
+  "@uiAppTransferToLedger": {
+    "description": "Web path: ui.appTransfer.toLedger",
+    "x-webPath": "ui.appTransfer.toLedger",
+    "placeholders": {
+      "ledger": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferLeave": "可以離開這一頁，伺服器會繼續做完。之後回到這裡就看得到結果。",
+  "@uiAppTransferLeave": {
+    "description": "Web path: ui.appTransfer.leave",
+    "x-webPath": "ui.appTransfer.leave",
+    "x-only": "app"
+  },
+  "uiAppTransferNotSent": "連不上伺服器，還沒有送出，什麼都沒有改。連上網路後再按一次就好。",
+  "@uiAppTransferNotSent": {
+    "description": "Web path: ui.appTransfer.notSent",
+    "x-webPath": "ui.appTransfer.notSent",
+    "x-only": "app"
+  },
+  "uiAppTransferChecking": "沒收到回應，正在向伺服器查這次到底有沒有做完。先不要再送一次。",
+  "@uiAppTransferChecking": {
+    "description": "Web path: ui.appTransfer.checking",
+    "x-webPath": "ui.appTransfer.checking",
+    "x-only": "app"
+  },
+  "uiAppTransferCheckAgain": "再查一次",
+  "@uiAppTransferCheckAgain": {
+    "description": "Web path: ui.appTransfer.checkAgain",
+    "x-webPath": "ui.appTransfer.checkAgain",
+    "x-only": "app"
+  },
+  "uiAppTransferNotReceived": "伺服器沒有收到這次匯入，帳本沒有改到。再按一次匯入就好。",
+  "@uiAppTransferNotReceived": {
+    "description": "Web path: ui.appTransfer.notReceived",
+    "x-webPath": "ui.appTransfer.notReceived",
+    "x-only": "app"
+  },
+  "uiAppTransferFromLog": "回應沒有收完整，這是伺服器記下的筆數。",
+  "@uiAppTransferFromLog": {
+    "description": "Web path: ui.appTransfer.fromLog",
+    "x-webPath": "ui.appTransfer.fromLog",
+    "x-only": "app"
+  },
+  "uiAppTransferFromLogErrors": "想看是哪幾列、為什麼，再匯入同一個檔案就會列出來，帳上已經有的會自動略過。",
+  "@uiAppTransferFromLogErrors": {
+    "description": "Web path: ui.appTransfer.fromLogErrors",
+    "x-webPath": "ui.appTransfer.fromLogErrors",
+    "x-only": "app"
+  },
+  "uiAppTransferReading": "正在讀檔案…",
+  "@uiAppTransferReading": {
+    "description": "Web path: ui.appTransfer.reading",
+    "x-webPath": "ui.appTransfer.reading",
+    "x-only": "app"
+  },
+  "uiAppTransferSaved": "存好了。",
+  "@uiAppTransferSaved": {
+    "description": "Web path: ui.appTransfer.saved",
+    "x-webPath": "ui.appTransfer.saved",
+    "x-only": "app"
+  },
+  "uiAppTransferNotSaved": "檔案沒有存成功。確認手機還有空間，再試一次。",
+  "@uiAppTransferNotSaved": {
+    "description": "Web path: ui.appTransfer.notSaved",
+    "x-webPath": "ui.appTransfer.notSaved",
+    "x-only": "app"
+  },
+  "uiAppTransferExported": "匯出了「{name}」，檔案在你剛才選的位置。",
+  "@uiAppTransferExported": {
+    "description": "Web path: ui.appTransfer.exported",
+    "x-webPath": "ui.appTransfer.exported",
+    "placeholders": {
+      "name": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferNoLimit": "不限",
+  "@uiAppTransferNoLimit": {
+    "description": "Web path: ui.appTransfer.noLimit",
+    "x-webPath": "ui.appTransfer.noLimit",
+    "x-only": "app"
+  },
+  "uiAppTransferClearDay": "清除{name}",
+  "@uiAppTransferClearDay": {
+    "description": "Web path: ui.appTransfer.clearDay",
+    "x-webPath": "ui.appTransfer.clearDay",
+    "placeholders": {
+      "name": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferOnlyLedger": "這裡匯出的是「{ledger}」。",
+  "@uiAppTransferOnlyLedger": {
+    "description": "Web path: ui.appTransfer.onlyLedger",
+    "x-webPath": "ui.appTransfer.onlyLedger",
+    "placeholders": {
+      "ledger": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferLedgerBundle": "整本帳本的資料和照片",
+  "@uiAppTransferLedgerBundle": {
+    "description": "Web path: ui.appTransfer.ledgerBundle",
+    "x-webPath": "ui.appTransfer.ledgerBundle",
+    "x-only": "app"
+  },
+  "uiAppTransferLedgerBundleHint": "把這本帳本的資料和照片裝成一個檔案。檔案沒有加密，請收在安全的地方。",
+  "@uiAppTransferLedgerBundleHint": {
+    "description": "Web path: ui.appTransfer.ledgerBundleHint",
+    "x-webPath": "ui.appTransfer.ledgerBundleHint",
+    "x-only": "app"
+  },
+  "uiAppTransferLedgerBundleGet": "下載整本帳本",
+  "@uiAppTransferLedgerBundleGet": {
+    "description": "Web path: ui.appTransfer.ledgerBundleGet",
+    "x-webPath": "ui.appTransfer.ledgerBundleGet",
+    "x-only": "app"
+  },
+  "uiAppTransferBundleRestoring": "正在補回，照片多的話最久 30 分鐘。檔案傳完以前不要離開 App，否則會中斷。",
+  "@uiAppTransferBundleRestoring": {
+    "description": "Web path: ui.appTransfer.bundleRestoring",
+    "x-webPath": "ui.appTransfer.bundleRestoring",
+    "x-only": "app"
+  },
+  "uiAppTransferBundleSent": "已經傳了 {done}／{total} MB",
+  "@uiAppTransferBundleSent": {
+    "description": "Web path: ui.appTransfer.bundleSent",
+    "x-webPath": "ui.appTransfer.bundleSent",
+    "placeholders": {
+      "done": {},
+      "total": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferBundleArrived": "檔案傳好了，伺服器正在補回。",
+  "@uiAppTransferBundleArrived": {
+    "description": "Web path: ui.appTransfer.bundleArrived",
+    "x-webPath": "ui.appTransfer.bundleArrived",
+    "x-only": "app"
+  },
+  "uiAppTransferBundleGot": "已經下載 {done} MB",
+  "@uiAppTransferBundleGot": {
+    "description": "Web path: ui.appTransfer.bundleGot",
+    "x-webPath": "ui.appTransfer.bundleGot",
+    "placeholders": {
+      "done": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferBundleCut": "檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。",
+  "@uiAppTransferBundleCut": {
+    "description": "Web path: ui.appTransfer.bundleCut",
+    "x-webPath": "ui.appTransfer.bundleCut",
+    "x-only": "app"
+  },
+  "uiAppTransferBundleTooLarge": "這個檔案超過 200 MB，伺服器不收。",
+  "@uiAppTransferBundleTooLarge": {
+    "description": "Web path: ui.appTransfer.bundleTooLarge",
+    "x-webPath": "ui.appTransfer.bundleTooLarge",
+    "x-only": "app"
+  },
+  "uiAppTransferBundleNotDone": "這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。",
+  "@uiAppTransferBundleNotDone": {
+    "description": "Web path: ui.appTransfer.bundleNotDone",
+    "x-webPath": "ui.appTransfer.bundleNotDone",
+    "x-only": "app"
+  },
+  "uiAppTransferBundleFromLog": "補好了：新增 {imported} 筆，略過 {skipped} 筆已經有的。",
+  "@uiAppTransferBundleFromLog": {
+    "description": "Web path: ui.appTransfer.bundleFromLog",
+    "x-webPath": "ui.appTransfer.bundleFromLog",
+    "placeholders": {
+      "imported": {},
+      "skipped": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppTransferBundlePhotos": "有 {count} 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。",
+  "@uiAppTransferBundlePhotos": {
+    "description": "Web path: ui.appTransfer.bundlePhotos",
+    "x-webPath": "ui.appTransfer.bundlePhotos",
+    "placeholders": {
+      "count": {}
+    },
+    "x-only": "app"
+  },
+  "featuresDataTransferExportStartDate": "匯出起始日",
+  "@featuresDataTransferExportStartDate": {
+    "description": "Web path: features.dataTransfer.exportStartDate",
+    "x-webPath": "features.dataTransfer.exportStartDate"
+  },
+  "featuresDataTransferExportEndDate": "匯出結束日",
+  "@featuresDataTransferExportEndDate": {
+    "description": "Web path: features.dataTransfer.exportEndDate",
+    "x-webPath": "features.dataTransfer.exportEndDate"
+  },
+  "featuresDataTransferExportCsv": "匯出 CSV",
+  "@featuresDataTransferExportCsv": {
+    "description": "Web path: features.dataTransfer.exportCsv",
+    "x-webPath": "features.dataTransfer.exportCsv"
+  },
+  "featuresDataTransferExportFormat": "匯出格式",
+  "@featuresDataTransferExportFormat": {
+    "description": "Web path: features.dataTransfer.exportFormat",
+    "x-webPath": "features.dataTransfer.exportFormat"
+  },
+  "featuresDataTransferExportFormatCsv": "CSV（.csv）",
+  "@featuresDataTransferExportFormatCsv": {
+    "description": "Web path: features.dataTransfer.exportFormatCsv",
+    "x-webPath": "features.dataTransfer.exportFormatCsv"
+  },
+  "featuresDataTransferExportFormatXlsx": "Excel（.xlsx）",
+  "@featuresDataTransferExportFormatXlsx": {
+    "description": "Web path: features.dataTransfer.exportFormatXlsx",
+    "x-webPath": "features.dataTransfer.exportFormatXlsx"
+  },
+  "featuresDataTransferExportXlsx": "匯出 Excel",
+  "@featuresDataTransferExportXlsx": {
+    "description": "Web path: features.dataTransfer.exportXlsx",
+    "x-webPath": "features.dataTransfer.exportXlsx"
+  },
+  "featuresDataTransferImported": "匯入成功：{count} 筆",
+  "@featuresDataTransferImported": {
+    "description": "Web path: features.dataTransfer.imported",
+    "x-webPath": "features.dataTransfer.imported",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferSkipped": "略過（帳本已經有）：{count} 筆",
+  "@featuresDataTransferSkipped": {
+    "description": "Web path: features.dataTransfer.skipped",
+    "x-webPath": "features.dataTransfer.skipped",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferErrorCount": "錯誤：{count} 筆",
+  "@featuresDataTransferErrorCount": {
+    "description": "Web path: features.dataTransfer.errorCount",
+    "x-webPath": "features.dataTransfer.errorCount",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferCreatedCategories": "自動建立分類：{items}",
+  "@featuresDataTransferCreatedCategories": {
+    "description": "Web path: features.dataTransfer.createdCategories",
+    "x-webPath": "features.dataTransfer.createdCategories",
+    "placeholders": {
+      "items": {}
+    }
+  },
+  "featuresDataTransferCreatedAccounts": "自動建立帳戶：{items}",
+  "@featuresDataTransferCreatedAccounts": {
+    "description": "Web path: features.dataTransfer.createdAccounts",
+    "x-webPath": "features.dataTransfer.createdAccounts",
+    "placeholders": {
+      "items": {}
+    }
+  },
+  "featuresDataTransferWarning": "警告",
+  "@featuresDataTransferWarning": {
+    "description": "Web path: features.dataTransfer.warning",
+    "x-webPath": "features.dataTransfer.warning"
+  },
+  "featuresDataTransferError": "錯誤",
+  "@featuresDataTransferError": {
+    "description": "Web path: features.dataTransfer.error",
+    "x-webPath": "features.dataTransfer.error"
+  },
+  "featuresDataTransferRowIssue": "第 {row} 列：{reason}",
+  "@featuresDataTransferRowIssue": {
+    "description": "Web path: features.dataTransfer.rowIssue",
+    "x-webPath": "features.dataTransfer.rowIssue",
+    "placeholders": {
+      "row": {},
+      "reason": {}
+    }
+  },
+  "featuresDataTransferMoreIssues": "還有 {count} 筆，全部顯示",
+  "@featuresDataTransferMoreIssues": {
+    "description": "Web path: features.dataTransfer.moreIssues",
+    "x-webPath": "features.dataTransfer.moreIssues",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferFewerIssues": "只顯示前 {count} 筆",
+  "@featuresDataTransferFewerIssues": {
+    "description": "Web path: features.dataTransfer.fewerIssues",
+    "x-webPath": "features.dataTransfer.fewerIssues",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferModulesAccounts": "帳戶",
+  "@featuresDataTransferModulesAccounts": {
+    "description": "Web path: features.dataTransfer.modules.accounts",
+    "x-webPath": "features.dataTransfer.modules.accounts"
+  },
+  "featuresDataTransferModulesTransactions": "交易記錄",
+  "@featuresDataTransferModulesTransactions": {
+    "description": "Web path: features.dataTransfer.modules.transactions",
+    "x-webPath": "features.dataTransfer.modules.transactions"
+  },
+  "featuresDataTransferModulesCategories": "分類",
+  "@featuresDataTransferModulesCategories": {
+    "description": "Web path: features.dataTransfer.modules.categories",
+    "x-webPath": "features.dataTransfer.modules.categories"
+  },
+  "featuresDataTransferModulesStockTransactions": "股票交易",
+  "@featuresDataTransferModulesStockTransactions": {
+    "description": "Web path: features.dataTransfer.modules.stockTransactions",
+    "x-webPath": "features.dataTransfer.modules.stockTransactions"
+  },
+  "featuresDataTransferModulesStockDividends": "股利紀錄",
+  "@featuresDataTransferModulesStockDividends": {
+    "description": "Web path: features.dataTransfer.modules.stockDividends",
+    "x-webPath": "features.dataTransfer.modules.stockDividends"
+  },
+  "featuresDataTransferMessagesImportComplete": "{name} 匯入完成",
+  "@featuresDataTransferMessagesImportComplete": {
+    "description": "Web path: features.dataTransfer.messages.importComplete",
+    "x-webPath": "features.dataTransfer.messages.importComplete",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "featuresDataTransferMessagesImportNotWritten": "匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。",
+  "@featuresDataTransferMessagesImportNotWritten": {
+    "description": "Web path: features.dataTransfer.messages.importNotWritten",
+    "x-webPath": "features.dataTransfer.messages.importNotWritten"
+  },
+  "featuresDataTransferMessagesImportTooLarge": "檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。",
+  "@featuresDataTransferMessagesImportTooLarge": {
+    "description": "Web path: features.dataTransfer.messages.importTooLarge",
+    "x-webPath": "features.dataTransfer.messages.importTooLarge"
+  },
+  "featuresDataTransferMessagesRestoreDone": "還原完成",
+  "@featuresDataTransferMessagesRestoreDone": {
+    "description": "Web path: features.dataTransfer.messages.restoreDone",
+    "x-webPath": "features.dataTransfer.messages.restoreDone"
+  },
   "featuresAccountsTypeLabelsSecurities": "證券帳戶",
   "@featuresAccountsTypeLabelsSecurities": {
     "description": "Web path: features.accounts.typeLabels.securities",
@@ -11534,6 +12496,14 @@
     "description": "Web path: ledger.noLedger",
     "x-webPath": "ledger.noLedger",
     "x-only": "app"
+  },
+  "uiReconcileFormatNth": "第 {number} 欄",
+  "@uiReconcileFormatNth": {
+    "description": "Web path: ui.reconcile.format.nth",
+    "x-webPath": "ui.reconcile.format.nth",
+    "placeholders": {
+      "number": {}
+    }
   },
   "uiReportsViewHeatmap": "熱力圖",
   "@uiReportsViewHeatmap": {

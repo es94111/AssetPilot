@@ -2969,6 +2969,960 @@ abstract class AppLocalizations {
   /// **'可能是固定收支'**
   String get uiRecurringFoundTitle;
 
+  /// Web path: ui.transfer.adminTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理這個網站的備份'**
+  String get uiTransferAdminTitle;
+
+  /// Web path: ui.transfer.viewer.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你在這本帳本只能查看，所以不能匯入'**
+  String get uiTransferViewerTitle;
+
+  /// Web path: ui.transfer.viewer.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'仍然可以匯出。要匯入資料，請帳本的擁有者把你改成可以編輯。'**
+  String get uiTransferViewerHint;
+
+  /// Web path: ui.transfer.import.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把試算表或別的 App 的資料放進來'**
+  String get uiTransferImportTitle;
+
+  /// Web path: ui.transfer.import.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選好檔案後會先給你看會新增幾筆，按下「匯入」以前都不會改到帳。'**
+  String get uiTransferImportHint;
+
+  /// Web path: ui.transfer.import.choose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇 CSV 檔案'**
+  String get uiTransferImportChoose;
+
+  /// Web path: ui.transfer.import.change
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換一個'**
+  String get uiTransferImportChange;
+
+  /// Web path: ui.transfer.import.another
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再匯入一個檔案'**
+  String get uiTransferImportAnother;
+
+  /// Web path: ui.transfer.import.fileHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'逗號、分號、Tab 分隔和 Big5 都認得。一次最多 10 MB、20,000 筆。'**
+  String get uiTransferImportFileHint;
+
+  /// Web path: ui.transfer.import.rows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆資料'**
+  String uiTransferImportRows(Object count);
+
+  /// Web path: ui.transfer.import.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案沒有可以匯入的資料。第一列要是欄位名稱，第二列開始才是內容。'**
+  String get uiTransferImportEmpty;
+
+  /// Web path: ui.transfer.import.unreadable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案讀不到。確認檔案還在原本的位置，再選一次。'**
+  String get uiTransferImportUnreadable;
+
+  /// Web path: ui.transfer.import.columnsTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案可以有哪些欄位'**
+  String get uiTransferImportColumnsTitle;
+
+  /// Web path: ui.transfer.import.must
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'（必填）'**
+  String get uiTransferImportMust;
+
+  /// Web path: ui.transfer.import.columnsHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從這裡匯出的檔案可以直接匯入。欄位名稱不一樣也沒關係，選好檔案後可以自己對應。'**
+  String get uiTransferImportColumnsHint;
+
+  /// Web path: ui.transfer.import.kind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案裡是什麼資料'**
+  String get uiTransferImportKind;
+
+  /// Web path: ui.transfer.import.kindHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'依欄位名稱猜的，不對就改。'**
+  String get uiTransferImportKindHint;
+
+  /// Web path: ui.transfer.import.go
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入 {count} 筆'**
+  String uiTransferImportGo(Object count);
+
+  /// Web path: ui.transfer.import.goAnyway
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'仍然匯入'**
+  String get uiTransferImportGoAnyway;
+
+  /// Web path: ui.transfer.import.goPlain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入'**
+  String get uiTransferImportGoPlain;
+
+  /// Web path: ui.transfer.import.into
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會存進「{ledger}」。帳上已經有的會略過，不會改到原本的內容。'**
+  String uiTransferImportInto(Object ledger);
+
+  /// Web path: ui.transfer.import.intoShared
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會存進共用帳本「{ledger}」，其他成員也看得到。帳上已經有的會略過。'**
+  String uiTransferImportIntoShared(Object ledger);
+
+  /// Web path: ui.transfer.import.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到完整的回應，不確定有沒有寫入，伺服器可能還在處理。過幾分鐘再匯入同一個檔案，帳上已經有的會自動略過。'**
+  String get uiTransferImportUnsure;
+
+  /// Web path: ui.transfer.import.openQuote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {row} 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆，所以還沒有匯入任何資料。用試算表打開檔案，重新另存成 CSV 再選一次。'**
+  String uiTransferImportOpenQuote(Object row);
+
+  /// Web path: ui.transfer.map.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'欄位對應'**
+  String get uiTransferMapTitle;
+
+  /// Web path: ui.transfer.map.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對應了 {count} 欄'**
+  String uiTransferMapCount(Object count);
+
+  /// Web path: ui.transfer.map.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一格是這裡的欄位，選檔案裡的哪一欄要放進來。'**
+  String get uiTransferMapHint;
+
+  /// Web path: ui.transfer.map.example
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'例如：{text}'**
+  String uiTransferMapExample(Object text);
+
+  /// Web path: ui.transfer.map.pick
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇一欄'**
+  String get uiTransferMapPick;
+
+  /// Web path: ui.transfer.map.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不使用'**
+  String get uiTransferMapNone;
+
+  /// Web path: ui.transfer.map.allExpense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一筆都是支出'**
+  String get uiTransferMapAllExpense;
+
+  /// Web path: ui.transfer.map.allIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一筆都是收入'**
+  String get uiTransferMapAllIncome;
+
+  /// Web path: ui.transfer.map.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案裡找不到{names}，在「欄位對應」選一欄才能匯入。'**
+  String uiTransferMapMissing(Object names);
+
+  /// Web path: ui.transfer.map.renamed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案裡有同名的欄位，後面的加上了編號'**
+  String get uiTransferMapRenamed;
+
+  /// Web path: ui.transfer.map.renamedAs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」，例如：{text}'**
+  String uiTransferMapRenamedAs(Object name, Object text);
+
+  /// Web path: ui.transfer.preview.counting
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在和帳上的比對…'**
+  String get uiTransferPreviewCounting;
+
+  /// Web path: ui.transfer.preview.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會新增 {count} 筆'**
+  String uiTransferPreviewTitle(Object count);
+
+  /// Web path: ui.transfer.preview.nothing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有新的可以匯入'**
+  String get uiTransferPreviewNothing;
+
+  /// Web path: ui.transfer.preview.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'大約略過 {count} 筆，帳上已經有一樣的。'**
+  String uiTransferPreviewSkipped(Object count);
+
+  /// Web path: ui.transfer.preview.unknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上已經有的會在匯入時略過，結果會寫幾筆。'**
+  String get uiTransferPreviewUnknown;
+
+  /// Web path: ui.transfer.preview.accounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會自動建立 {count} 個帳戶：{names}'**
+  String uiTransferPreviewAccounts(Object count, Object names);
+
+  /// Web path: ui.transfer.preview.categories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會自動建立 {count} 個分類：{names}'**
+  String uiTransferPreviewCategories(Object count, Object names);
+
+  /// Web path: ui.transfer.preview.andMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **' 等 {count} 個'**
+  String uiTransferPreviewAndMore(Object count);
+
+  /// Web path: ui.transfer.preview.problems
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆有問題，不會匯入'**
+  String uiTransferPreviewProblems(Object count);
+
+  /// Web path: ui.transfer.preview.row
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {row} 列：{reason}'**
+  String uiTransferPreviewRow(Object row, Object reason);
+
+  /// Web path: ui.transfer.preview.moreRows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆'**
+  String uiTransferPreviewMoreRows(Object count);
+
+  /// Web path: ui.transfer.preview.problemsHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以先回去改檔案，也可以先匯入其他的。匯入後能下載沒成功的那幾列。'**
+  String get uiTransferPreviewProblemsHint;
+
+  /// Web path: ui.transfer.preview.sample
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前幾筆長這樣'**
+  String get uiTransferPreviewSample;
+
+  /// Web path: ui.transfer.preview.short
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 列的格子比標題少，少的當成空白：第 {rows} 列'**
+  String uiTransferPreviewShort(Object count, Object rows);
+
+  /// Web path: ui.transfer.preview.unused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有用到、不會匯入的欄位：{names}'**
+  String uiTransferPreviewUnused(Object names);
+
+  /// Web path: ui.transfer.problem.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期看不懂，要像 2026/12/24'**
+  String get uiTransferProblemDate;
+
+  /// Web path: ui.transfer.problem.amount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額看不懂，要是大於 0 的數字'**
+  String get uiTransferProblemAmount;
+
+  /// Web path: ui.transfer.problem.type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'類型看不懂，要是收入、支出、轉出或轉入（股票是買進或賣出）'**
+  String get uiTransferProblemType;
+
+  /// Web path: ui.transfer.problem.name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'名稱是空的'**
+  String get uiTransferProblemName;
+
+  /// Web path: ui.transfer.problem.symbol
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有股票代號'**
+  String get uiTransferProblemSymbol;
+
+  /// Web path: ui.transfer.problem.number
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'數字不對，或彼此不一致'**
+  String get uiTransferProblemNumber;
+
+  /// Web path: ui.transfer.problem.day
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結帳日要是 1 到 31'**
+  String get uiTransferProblemDay;
+
+  /// Web path: ui.transfer.problem.parent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到上層分類'**
+  String get uiTransferProblemParent;
+
+  /// Web path: ui.transfer.problem.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現金股利和股票股利都是空的'**
+  String get uiTransferProblemEmpty;
+
+  /// Web path: ui.transfer.problem.extra
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'格子比標題多，可能是內容裡的逗號沒有加引號'**
+  String get uiTransferProblemExtra;
+
+  /// Web path: ui.transfer.progress.label
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入進度'**
+  String get uiTransferProgressLabel;
+
+  /// Web path: ui.transfer.progress.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在匯入 {count}／{total} 筆'**
+  String uiTransferProgressCount(Object count, Object total);
+
+  /// Web path: ui.transfer.progress.plain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在匯入 {total} 筆…'**
+  String uiTransferProgressPlain(Object total);
+
+  /// Web path: ui.transfer.progress.elsewhere
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一個匯入還在進行'**
+  String get uiTransferProgressElsewhere;
+
+  /// Web path: ui.transfer.progress.elsewhereHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'做完以後才能匯入下一個檔案。'**
+  String get uiTransferProgressElsewhereHint;
+
+  /// Web path: ui.transfer.progress.phase.parsing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在讀檔案'**
+  String get uiTransferProgressPhaseParsing;
+
+  /// Web path: ui.transfer.progress.phase.validating
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在檢查每一筆'**
+  String get uiTransferProgressPhaseValidating;
+
+  /// Web path: ui.transfer.progress.phase.auto_create
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在建立帳戶和分類'**
+  String get uiTransferProgressPhaseAuto_create;
+
+  /// Web path: ui.transfer.progress.phase.writing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在存進帳本'**
+  String get uiTransferProgressPhaseWriting;
+
+  /// Web path: ui.transfer.progress.phase.pairing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在配對轉帳'**
+  String get uiTransferProgressPhasePairing;
+
+  /// Web path: ui.transfer.progress.phase.finalizing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'快好了'**
+  String get uiTransferProgressPhaseFinalizing;
+
+  /// Web path: ui.transfer.progress.phase.matching
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在比對發票'**
+  String get uiTransferProgressPhaseMatching;
+
+  /// Web path: ui.transfer.result.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載沒成功的 {count} 列'**
+  String uiTransferResultDownload(Object count);
+
+  /// Web path: ui.transfer.result.downloadHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後多一欄寫原因。改好後可以直接匯入這個檔案。'**
+  String get uiTransferResultDownloadHint;
+
+  /// Web path: ui.transfer.result.reasonColumn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤原因'**
+  String get uiTransferResultReasonColumn;
+
+  /// Web path: ui.transfer.result.failedName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒成功的'**
+  String get uiTransferResultFailedName;
+
+  /// Web path: ui.transfer.result.seeTransactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看交易'**
+  String get uiTransferResultSeeTransactions;
+
+  /// Web path: ui.transfer.result.seeAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看帳戶'**
+  String get uiTransferResultSeeAccounts;
+
+  /// Web path: ui.transfer.result.seeCategories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看分類'**
+  String get uiTransferResultSeeCategories;
+
+  /// Web path: ui.transfer.result.seeStocks
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看持股'**
+  String get uiTransferResultSeeStocks;
+
+  /// Web path: ui.transfer.result.seeDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去看股利'**
+  String get uiTransferResultSeeDividends;
+
+  /// Web path: ui.transfer.export.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿去試算表看'**
+  String get uiTransferExportTitle;
+
+  /// Web path: ui.transfer.export.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出目前這本帳本的資料，用 Excel、Numbers 或 Google 試算表打開。'**
+  String get uiTransferExportHint;
+
+  /// Web path: ui.transfer.export.real
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出的檔案一律是真正的金額。畫面上隱藏金額時，檔案裡也不會隱藏，分享以前請先看一下。'**
+  String get uiTransferExportReal;
+
+  /// Web path: ui.transfer.export.hiddenNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你現在隱藏了金額，但匯出的檔案仍然是真正的金額。分享以前請先看一下。'**
+  String get uiTransferExportHiddenNow;
+
+  /// Web path: ui.transfer.export.everything
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從第一筆到現在'**
+  String get uiTransferExportEverything;
+
+  /// Web path: ui.transfer.export.inRange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只有上面選的期間'**
+  String get uiTransferExportInRange;
+
+  /// Web path: ui.transfer.export.noRange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部，不受期間影響'**
+  String get uiTransferExportNoRange;
+
+  /// Web path: ui.transfer.export.backwards
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束日要在起始日之後。'**
+  String get uiTransferExportBackwards;
+
+  /// Web path: ui.transfer.export.actionOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{action}：{name}'**
+  String uiTransferExportActionOf(Object action, Object name);
+
+  /// Web path: ui.transfer.export.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」沒有匯出。確認網路後再試一次。'**
+  String uiTransferExportFailed(Object name);
+
+  /// Web path: ui.transfer.bundle.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換伺服器，或自己留一份'**
+  String get uiTransferBundleTitle;
+
+  /// Web path: ui.transfer.bundle.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。'**
+  String get uiTransferBundleHint;
+
+  /// Web path: ui.transfer.bundle.inside
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'裡面有交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及收據照片。'**
+  String get uiTransferBundleInside;
+
+  /// Web path: ui.transfer.bundle.outside
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。'**
+  String get uiTransferBundleOutside;
+
+  /// Web path: ui.transfer.bundle.merge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補回時只加進缺少的，不會刪除或覆蓋你現在的資料。'**
+  String get uiTransferBundleMerge;
+
+  /// Web path: ui.transfer.bundle.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載我的資料'**
+  String get uiTransferBundleDownload;
+
+  /// Web path: ui.transfer.bundle.restore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從檔案補回'**
+  String get uiTransferBundleRestore;
+
+  /// Web path: ui.transfer.bundle.downloaded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載好了。檔案沒有加密，請收在安全的地方。'**
+  String get uiTransferBundleDownloaded;
+
+  /// Web path: ui.transfer.bundle.downloadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有下載成功。確認網路後再試一次。'**
+  String get uiTransferBundleDownloadFailed;
+
+  /// Web path: ui.transfer.bundle.packing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在打包，照片多的話要幾分鐘。先留在這一頁。'**
+  String get uiTransferBundlePacking;
+
+  /// Web path: ui.transfer.bundle.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。'**
+  String get uiTransferBundleUnsure;
+
+  /// Web path: ui.transfer.bundle.ask
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用這個檔案補回資料？'**
+  String get uiTransferBundleAsk;
+
+  /// Web path: ui.transfer.bundle.askHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{name}」裡有、而你現在沒有的資料會加進個人帳本。現有的不會刪除或覆蓋，但加進來以後不能一次全部拿掉。'**
+  String uiTransferBundleAskHint(Object name);
+
+  /// Web path: ui.transfer.bundle.askYes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補回資料'**
+  String get uiTransferBundleAskYes;
+
+  /// Web path: ui.appTransfer.ledgerSwitched
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本換成「{ledger}」了，剛才選的檔案沒有匯入。要匯入到這一本，請再選一次。'**
+  String uiAppTransferLedgerSwitched(Object ledger);
+
+  /// Web path: ui.appTransfer.toLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入到「{ledger}」'**
+  String uiAppTransferToLedger(Object ledger);
+
+  /// Web path: ui.appTransfer.leave
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可以離開這一頁，伺服器會繼續做完。之後回到這裡就看得到結果。'**
+  String get uiAppTransferLeave;
+
+  /// Web path: ui.appTransfer.notSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上伺服器，還沒有送出，什麼都沒有改。連上網路後再按一次就好。'**
+  String get uiAppTransferNotSent;
+
+  /// Web path: ui.appTransfer.checking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，正在向伺服器查這次到底有沒有做完。先不要再送一次。'**
+  String get uiAppTransferChecking;
+
+  /// Web path: ui.appTransfer.checkAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再查一次'**
+  String get uiAppTransferCheckAgain;
+
+  /// Web path: ui.appTransfer.notReceived
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器沒有收到這次匯入，帳本沒有改到。再按一次匯入就好。'**
+  String get uiAppTransferNotReceived;
+
+  /// Web path: ui.appTransfer.fromLog
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'回應沒有收完整，這是伺服器記下的筆數。'**
+  String get uiAppTransferFromLog;
+
+  /// Web path: ui.appTransfer.fromLogErrors
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想看是哪幾列、為什麼，再匯入同一個檔案就會列出來，帳上已經有的會自動略過。'**
+  String get uiAppTransferFromLogErrors;
+
+  /// Web path: ui.appTransfer.reading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在讀檔案…'**
+  String get uiAppTransferReading;
+
+  /// Web path: ui.appTransfer.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好了。'**
+  String get uiAppTransferSaved;
+
+  /// Web path: ui.appTransfer.notSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案沒有存成功。確認手機還有空間，再試一次。'**
+  String get uiAppTransferNotSaved;
+
+  /// Web path: ui.appTransfer.exported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出了「{name}」，檔案在你剛才選的位置。'**
+  String uiAppTransferExported(Object name);
+
+  /// Web path: ui.appTransfer.noLimit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不限'**
+  String get uiAppTransferNoLimit;
+
+  /// Web path: ui.appTransfer.clearDay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除{name}'**
+  String uiAppTransferClearDay(Object name);
+
+  /// Web path: ui.appTransfer.onlyLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這裡匯出的是「{ledger}」。'**
+  String uiAppTransferOnlyLedger(Object ledger);
+
+  /// Web path: ui.appTransfer.ledgerBundle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'整本帳本的資料和照片'**
+  String get uiAppTransferLedgerBundle;
+
+  /// Web path: ui.appTransfer.ledgerBundleHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把這本帳本的資料和照片裝成一個檔案。檔案沒有加密，請收在安全的地方。'**
+  String get uiAppTransferLedgerBundleHint;
+
+  /// Web path: ui.appTransfer.ledgerBundleGet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載整本帳本'**
+  String get uiAppTransferLedgerBundleGet;
+
+  /// Web path: ui.appTransfer.bundleRestoring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在補回，照片多的話最久 30 分鐘。檔案傳完以前不要離開 App，否則會中斷。'**
+  String get uiAppTransferBundleRestoring;
+
+  /// Web path: ui.appTransfer.bundleSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經傳了 {done}／{total} MB'**
+  String uiAppTransferBundleSent(Object done, Object total);
+
+  /// Web path: ui.appTransfer.bundleArrived
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案傳好了，伺服器正在補回。'**
+  String get uiAppTransferBundleArrived;
+
+  /// Web path: ui.appTransfer.bundleGot
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經下載 {done} MB'**
+  String uiAppTransferBundleGot(Object done);
+
+  /// Web path: ui.appTransfer.bundleCut
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。'**
+  String get uiAppTransferBundleCut;
+
+  /// Web path: ui.appTransfer.bundleTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案超過 200 MB，伺服器不收。'**
+  String get uiAppTransferBundleTooLarge;
+
+  /// Web path: ui.appTransfer.bundleNotDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。'**
+  String get uiAppTransferBundleNotDone;
+
+  /// Web path: ui.appTransfer.bundleFromLog
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補好了：新增 {imported} 筆，略過 {skipped} 筆已經有的。'**
+  String uiAppTransferBundleFromLog(Object imported, Object skipped);
+
+  /// Web path: ui.appTransfer.bundlePhotos
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。'**
+  String uiAppTransferBundlePhotos(Object count);
+
+  /// Web path: features.dataTransfer.exportStartDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出起始日'**
+  String get featuresDataTransferExportStartDate;
+
+  /// Web path: features.dataTransfer.exportEndDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出結束日'**
+  String get featuresDataTransferExportEndDate;
+
+  /// Web path: features.dataTransfer.exportCsv
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 CSV'**
+  String get featuresDataTransferExportCsv;
+
+  /// Web path: features.dataTransfer.exportFormat
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出格式'**
+  String get featuresDataTransferExportFormat;
+
+  /// Web path: features.dataTransfer.exportFormatCsv
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'CSV（.csv）'**
+  String get featuresDataTransferExportFormatCsv;
+
+  /// Web path: features.dataTransfer.exportFormatXlsx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Excel（.xlsx）'**
+  String get featuresDataTransferExportFormatXlsx;
+
+  /// Web path: features.dataTransfer.exportXlsx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 Excel'**
+  String get featuresDataTransferExportXlsx;
+
+  /// Web path: features.dataTransfer.imported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入成功：{count} 筆'**
+  String featuresDataTransferImported(Object count);
+
+  /// Web path: features.dataTransfer.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'略過（帳本已經有）：{count} 筆'**
+  String featuresDataTransferSkipped(Object count);
+
+  /// Web path: features.dataTransfer.errorCount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤：{count} 筆'**
+  String featuresDataTransferErrorCount(Object count);
+
+  /// Web path: features.dataTransfer.createdCategories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動建立分類：{items}'**
+  String featuresDataTransferCreatedCategories(Object items);
+
+  /// Web path: features.dataTransfer.createdAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動建立帳戶：{items}'**
+  String featuresDataTransferCreatedAccounts(Object items);
+
+  /// Web path: features.dataTransfer.warning
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'警告'**
+  String get featuresDataTransferWarning;
+
+  /// Web path: features.dataTransfer.error
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錯誤'**
+  String get featuresDataTransferError;
+
+  /// Web path: features.dataTransfer.rowIssue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {row} 列：{reason}'**
+  String featuresDataTransferRowIssue(Object row, Object reason);
+
+  /// Web path: features.dataTransfer.moreIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆，全部顯示'**
+  String featuresDataTransferMoreIssues(Object count);
+
+  /// Web path: features.dataTransfer.fewerIssues
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只顯示前 {count} 筆'**
+  String featuresDataTransferFewerIssues(Object count);
+
+  /// Web path: features.dataTransfer.modules.accounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳戶'**
+  String get featuresDataTransferModulesAccounts;
+
+  /// Web path: features.dataTransfer.modules.transactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易記錄'**
+  String get featuresDataTransferModulesTransactions;
+
+  /// Web path: features.dataTransfer.modules.categories
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分類'**
+  String get featuresDataTransferModulesCategories;
+
+  /// Web path: features.dataTransfer.modules.stockTransactions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股票交易'**
+  String get featuresDataTransferModulesStockTransactions;
+
+  /// Web path: features.dataTransfer.modules.stockDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利紀錄'**
+  String get featuresDataTransferModulesStockDividends;
+
+  /// Web path: features.dataTransfer.messages.importComplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 匯入完成'**
+  String featuresDataTransferMessagesImportComplete(Object name);
+
+  /// Web path: features.dataTransfer.messages.importNotWritten
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。'**
+  String get featuresDataTransferMessagesImportNotWritten;
+
+  /// Web path: features.dataTransfer.messages.importTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案太大，資料都沒有寫入。一次最多 10 MB、20,000 筆，請拆成幾個檔案再匯入。'**
+  String get featuresDataTransferMessagesImportTooLarge;
+
+  /// Web path: features.dataTransfer.messages.restoreDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原完成'**
+  String get featuresDataTransferMessagesRestoreDone;
+
   /// Web path: features.accounts.typeLabels.securities
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -11342,6 +12296,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'找不到可存取的帳本。'**
   String get ledgerNoLedger;
+
+  /// Web path: ui.reconcile.format.nth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {number} 欄'**
+  String uiReconcileFormatNth(Object number);
 
   /// Web path: ui.reports.view.heatmap
   ///

@@ -19047,6 +19047,12 @@ abstract class AppLocalizations {
   /// **'檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。'**
   String get uiAppAdminExportFailed;
 
+  /// Web path: ui.appAdmin.purgeChanged
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。'**
+  String uiAppAdminPurgeChanged(Object keep);
+
   /// Web path: ui.appAdmin.certsReplaceAsk
   ///
   /// In zh_Hant_TW, this message translates to:

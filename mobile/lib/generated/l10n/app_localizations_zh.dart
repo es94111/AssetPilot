@@ -10856,6 +10856,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
 
   @override
+  String uiAppAdminPurgeChanged(Object keep) {
+    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
+  }
+
+  @override
   String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';
 
   @override
@@ -21840,13 +21845,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
 
   @override
+  String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
+
+  @override
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
 
   @override
   String get uiAdminLoginsDeleteOne => '刪除這筆紀錄';
-  @override
-  String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
-
 
   @override
   String uiAdminLoginsDeleteAsk(Object count) {
@@ -25683,6 +25688,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
+
+  @override
+  String uiAppAdminPurgeChanged(Object keep) {
+    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
+  }
 
   @override
   String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';

@@ -3155,6 +3155,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiAppAdminAiTestUnsure': '沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。',
     'uiAppAdminLoginsExported': '已下載登入紀錄',
     'uiAppAdminExportFailed': '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。',
+    'uiAppAdminPurgeChanged': '保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。',
     'uiAppAdminCertsReplaceAsk': '換掉現在放的檔案？',
     'uiAppAdminCertsReplaceOld': '原本的會被蓋掉，這裡拿不回來。先確認手上另外留了一份。',
     'uiAppAdminCertsReplaceCheck': '格式不對，或憑證和私鑰不相配，就不會換。',

@@ -5,6 +5,9 @@ import '../../api_client.dart';
 import '../../format.dart' show intFmt;
 import '../../l10n.dart';
 import '../../ui/ui.dart';
+import '../add/plain_error.dart' show AddRefusal;
+import '../plan/plan_save.dart' show planUncertain;
+import '../plan/plan_source.dart' show planOffline;
 import '../plan/plan_widgets.dart' show PlanColumn;
 import '../settings/confirm_dialog.dart';
 import '../settings/settings_act.dart';
@@ -72,6 +75,23 @@ class RetentionCard extends StatelessWidget {
     apToast(context, trKey('uiAdminActSaved'));
   }
 
+  /// 伺服器照它現在的保留時間刪。別人剛改過的話，會刪掉和視窗上寫的不一樣的紀錄，要停下來。
+  Future<void> _sameDays(String days) async {
+    final String now;
+    try {
+      now = await ApiClient.instance.adminAuditRetention();
+    } catch (error) {
+      if (!planUncertain(error)) rethrow;
+      // 還沒有送出，確定什麼都沒刪。
+      throw AddRefusal(
+        trKey(planOffline(error) ? 'uiSettingsOffline' : 'uiAddServerBusy'),
+      );
+    }
+    if (now == days) return;
+    from.days.put(now);
+    throw AddRefusal(trKey('uiAppAdminPurgeChanged', {'keep': _name(now)}));
+  }
+
   Future<void> _purge(BuildContext context, String days) async {
     from.act.clear();
     from.purged.value = '';
@@ -88,6 +108,8 @@ class RetentionCard extends StatelessWidget {
         ],
         action: trKey('uiAdminAuditPurge'),
         run: () async {
+          await _sameDays(days);
+          if (!context.mounted) return;
           final reply = await withIdentity(
             context,
             ApiClient.instance.adminPurgeAudit,

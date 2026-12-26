@@ -14704,6 +14704,278 @@
     "x-webPath": "ledger.noLedger",
     "x-only": "app"
   },
+  "uiReconcileViewerTitle": "你在這本帳本只能查看",
+  "@uiReconcileViewerTitle": {
+    "description": "Web path: ui.reconcile.viewer.title",
+    "x-webPath": "ui.reconcile.viewer.title"
+  },
+  "uiReconcileViewerHint": "以前的對帳結果都可以打開看。要對新的一期，請帳本的擁有者匯入明細。",
+  "@uiReconcileViewerHint": {
+    "description": "Web path: ui.reconcile.viewer.hint",
+    "x-webPath": "ui.reconcile.viewer.hint"
+  },
+  "uiReconcileImportTitle": "對一份新的明細",
+  "@uiReconcileImportTitle": {
+    "description": "Web path: ui.reconcile.import.title",
+    "x-webPath": "ui.reconcile.import.title"
+  },
+  "uiReconcileImportHint": "從網路銀行下載明細，選好檔案和帳戶，就會列出帳上和銀行差在哪裡。",
+  "@uiReconcileImportHint": {
+    "description": "Web path: ui.reconcile.import.hint",
+    "x-webPath": "ui.reconcile.import.hint"
+  },
+  "uiReconcileImportFile": "銀行明細檔案",
+  "@uiReconcileImportFile": {
+    "description": "Web path: ui.reconcile.import.file",
+    "x-webPath": "ui.reconcile.import.file"
+  },
+  "uiReconcileImportChoose": "選擇檔案",
+  "@uiReconcileImportChoose": {
+    "description": "Web path: ui.reconcile.import.choose",
+    "x-webPath": "ui.reconcile.import.choose"
+  },
+  "uiReconcileImportChange": "換一個",
+  "@uiReconcileImportChange": {
+    "description": "Web path: ui.reconcile.import.change",
+    "x-webPath": "ui.reconcile.import.change"
+  },
+  "uiReconcileImportAccount": "是哪個帳戶的明細",
+  "@uiReconcileImportAccount": {
+    "description": "Web path: ui.reconcile.import.account",
+    "x-webPath": "ui.reconcile.import.account"
+  },
+  "uiReconcileImportAllAccounts": "全部帳戶一起比",
+  "@uiReconcileImportAllAccounts": {
+    "description": "Web path: ui.reconcile.import.allAccounts",
+    "x-webPath": "ui.reconcile.import.allAccounts"
+  },
+  "uiReconcileImportAllHint": "其他帳戶的交易也會列成差異，只有一個檔案包含所有帳戶時才適合。",
+  "@uiReconcileImportAllHint": {
+    "description": "Web path: ui.reconcile.import.allHint",
+    "x-webPath": "ui.reconcile.import.allHint"
+  },
+  "uiReconcileImportForeignHint": "外幣帳戶會用換算後的台幣金額比對，明細寫的是外幣時會對不上。",
+  "@uiReconcileImportForeignHint": {
+    "description": "Web path: ui.reconcile.import.foreignHint",
+    "x-webPath": "ui.reconcile.import.foreignHint"
+  },
+  "uiReconcileImportAccountsFailed": "帳戶清單讀不到，所以還不能開始比對。",
+  "@uiReconcileImportAccountsFailed": {
+    "description": "Web path: ui.reconcile.import.accountsFailed",
+    "x-webPath": "ui.reconcile.import.accountsFailed"
+  },
+  "uiReconcileImportNeedFile": "先選擇銀行明細檔案。",
+  "@uiReconcileImportNeedFile": {
+    "description": "Web path: ui.reconcile.import.needFile",
+    "x-webPath": "ui.reconcile.import.needFile"
+  },
+  "uiReconcileImportNeedAccount": "選擇這份明細是哪個帳戶的。",
+  "@uiReconcileImportNeedAccount": {
+    "description": "Web path: ui.reconcile.import.needAccount",
+    "x-webPath": "ui.reconcile.import.needAccount"
+  },
+  "uiReconcileImportTooLarge": "這個檔案超過 10 MB。下載短一點的期間再試一次。",
+  "@uiReconcileImportTooLarge": {
+    "description": "Web path: ui.reconcile.import.tooLarge",
+    "x-webPath": "ui.reconcile.import.tooLarge"
+  },
+  "uiReconcileImportUnreadable": "這個檔案讀不到。確認檔案還在原本的位置，再選一次。",
+  "@uiReconcileImportUnreadable": {
+    "description": "Web path: ui.reconcile.import.unreadable",
+    "x-webPath": "ui.reconcile.import.unreadable"
+  },
+  "uiReconcileImportEmptyFile": "這個檔案是空的。回網路銀行重新下載一次。",
+  "@uiReconcileImportEmptyFile": {
+    "description": "Web path: ui.reconcile.import.emptyFile",
+    "x-webPath": "ui.reconcile.import.emptyFile"
+  },
+  "uiReconcileImportOfx": "這種檔案的格式是固定的，不必設定欄位。",
+  "@uiReconcileImportOfx": {
+    "description": "Web path: ui.reconcile.import.ofx",
+    "x-webPath": "ui.reconcile.import.ofx"
+  },
+  "uiReconcileImportCompare": "開始比對",
+  "@uiReconcileImportCompare": {
+    "description": "Web path: ui.reconcile.import.compare",
+    "x-webPath": "ui.reconcile.import.compare"
+  },
+  "uiReconcileImportWorking": "正在比對…可以離開這一頁，結果會留在下面的歷次對帳。",
+  "@uiReconcileImportWorking": {
+    "description": "Web path: ui.reconcile.import.working",
+    "x-webPath": "ui.reconcile.import.working"
+  },
+  "uiReconcileImportSafe": "只會比對，不會改動你的帳。",
+  "@uiReconcileImportSafe": {
+    "description": "Web path: ui.reconcile.import.safe",
+    "x-webPath": "ui.reconcile.import.safe"
+  },
+  "uiReconcileImportOffline": "現在沒有網路，還沒有送出。連上網路後再試一次。",
+  "@uiReconcileImportOffline": {
+    "description": "Web path: ui.reconcile.import.offline",
+    "x-webPath": "ui.reconcile.import.offline"
+  },
+  "uiReconcileImportNoReply": "沒收到回應，不確定有沒有比對完成。你的帳沒有改動，先看下面的歷次對帳，沒有這一份再試一次。",
+  "@uiReconcileImportNoReply": {
+    "description": "Web path: ui.reconcile.import.noReply",
+    "x-webPath": "ui.reconcile.import.noReply"
+  },
+  "uiReconcileImportFailed": "比對沒有完成，你的帳沒有改動。過一會兒再試一次。",
+  "@uiReconcileImportFailed": {
+    "description": "Web path: ui.reconcile.import.failed",
+    "x-webPath": "ui.reconcile.import.failed"
+  },
+  "uiReconcilePreviewTitle": "讀到 {count} 筆",
+  "@uiReconcilePreviewTitle": {
+    "description": "Web path: ui.reconcile.preview.title",
+    "x-webPath": "ui.reconcile.preview.title",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcilePreviewSummary": "{range}，存入 {income} 筆、支出 {expense} 筆。前幾筆長這樣：",
+  "@uiReconcilePreviewSummary": {
+    "description": "Web path: ui.reconcile.preview.summary",
+    "x-webPath": "ui.reconcile.preview.summary",
+    "placeholders": {
+      "range": {},
+      "income": {},
+      "expense": {}
+    }
+  },
+  "uiReconcilePreviewCheck": "日期、加減號或金額不對時，打開下面的「檔案格式」調整。",
+  "@uiReconcilePreviewCheck": {
+    "description": "Web path: ui.reconcile.preview.check",
+    "x-webPath": "ui.reconcile.preview.check"
+  },
+  "uiReconcilePreviewNoneTitle": "用這個格式讀不到任何一筆",
+  "@uiReconcilePreviewNoneTitle": {
+    "description": "Web path: ui.reconcile.preview.noneTitle",
+    "x-webPath": "ui.reconcile.preview.noneTitle"
+  },
+  "uiReconcilePreviewNoneHint": "檢查下面的日期欄和金額欄有沒有選對。",
+  "@uiReconcilePreviewNoneHint": {
+    "description": "Web path: ui.reconcile.preview.noneHint",
+    "x-webPath": "ui.reconcile.preview.noneHint"
+  },
+  "uiReconcilePreviewBadTitle": "有 {count} 列看不懂",
+  "@uiReconcilePreviewBadTitle": {
+    "description": "Web path: ui.reconcile.preview.badTitle",
+    "x-webPath": "ui.reconcile.preview.badTitle",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcilePreviewBadHint": "多半是最後的合計或說明。確認它們不是交易，才選擇略過。",
+  "@uiReconcilePreviewBadHint": {
+    "description": "Web path: ui.reconcile.preview.badHint",
+    "x-webPath": "ui.reconcile.preview.badHint"
+  },
+  "uiReconcilePreviewBadDate": "第 {line} 列沒有日期：",
+  "@uiReconcilePreviewBadDate": {
+    "description": "Web path: ui.reconcile.preview.badDate",
+    "x-webPath": "ui.reconcile.preview.badDate",
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "uiReconcilePreviewBadAmount": "第 {line} 列沒有金額：",
+  "@uiReconcilePreviewBadAmount": {
+    "description": "Web path: ui.reconcile.preview.badAmount",
+    "x-webPath": "ui.reconcile.preview.badAmount",
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "uiReconcilePreviewBadMore": "還有 {count} 列",
+  "@uiReconcilePreviewBadMore": {
+    "description": "Web path: ui.reconcile.preview.badMore",
+    "x-webPath": "ui.reconcile.preview.badMore",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcilePreviewSkipBad": "略過這 {count} 列，其他的照樣比對",
+  "@uiReconcilePreviewSkipBad": {
+    "description": "Web path: ui.reconcile.preview.skipBad",
+    "x-webPath": "ui.reconcile.preview.skipBad",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcilePreviewOpenQuote": "第 {line} 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆。用試算表打開檔案，重新另存成 CSV 再選一次。",
+  "@uiReconcilePreviewOpenQuote": {
+    "description": "Web path: ui.reconcile.preview.openQuote",
+    "x-webPath": "ui.reconcile.preview.openQuote",
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "uiReconcilePreviewBadExtra": "第 {line} 列的格子比標題多：",
+  "@uiReconcilePreviewBadExtra": {
+    "description": "Web path: ui.reconcile.preview.badExtra",
+    "x-webPath": "ui.reconcile.preview.badExtra",
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "uiReconcileFormatTitle": "檔案格式",
+  "@uiReconcileFormatTitle": {
+    "description": "Web path: ui.reconcile.format.title",
+    "x-webPath": "ui.reconcile.format.title"
+  },
+  "uiReconcileFormatUsing": "用了「{name}」",
+  "@uiReconcileFormatUsing": {
+    "description": "Web path: ui.reconcile.format.using",
+    "x-webPath": "ui.reconcile.format.using",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileFormatSaved": "存好的格式",
+  "@uiReconcileFormatSaved": {
+    "description": "Web path: ui.reconcile.format.saved",
+    "x-webPath": "ui.reconcile.format.saved"
+  },
+  "uiReconcileFormatTemplate": "常用格式",
+  "@uiReconcileFormatTemplate": {
+    "description": "Web path: ui.reconcile.format.template",
+    "x-webPath": "ui.reconcile.format.template"
+  },
+  "uiReconcileFormatColumnDate": "日期欄",
+  "@uiReconcileFormatColumnDate": {
+    "description": "Web path: ui.reconcile.format.column.date",
+    "x-webPath": "ui.reconcile.format.column.date"
+  },
+  "uiReconcileFormatColumnDescription": "說明欄",
+  "@uiReconcileFormatColumnDescription": {
+    "description": "Web path: ui.reconcile.format.column.description",
+    "x-webPath": "ui.reconcile.format.column.description"
+  },
+  "uiReconcileFormatColumnAmount": "金額欄",
+  "@uiReconcileFormatColumnAmount": {
+    "description": "Web path: ui.reconcile.format.column.amount",
+    "x-webPath": "ui.reconcile.format.column.amount"
+  },
+  "uiReconcileFormatColumnDebit": "支出金額欄",
+  "@uiReconcileFormatColumnDebit": {
+    "description": "Web path: ui.reconcile.format.column.debit",
+    "x-webPath": "ui.reconcile.format.column.debit"
+  },
+  "uiReconcileFormatColumnCredit": "存入金額欄",
+  "@uiReconcileFormatColumnCredit": {
+    "description": "Web path: ui.reconcile.format.column.credit",
+    "x-webPath": "ui.reconcile.format.column.credit"
+  },
+  "uiReconcileFormatColumnFitid": "交易識別碼欄",
+  "@uiReconcileFormatColumnFitid": {
+    "description": "Web path: ui.reconcile.format.column.fitid",
+    "x-webPath": "ui.reconcile.format.column.fitid"
+  },
+  "uiReconcileFormatNoColumn": "沒有",
+  "@uiReconcileFormatNoColumn": {
+    "description": "Web path: ui.reconcile.format.noColumn",
+    "x-webPath": "ui.reconcile.format.noColumn"
+  },
   "uiReconcileFormatNth": "第 {number} 欄",
   "@uiReconcileFormatNth": {
     "description": "Web path: ui.reconcile.format.nth",
@@ -14711,6 +14983,648 @@
     "placeholders": {
       "number": {}
     }
+  },
+  "uiReconcileFormatAmountHint": "金額只有一欄就選「金額欄」。支出和存入分成兩欄時，選後面兩個。",
+  "@uiReconcileFormatAmountHint": {
+    "description": "Web path: ui.reconcile.format.amountHint",
+    "x-webPath": "ui.reconcile.format.amountHint"
+  },
+  "uiReconcileFormatSign": "金額欄的正負",
+  "@uiReconcileFormatSign": {
+    "description": "Web path: ui.reconcile.format.sign",
+    "x-webPath": "ui.reconcile.format.sign"
+  },
+  "uiReconcileFormatSignBank": "負的是支出（銀行帳戶）",
+  "@uiReconcileFormatSignBank": {
+    "description": "Web path: ui.reconcile.format.signBank",
+    "x-webPath": "ui.reconcile.format.signBank"
+  },
+  "uiReconcileFormatSignCard": "正的是消費（信用卡）",
+  "@uiReconcileFormatSignCard": {
+    "description": "Web path: ui.reconcile.format.signCard",
+    "x-webPath": "ui.reconcile.format.signCard"
+  },
+  "uiReconcileFormatDate": "日期寫法",
+  "@uiReconcileFormatDate": {
+    "description": "Web path: ui.reconcile.format.date",
+    "x-webPath": "ui.reconcile.format.date"
+  },
+  "uiReconcileFormatDateAuto": "自動判斷",
+  "@uiReconcileFormatDateAuto": {
+    "description": "Web path: ui.reconcile.format.dateAuto",
+    "x-webPath": "ui.reconcile.format.dateAuto"
+  },
+  "uiReconcileFormatDelimiter": "分隔符號",
+  "@uiReconcileFormatDelimiter": {
+    "description": "Web path: ui.reconcile.format.delimiter",
+    "x-webPath": "ui.reconcile.format.delimiter"
+  },
+  "uiReconcileFormatDelimitersComma": "逗號（,）",
+  "@uiReconcileFormatDelimitersComma": {
+    "description": "Web path: ui.reconcile.format.delimiters.comma",
+    "x-webPath": "ui.reconcile.format.delimiters.comma"
+  },
+  "uiReconcileFormatDelimitersSemicolon": "分號（;）",
+  "@uiReconcileFormatDelimitersSemicolon": {
+    "description": "Web path: ui.reconcile.format.delimiters.semicolon",
+    "x-webPath": "ui.reconcile.format.delimiters.semicolon"
+  },
+  "uiReconcileFormatDelimitersTab": "Tab",
+  "@uiReconcileFormatDelimitersTab": {
+    "description": "Web path: ui.reconcile.format.delimiters.tab",
+    "x-webPath": "ui.reconcile.format.delimiters.tab"
+  },
+  "uiReconcileFormatSkip": "標題前面有幾列說明",
+  "@uiReconcileFormatSkip": {
+    "description": "Web path: ui.reconcile.format.skip",
+    "x-webPath": "ui.reconcile.format.skip"
+  },
+  "uiReconcileFormatHeader": "檔案裡有一列是欄位名稱",
+  "@uiReconcileFormatHeader": {
+    "description": "Web path: ui.reconcile.format.header",
+    "x-webPath": "ui.reconcile.format.header"
+  },
+  "uiReconcileFormatName": "把這個格式存起來",
+  "@uiReconcileFormatName": {
+    "description": "Web path: ui.reconcile.format.name",
+    "x-webPath": "ui.reconcile.format.name"
+  },
+  "uiReconcileFormatNameHint": "例如「台新信用卡」。下次選到相同格式的檔案會自動使用，同名的會被取代。",
+  "@uiReconcileFormatNameHint": {
+    "description": "Web path: ui.reconcile.format.nameHint",
+    "x-webPath": "ui.reconcile.format.nameHint"
+  },
+  "uiReconcileFormatSave": "存好格式",
+  "@uiReconcileFormatSave": {
+    "description": "Web path: ui.reconcile.format.save",
+    "x-webPath": "ui.reconcile.format.save"
+  },
+  "uiReconcileFormatSavedAs": "存好格式「{name}」",
+  "@uiReconcileFormatSavedAs": {
+    "description": "Web path: ui.reconcile.format.savedAs",
+    "x-webPath": "ui.reconcile.format.savedAs",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileFormatDelete": "刪除這個格式",
+  "@uiReconcileFormatDelete": {
+    "description": "Web path: ui.reconcile.format.delete",
+    "x-webPath": "ui.reconcile.format.delete"
+  },
+  "uiReconcileFormatDeleteAsk": "刪除格式「{name}」？",
+  "@uiReconcileFormatDeleteAsk": {
+    "description": "Web path: ui.reconcile.format.deleteAsk",
+    "x-webPath": "ui.reconcile.format.deleteAsk",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileFormatDeleteHint": "以前的對帳結果不受影響。下次遇到這種檔案會改成自動判斷。",
+  "@uiReconcileFormatDeleteHint": {
+    "description": "Web path: ui.reconcile.format.deleteHint",
+    "x-webPath": "ui.reconcile.format.deleteHint"
+  },
+  "uiReconcileFormatDeleteYes": "刪除",
+  "@uiReconcileFormatDeleteYes": {
+    "description": "Web path: ui.reconcile.format.deleteYes",
+    "x-webPath": "ui.reconcile.format.deleteYes"
+  },
+  "uiReconcileFormatDeleted": "已刪除格式「{name}」",
+  "@uiReconcileFormatDeleted": {
+    "description": "Web path: ui.reconcile.format.deleted",
+    "x-webPath": "ui.reconcile.format.deleted",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileFormatNeedName": "先幫這個格式取個名字。",
+  "@uiReconcileFormatNeedName": {
+    "description": "Web path: ui.reconcile.format.needName",
+    "x-webPath": "ui.reconcile.format.needName"
+  },
+  "uiReconcileFormatUnsure": "網路中斷，不確定有沒有存好。看一下「存好的格式」，沒有的話再試一次。",
+  "@uiReconcileFormatUnsure": {
+    "description": "Web path: ui.reconcile.format.unsure",
+    "x-webPath": "ui.reconcile.format.unsure"
+  },
+  "uiReconcileFormatLoadFailed": "存好的格式讀不到，仍然可以自己選欄位。",
+  "@uiReconcileFormatLoadFailed": {
+    "description": "Web path: ui.reconcile.format.loadFailed",
+    "x-webPath": "ui.reconcile.format.loadFailed"
+  },
+  "uiReconcileFormatMissingDate": "還不知道哪一欄是日期，請選一欄。",
+  "@uiReconcileFormatMissingDate": {
+    "description": "Web path: ui.reconcile.format.missingDate",
+    "x-webPath": "ui.reconcile.format.missingDate"
+  },
+  "uiReconcileFormatMissingAmount": "還不知道哪一欄是金額，請選一欄。",
+  "@uiReconcileFormatMissingAmount": {
+    "description": "Web path: ui.reconcile.format.missingAmount",
+    "x-webPath": "ui.reconcile.format.missingAmount"
+  },
+  "uiReconcileFormatConflictingAmount": "「金額欄」和「支出、存入金額欄」只能選一種。",
+  "@uiReconcileFormatConflictingAmount": {
+    "description": "Web path: ui.reconcile.format.conflictingAmount",
+    "x-webPath": "ui.reconcile.format.conflictingAmount"
+  },
+  "uiReconcileFormatMissingColumn": "這個檔案沒有「{name}」這一欄，請重新選擇。",
+  "@uiReconcileFormatMissingColumn": {
+    "description": "Web path: ui.reconcile.format.missingColumn",
+    "x-webPath": "ui.reconcile.format.missingColumn",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileHistoryTitle": "歷次對帳",
+  "@uiReconcileHistoryTitle": {
+    "description": "Web path: ui.reconcile.history.title",
+    "x-webPath": "ui.reconcile.history.title"
+  },
+  "uiReconcileHistoryEmpty": "還沒有對過帳",
+  "@uiReconcileHistoryEmpty": {
+    "description": "Web path: ui.reconcile.history.empty",
+    "x-webPath": "ui.reconcile.history.empty"
+  },
+  "uiReconcileHistoryEmptyHint": "對過的每一次都會留在這裡，可以重新打開。",
+  "@uiReconcileHistoryEmptyHint": {
+    "description": "Web path: ui.reconcile.history.emptyHint",
+    "x-webPath": "ui.reconcile.history.emptyHint"
+  },
+  "uiReconcileHistoryNoName": "沒有檔名",
+  "@uiReconcileHistoryNoName": {
+    "description": "Web path: ui.reconcile.history.noName",
+    "x-webPath": "ui.reconcile.history.noName"
+  },
+  "uiReconcileHistoryWhen": "{time} 比對",
+  "@uiReconcileHistoryWhen": {
+    "description": "Web path: ui.reconcile.history.when",
+    "x-webPath": "ui.reconcile.history.when",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "uiReconcileHistoryPeriod": "明細 {range}",
+  "@uiReconcileHistoryPeriod": {
+    "description": "Web path: ui.reconcile.history.period",
+    "x-webPath": "ui.reconcile.history.period",
+    "placeholders": {
+      "range": {}
+    }
+  },
+  "uiReconcileHistoryCount": "{count} 筆差異",
+  "@uiReconcileHistoryCount": {
+    "description": "Web path: ui.reconcile.history.count",
+    "x-webPath": "ui.reconcile.history.count",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileHistorySame": "完全一致",
+  "@uiReconcileHistorySame": {
+    "description": "Web path: ui.reconcile.history.same",
+    "x-webPath": "ui.reconcile.history.same"
+  },
+  "uiReconcileHistoryDone": "已完成",
+  "@uiReconcileHistoryDone": {
+    "description": "Web path: ui.reconcile.history.done",
+    "x-webPath": "ui.reconcile.history.done"
+  },
+  "uiReconcileResultGone": "找不到這次對帳，可能在別的帳本，或已經刪除。",
+  "@uiReconcileResultGone": {
+    "description": "Web path: ui.reconcile.result.gone",
+    "x-webPath": "ui.reconcile.result.gone"
+  },
+  "uiReconcileResultSame": "帳上和銀行完全一致",
+  "@uiReconcileResultSame": {
+    "description": "Web path: ui.reconcile.result.same",
+    "x-webPath": "ui.reconcile.result.same"
+  },
+  "uiReconcileResultLess": "帳上比銀行少 {amount} 元",
+  "@uiReconcileResultLess": {
+    "description": "Web path: ui.reconcile.result.less",
+    "x-webPath": "ui.reconcile.result.less",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiReconcileResultMore": "帳上比銀行多 {amount} 元",
+  "@uiReconcileResultMore": {
+    "description": "Web path: ui.reconcile.result.more",
+    "x-webPath": "ui.reconcile.result.more",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiReconcileResultEvenBut": "總數一樣，但有 {count} 筆對不起來",
+  "@uiReconcileResultEvenBut": {
+    "description": "Web path: ui.reconcile.result.evenBut",
+    "x-webPath": "ui.reconcile.result.evenBut",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileResultSettled": "對好了，帳上和銀行一樣",
+  "@uiReconcileResultSettled": {
+    "description": "Web path: ui.reconcile.result.settled",
+    "x-webPath": "ui.reconcile.result.settled"
+  },
+  "uiReconcileResultKnown": "其中 {count} 筆你看過，標示沒問題。",
+  "@uiReconcileResultKnown": {
+    "description": "Web path: ui.reconcile.result.known",
+    "x-webPath": "ui.reconcile.result.known",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileResultProgress": "處理了 {handled}／{total} 筆",
+  "@uiReconcileResultProgress": {
+    "description": "Web path: ui.reconcile.result.progress",
+    "x-webPath": "ui.reconcile.result.progress",
+    "placeholders": {
+      "handled": {},
+      "total": {}
+    }
+  },
+  "uiReconcileResultFinish": "完成對帳",
+  "@uiReconcileResultFinish": {
+    "description": "Web path: ui.reconcile.result.finish",
+    "x-webPath": "ui.reconcile.result.finish"
+  },
+  "uiReconcileResultFinished": "這一期對完了",
+  "@uiReconcileResultFinished": {
+    "description": "Web path: ui.reconcile.result.finished",
+    "x-webPath": "ui.reconcile.result.finished"
+  },
+  "uiReconcileResultFinishedToast": "完成對帳",
+  "@uiReconcileResultFinishedToast": {
+    "description": "Web path: ui.reconcile.result.finishedToast",
+    "x-webPath": "ui.reconcile.result.finishedToast"
+  },
+  "uiReconcileResultDevice": "處理到哪裡只記在這台裝置。補記或改過帳以後，重新匯入同一份明細可以再核對一次。",
+  "@uiReconcileResultDevice": {
+    "description": "Web path: ui.reconcile.result.device",
+    "x-webPath": "ui.reconcile.result.device"
+  },
+  "uiReconcileResultMatched": "對上了 {count} 筆",
+  "@uiReconcileResultMatched": {
+    "description": "Web path: ui.reconcile.result.matched",
+    "x-webPath": "ui.reconcile.result.matched",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileResultMatchedHint": "明細有 {statement} 筆，帳上同一段期間有 {ledger} 筆。對上的不必再看。",
+  "@uiReconcileResultMatchedHint": {
+    "description": "Web path: ui.reconcile.result.matchedHint",
+    "x-webPath": "ui.reconcile.result.matchedHint",
+    "placeholders": {
+      "statement": {},
+      "ledger": {}
+    }
+  },
+  "uiReconcileResultSkippedTypes": "明細裡不是收支的紀錄沒有比對：{detail}",
+  "@uiReconcileResultSkippedTypes": {
+    "description": "Web path: ui.reconcile.result.skippedTypes",
+    "x-webPath": "ui.reconcile.result.skippedTypes",
+    "placeholders": {
+      "detail": {}
+    }
+  },
+  "uiReconcileResultOutside": "明細期間以外的 {count} 筆，不算差異",
+  "@uiReconcileResultOutside": {
+    "description": "Web path: ui.reconcile.result.outside",
+    "x-webPath": "ui.reconcile.result.outside",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileResultOutsideHint": "比對時會前後多看幾天，找晚入帳的交易。這幾筆的日期不在明細裡，所以對不到。",
+  "@uiReconcileResultOutsideHint": {
+    "description": "Web path: ui.reconcile.result.outsideHint",
+    "x-webPath": "ui.reconcile.result.outsideHint"
+  },
+  "uiReconcileGroupStatement_only": "銀行有、帳上沒有（{count}）",
+  "@uiReconcileGroupStatement_only": {
+    "description": "Web path: ui.reconcile.group.statement_only",
+    "x-webPath": "ui.reconcile.group.statement_only",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileGroupStatement_only_hint": "多半是忘了記。確認後補記一筆。",
+  "@uiReconcileGroupStatement_only_hint": {
+    "description": "Web path: ui.reconcile.group.statement_only_hint",
+    "x-webPath": "ui.reconcile.group.statement_only_hint"
+  },
+  "uiReconcileGroupLedger_only": "帳上有、銀行沒有（{count}）",
+  "@uiReconcileGroupLedger_only": {
+    "description": "Web path: ui.reconcile.group.ledger_only",
+    "x-webPath": "ui.reconcile.group.ledger_only",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileGroupLedger_only_hint": "可能還沒入帳、記了兩次，或選錯帳戶。",
+  "@uiReconcileGroupLedger_only_hint": {
+    "description": "Web path: ui.reconcile.group.ledger_only_hint",
+    "x-webPath": "ui.reconcile.group.ledger_only_hint"
+  },
+  "uiReconcileGroupAmount_mismatch": "金額不一樣（{count}）",
+  "@uiReconcileGroupAmount_mismatch": {
+    "description": "Web path: ui.reconcile.group.amount_mismatch",
+    "x-webPath": "ui.reconcile.group.amount_mismatch",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiReconcileGroupAmount_mismatch_hint": "同一天、同方向，看起來是同一筆，但金額不同。",
+  "@uiReconcileGroupAmount_mismatch_hint": {
+    "description": "Web path: ui.reconcile.group.amount_mismatch_hint",
+    "x-webPath": "ui.reconcile.group.amount_mismatch_hint"
+  },
+  "uiReconcileGroupNone_hint": "這邊沒有差異。",
+  "@uiReconcileGroupNone_hint": {
+    "description": "Web path: ui.reconcile.group.none_hint",
+    "x-webPath": "ui.reconcile.group.none_hint"
+  },
+  "uiReconcileItemNoText": "沒有說明",
+  "@uiReconcileItemNoText": {
+    "description": "Web path: ui.reconcile.item.noText",
+    "x-webPath": "ui.reconcile.item.noText"
+  },
+  "uiReconcileItemLine": "明細第 {line} 列",
+  "@uiReconcileItemLine": {
+    "description": "Web path: ui.reconcile.item.line",
+    "x-webPath": "ui.reconcile.item.line",
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "uiReconcileItemInLedger": "帳上寫「{text}」",
+  "@uiReconcileItemInLedger": {
+    "description": "Web path: ui.reconcile.item.inLedger",
+    "x-webPath": "ui.reconcile.item.inLedger",
+    "placeholders": {
+      "text": {}
+    }
+  },
+  "uiReconcileItemBank": "銀行",
+  "@uiReconcileItemBank": {
+    "description": "Web path: ui.reconcile.item.bank",
+    "x-webPath": "ui.reconcile.item.bank"
+  },
+  "uiReconcileItemLedger": "帳上",
+  "@uiReconcileItemLedger": {
+    "description": "Web path: ui.reconcile.item.ledger",
+    "x-webPath": "ui.reconcile.item.ledger"
+  },
+  "uiReconcileItemOff": "差額",
+  "@uiReconcileItemOff": {
+    "description": "Web path: ui.reconcile.item.off",
+    "x-webPath": "ui.reconcile.item.off"
+  },
+  "uiReconcileItemOffLess": "帳上少 {amount}",
+  "@uiReconcileItemOffLess": {
+    "description": "Web path: ui.reconcile.item.offLess",
+    "x-webPath": "ui.reconcile.item.offLess",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiReconcileItemOffMore": "帳上多 {amount}",
+  "@uiReconcileItemOffMore": {
+    "description": "Web path: ui.reconcile.item.offMore",
+    "x-webPath": "ui.reconcile.item.offMore",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiReconcileItemLikely": "金額剛好等於差額，先看這一筆",
+  "@uiReconcileItemLikely": {
+    "description": "Web path: ui.reconcile.item.likely",
+    "x-webPath": "ui.reconcile.item.likely"
+  },
+  "uiReconcileItemAdd": "補記這一筆",
+  "@uiReconcileItemAdd": {
+    "description": "Web path: ui.reconcile.item.add",
+    "x-webPath": "ui.reconcile.item.add"
+  },
+  "uiReconcileItemAddOf": "補記這一筆：{name}",
+  "@uiReconcileItemAddOf": {
+    "description": "Web path: ui.reconcile.item.addOf",
+    "x-webPath": "ui.reconcile.item.addOf",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileItemOpen": "看這一筆",
+  "@uiReconcileItemOpen": {
+    "description": "Web path: ui.reconcile.item.open",
+    "x-webPath": "ui.reconcile.item.open"
+  },
+  "uiReconcileItemOpenOf": "看這一筆：{name}",
+  "@uiReconcileItemOpenOf": {
+    "description": "Web path: ui.reconcile.item.openOf",
+    "x-webPath": "ui.reconcile.item.openOf",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileItemFix": "去改這一筆",
+  "@uiReconcileItemFix": {
+    "description": "Web path: ui.reconcile.item.fix",
+    "x-webPath": "ui.reconcile.item.fix"
+  },
+  "uiReconcileItemFixOf": "去改這一筆：{name}",
+  "@uiReconcileItemFixOf": {
+    "description": "Web path: ui.reconcile.item.fixOf",
+    "x-webPath": "ui.reconcile.item.fixOf",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileItemMark": "標示沒問題",
+  "@uiReconcileItemMark": {
+    "description": "Web path: ui.reconcile.item.mark",
+    "x-webPath": "ui.reconcile.item.mark"
+  },
+  "uiReconcileItemMarkOf": "標示沒問題：{name}",
+  "@uiReconcileItemMarkOf": {
+    "description": "Web path: ui.reconcile.item.markOf",
+    "x-webPath": "ui.reconcile.item.markOf",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileItemUnmark": "取消標示",
+  "@uiReconcileItemUnmark": {
+    "description": "Web path: ui.reconcile.item.unmark",
+    "x-webPath": "ui.reconcile.item.unmark"
+  },
+  "uiReconcileItemUnmarkOf": "取消標示：{name}",
+  "@uiReconcileItemUnmarkOf": {
+    "description": "Web path: ui.reconcile.item.unmarkOf",
+    "x-webPath": "ui.reconcile.item.unmarkOf",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiReconcileItemAdded": "已補記",
+  "@uiReconcileItemAdded": {
+    "description": "Web path: ui.reconcile.item.added",
+    "x-webPath": "ui.reconcile.item.added"
+  },
+  "uiReconcileItemFixed": "帳上已經改好",
+  "@uiReconcileItemFixed": {
+    "description": "Web path: ui.reconcile.item.fixed",
+    "x-webPath": "ui.reconcile.item.fixed"
+  },
+  "uiReconcileItemKnown": "看過，沒問題",
+  "@uiReconcileItemKnown": {
+    "description": "Web path: ui.reconcile.item.known",
+    "x-webPath": "ui.reconcile.item.known"
+  },
+  "uiReconcileItemShown": "先列出 {count} 筆，共 {total} 筆",
+  "@uiReconcileItemShown": {
+    "description": "Web path: ui.reconcile.item.shown",
+    "x-webPath": "ui.reconcile.item.shown",
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "uiReconcileItemMore": "再看 50 筆",
+  "@uiReconcileItemMore": {
+    "description": "Web path: ui.reconcile.item.more",
+    "x-webPath": "ui.reconcile.item.more"
+  },
+  "uiReconcileAddExpense": "補記一筆支出",
+  "@uiReconcileAddExpense": {
+    "description": "Web path: ui.reconcile.add.expense",
+    "x-webPath": "ui.reconcile.add.expense"
+  },
+  "uiReconcileAddIncome": "補記一筆收入",
+  "@uiReconcileAddIncome": {
+    "description": "Web path: ui.reconcile.add.income",
+    "x-webPath": "ui.reconcile.add.income"
+  },
+  "uiReconcileAddHint": "金額照銀行明細，存好後會加進帳上。",
+  "@uiReconcileAddHint": {
+    "description": "Web path: ui.reconcile.add.hint",
+    "x-webPath": "ui.reconcile.add.hint"
+  },
+  "uiReconcileAddDate": "日期",
+  "@uiReconcileAddDate": {
+    "description": "Web path: ui.reconcile.add.date",
+    "x-webPath": "ui.reconcile.add.date"
+  },
+  "uiReconcileAddNote": "備註",
+  "@uiReconcileAddNote": {
+    "description": "Web path: ui.reconcile.add.note",
+    "x-webPath": "ui.reconcile.add.note"
+  },
+  "uiReconcileAddCategory": "分類",
+  "@uiReconcileAddCategory": {
+    "description": "Web path: ui.reconcile.add.category",
+    "x-webPath": "ui.reconcile.add.category"
+  },
+  "uiReconcileAddNoCategory": "先不分類",
+  "@uiReconcileAddNoCategory": {
+    "description": "Web path: ui.reconcile.add.noCategory",
+    "x-webPath": "ui.reconcile.add.noCategory"
+  },
+  "uiReconcileAddAccount": "帳戶",
+  "@uiReconcileAddAccount": {
+    "description": "Web path: ui.reconcile.add.account",
+    "x-webPath": "ui.reconcile.add.account"
+  },
+  "uiReconcileAddNoAccount": "先不選帳戶",
+  "@uiReconcileAddNoAccount": {
+    "description": "Web path: ui.reconcile.add.noAccount",
+    "x-webPath": "ui.reconcile.add.noAccount"
+  },
+  "uiReconcileAddAccountHint": "沒有選帳戶的話，下次對這個帳戶時還是對不到。",
+  "@uiReconcileAddAccountHint": {
+    "description": "Web path: ui.reconcile.add.accountHint",
+    "x-webPath": "ui.reconcile.add.accountHint"
+  },
+  "uiReconcileAddSave": "存好",
+  "@uiReconcileAddSave": {
+    "description": "Web path: ui.reconcile.add.save",
+    "x-webPath": "ui.reconcile.add.save"
+  },
+  "uiReconcileAddOtherLedger": "你已經換到另一本帳本。換回原本的帳本再存。",
+  "@uiReconcileAddOtherLedger": {
+    "description": "Web path: ui.reconcile.add.otherLedger",
+    "x-webPath": "ui.reconcile.add.otherLedger"
+  },
+  "uiReconcileAddUnsure": "網路中斷，不確定有沒有存好。再按一次「存好」，不會記成兩筆。",
+  "@uiReconcileAddUnsure": {
+    "description": "Web path: ui.reconcile.add.unsure",
+    "x-webPath": "ui.reconcile.add.unsure"
+  },
+  "uiReconcileAddDone": "補記「{name}」{amount}",
+  "@uiReconcileAddDone": {
+    "description": "Web path: ui.reconcile.add.done",
+    "x-webPath": "ui.reconcile.add.done",
+    "placeholders": {
+      "name": {},
+      "amount": {}
+    }
+  },
+  "uiReconcileAddUndone": "已復原，這一筆還沒補記",
+  "@uiReconcileAddUndone": {
+    "description": "Web path: ui.reconcile.add.undone",
+    "x-webPath": "ui.reconcile.add.undone"
+  },
+  "uiAppReconcileFileHint": "CSV、TXT、OFX、QFX 都可以，最大 10 MB。",
+  "@uiAppReconcileFileHint": {
+    "description": "Web path: ui.appReconcile.fileHint",
+    "x-webPath": "ui.appReconcile.fileHint",
+    "x-only": "app"
+  },
+  "uiAppReconcileGarbled": "有 {count} 個字讀不出來，會顯示成 �。說明看不懂時，請回網路銀行重新下載，或用試算表另存成 CSV（UTF-8）再選一次。",
+  "@uiAppReconcileGarbled": {
+    "description": "Web path: ui.appReconcile.garbled",
+    "x-webPath": "ui.appReconcile.garbled",
+    "placeholders": {
+      "count": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppReconcileResult": "對帳結果",
+  "@uiAppReconcileResult": {
+    "description": "Web path: ui.appReconcile.result",
+    "x-webPath": "ui.appReconcile.result",
+    "x-only": "app"
+  },
+  "uiAppReconcileAddPending": "上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。",
+  "@uiAppReconcileAddPending": {
+    "description": "Web path: ui.appReconcile.addPending",
+    "x-webPath": "ui.appReconcile.addPending",
+    "x-only": "app"
+  },
+  "uiAppReconcileAddExists": "這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。",
+  "@uiAppReconcileAddExists": {
+    "description": "Web path: ui.appReconcile.addExists",
+    "x-webPath": "ui.appReconcile.addExists",
+    "x-only": "app"
+  },
+  "featuresReconciliationTemplatesSignedAmount": "單一金額欄（負值為支出）",
+  "@featuresReconciliationTemplatesSignedAmount": {
+    "description": "Web path: features.reconciliation.templates.signedAmount",
+    "x-webPath": "features.reconciliation.templates.signedAmount"
+  },
+  "featuresReconciliationTemplatesDebitCredit": "借方／貸方兩欄",
+  "@featuresReconciliationTemplatesDebitCredit": {
+    "description": "Web path: features.reconciliation.templates.debitCredit",
+    "x-webPath": "features.reconciliation.templates.debitCredit"
+  },
+  "featuresReconciliationTemplatesCreditCard": "信用卡帳單（正值為消費）",
+  "@featuresReconciliationTemplatesCreditCard": {
+    "description": "Web path: features.reconciliation.templates.creditCard",
+    "x-webPath": "features.reconciliation.templates.creditCard"
   },
   "featuresReportsBaseCurrencyLabel": "基準幣別",
   "@featuresReportsBaseCurrencyLabel": {
@@ -18106,6 +19020,11 @@
     "description": "Web path: ui.invest.perf.emptyHint",
     "x-webPath": "ui.invest.perf.emptyHint"
   },
+  "uiInvestFormUnread": "讀不到",
+  "@uiInvestFormUnread": {
+    "description": "Web path: ui.invest.form.unread",
+    "x-webPath": "ui.invest.form.unread"
+  },
   "uiAppStockNoData": "沒有資料",
   "@uiAppStockNoData": {
     "description": "Web path: ui.app.stock.noData",
@@ -21126,6 +22045,16 @@
   "@uiAddKeyDoubleZero": {
     "description": "Web path: ui.add.keyDoubleZero",
     "x-webPath": "ui.add.keyDoubleZero"
+  },
+  "uiAddStillLoading": "資料還在讀取，等一下再按一次。",
+  "@uiAddStillLoading": {
+    "description": "Web path: ui.add.stillLoading",
+    "x-webPath": "ui.add.stillLoading"
+  },
+  "uiAddLoadFailed": "讀不到帳戶和分類，現在還不能存。已經打的內容會留著。",
+  "@uiAddLoadFailed": {
+    "description": "Web path: ui.add.loadFailed",
+    "x-webPath": "ui.add.loadFailed"
   },
   "uiAddOtherCurrency": "其他幣別",
   "@uiAddOtherCurrency": {

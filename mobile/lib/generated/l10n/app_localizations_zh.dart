@@ -8384,9 +8384,567 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ledgerNoLedger => '找不到可存取的帳本。';
 
   @override
+  String get uiReconcileViewerTitle => '你在這本帳本只能查看';
+
+  @override
+  String get uiReconcileViewerHint => '以前的對帳結果都可以打開看。要對新的一期，請帳本的擁有者匯入明細。';
+
+  @override
+  String get uiReconcileImportTitle => '對一份新的明細';
+
+  @override
+  String get uiReconcileImportHint => '從網路銀行下載明細，選好檔案和帳戶，就會列出帳上和銀行差在哪裡。';
+
+  @override
+  String get uiReconcileImportFile => '銀行明細檔案';
+
+  @override
+  String get uiReconcileImportChoose => '選擇檔案';
+
+  @override
+  String get uiReconcileImportChange => '換一個';
+
+  @override
+  String get uiReconcileImportAccount => '是哪個帳戶的明細';
+
+  @override
+  String get uiReconcileImportAllAccounts => '全部帳戶一起比';
+
+  @override
+  String get uiReconcileImportAllHint => '其他帳戶的交易也會列成差異，只有一個檔案包含所有帳戶時才適合。';
+
+  @override
+  String get uiReconcileImportForeignHint => '外幣帳戶會用換算後的台幣金額比對，明細寫的是外幣時會對不上。';
+
+  @override
+  String get uiReconcileImportAccountsFailed => '帳戶清單讀不到，所以還不能開始比對。';
+
+  @override
+  String get uiReconcileImportNeedFile => '先選擇銀行明細檔案。';
+
+  @override
+  String get uiReconcileImportNeedAccount => '選擇這份明細是哪個帳戶的。';
+
+  @override
+  String get uiReconcileImportTooLarge => '這個檔案超過 10 MB。下載短一點的期間再試一次。';
+
+  @override
+  String get uiReconcileImportUnreadable => '這個檔案讀不到。確認檔案還在原本的位置，再選一次。';
+
+  @override
+  String get uiReconcileImportEmptyFile => '這個檔案是空的。回網路銀行重新下載一次。';
+
+  @override
+  String get uiReconcileImportOfx => '這種檔案的格式是固定的，不必設定欄位。';
+
+  @override
+  String get uiReconcileImportCompare => '開始比對';
+
+  @override
+  String get uiReconcileImportWorking => '正在比對…可以離開這一頁，結果會留在下面的歷次對帳。';
+
+  @override
+  String get uiReconcileImportSafe => '只會比對，不會改動你的帳。';
+
+  @override
+  String get uiReconcileImportOffline => '現在沒有網路，還沒有送出。連上網路後再試一次。';
+
+  @override
+  String get uiReconcileImportNoReply =>
+      '沒收到回應，不確定有沒有比對完成。你的帳沒有改動，先看下面的歷次對帳，沒有這一份再試一次。';
+
+  @override
+  String get uiReconcileImportFailed => '比對沒有完成，你的帳沒有改動。過一會兒再試一次。';
+
+  @override
+  String uiReconcilePreviewTitle(Object count) {
+    return '讀到 $count 筆';
+  }
+
+  @override
+  String uiReconcilePreviewSummary(
+    Object range,
+    Object income,
+    Object expense,
+  ) {
+    return '$range，存入 $income 筆、支出 $expense 筆。前幾筆長這樣：';
+  }
+
+  @override
+  String get uiReconcilePreviewCheck => '日期、加減號或金額不對時，打開下面的「檔案格式」調整。';
+
+  @override
+  String get uiReconcilePreviewNoneTitle => '用這個格式讀不到任何一筆';
+
+  @override
+  String get uiReconcilePreviewNoneHint => '檢查下面的日期欄和金額欄有沒有選對。';
+
+  @override
+  String uiReconcilePreviewBadTitle(Object count) {
+    return '有 $count 列看不懂';
+  }
+
+  @override
+  String get uiReconcilePreviewBadHint => '多半是最後的合計或說明。確認它們不是交易，才選擇略過。';
+
+  @override
+  String uiReconcilePreviewBadDate(Object line) {
+    return '第 $line 列沒有日期：';
+  }
+
+  @override
+  String uiReconcilePreviewBadAmount(Object line) {
+    return '第 $line 列沒有金額：';
+  }
+
+  @override
+  String uiReconcilePreviewBadMore(Object count) {
+    return '還有 $count 列';
+  }
+
+  @override
+  String uiReconcilePreviewSkipBad(Object count) {
+    return '略過這 $count 列，其他的照樣比對';
+  }
+
+  @override
+  String uiReconcilePreviewOpenQuote(Object line) {
+    return '第 $line 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆。用試算表打開檔案，重新另存成 CSV 再選一次。';
+  }
+
+  @override
+  String uiReconcilePreviewBadExtra(Object line) {
+    return '第 $line 列的格子比標題多：';
+  }
+
+  @override
+  String get uiReconcileFormatTitle => '檔案格式';
+
+  @override
+  String uiReconcileFormatUsing(Object name) {
+    return '用了「$name」';
+  }
+
+  @override
+  String get uiReconcileFormatSaved => '存好的格式';
+
+  @override
+  String get uiReconcileFormatTemplate => '常用格式';
+
+  @override
+  String get uiReconcileFormatColumnDate => '日期欄';
+
+  @override
+  String get uiReconcileFormatColumnDescription => '說明欄';
+
+  @override
+  String get uiReconcileFormatColumnAmount => '金額欄';
+
+  @override
+  String get uiReconcileFormatColumnDebit => '支出金額欄';
+
+  @override
+  String get uiReconcileFormatColumnCredit => '存入金額欄';
+
+  @override
+  String get uiReconcileFormatColumnFitid => '交易識別碼欄';
+
+  @override
+  String get uiReconcileFormatNoColumn => '沒有';
+
+  @override
   String uiReconcileFormatNth(Object number) {
     return '第 $number 欄';
   }
+
+  @override
+  String get uiReconcileFormatAmountHint => '金額只有一欄就選「金額欄」。支出和存入分成兩欄時，選後面兩個。';
+
+  @override
+  String get uiReconcileFormatSign => '金額欄的正負';
+
+  @override
+  String get uiReconcileFormatSignBank => '負的是支出（銀行帳戶）';
+
+  @override
+  String get uiReconcileFormatSignCard => '正的是消費（信用卡）';
+
+  @override
+  String get uiReconcileFormatDate => '日期寫法';
+
+  @override
+  String get uiReconcileFormatDateAuto => '自動判斷';
+
+  @override
+  String get uiReconcileFormatDelimiter => '分隔符號';
+
+  @override
+  String get uiReconcileFormatDelimitersComma => '逗號（,）';
+
+  @override
+  String get uiReconcileFormatDelimitersSemicolon => '分號（;）';
+
+  @override
+  String get uiReconcileFormatDelimitersTab => 'Tab';
+
+  @override
+  String get uiReconcileFormatSkip => '標題前面有幾列說明';
+
+  @override
+  String get uiReconcileFormatHeader => '檔案裡有一列是欄位名稱';
+
+  @override
+  String get uiReconcileFormatName => '把這個格式存起來';
+
+  @override
+  String get uiReconcileFormatNameHint => '例如「台新信用卡」。下次選到相同格式的檔案會自動使用，同名的會被取代。';
+
+  @override
+  String get uiReconcileFormatSave => '存好格式';
+
+  @override
+  String uiReconcileFormatSavedAs(Object name) {
+    return '存好格式「$name」';
+  }
+
+  @override
+  String get uiReconcileFormatDelete => '刪除這個格式';
+
+  @override
+  String uiReconcileFormatDeleteAsk(Object name) {
+    return '刪除格式「$name」？';
+  }
+
+  @override
+  String get uiReconcileFormatDeleteHint => '以前的對帳結果不受影響。下次遇到這種檔案會改成自動判斷。';
+
+  @override
+  String get uiReconcileFormatDeleteYes => '刪除';
+
+  @override
+  String uiReconcileFormatDeleted(Object name) {
+    return '已刪除格式「$name」';
+  }
+
+  @override
+  String get uiReconcileFormatNeedName => '先幫這個格式取個名字。';
+
+  @override
+  String get uiReconcileFormatUnsure => '網路中斷，不確定有沒有存好。看一下「存好的格式」，沒有的話再試一次。';
+
+  @override
+  String get uiReconcileFormatLoadFailed => '存好的格式讀不到，仍然可以自己選欄位。';
+
+  @override
+  String get uiReconcileFormatMissingDate => '還不知道哪一欄是日期，請選一欄。';
+
+  @override
+  String get uiReconcileFormatMissingAmount => '還不知道哪一欄是金額，請選一欄。';
+
+  @override
+  String get uiReconcileFormatConflictingAmount => '「金額欄」和「支出、存入金額欄」只能選一種。';
+
+  @override
+  String uiReconcileFormatMissingColumn(Object name) {
+    return '這個檔案沒有「$name」這一欄，請重新選擇。';
+  }
+
+  @override
+  String get uiReconcileHistoryTitle => '歷次對帳';
+
+  @override
+  String get uiReconcileHistoryEmpty => '還沒有對過帳';
+
+  @override
+  String get uiReconcileHistoryEmptyHint => '對過的每一次都會留在這裡，可以重新打開。';
+
+  @override
+  String get uiReconcileHistoryNoName => '沒有檔名';
+
+  @override
+  String uiReconcileHistoryWhen(Object time) {
+    return '$time 比對';
+  }
+
+  @override
+  String uiReconcileHistoryPeriod(Object range) {
+    return '明細 $range';
+  }
+
+  @override
+  String uiReconcileHistoryCount(Object count) {
+    return '$count 筆差異';
+  }
+
+  @override
+  String get uiReconcileHistorySame => '完全一致';
+
+  @override
+  String get uiReconcileHistoryDone => '已完成';
+
+  @override
+  String get uiReconcileResultGone => '找不到這次對帳，可能在別的帳本，或已經刪除。';
+
+  @override
+  String get uiReconcileResultSame => '帳上和銀行完全一致';
+
+  @override
+  String uiReconcileResultLess(Object amount) {
+    return '帳上比銀行少 $amount 元';
+  }
+
+  @override
+  String uiReconcileResultMore(Object amount) {
+    return '帳上比銀行多 $amount 元';
+  }
+
+  @override
+  String uiReconcileResultEvenBut(Object count) {
+    return '總數一樣，但有 $count 筆對不起來';
+  }
+
+  @override
+  String get uiReconcileResultSettled => '對好了，帳上和銀行一樣';
+
+  @override
+  String uiReconcileResultKnown(Object count) {
+    return '其中 $count 筆你看過，標示沒問題。';
+  }
+
+  @override
+  String uiReconcileResultProgress(Object handled, Object total) {
+    return '處理了 $handled／$total 筆';
+  }
+
+  @override
+  String get uiReconcileResultFinish => '完成對帳';
+
+  @override
+  String get uiReconcileResultFinished => '這一期對完了';
+
+  @override
+  String get uiReconcileResultFinishedToast => '完成對帳';
+
+  @override
+  String get uiReconcileResultDevice =>
+      '處理到哪裡只記在這台裝置。補記或改過帳以後，重新匯入同一份明細可以再核對一次。';
+
+  @override
+  String uiReconcileResultMatched(Object count) {
+    return '對上了 $count 筆';
+  }
+
+  @override
+  String uiReconcileResultMatchedHint(Object statement, Object ledger) {
+    return '明細有 $statement 筆，帳上同一段期間有 $ledger 筆。對上的不必再看。';
+  }
+
+  @override
+  String uiReconcileResultSkippedTypes(Object detail) {
+    return '明細裡不是收支的紀錄沒有比對：$detail';
+  }
+
+  @override
+  String uiReconcileResultOutside(Object count) {
+    return '明細期間以外的 $count 筆，不算差異';
+  }
+
+  @override
+  String get uiReconcileResultOutsideHint =>
+      '比對時會前後多看幾天，找晚入帳的交易。這幾筆的日期不在明細裡，所以對不到。';
+
+  @override
+  String uiReconcileGroupStatement_only(Object count) {
+    return '銀行有、帳上沒有（$count）';
+  }
+
+  @override
+  String get uiReconcileGroupStatement_only_hint => '多半是忘了記。確認後補記一筆。';
+
+  @override
+  String uiReconcileGroupLedger_only(Object count) {
+    return '帳上有、銀行沒有（$count）';
+  }
+
+  @override
+  String get uiReconcileGroupLedger_only_hint => '可能還沒入帳、記了兩次，或選錯帳戶。';
+
+  @override
+  String uiReconcileGroupAmount_mismatch(Object count) {
+    return '金額不一樣（$count）';
+  }
+
+  @override
+  String get uiReconcileGroupAmount_mismatch_hint => '同一天、同方向，看起來是同一筆，但金額不同。';
+
+  @override
+  String get uiReconcileGroupNone_hint => '這邊沒有差異。';
+
+  @override
+  String get uiReconcileItemNoText => '沒有說明';
+
+  @override
+  String uiReconcileItemLine(Object line) {
+    return '明細第 $line 列';
+  }
+
+  @override
+  String uiReconcileItemInLedger(Object text) {
+    return '帳上寫「$text」';
+  }
+
+  @override
+  String get uiReconcileItemBank => '銀行';
+
+  @override
+  String get uiReconcileItemLedger => '帳上';
+
+  @override
+  String get uiReconcileItemOff => '差額';
+
+  @override
+  String uiReconcileItemOffLess(Object amount) {
+    return '帳上少 $amount';
+  }
+
+  @override
+  String uiReconcileItemOffMore(Object amount) {
+    return '帳上多 $amount';
+  }
+
+  @override
+  String get uiReconcileItemLikely => '金額剛好等於差額，先看這一筆';
+
+  @override
+  String get uiReconcileItemAdd => '補記這一筆';
+
+  @override
+  String uiReconcileItemAddOf(Object name) {
+    return '補記這一筆：$name';
+  }
+
+  @override
+  String get uiReconcileItemOpen => '看這一筆';
+
+  @override
+  String uiReconcileItemOpenOf(Object name) {
+    return '看這一筆：$name';
+  }
+
+  @override
+  String get uiReconcileItemFix => '去改這一筆';
+
+  @override
+  String uiReconcileItemFixOf(Object name) {
+    return '去改這一筆：$name';
+  }
+
+  @override
+  String get uiReconcileItemMark => '標示沒問題';
+
+  @override
+  String uiReconcileItemMarkOf(Object name) {
+    return '標示沒問題：$name';
+  }
+
+  @override
+  String get uiReconcileItemUnmark => '取消標示';
+
+  @override
+  String uiReconcileItemUnmarkOf(Object name) {
+    return '取消標示：$name';
+  }
+
+  @override
+  String get uiReconcileItemAdded => '已補記';
+
+  @override
+  String get uiReconcileItemFixed => '帳上已經改好';
+
+  @override
+  String get uiReconcileItemKnown => '看過，沒問題';
+
+  @override
+  String uiReconcileItemShown(Object count, Object total) {
+    return '先列出 $count 筆，共 $total 筆';
+  }
+
+  @override
+  String get uiReconcileItemMore => '再看 50 筆';
+
+  @override
+  String get uiReconcileAddExpense => '補記一筆支出';
+
+  @override
+  String get uiReconcileAddIncome => '補記一筆收入';
+
+  @override
+  String get uiReconcileAddHint => '金額照銀行明細，存好後會加進帳上。';
+
+  @override
+  String get uiReconcileAddDate => '日期';
+
+  @override
+  String get uiReconcileAddNote => '備註';
+
+  @override
+  String get uiReconcileAddCategory => '分類';
+
+  @override
+  String get uiReconcileAddNoCategory => '先不分類';
+
+  @override
+  String get uiReconcileAddAccount => '帳戶';
+
+  @override
+  String get uiReconcileAddNoAccount => '先不選帳戶';
+
+  @override
+  String get uiReconcileAddAccountHint => '沒有選帳戶的話，下次對這個帳戶時還是對不到。';
+
+  @override
+  String get uiReconcileAddSave => '存好';
+
+  @override
+  String get uiReconcileAddOtherLedger => '你已經換到另一本帳本。換回原本的帳本再存。';
+
+  @override
+  String get uiReconcileAddUnsure => '網路中斷，不確定有沒有存好。再按一次「存好」，不會記成兩筆。';
+
+  @override
+  String uiReconcileAddDone(Object name, Object amount) {
+    return '補記「$name」$amount';
+  }
+
+  @override
+  String get uiReconcileAddUndone => '已復原，這一筆還沒補記';
+
+  @override
+  String get uiAppReconcileFileHint => 'CSV、TXT、OFX、QFX 都可以，最大 10 MB。';
+
+  @override
+  String uiAppReconcileGarbled(Object count) {
+    return '有 $count 個字讀不出來，會顯示成 �。說明看不懂時，請回網路銀行重新下載，或用試算表另存成 CSV（UTF-8）再選一次。';
+  }
+
+  @override
+  String get uiAppReconcileResult => '對帳結果';
+
+  @override
+  String get uiAppReconcileAddPending =>
+      '上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。';
+
+  @override
+  String get uiAppReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
+
+  @override
+  String get featuresReconciliationTemplatesSignedAmount => '單一金額欄（負值為支出）';
+
+  @override
+  String get featuresReconciliationTemplatesDebitCredit => '借方／貸方兩欄';
+
+  @override
+  String get featuresReconciliationTemplatesCreditCard => '信用卡帳單（正值為消費）';
 
   @override
   String get featuresReportsBaseCurrencyLabel => '基準幣別';
@@ -10364,6 +10922,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiInvestPerfEmptyHint => '記下買進之後，就能和大盤比一比。';
 
   @override
+  String get uiInvestFormUnread => '讀不到';
+
+  @override
   String get uiAppStockNoData => '沒有資料';
 
   @override
@@ -11983,6 +12544,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAddKeyDoubleZero => '兩個零';
+
+  @override
+  String get uiAddStillLoading => '資料還在讀取，等一下再按一次。';
+
+  @override
+  String get uiAddLoadFailed => '讀不到帳戶和分類，現在還不能存。已經打的內容會留著。';
 
   @override
   String get uiAddOtherCurrency => '其他幣別';
@@ -21025,9 +21592,567 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get ledgerNoLedger => '找不到可存取的帳本。';
 
   @override
+  String get uiReconcileViewerTitle => '你在這本帳本只能查看';
+
+  @override
+  String get uiReconcileViewerHint => '以前的對帳結果都可以打開看。要對新的一期，請帳本的擁有者匯入明細。';
+
+  @override
+  String get uiReconcileImportTitle => '對一份新的明細';
+
+  @override
+  String get uiReconcileImportHint => '從網路銀行下載明細，選好檔案和帳戶，就會列出帳上和銀行差在哪裡。';
+
+  @override
+  String get uiReconcileImportFile => '銀行明細檔案';
+
+  @override
+  String get uiReconcileImportChoose => '選擇檔案';
+
+  @override
+  String get uiReconcileImportChange => '換一個';
+
+  @override
+  String get uiReconcileImportAccount => '是哪個帳戶的明細';
+
+  @override
+  String get uiReconcileImportAllAccounts => '全部帳戶一起比';
+
+  @override
+  String get uiReconcileImportAllHint => '其他帳戶的交易也會列成差異，只有一個檔案包含所有帳戶時才適合。';
+
+  @override
+  String get uiReconcileImportForeignHint => '外幣帳戶會用換算後的台幣金額比對，明細寫的是外幣時會對不上。';
+
+  @override
+  String get uiReconcileImportAccountsFailed => '帳戶清單讀不到，所以還不能開始比對。';
+
+  @override
+  String get uiReconcileImportNeedFile => '先選擇銀行明細檔案。';
+
+  @override
+  String get uiReconcileImportNeedAccount => '選擇這份明細是哪個帳戶的。';
+
+  @override
+  String get uiReconcileImportTooLarge => '這個檔案超過 10 MB。下載短一點的期間再試一次。';
+
+  @override
+  String get uiReconcileImportUnreadable => '這個檔案讀不到。確認檔案還在原本的位置，再選一次。';
+
+  @override
+  String get uiReconcileImportEmptyFile => '這個檔案是空的。回網路銀行重新下載一次。';
+
+  @override
+  String get uiReconcileImportOfx => '這種檔案的格式是固定的，不必設定欄位。';
+
+  @override
+  String get uiReconcileImportCompare => '開始比對';
+
+  @override
+  String get uiReconcileImportWorking => '正在比對…可以離開這一頁，結果會留在下面的歷次對帳。';
+
+  @override
+  String get uiReconcileImportSafe => '只會比對，不會改動你的帳。';
+
+  @override
+  String get uiReconcileImportOffline => '現在沒有網路，還沒有送出。連上網路後再試一次。';
+
+  @override
+  String get uiReconcileImportNoReply =>
+      '沒收到回應，不確定有沒有比對完成。你的帳沒有改動，先看下面的歷次對帳，沒有這一份再試一次。';
+
+  @override
+  String get uiReconcileImportFailed => '比對沒有完成，你的帳沒有改動。過一會兒再試一次。';
+
+  @override
+  String uiReconcilePreviewTitle(Object count) {
+    return '讀到 $count 筆';
+  }
+
+  @override
+  String uiReconcilePreviewSummary(
+    Object range,
+    Object income,
+    Object expense,
+  ) {
+    return '$range，存入 $income 筆、支出 $expense 筆。前幾筆長這樣：';
+  }
+
+  @override
+  String get uiReconcilePreviewCheck => '日期、加減號或金額不對時，打開下面的「檔案格式」調整。';
+
+  @override
+  String get uiReconcilePreviewNoneTitle => '用這個格式讀不到任何一筆';
+
+  @override
+  String get uiReconcilePreviewNoneHint => '檢查下面的日期欄和金額欄有沒有選對。';
+
+  @override
+  String uiReconcilePreviewBadTitle(Object count) {
+    return '有 $count 列看不懂';
+  }
+
+  @override
+  String get uiReconcilePreviewBadHint => '多半是最後的合計或說明。確認它們不是交易，才選擇略過。';
+
+  @override
+  String uiReconcilePreviewBadDate(Object line) {
+    return '第 $line 列沒有日期：';
+  }
+
+  @override
+  String uiReconcilePreviewBadAmount(Object line) {
+    return '第 $line 列沒有金額：';
+  }
+
+  @override
+  String uiReconcilePreviewBadMore(Object count) {
+    return '還有 $count 列';
+  }
+
+  @override
+  String uiReconcilePreviewSkipBad(Object count) {
+    return '略過這 $count 列，其他的照樣比對';
+  }
+
+  @override
+  String uiReconcilePreviewOpenQuote(Object line) {
+    return '第 $line 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆。用試算表打開檔案，重新另存成 CSV 再選一次。';
+  }
+
+  @override
+  String uiReconcilePreviewBadExtra(Object line) {
+    return '第 $line 列的格子比標題多：';
+  }
+
+  @override
+  String get uiReconcileFormatTitle => '檔案格式';
+
+  @override
+  String uiReconcileFormatUsing(Object name) {
+    return '用了「$name」';
+  }
+
+  @override
+  String get uiReconcileFormatSaved => '存好的格式';
+
+  @override
+  String get uiReconcileFormatTemplate => '常用格式';
+
+  @override
+  String get uiReconcileFormatColumnDate => '日期欄';
+
+  @override
+  String get uiReconcileFormatColumnDescription => '說明欄';
+
+  @override
+  String get uiReconcileFormatColumnAmount => '金額欄';
+
+  @override
+  String get uiReconcileFormatColumnDebit => '支出金額欄';
+
+  @override
+  String get uiReconcileFormatColumnCredit => '存入金額欄';
+
+  @override
+  String get uiReconcileFormatColumnFitid => '交易識別碼欄';
+
+  @override
+  String get uiReconcileFormatNoColumn => '沒有';
+
+  @override
   String uiReconcileFormatNth(Object number) {
     return '第 $number 欄';
   }
+
+  @override
+  String get uiReconcileFormatAmountHint => '金額只有一欄就選「金額欄」。支出和存入分成兩欄時，選後面兩個。';
+
+  @override
+  String get uiReconcileFormatSign => '金額欄的正負';
+
+  @override
+  String get uiReconcileFormatSignBank => '負的是支出（銀行帳戶）';
+
+  @override
+  String get uiReconcileFormatSignCard => '正的是消費（信用卡）';
+
+  @override
+  String get uiReconcileFormatDate => '日期寫法';
+
+  @override
+  String get uiReconcileFormatDateAuto => '自動判斷';
+
+  @override
+  String get uiReconcileFormatDelimiter => '分隔符號';
+
+  @override
+  String get uiReconcileFormatDelimitersComma => '逗號（,）';
+
+  @override
+  String get uiReconcileFormatDelimitersSemicolon => '分號（;）';
+
+  @override
+  String get uiReconcileFormatDelimitersTab => 'Tab';
+
+  @override
+  String get uiReconcileFormatSkip => '標題前面有幾列說明';
+
+  @override
+  String get uiReconcileFormatHeader => '檔案裡有一列是欄位名稱';
+
+  @override
+  String get uiReconcileFormatName => '把這個格式存起來';
+
+  @override
+  String get uiReconcileFormatNameHint => '例如「台新信用卡」。下次選到相同格式的檔案會自動使用，同名的會被取代。';
+
+  @override
+  String get uiReconcileFormatSave => '存好格式';
+
+  @override
+  String uiReconcileFormatSavedAs(Object name) {
+    return '存好格式「$name」';
+  }
+
+  @override
+  String get uiReconcileFormatDelete => '刪除這個格式';
+
+  @override
+  String uiReconcileFormatDeleteAsk(Object name) {
+    return '刪除格式「$name」？';
+  }
+
+  @override
+  String get uiReconcileFormatDeleteHint => '以前的對帳結果不受影響。下次遇到這種檔案會改成自動判斷。';
+
+  @override
+  String get uiReconcileFormatDeleteYes => '刪除';
+
+  @override
+  String uiReconcileFormatDeleted(Object name) {
+    return '已刪除格式「$name」';
+  }
+
+  @override
+  String get uiReconcileFormatNeedName => '先幫這個格式取個名字。';
+
+  @override
+  String get uiReconcileFormatUnsure => '網路中斷，不確定有沒有存好。看一下「存好的格式」，沒有的話再試一次。';
+
+  @override
+  String get uiReconcileFormatLoadFailed => '存好的格式讀不到，仍然可以自己選欄位。';
+
+  @override
+  String get uiReconcileFormatMissingDate => '還不知道哪一欄是日期，請選一欄。';
+
+  @override
+  String get uiReconcileFormatMissingAmount => '還不知道哪一欄是金額，請選一欄。';
+
+  @override
+  String get uiReconcileFormatConflictingAmount => '「金額欄」和「支出、存入金額欄」只能選一種。';
+
+  @override
+  String uiReconcileFormatMissingColumn(Object name) {
+    return '這個檔案沒有「$name」這一欄，請重新選擇。';
+  }
+
+  @override
+  String get uiReconcileHistoryTitle => '歷次對帳';
+
+  @override
+  String get uiReconcileHistoryEmpty => '還沒有對過帳';
+
+  @override
+  String get uiReconcileHistoryEmptyHint => '對過的每一次都會留在這裡，可以重新打開。';
+
+  @override
+  String get uiReconcileHistoryNoName => '沒有檔名';
+
+  @override
+  String uiReconcileHistoryWhen(Object time) {
+    return '$time 比對';
+  }
+
+  @override
+  String uiReconcileHistoryPeriod(Object range) {
+    return '明細 $range';
+  }
+
+  @override
+  String uiReconcileHistoryCount(Object count) {
+    return '$count 筆差異';
+  }
+
+  @override
+  String get uiReconcileHistorySame => '完全一致';
+
+  @override
+  String get uiReconcileHistoryDone => '已完成';
+
+  @override
+  String get uiReconcileResultGone => '找不到這次對帳，可能在別的帳本，或已經刪除。';
+
+  @override
+  String get uiReconcileResultSame => '帳上和銀行完全一致';
+
+  @override
+  String uiReconcileResultLess(Object amount) {
+    return '帳上比銀行少 $amount 元';
+  }
+
+  @override
+  String uiReconcileResultMore(Object amount) {
+    return '帳上比銀行多 $amount 元';
+  }
+
+  @override
+  String uiReconcileResultEvenBut(Object count) {
+    return '總數一樣，但有 $count 筆對不起來';
+  }
+
+  @override
+  String get uiReconcileResultSettled => '對好了，帳上和銀行一樣';
+
+  @override
+  String uiReconcileResultKnown(Object count) {
+    return '其中 $count 筆你看過，標示沒問題。';
+  }
+
+  @override
+  String uiReconcileResultProgress(Object handled, Object total) {
+    return '處理了 $handled／$total 筆';
+  }
+
+  @override
+  String get uiReconcileResultFinish => '完成對帳';
+
+  @override
+  String get uiReconcileResultFinished => '這一期對完了';
+
+  @override
+  String get uiReconcileResultFinishedToast => '完成對帳';
+
+  @override
+  String get uiReconcileResultDevice =>
+      '處理到哪裡只記在這台裝置。補記或改過帳以後，重新匯入同一份明細可以再核對一次。';
+
+  @override
+  String uiReconcileResultMatched(Object count) {
+    return '對上了 $count 筆';
+  }
+
+  @override
+  String uiReconcileResultMatchedHint(Object statement, Object ledger) {
+    return '明細有 $statement 筆，帳上同一段期間有 $ledger 筆。對上的不必再看。';
+  }
+
+  @override
+  String uiReconcileResultSkippedTypes(Object detail) {
+    return '明細裡不是收支的紀錄沒有比對：$detail';
+  }
+
+  @override
+  String uiReconcileResultOutside(Object count) {
+    return '明細期間以外的 $count 筆，不算差異';
+  }
+
+  @override
+  String get uiReconcileResultOutsideHint =>
+      '比對時會前後多看幾天，找晚入帳的交易。這幾筆的日期不在明細裡，所以對不到。';
+
+  @override
+  String uiReconcileGroupStatement_only(Object count) {
+    return '銀行有、帳上沒有（$count）';
+  }
+
+  @override
+  String get uiReconcileGroupStatement_only_hint => '多半是忘了記。確認後補記一筆。';
+
+  @override
+  String uiReconcileGroupLedger_only(Object count) {
+    return '帳上有、銀行沒有（$count）';
+  }
+
+  @override
+  String get uiReconcileGroupLedger_only_hint => '可能還沒入帳、記了兩次，或選錯帳戶。';
+
+  @override
+  String uiReconcileGroupAmount_mismatch(Object count) {
+    return '金額不一樣（$count）';
+  }
+
+  @override
+  String get uiReconcileGroupAmount_mismatch_hint => '同一天、同方向，看起來是同一筆，但金額不同。';
+
+  @override
+  String get uiReconcileGroupNone_hint => '這邊沒有差異。';
+
+  @override
+  String get uiReconcileItemNoText => '沒有說明';
+
+  @override
+  String uiReconcileItemLine(Object line) {
+    return '明細第 $line 列';
+  }
+
+  @override
+  String uiReconcileItemInLedger(Object text) {
+    return '帳上寫「$text」';
+  }
+
+  @override
+  String get uiReconcileItemBank => '銀行';
+
+  @override
+  String get uiReconcileItemLedger => '帳上';
+
+  @override
+  String get uiReconcileItemOff => '差額';
+
+  @override
+  String uiReconcileItemOffLess(Object amount) {
+    return '帳上少 $amount';
+  }
+
+  @override
+  String uiReconcileItemOffMore(Object amount) {
+    return '帳上多 $amount';
+  }
+
+  @override
+  String get uiReconcileItemLikely => '金額剛好等於差額，先看這一筆';
+
+  @override
+  String get uiReconcileItemAdd => '補記這一筆';
+
+  @override
+  String uiReconcileItemAddOf(Object name) {
+    return '補記這一筆：$name';
+  }
+
+  @override
+  String get uiReconcileItemOpen => '看這一筆';
+
+  @override
+  String uiReconcileItemOpenOf(Object name) {
+    return '看這一筆：$name';
+  }
+
+  @override
+  String get uiReconcileItemFix => '去改這一筆';
+
+  @override
+  String uiReconcileItemFixOf(Object name) {
+    return '去改這一筆：$name';
+  }
+
+  @override
+  String get uiReconcileItemMark => '標示沒問題';
+
+  @override
+  String uiReconcileItemMarkOf(Object name) {
+    return '標示沒問題：$name';
+  }
+
+  @override
+  String get uiReconcileItemUnmark => '取消標示';
+
+  @override
+  String uiReconcileItemUnmarkOf(Object name) {
+    return '取消標示：$name';
+  }
+
+  @override
+  String get uiReconcileItemAdded => '已補記';
+
+  @override
+  String get uiReconcileItemFixed => '帳上已經改好';
+
+  @override
+  String get uiReconcileItemKnown => '看過，沒問題';
+
+  @override
+  String uiReconcileItemShown(Object count, Object total) {
+    return '先列出 $count 筆，共 $total 筆';
+  }
+
+  @override
+  String get uiReconcileItemMore => '再看 50 筆';
+
+  @override
+  String get uiReconcileAddExpense => '補記一筆支出';
+
+  @override
+  String get uiReconcileAddIncome => '補記一筆收入';
+
+  @override
+  String get uiReconcileAddHint => '金額照銀行明細，存好後會加進帳上。';
+
+  @override
+  String get uiReconcileAddDate => '日期';
+
+  @override
+  String get uiReconcileAddNote => '備註';
+
+  @override
+  String get uiReconcileAddCategory => '分類';
+
+  @override
+  String get uiReconcileAddNoCategory => '先不分類';
+
+  @override
+  String get uiReconcileAddAccount => '帳戶';
+
+  @override
+  String get uiReconcileAddNoAccount => '先不選帳戶';
+
+  @override
+  String get uiReconcileAddAccountHint => '沒有選帳戶的話，下次對這個帳戶時還是對不到。';
+
+  @override
+  String get uiReconcileAddSave => '存好';
+
+  @override
+  String get uiReconcileAddOtherLedger => '你已經換到另一本帳本。換回原本的帳本再存。';
+
+  @override
+  String get uiReconcileAddUnsure => '網路中斷，不確定有沒有存好。再按一次「存好」，不會記成兩筆。';
+
+  @override
+  String uiReconcileAddDone(Object name, Object amount) {
+    return '補記「$name」$amount';
+  }
+
+  @override
+  String get uiReconcileAddUndone => '已復原，這一筆還沒補記';
+
+  @override
+  String get uiAppReconcileFileHint => 'CSV、TXT、OFX、QFX 都可以，最大 10 MB。';
+
+  @override
+  String uiAppReconcileGarbled(Object count) {
+    return '有 $count 個字讀不出來，會顯示成 �。說明看不懂時，請回網路銀行重新下載，或用試算表另存成 CSV（UTF-8）再選一次。';
+  }
+
+  @override
+  String get uiAppReconcileResult => '對帳結果';
+
+  @override
+  String get uiAppReconcileAddPending =>
+      '上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。';
+
+  @override
+  String get uiAppReconcileAddExists => '這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。';
+
+  @override
+  String get featuresReconciliationTemplatesSignedAmount => '單一金額欄（負值為支出）';
+
+  @override
+  String get featuresReconciliationTemplatesDebitCredit => '借方／貸方兩欄';
+
+  @override
+  String get featuresReconciliationTemplatesCreditCard => '信用卡帳單（正值為消費）';
 
   @override
   String get featuresReportsBaseCurrencyLabel => '基準幣別';
@@ -23005,6 +24130,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiInvestPerfEmptyHint => '記下買進之後，就能和大盤比一比。';
 
   @override
+  String get uiInvestFormUnread => '讀不到';
+
+  @override
   String get uiAppStockNoData => '沒有資料';
 
   @override
@@ -24624,6 +25752,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAddKeyDoubleZero => '兩個零';
+
+  @override
+  String get uiAddStillLoading => '資料還在讀取，等一下再按一次。';
+
+  @override
+  String get uiAddLoadFailed => '讀不到帳戶和分類，現在還不能存。已經打的內容會留著。';
 
   @override
   String get uiAddOtherCurrency => '其他幣別';

@@ -231,11 +231,19 @@ class _InvoiceViewState extends State<InvoiceView> {
 
   Future<void> _saveRecord() async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final queue = _store.todoIds;
-    final saved = await _record!.save(_page);
-    if (saved == null) return;
+    // 平板上存到一半可以改看別張，這一頁就不在了。
+    final (store, page, id, form) = (_store, _page, widget.id, _record!);
+    final queue = store.todoIds;
+    final saved = await form.save(page);
+    if (saved == null) {
+      final problem = form.problem;
+      if (!mounted && page.mounted && problem != null) {
+        apToast(page, problem, kind: ApToastKind.error);
+      }
+      return;
+    }
     if (mounted) _closeRecord();
-    _store.decided(widget.id, queue);
+    store.decided(id, queue);
   }
 
   Future<bool> _saveAllocation(

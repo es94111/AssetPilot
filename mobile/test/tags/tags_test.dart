@@ -1,16 +1,21 @@
 // 標籤：清單、新增修改、刪除、統計、唯讀、離線，和交易頁選標籤的面板。
+import 'dart:async';
+
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/ledger_changes.dart';
 import 'package:assetpilot/models.dart';
 import 'package:assetpilot/screens/about/credits_screen.dart';
 import 'package:assetpilot/screens/about/legal_screen.dart';
 import 'package:assetpilot/screens/tags/tag_model.dart';
+import 'package:assetpilot/screens/tags/tag_stats_source.dart';
 import 'package:assetpilot/screens/tags/tags_screen.dart';
 import 'package:assetpilot/screens/transactions/tx_filter.dart';
 import 'package:assetpilot/screens/transactions/tx_tag_sheet.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../settings/steps.dart'
@@ -393,6 +398,38 @@ void main() {
     };
     await press(tester, '再試一次');
     expect(find.text('這段期間沒有貼標籤的交易'), findsOneWidget);
+  });
+
+  test('很快改了條件又改回來，數字是現在這個條件的', () async {
+    final source = TagStatsSource();
+    addTearDown(source.dispose);
+    final slow = Completer<void>();
+    final normal = server.tx.override!;
+    Json only(int count) => {
+      'perTag': <Json>[],
+      'combined': line(count, 0, count),
+      'crossAnalysis': <Json>[],
+    };
+    server.tx.override = (request) => request.url.path == '/api/tags/stats'
+        ? reply(only(request.url.query.contains('tagIds') ? 1 : 9))
+        : normal(request);
+    source.follow([for (final row in server.tags) Tag.fromJson(row)]);
+    await pumpEventQueue();
+    expect(source.data!.combined.count, 9);
+
+    final factory = ApiClient.testClientFactory!;
+    ApiClient.testClientFactory = () => MockClient((request) async {
+      if (request.url.query.contains('tagIds')) await slow.future;
+      final sent = http.Request(request.method, request.url);
+      return http.Response.fromStream(await factory().send(sent));
+    });
+    source.change(() => source.picked.add('work'));
+    await pumpEventQueue();
+    source.change(() => source.picked.remove('work'));
+    slow.complete();
+    await pumpEventQueue();
+    expect(source.outdated, isFalse);
+    expect(source.data!.combined.count, 9);
   });
 
   // ── 其他頁 ─────────────────────────────────────────────────

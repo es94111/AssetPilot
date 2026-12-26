@@ -27,8 +27,14 @@ class TagStatsSource extends PlanSource<TagStats> {
 
   bool get _used => _tags.any((tag) => tag.used > 0);
 
+  /// 每一份內容是用哪個條件讀的。
+  final _queries = Expando<String>();
+
   /// 畫面上的內容屬於哪個條件。
-  String? _shown;
+  String? get _shown => data == null ? null : _queries[data!];
+
+  /// 最近一次是用哪個條件去讀的，可能還沒讀到。
+  String? _asked;
 
   DayRange get days => period == TagPeriod.custom
       ? custom
@@ -51,18 +57,18 @@ class TagStatsSource extends PlanSource<TagStats> {
 
   /// 標籤清單更新了。都還沒用過就不用讀。
   void follow(List<Tag> tags) {
-    final before = _query;
     _tags = tags;
     if (!_used) return;
     start();
-    if (before != _query && _shown != null) load();
+    if (_asked != null && _asked != _query) load();
   }
 
   /// 改條件，馬上重讀。
   void change(void Function() update) {
     update();
     changed();
-    if (!reversed && outdated) load();
+    // 和正在讀的比，不和畫面上的比：很快改了又改回來時，讀到的才是現在這個條件的。
+    if (_asked != _query) load();
   }
 
   @override
@@ -72,23 +78,21 @@ class TagStatsSource extends PlanSource<TagStats> {
 
   @override
   Future<TagStats> fetch() async {
-    final query = _query;
+    final query = _asked = _query;
     final (stats, rows) = await (
       api.tagStats(query),
       // 分類讀不到時照樣有金額，名稱先沿用上次的。
       api.categories().then<List<dynamic>?>((r) => r, onError: (_) => null),
     ).wait;
     final parsed = TagStats.fromJson(stats);
-    if (query == _query) {
-      _shown = query;
-      if (rows != null) {
-        categories = {
-          for (final row in rows)
-            '${row['id']}': Category.fromJson(
-              (row as Map).cast<String, dynamic>(),
-            ),
-        };
-      }
+    _queries[parsed] = query;
+    if (query == _query && rows != null) {
+      categories = {
+        for (final row in rows)
+          '${row['id']}': Category.fromJson(
+            (row as Map).cast<String, dynamic>(),
+          ),
+      };
     }
     return parsed;
   }

@@ -1982,7 +1982,7 @@ abstract class AppLocalizations {
   /// Web path: public.common.dates.apiCredits
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 12 月 26 日'**
+  /// **'2026 年 12 月 27 日'**
   String get publicCommonDatesApiCredits;
 
   /// Web path: ui.entry.steps

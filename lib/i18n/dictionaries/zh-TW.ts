@@ -4994,9 +4994,9 @@ export const zhTW = {
       metadataTitle: "AssetPilot - 個人財務指揮中心",
       metadataDescription: "自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。",
       dates: {
-        apiCredits: "2026 年 12 月 26 日",
-        privacy: "2026 年 12 月 26 日",
-        terms: "2026 年 12 月 26 日",
+        apiCredits: "2026 年 12 月 27 日",
+        privacy: "2026 年 12 月 27 日",
+        terms: "2026 年 12 月 27 日",
       },
     },
     apiCreditsPage: {

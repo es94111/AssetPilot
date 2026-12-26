@@ -1750,7 +1750,7 @@
       "date": {}
     }
   },
-  "publicCommonDatesApiCredits": "2026 年 12 月 26 日",
+  "publicCommonDatesApiCredits": "2026 年 12 月 27 日",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"

@@ -316,7 +316,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'publicCommonPrivacy': '隱私權政策',
     'publicCommonTerms': '服務條款',
     'publicCommonLastUpdated': '最後更新日期：{date}',
-    'publicCommonDatesApiCredits': '2026 年 12 月 26 日',
+    'publicCommonDatesApiCredits': '2026 年 12 月 27 日',
     'uiEntrySteps': '第 {step} 步，共 {total} 步',
     'uiEntryPlace': '帳目存在這個網站自己的資料庫，由管理員保管。',
     'uiEntryLoginLine': '登入後繼續記帳',

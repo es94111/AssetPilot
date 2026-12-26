@@ -26,7 +26,7 @@ const LegalText legalPrivacy = (
   title: '隱私權政策',
   subtitle: '本政策說明我們如何收集、使用及保護您的個人資料，請詳細閱讀。',
   contents: '目錄',
-  updated: '最後更新日期：2026 年 12 月 26 日',
+  updated: '最後更新日期：2026 年 12 月 27 日',
   sections: [
     (title: '適用範圍', blocks: [
       (type: 'p', text: '本隱私權政策由 AssetPilot 發布，適用於 AssetPilot 應用程式與網頁服務的所有使用者。當您存取或使用本服務時，即表示您同意本政策所描述的資料處理方式。', items: []),
@@ -156,7 +156,7 @@ const LegalText legalTerms = (
   title: '服務條款',
   subtitle: '使用本服務前，請詳細閱讀以下條款。繼續使用即表示您同意本條款之內容。',
   contents: '目錄',
-  updated: '最後更新日期：2026 年 12 月 26 日',
+  updated: '最後更新日期：2026 年 12 月 27 日',
   sections: [
     (title: '服務說明', blocks: [
       (type: 'p', text: '「AssetPilot」是一款個人財務管理應用程式，提供記帳、預算管理、股票紀錄、報表分析等功能，並以網頁、Android 與 iOS 行動應用程式形式提供。', items: []),

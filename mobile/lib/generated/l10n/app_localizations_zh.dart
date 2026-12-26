@@ -1037,7 +1037,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 12 月 26 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 27 日';
 
   @override
   String uiEntrySteps(Object step, Object total) {
@@ -16352,7 +16352,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 12 月 26 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 27 日';
 
   @override
   String uiEntrySteps(Object step, Object total) {

@@ -222,6 +222,12 @@ func TestAppCallsAreServed(t *testing.T) {
 	if len(calls) < 100 {
 		t.Errorf("只找到 %d 個 App 呼叫的 API，尋找的規則可能失效", len(calls))
 	}
+	// 分組寫在 lib/api/ 的呼叫，路徑有的先取了名字，都要找得到。
+	for _, call := range []string{"PUT /api/tags/{}", "PATCH /api/user/webhooks/{}", "GET /api/user/webhooks/deliveries", "PUT /api/database/restic", "GET /api/user/mcp-credentials", "ANY /api/account/data-bundle"} {
+		if !slices.Contains(calls, call) {
+			t.Errorf("沒有找到 App 呼叫的 %s", call)
+		}
+	}
 	exists := served()
 	for _, call := range calls {
 		if !exists(call) {

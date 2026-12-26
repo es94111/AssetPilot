@@ -68,7 +68,7 @@ ApScaffold(
 - `ApCard.rows(header: ApCardHeader(title: '最近交易', link: '全部', onLink: ...), rows: [...])`：分隔線預設從文字開始；列前面沒有圖示時給 `dividerInset: 16`。
 - `ApRow(leading:, title:, subtitle:, amount:, note:, onTap:)`：一列 64 高。字級放大時金額自動換到下一行。設定頁的列用 `chevron: true`。主行後面的小標放 `tags`。
 - `ApDaySliver(date:, today:, expense:, rows:)`：放在 `CustomScrollView`，日期標題會黏在頂端。
-- `ApTicketStack(header:, tickets: [ApTicket(...)])`：接下來要付的錢。
+- `ApTicketStack(header:, tickets: [ApTicket(...)], footer:)`：接下來要付的錢。`footer` 放「還有 4 筆」這種一句話。
 
 ## 按鈕與選擇 `controls.dart`、`segments.dart`
 

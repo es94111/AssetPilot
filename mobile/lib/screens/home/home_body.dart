@@ -1,12 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../ledger_clock.dart';
 import '../../ui/ui.dart';
 import '../first_entry_card.dart';
 import 'home_actions.dart';
 import 'home_cards.dart';
 import 'home_controller.dart';
-import 'home_modules.dart';
+import 'home_goals.dart';
+import 'home_heatmap.dart';
+import 'home_invest.dart';
+import 'home_recent.dart';
+import 'home_spending.dart';
+import 'home_summary.dart';
+import 'home_upcoming.dart';
 import 'home_worth.dart';
 
 /// 讓首頁延伸到 iPhone 浮起的導覽下面，和 `ApScaffold` 同樣的做法。
@@ -60,16 +67,20 @@ class HomeBody extends StatelessWidget {
 
   static const _gap = 10.0;
 
+  /// 和選的月份無關的：都是「現在」的事。
+  static const _now = {'netWorth', 'upcoming', 'invest', 'goals'};
+
   @override
   Widget build(BuildContext context) {
     final data = home.data;
+    final latest = home.latest;
     // 第一次就讀不到：天空裡已經有說明與「再試一次」，下面不放空框。
-    if (data == null) {
+    if (latest == null) {
       return home.failed ? const SizedBox(height: 200) : const _FirstLoad();
     }
-    final notice = _notice();
+    final notice = data == null ? null : _notice();
     // 什麼都還沒有的新帳號：只說怎麼開始，不排一整頁空的卡片。
-    if (data.fresh) {
+    if (data != null && data.fresh) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -84,13 +95,15 @@ class HomeBody extends StatelessWidget {
         ],
       );
     }
-    // 過去的月份只看當月的事；總資產、接下來 7 天都是「現在」的事。
+    // 這個月讀不到，而且沒有上次的內容：原因寫在天空裡，下面只留和月份無關的。
+    final missing = data == null && home.failed;
+    final visible = home.layout.visible.toList();
     final modules = [
-      for (final id in home.layout.visible)
-        if (data.current ||
-            const {'recent', 'spending', 'heatmap'}.contains(id))
-          id,
+      for (final id in visible)
+        if (!missing || _now.contains(id)) id,
     ];
+    final todo = (data ?? latest).todo;
+    final kinds = todoKinds(todo, readOnly: readOnly);
     return LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
@@ -99,18 +112,30 @@ class HomeBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (notice != null) ...[notice, const SizedBox(height: _gap)],
-            HomeSummaryCard(data: data, actions: actions),
-            if (data.current && todoKinds(data.todo).isNotEmpty) ...[
+            if (!missing)
+              HomeSummaryCard(
+                data: data,
+                current: data?.current ?? home.isCurrent,
+                worth: visible.contains('netWorth') ? latest.worth : null,
+                actions: actions,
+              ),
+            if (kinds.isNotEmpty) ...[
+              if (!missing) const SizedBox(height: _gap),
+              HomeTodoRow(todo: todo, kinds: kinds, actions: actions),
+            ],
+            if (visible.isEmpty) ...[
               const SizedBox(height: _gap),
-              HomeTodoRow(todo: data.todo, actions: actions),
+              ApCard(
+                child: Text(
+                  trKey('uiHomeAllHidden'),
+                  textAlign: TextAlign.center,
+                  style: ApType.body.copyWith(color: context.ap.text2),
+                ),
+              ),
             ],
             if (wide) _columns(modules) else _stack(modules, wide: false),
             const SizedBox(height: 8),
-            _Footer(
-              savedAt: home.savedAt,
-              today: data.today,
-              onEdit: actions.editHome,
-            ),
+            _Footer(savedAt: home.savedAt, onEdit: actions.editHome),
           ],
         );
       },
@@ -127,8 +152,8 @@ class HomeBody extends StatelessWidget {
             : home.serverOld
             ? 'uiAppOldServerStale'
             : offline
-            ? 'uiAppHomeOffline'
-            : 'uiAppHomeStale',
+            ? 'uiHomeStaleOffline'
+            : 'uiHomeStaleFailed',
         {'time': time},
       ),
       onRetry: home.loading ? null : actions.retry,
@@ -162,7 +187,7 @@ class HomeBody extends StatelessWidget {
   }
 
   Widget _module(String id, bool wide) {
-    final data = home.data!;
+    final data = home.data, latest = home.latest!;
     return switch (id) {
       'recent' => HomeRecent(
         data: data,
@@ -177,25 +202,33 @@ class HomeBody extends StatelessWidget {
         actions: actions,
       ),
       'netWorth' => HomeWorthCard(
-        worth: data.worth,
+        worth: latest.worth,
         history: home.worth,
         hidden: hidden,
+        readOnly: readOnly,
         onRetry: () => home.retry(home.worth),
         actions: actions,
       ),
       'upcoming' => HomeUpcomingCard(
-        data: data,
+        upcoming: latest.upcoming,
         hidden: hidden,
         actions: actions,
       ),
-      'heatmap' => HomeHeatmap(data: data, hidden: hidden, actions: actions),
+      'heatmap' => HomeHeatmap(
+        data: data,
+        month: home.month,
+        hidden: hidden,
+        actions: actions,
+      ),
       'invest' => HomeInvestCard(
+        readOnly: readOnly,
         section: home.invest,
         onRetry: () => home.retry(home.invest),
         actions: actions,
       ),
       _ => HomeGoalsCard(
         readOnly: readOnly,
+        hidden: hidden,
         section: home.goals,
         onRetry: () => home.retry(home.goals),
         actions: actions,
@@ -204,9 +237,10 @@ class HomeBody extends StatelessWidget {
   }
 }
 
-/// 今天只寫時間，其他天加上日期。
+/// 帳本時區的時間：今天只寫時間，其他天加上日期。
 String homeTime(DateTime at) {
-  final now = DateTime.now();
+  final now = LedgerClock.now();
+  at = LedgerClock.at(at);
   String two(int n) => n.toString().padLeft(2, '0');
   final clock = '${two(at.hour)}:${two(at.minute)}';
   final sameDay =
@@ -215,14 +249,9 @@ String homeTime(DateTime at) {
 }
 
 class _Footer extends StatelessWidget {
-  const _Footer({
-    required this.savedAt,
-    required this.today,
-    required this.onEdit,
-  });
+  const _Footer({required this.savedAt, required this.onEdit});
 
   final DateTime? savedAt;
-  final DateTime today;
   final VoidCallback onEdit;
 
   @override

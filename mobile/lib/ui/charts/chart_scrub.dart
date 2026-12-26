@@ -76,6 +76,7 @@ class ApChartScrub extends StatefulWidget {
     required this.child,
     this.initial,
     this.onActivate,
+    this.onPick,
     this.actions = const {},
     this.exposePoints = true,
   });
@@ -97,6 +98,10 @@ class ApChartScrub extends StatefulWidget {
 
   /// 再點一次已經選到的那一點，或在上面按 Enter。
   final ValueChanged<int>? onActivate;
+
+  /// 點了哪一點，或在上面按 Enter。拖曳經過的不算。給了就取代 [onActivate]，由頁面
+  /// 記住選了誰，自己決定要不要打開。
+  final ValueChanged<int>? onPick;
 
   /// 還沒選時，報讀軟體與鍵盤從哪一點開始，預設最後一點。
   final int? initial;
@@ -131,12 +136,14 @@ class _ApChartScrubState extends State<ApChartScrub> {
     final size = context.size;
     if (size == null || widget.count == 0) return;
     final next = widget.indexAt(position, size);
-    if (toggle && next != null && next == widget.selected) {
+    final keep = widget.onPick != null;
+    if (toggle && !keep && next != null && next == widget.selected) {
       if (widget.onActivate case final open?) return open(next);
     }
-    _picked = toggle && next == widget.selected ? null : next;
+    _picked = toggle && !keep && next == widget.selected ? null : next;
     if (_picked == null && widget.selected != null) widget.onSelected(null);
     if (_picked == null) return;
+    if (toggle) widget.onPick?.call(next!);
     if (next == widget.selected) return;
     if (haptic) HapticFeedback.selectionClick();
     widget.onSelected(next);
@@ -173,8 +180,8 @@ class _ApChartScrubState extends State<ApChartScrub> {
       widget.onSelected(widget.count - 1);
     } else if (key == LogicalKeyboardKey.enter &&
         widget.selected != null &&
-        widget.onActivate != null) {
-      widget.onActivate!(widget.selected!);
+        (widget.onPick ?? widget.onActivate) != null) {
+      (widget.onPick ?? widget.onActivate)!(widget.selected!);
     } else if (key == LogicalKeyboardKey.escape && widget.selected != null) {
       widget.onSelected(null);
     } else {

@@ -10293,6 +10293,36 @@ abstract class AppLocalizations {
   /// **'{year} 年 {month} 月'**
   String uiShellMonthLabel(Object year, Object month);
 
+  /// Web path: ui.shell.month.current
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'回到本月'**
+  String get uiShellMonthCurrent;
+
+  /// Web path: ui.shell.todo.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有要處理的事'**
+  String get uiShellTodoEmpty;
+
+  /// Web path: ui.shell.todo.invoices
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 張發票待確認'**
+  String uiShellTodoInvoices(Object count);
+
+  /// Web path: ui.shell.todo.recurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆固定收支需要處理'**
+  String uiShellTodoRecurring(Object count);
+
+  /// Web path: ui.shell.todo.shortfall
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 帳戶餘額可能不夠'**
+  String uiShellTodoShortfall(Object date);
+
   /// Web path: ui.shell.unsent.description
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12531,6 +12561,12 @@ abstract class AppLocalizations {
   /// **'看圖'**
   String get uiChartShowChart;
 
+  /// Web path: ui.chart.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期'**
+  String get uiChartDate;
+
   /// Web path: ui.chart.item
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12578,6 +12614,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'{count} 天有花錢'**
   String uiChartSpentDays(Object count);
+
+  /// Web path: ui.chart.noSpend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有花錢'**
+  String get uiChartNoSpend;
+
+  /// Web path: ui.chart.noSpendYet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有支出'**
+  String get uiChartNoSpendYet;
+
+  /// Web path: ui.chart.notYet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒到'**
+  String get uiChartNotYet;
 
   /// Web path: ui.chart.now
   ///
@@ -12717,6 +12771,12 @@ abstract class AppLocalizations {
   /// **'沒有分類'**
   String get uiHomeUncategorized;
 
+  /// Web path: ui.home.allHidden
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'模組都關掉了，按下面的「編輯首頁」打開'**
+  String get uiHomeAllHidden;
+
   /// Web path: ui.home.updated
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12729,11 +12789,35 @@ abstract class AppLocalizations {
   /// **'全部交易'**
   String get uiHomeRecentAll;
 
+  /// Web path: ui.home.recent.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月還沒有交易'**
+  String get uiHomeRecentEmpty;
+
+  /// Web path: ui.home.recent.emptyPast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月沒有交易'**
+  String get uiHomeRecentEmptyPast;
+
   /// Web path: ui.home.spending.title
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'花在哪裡'**
   String get uiHomeSpendingTitle;
+
+  /// Web path: ui.home.spending.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記了支出就會出現分類'**
+  String get uiHomeSpendingEmpty;
+
+  /// Web path: ui.home.spending.emptyIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記了收入就會出現分類'**
+  String get uiHomeSpendingEmptyIncome;
 
   /// Web path: ui.home.spending.expenseMoreSame
   ///
@@ -12795,6 +12879,18 @@ abstract class AppLocalizations {
   /// **'和上個月一樣'**
   String get uiHomeSpendingEqualLast;
 
+  /// Web path: ui.home.spending.versus
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'和上月比'**
+  String get uiHomeSpendingVersus;
+
+  /// Web path: ui.home.spending.new
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上月沒有'**
+  String get uiHomeSpendingNew;
+
   /// Web path: ui.home.spending.same
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12807,11 +12903,83 @@ abstract class AppLocalizations {
   /// **'信用卡欠款'**
   String get uiHomeNetWorthDebt;
 
+  /// Web path: ui.home.netWorth.trendFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'走勢暫時讀不到'**
+  String get uiHomeNetWorthTrendFailed;
+
+  /// Web path: ui.home.netWorth.firstMonth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下個月就能看到和上月底的差別'**
+  String get uiHomeNetWorthFirstMonth;
+
+  /// Web path: ui.home.netWorth.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入帳戶，就能看到總共有多少'**
+  String get uiHomeNetWorthEmpty;
+
+  /// Web path: ui.home.netWorth.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增帳戶'**
+  String get uiHomeNetWorthAdd;
+
+  /// Web path: ui.home.netWorth.unpriced
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不含 {count} 檔沒有價格的股票'**
+  String uiHomeNetWorthUnpriced(Object count);
+
+  /// Web path: ui.home.netWorth.noRate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不含 {currencies}，還沒有匯率'**
+  String uiHomeNetWorthNoRate(Object currencies);
+
+  /// Web path: ui.home.balance.net
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月結餘'**
+  String get uiHomeBalanceNet;
+
+  /// Web path: ui.home.balance.income
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月收入'**
+  String get uiHomeBalanceIncome;
+
+  /// Web path: ui.home.balance.expense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月支出'**
+  String get uiHomeBalanceExpense;
+
+  /// Web path: ui.home.balance.incomePast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入'**
+  String get uiHomeBalanceIncomePast;
+
+  /// Web path: ui.home.balance.expensePast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出'**
+  String get uiHomeBalanceExpensePast;
+
   /// Web path: ui.home.upcoming.title
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'接下來 7 天'**
   String get uiHomeUpcomingTitle;
+
+  /// Web path: ui.home.upcoming.link
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'固定收支'**
+  String get uiHomeUpcomingLink;
 
   /// Web path: ui.home.upcoming.count
   ///
@@ -12831,6 +12999,18 @@ abstract class AppLocalizations {
   /// **'會收到 {amount}'**
   String uiHomeUpcomingIn(Object amount);
 
+  /// Web path: ui.home.upcoming.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 筆'**
+  String uiHomeUpcomingMore(Object count);
+
+  /// Web path: ui.home.upcoming.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'接下來 7 天沒有要付的錢'**
+  String get uiHomeUpcomingEmpty;
+
   /// Web path: ui.home.heatmap.calendar
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12842,6 +13022,120 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'看這天'**
   String get uiHomeHeatmapOpen;
+
+  /// Web path: ui.home.invest.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入持股，就能看到市值和損益'**
+  String get uiHomeInvestEmpty;
+
+  /// Web path: ui.home.invest.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增持股'**
+  String get uiHomeInvestAdd;
+
+  /// Web path: ui.home.goals.link
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部目標'**
+  String get uiHomeGoalsLink;
+
+  /// Web path: ui.home.goals.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'訂一個目標，看每天存到哪裡'**
+  String get uiHomeGoalsEmpty;
+
+  /// Web path: ui.home.goals.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增目標'**
+  String get uiHomeGoalsAdd;
+
+  /// Web path: ui.home.goals.left
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還差 {amount}'**
+  String uiHomeGoalsLeft(Object amount);
+
+  /// Web path: ui.home.goals.days
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {days} 天'**
+  String uiHomeGoalsDays(Object days);
+
+  /// Web path: ui.home.goals.behind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'進度少 {amount}'**
+  String uiHomeGoalsBehind(Object amount);
+
+  /// Web path: ui.home.goals.overdue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已過 {date}'**
+  String uiHomeGoalsOverdue(Object date);
+
+  /// Web path: ui.home.goals.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已達成'**
+  String get uiHomeGoalsDone;
+
+  /// Web path: ui.home.goals.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 個目標'**
+  String uiHomeGoalsMore(Object count);
+
+  /// Web path: ui.home.todo.look
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看帳戶'**
+  String get uiHomeTodoLook;
+
+  /// Web path: ui.home.todo.fix
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去處理'**
+  String get uiHomeTodoFix;
+
+  /// Web path: ui.home.todo.confirm
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去確認'**
+  String get uiHomeTodoConfirm;
+
+  /// Web path: ui.home.todo.sort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去分類'**
+  String get uiHomeTodoSort;
+
+  /// Web path: ui.home.todo.uncategorized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆沒有分類'**
+  String uiHomeTodoUncategorized(Object count);
+
+  /// Web path: ui.home.todo.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 件'**
+  String uiHomeTodoMore(Object count);
+
+  /// Web path: ui.home.stale.offline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上網路，這是 {time} 的內容'**
+  String uiHomeStaleOffline(Object time);
+
+  /// Web path: ui.home.stale.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時讀不到最新的資料，這是 {time} 的內容'**
+  String uiHomeStaleFailed(Object time);
 
   /// Web path: ui.home.welcome.title
   ///
@@ -12872,6 +13166,48 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'這本帳還沒有紀錄'**
   String get uiHomeWelcomeViewer;
+
+  /// Web path: ui.home.preset.daily
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天記帳'**
+  String get uiHomePresetDaily;
+
+  /// Web path: ui.home.preset.assets
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看資產'**
+  String get uiHomePresetAssets;
+
+  /// Web path: ui.home.preset.simple
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'簡單'**
+  String get uiHomePresetSimple;
+
+  /// Web path: ui.home.edit.top
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把{name}移到最上面'**
+  String uiHomeEditTop(Object name);
+
+  /// Web path: ui.home.edit.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'首頁已更新'**
+  String get uiHomeEditSaved;
+
+  /// Web path: ui.home.edit.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已復原'**
+  String get uiHomeEditUndone;
+
+  /// Web path: ui.home.edit.suggestInvest
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你有持股，打開就能看到市值和損益'**
+  String get uiHomeEditSuggestInvest;
 
   /// Web path: features.goals.savingsTitle
   ///
@@ -15966,29 +16302,11 @@ abstract class AppLocalizations {
   /// **'待處理，{count} 件'**
   String uiAppHomeTodoCount(Object count);
 
-  /// Web path: ui.appHome.todoEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'目前沒有要處理的事'**
-  String get uiAppHomeTodoEmpty;
-
-  /// Web path: ui.appHome.todoMore
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還有 {count} 件'**
-  String uiAppHomeTodoMore(Object count);
-
   /// Web path: ui.appHome.netWorth
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'總資產'**
   String get uiAppHomeNetWorth;
-
-  /// Web path: ui.appHome.monthExpense
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'本月支出'**
-  String get uiAppHomeMonthExpense;
 
   /// Web path: ui.appHome.unpriced
   ///
@@ -16002,54 +16320,6 @@ abstract class AppLocalizations {
   /// **'{codes} 沒有匯率，沒算進去'**
   String uiAppHomeNoRate(Object codes);
 
-  /// Web path: ui.appHome.invoices
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{count} 張發票待確認'**
-  String uiAppHomeInvoices(Object count);
-
-  /// Web path: ui.appHome.invoicesDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去確認'**
-  String get uiAppHomeInvoicesDo;
-
-  /// Web path: ui.appHome.uncategorized
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{count} 筆還沒分類'**
-  String uiAppHomeUncategorized(Object count);
-
-  /// Web path: ui.appHome.uncategorizedDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去分類'**
-  String get uiAppHomeUncategorizedDo;
-
-  /// Web path: ui.appHome.recurring
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{count} 筆固定收支停住了'**
-  String uiAppHomeRecurring(Object count);
-
-  /// Web path: ui.appHome.recurringDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去修正'**
-  String get uiAppHomeRecurringDo;
-
-  /// Web path: ui.appHome.shortfall
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{date} 銀行餘額可能不夠'**
-  String uiAppHomeShortfall(Object date);
-
-  /// Web path: ui.appHome.shortfallDo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'看帳戶'**
-  String get uiAppHomeShortfallDo;
-
   /// Web path: ui.appHome.recent
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16062,29 +16332,11 @@ abstract class AppLocalizations {
   /// **'全部'**
   String get uiAppHomeAll;
 
-  /// Web path: ui.appHome.recentEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還沒有紀錄'**
-  String get uiAppHomeRecentEmpty;
-
   /// Web path: ui.appHome.spending
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'花在哪裡'**
   String get uiAppHomeSpending;
-
-  /// Web path: ui.appHome.spendingEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還沒有支出'**
-  String get uiAppHomeSpendingEmpty;
-
-  /// Web path: ui.appHome.incomeEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還沒有收入'**
-  String get uiAppHomeIncomeEmpty;
 
   /// Web path: ui.appHome.total
   ///
@@ -16104,23 +16356,11 @@ abstract class AppLocalizations {
   /// **'少 {amount}'**
   String uiAppHomeRowLess(Object amount);
 
-  /// Web path: ui.appHome.rowSame
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'一樣'**
-  String get uiAppHomeRowSame;
-
   /// Web path: ui.appHome.upcoming
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'接下來 {days} 天'**
   String uiAppHomeUpcoming(Object days);
-
-  /// Web path: ui.appHome.upcomingEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'接下來 {days} 天沒有固定收支'**
-  String uiAppHomeUpcomingEmpty(Object days);
 
   /// Web path: ui.appHome.inDays
   ///
@@ -16182,12 +16422,6 @@ abstract class AppLocalizations {
   /// **'點一天看金額，再點一次看明細'**
   String get uiAppHomeHeatmapHint;
 
-  /// Web path: ui.appHome.marketValue
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'總市值'**
-  String get uiAppHomeMarketValue;
-
   /// Web path: ui.appHome.bookProfit
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16200,41 +16434,11 @@ abstract class AppLocalizations {
   /// **'持股'**
   String get uiAppHomeHoldings;
 
-  /// Web path: ui.appHome.investEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還沒有持股'**
-  String get uiAppHomeInvestEmpty;
-
   /// Web path: ui.appHome.goals
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'目標'**
   String get uiAppHomeGoals;
-
-  /// Web path: ui.appHome.goalsEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還沒有目標'**
-  String get uiAppHomeGoalsEmpty;
-
-  /// Web path: ui.appHome.goalDone
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'達成了'**
-  String get uiAppHomeGoalDone;
-
-  /// Web path: ui.appHome.goalBehind
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'進度落後'**
-  String get uiAppHomeGoalBehind;
-
-  /// Web path: ui.appHome.goalBy
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'{date} 前'**
-  String uiAppHomeGoalBy(Object date);
 
   /// Web path: ui.appHome.failed
   ///
@@ -16284,23 +16488,11 @@ abstract class AppLocalizations {
   /// **'拉動{name}'**
   String uiAppHomeEditDrag(Object name);
 
-  /// Web path: ui.appHome.editSaved
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'首頁改好了'**
-  String get uiAppHomeEditSaved;
-
   /// Web path: ui.appHome.editSavedHere
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'先存在這台裝置，連上網路後會同步'**
   String get uiAppHomeEditSavedHere;
-
-  /// Web path: ui.appHome.editRestored
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已改回原本的樣子'**
-  String get uiAppHomeEditRestored;
 
   /// Web path: ui.appHome.stale
   ///
@@ -16398,23 +16590,11 @@ abstract class AppLocalizations {
   /// **'{month} 月'**
   String uiAppHomeMonth(Object month);
 
-  /// Web path: ui.appHome.partial
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'有些沒算進去'**
-  String get uiAppHomePartial;
-
   /// Web path: ui.appHome.worthYear
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'近一年'**
   String get uiAppHomeWorthYear;
-
-  /// Web path: ui.appHome.worthEmpty
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'加入帳戶後，就能看到走勢'**
-  String get uiAppHomeWorthEmpty;
 
   /// Web path: ui.appHome.manageLedgers
   ///

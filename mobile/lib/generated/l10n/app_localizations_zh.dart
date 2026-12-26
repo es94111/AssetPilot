@@ -5875,6 +5875,27 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiShellMonthCurrent => '回到本月';
+
+  @override
+  String get uiShellTodoEmpty => '沒有要處理的事';
+
+  @override
+  String uiShellTodoInvoices(Object count) {
+    return '$count 張發票待確認';
+  }
+
+  @override
+  String uiShellTodoRecurring(Object count) {
+    return '$count 筆固定收支需要處理';
+  }
+
+  @override
+  String uiShellTodoShortfall(Object date) {
+    return '$date 帳戶餘額可能不夠';
+  }
+
+  @override
   String get uiShellUnsentDescription => '這些只存在這台裝置，還沒有記到帳本。';
 
   @override
@@ -7187,6 +7208,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiChartShowChart => '看圖';
 
   @override
+  String get uiChartDate => '日期';
+
+  @override
   String get uiChartItem => '項目';
 
   @override
@@ -7213,6 +7237,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String uiChartSpentDays(Object count) {
     return '$count 天有花錢';
   }
+
+  @override
+  String get uiChartNoSpend => '沒有花錢';
+
+  @override
+  String get uiChartNoSpendYet => '還沒有支出';
+
+  @override
+  String get uiChartNotYet => '還沒到';
 
   @override
   String get uiChartNow => '這段期間';
@@ -7298,6 +7331,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiHomeUncategorized => '沒有分類';
 
   @override
+  String get uiHomeAllHidden => '模組都關掉了，按下面的「編輯首頁」打開';
+
+  @override
   String uiHomeUpdated(Object time) {
     return '更新於 $time';
   }
@@ -7306,7 +7342,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiHomeRecentAll => '全部交易';
 
   @override
+  String get uiHomeRecentEmpty => '這個月還沒有交易';
+
+  @override
+  String get uiHomeRecentEmptyPast => '這個月沒有交易';
+
+  @override
   String get uiHomeSpendingTitle => '花在哪裡';
+
+  @override
+  String get uiHomeSpendingEmpty => '記了支出就會出現分類';
+
+  @override
+  String get uiHomeSpendingEmptyIncome => '記了收入就會出現分類';
 
   @override
   String uiHomeSpendingExpenseMoreSame(Object amount) {
@@ -7355,13 +7403,59 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiHomeSpendingEqualLast => '和上個月一樣';
 
   @override
+  String get uiHomeSpendingVersus => '和上月比';
+
+  @override
+  String get uiHomeSpendingNew => '上月沒有';
+
+  @override
   String get uiHomeSpendingSame => '相同';
 
   @override
   String get uiHomeNetWorthDebt => '信用卡欠款';
 
   @override
+  String get uiHomeNetWorthTrendFailed => '走勢暫時讀不到';
+
+  @override
+  String get uiHomeNetWorthFirstMonth => '下個月就能看到和上月底的差別';
+
+  @override
+  String get uiHomeNetWorthEmpty => '加入帳戶，就能看到總共有多少';
+
+  @override
+  String get uiHomeNetWorthAdd => '新增帳戶';
+
+  @override
+  String uiHomeNetWorthUnpriced(Object count) {
+    return '不含 $count 檔沒有價格的股票';
+  }
+
+  @override
+  String uiHomeNetWorthNoRate(Object currencies) {
+    return '不含 $currencies，還沒有匯率';
+  }
+
+  @override
+  String get uiHomeBalanceNet => '本月結餘';
+
+  @override
+  String get uiHomeBalanceIncome => '本月收入';
+
+  @override
+  String get uiHomeBalanceExpense => '本月支出';
+
+  @override
+  String get uiHomeBalanceIncomePast => '收入';
+
+  @override
+  String get uiHomeBalanceExpensePast => '支出';
+
+  @override
   String get uiHomeUpcomingTitle => '接下來 7 天';
+
+  @override
+  String get uiHomeUpcomingLink => '固定收支';
 
   @override
   String uiHomeUpcomingCount(Object count) {
@@ -7379,10 +7473,93 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String uiHomeUpcomingMore(Object count) {
+    return '還有 $count 筆';
+  }
+
+  @override
+  String get uiHomeUpcomingEmpty => '接下來 7 天沒有要付的錢';
+
+  @override
   String get uiHomeHeatmapCalendar => '行事曆';
 
   @override
   String get uiHomeHeatmapOpen => '看這天';
+
+  @override
+  String get uiHomeInvestEmpty => '加入持股，就能看到市值和損益';
+
+  @override
+  String get uiHomeInvestAdd => '新增持股';
+
+  @override
+  String get uiHomeGoalsLink => '全部目標';
+
+  @override
+  String get uiHomeGoalsEmpty => '訂一個目標，看每天存到哪裡';
+
+  @override
+  String get uiHomeGoalsAdd => '新增目標';
+
+  @override
+  String uiHomeGoalsLeft(Object amount) {
+    return '還差 $amount';
+  }
+
+  @override
+  String uiHomeGoalsDays(Object days) {
+    return '還有 $days 天';
+  }
+
+  @override
+  String uiHomeGoalsBehind(Object amount) {
+    return '進度少 $amount';
+  }
+
+  @override
+  String uiHomeGoalsOverdue(Object date) {
+    return '已過 $date';
+  }
+
+  @override
+  String get uiHomeGoalsDone => '已達成';
+
+  @override
+  String uiHomeGoalsMore(Object count) {
+    return '還有 $count 個目標';
+  }
+
+  @override
+  String get uiHomeTodoLook => '看帳戶';
+
+  @override
+  String get uiHomeTodoFix => '去處理';
+
+  @override
+  String get uiHomeTodoConfirm => '去確認';
+
+  @override
+  String get uiHomeTodoSort => '去分類';
+
+  @override
+  String uiHomeTodoUncategorized(Object count) {
+    return '$count 筆沒有分類';
+  }
+
+  @override
+  String uiHomeTodoMore(Object count) {
+    return '還有 $count 件';
+  }
+
+  @override
+  String uiHomeStaleOffline(Object time) {
+    return '連不上網路，這是 $time 的內容';
+  }
+
+  @override
+  String uiHomeStaleFailed(Object time) {
+    return '暫時讀不到最新的資料，這是 $time 的內容';
+  }
 
   @override
   String get uiHomeWelcomeTitle => '先記一筆今天花的錢';
@@ -7398,6 +7575,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiHomeWelcomeViewer => '這本帳還沒有紀錄';
+
+  @override
+  String get uiHomePresetDaily => '每天記帳';
+
+  @override
+  String get uiHomePresetAssets => '看資產';
+
+  @override
+  String get uiHomePresetSimple => '簡單';
+
+  @override
+  String uiHomeEditTop(Object name) {
+    return '把$name移到最上面';
+  }
+
+  @override
+  String get uiHomeEditSaved => '首頁已更新';
+
+  @override
+  String get uiHomeEditUndone => '已復原';
+
+  @override
+  String get uiHomeEditSuggestInvest => '你有持股，打開就能看到市值和損益';
 
   @override
   String get featuresGoalsSavingsTitle => '存錢目標';
@@ -9205,18 +9405,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppHomeTodoEmpty => '目前沒有要處理的事';
-
-  @override
-  String uiAppHomeTodoMore(Object count) {
-    return '還有 $count 件';
-  }
-
-  @override
   String get uiAppHomeNetWorth => '總資產';
-
-  @override
-  String get uiAppHomeMonthExpense => '本月支出';
 
   @override
   String uiAppHomeUnpriced(Object count) {
@@ -9229,54 +9418,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String uiAppHomeInvoices(Object count) {
-    return '$count 張發票待確認';
-  }
-
-  @override
-  String get uiAppHomeInvoicesDo => '去確認';
-
-  @override
-  String uiAppHomeUncategorized(Object count) {
-    return '$count 筆還沒分類';
-  }
-
-  @override
-  String get uiAppHomeUncategorizedDo => '去分類';
-
-  @override
-  String uiAppHomeRecurring(Object count) {
-    return '$count 筆固定收支停住了';
-  }
-
-  @override
-  String get uiAppHomeRecurringDo => '去修正';
-
-  @override
-  String uiAppHomeShortfall(Object date) {
-    return '$date 銀行餘額可能不夠';
-  }
-
-  @override
-  String get uiAppHomeShortfallDo => '看帳戶';
-
-  @override
   String get uiAppHomeRecent => '最近交易';
 
   @override
   String get uiAppHomeAll => '全部';
 
   @override
-  String get uiAppHomeRecentEmpty => '這個月還沒有紀錄';
-
-  @override
   String get uiAppHomeSpending => '花在哪裡';
-
-  @override
-  String get uiAppHomeSpendingEmpty => '這個月還沒有支出';
-
-  @override
-  String get uiAppHomeIncomeEmpty => '這個月還沒有收入';
 
   @override
   String uiAppHomeTotal(Object amount) {
@@ -9294,16 +9442,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppHomeRowSame => '一樣';
-
-  @override
   String uiAppHomeUpcoming(Object days) {
     return '接下來 $days 天';
-  }
-
-  @override
-  String uiAppHomeUpcomingEmpty(Object days) {
-    return '接下來 $days 天沒有固定收支';
   }
 
   @override
@@ -9339,33 +9479,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppHomeHeatmapHint => '點一天看金額，再點一次看明細';
 
   @override
-  String get uiAppHomeMarketValue => '總市值';
-
-  @override
   String get uiAppHomeBookProfit => '帳面損益';
 
   @override
   String get uiAppHomeHoldings => '持股';
 
   @override
-  String get uiAppHomeInvestEmpty => '還沒有持股';
-
-  @override
   String get uiAppHomeGoals => '目標';
-
-  @override
-  String get uiAppHomeGoalsEmpty => '還沒有目標';
-
-  @override
-  String get uiAppHomeGoalDone => '達成了';
-
-  @override
-  String get uiAppHomeGoalBehind => '進度落後';
-
-  @override
-  String uiAppHomeGoalBy(Object date) {
-    return '$date 前';
-  }
 
   @override
   String get uiAppHomeFailed => '這一塊暫時讀不到';
@@ -9400,13 +9520,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppHomeEditSaved => '首頁改好了';
-
-  @override
   String get uiAppHomeEditSavedHere => '先存在這台裝置，連上網路後會同步';
-
-  @override
-  String get uiAppHomeEditRestored => '已改回原本的樣子';
 
   @override
   String uiAppHomeStale(Object time) {
@@ -9471,13 +9585,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppHomePartial => '有些沒算進去';
-
-  @override
   String get uiAppHomeWorthYear => '近一年';
-
-  @override
-  String get uiAppHomeWorthEmpty => '加入帳戶後，就能看到走勢';
 
   @override
   String get uiAppHomeManageLedgers => '管理帳本';
@@ -15431,6 +15539,27 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiShellMonthCurrent => '回到本月';
+
+  @override
+  String get uiShellTodoEmpty => '沒有要處理的事';
+
+  @override
+  String uiShellTodoInvoices(Object count) {
+    return '$count 張發票待確認';
+  }
+
+  @override
+  String uiShellTodoRecurring(Object count) {
+    return '$count 筆固定收支需要處理';
+  }
+
+  @override
+  String uiShellTodoShortfall(Object date) {
+    return '$date 帳戶餘額可能不夠';
+  }
+
+  @override
   String get uiShellUnsentDescription => '這些只存在這台裝置，還沒有記到帳本。';
 
   @override
@@ -16743,6 +16872,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiChartShowChart => '看圖';
 
   @override
+  String get uiChartDate => '日期';
+
+  @override
   String get uiChartItem => '項目';
 
   @override
@@ -16769,6 +16901,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String uiChartSpentDays(Object count) {
     return '$count 天有花錢';
   }
+
+  @override
+  String get uiChartNoSpend => '沒有花錢';
+
+  @override
+  String get uiChartNoSpendYet => '還沒有支出';
+
+  @override
+  String get uiChartNotYet => '還沒到';
 
   @override
   String get uiChartNow => '這段期間';
@@ -16854,6 +16995,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiHomeUncategorized => '沒有分類';
 
   @override
+  String get uiHomeAllHidden => '模組都關掉了，按下面的「編輯首頁」打開';
+
+  @override
   String uiHomeUpdated(Object time) {
     return '更新於 $time';
   }
@@ -16862,7 +17006,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiHomeRecentAll => '全部交易';
 
   @override
+  String get uiHomeRecentEmpty => '這個月還沒有交易';
+
+  @override
+  String get uiHomeRecentEmptyPast => '這個月沒有交易';
+
+  @override
   String get uiHomeSpendingTitle => '花在哪裡';
+
+  @override
+  String get uiHomeSpendingEmpty => '記了支出就會出現分類';
+
+  @override
+  String get uiHomeSpendingEmptyIncome => '記了收入就會出現分類';
 
   @override
   String uiHomeSpendingExpenseMoreSame(Object amount) {
@@ -16911,13 +17067,59 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiHomeSpendingEqualLast => '和上個月一樣';
 
   @override
+  String get uiHomeSpendingVersus => '和上月比';
+
+  @override
+  String get uiHomeSpendingNew => '上月沒有';
+
+  @override
   String get uiHomeSpendingSame => '相同';
 
   @override
   String get uiHomeNetWorthDebt => '信用卡欠款';
 
   @override
+  String get uiHomeNetWorthTrendFailed => '走勢暫時讀不到';
+
+  @override
+  String get uiHomeNetWorthFirstMonth => '下個月就能看到和上月底的差別';
+
+  @override
+  String get uiHomeNetWorthEmpty => '加入帳戶，就能看到總共有多少';
+
+  @override
+  String get uiHomeNetWorthAdd => '新增帳戶';
+
+  @override
+  String uiHomeNetWorthUnpriced(Object count) {
+    return '不含 $count 檔沒有價格的股票';
+  }
+
+  @override
+  String uiHomeNetWorthNoRate(Object currencies) {
+    return '不含 $currencies，還沒有匯率';
+  }
+
+  @override
+  String get uiHomeBalanceNet => '本月結餘';
+
+  @override
+  String get uiHomeBalanceIncome => '本月收入';
+
+  @override
+  String get uiHomeBalanceExpense => '本月支出';
+
+  @override
+  String get uiHomeBalanceIncomePast => '收入';
+
+  @override
+  String get uiHomeBalanceExpensePast => '支出';
+
+  @override
   String get uiHomeUpcomingTitle => '接下來 7 天';
+
+  @override
+  String get uiHomeUpcomingLink => '固定收支';
 
   @override
   String uiHomeUpcomingCount(Object count) {
@@ -16935,10 +17137,93 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String uiHomeUpcomingMore(Object count) {
+    return '還有 $count 筆';
+  }
+
+  @override
+  String get uiHomeUpcomingEmpty => '接下來 7 天沒有要付的錢';
+
+  @override
   String get uiHomeHeatmapCalendar => '行事曆';
 
   @override
   String get uiHomeHeatmapOpen => '看這天';
+
+  @override
+  String get uiHomeInvestEmpty => '加入持股，就能看到市值和損益';
+
+  @override
+  String get uiHomeInvestAdd => '新增持股';
+
+  @override
+  String get uiHomeGoalsLink => '全部目標';
+
+  @override
+  String get uiHomeGoalsEmpty => '訂一個目標，看每天存到哪裡';
+
+  @override
+  String get uiHomeGoalsAdd => '新增目標';
+
+  @override
+  String uiHomeGoalsLeft(Object amount) {
+    return '還差 $amount';
+  }
+
+  @override
+  String uiHomeGoalsDays(Object days) {
+    return '還有 $days 天';
+  }
+
+  @override
+  String uiHomeGoalsBehind(Object amount) {
+    return '進度少 $amount';
+  }
+
+  @override
+  String uiHomeGoalsOverdue(Object date) {
+    return '已過 $date';
+  }
+
+  @override
+  String get uiHomeGoalsDone => '已達成';
+
+  @override
+  String uiHomeGoalsMore(Object count) {
+    return '還有 $count 個目標';
+  }
+
+  @override
+  String get uiHomeTodoLook => '看帳戶';
+
+  @override
+  String get uiHomeTodoFix => '去處理';
+
+  @override
+  String get uiHomeTodoConfirm => '去確認';
+
+  @override
+  String get uiHomeTodoSort => '去分類';
+
+  @override
+  String uiHomeTodoUncategorized(Object count) {
+    return '$count 筆沒有分類';
+  }
+
+  @override
+  String uiHomeTodoMore(Object count) {
+    return '還有 $count 件';
+  }
+
+  @override
+  String uiHomeStaleOffline(Object time) {
+    return '連不上網路，這是 $time 的內容';
+  }
+
+  @override
+  String uiHomeStaleFailed(Object time) {
+    return '暫時讀不到最新的資料，這是 $time 的內容';
+  }
 
   @override
   String get uiHomeWelcomeTitle => '先記一筆今天花的錢';
@@ -16954,6 +17239,29 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiHomeWelcomeViewer => '這本帳還沒有紀錄';
+
+  @override
+  String get uiHomePresetDaily => '每天記帳';
+
+  @override
+  String get uiHomePresetAssets => '看資產';
+
+  @override
+  String get uiHomePresetSimple => '簡單';
+
+  @override
+  String uiHomeEditTop(Object name) {
+    return '把$name移到最上面';
+  }
+
+  @override
+  String get uiHomeEditSaved => '首頁已更新';
+
+  @override
+  String get uiHomeEditUndone => '已復原';
+
+  @override
+  String get uiHomeEditSuggestInvest => '你有持股，打開就能看到市值和損益';
 
   @override
   String get featuresGoalsSavingsTitle => '存錢目標';
@@ -18761,18 +19069,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppHomeTodoEmpty => '目前沒有要處理的事';
-
-  @override
-  String uiAppHomeTodoMore(Object count) {
-    return '還有 $count 件';
-  }
-
-  @override
   String get uiAppHomeNetWorth => '總資產';
-
-  @override
-  String get uiAppHomeMonthExpense => '本月支出';
 
   @override
   String uiAppHomeUnpriced(Object count) {
@@ -18785,54 +19082,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String uiAppHomeInvoices(Object count) {
-    return '$count 張發票待確認';
-  }
-
-  @override
-  String get uiAppHomeInvoicesDo => '去確認';
-
-  @override
-  String uiAppHomeUncategorized(Object count) {
-    return '$count 筆還沒分類';
-  }
-
-  @override
-  String get uiAppHomeUncategorizedDo => '去分類';
-
-  @override
-  String uiAppHomeRecurring(Object count) {
-    return '$count 筆固定收支停住了';
-  }
-
-  @override
-  String get uiAppHomeRecurringDo => '去修正';
-
-  @override
-  String uiAppHomeShortfall(Object date) {
-    return '$date 銀行餘額可能不夠';
-  }
-
-  @override
-  String get uiAppHomeShortfallDo => '看帳戶';
-
-  @override
   String get uiAppHomeRecent => '最近交易';
 
   @override
   String get uiAppHomeAll => '全部';
 
   @override
-  String get uiAppHomeRecentEmpty => '這個月還沒有紀錄';
-
-  @override
   String get uiAppHomeSpending => '花在哪裡';
-
-  @override
-  String get uiAppHomeSpendingEmpty => '這個月還沒有支出';
-
-  @override
-  String get uiAppHomeIncomeEmpty => '這個月還沒有收入';
 
   @override
   String uiAppHomeTotal(Object amount) {
@@ -18850,16 +19106,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppHomeRowSame => '一樣';
-
-  @override
   String uiAppHomeUpcoming(Object days) {
     return '接下來 $days 天';
-  }
-
-  @override
-  String uiAppHomeUpcomingEmpty(Object days) {
-    return '接下來 $days 天沒有固定收支';
   }
 
   @override
@@ -18895,33 +19143,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppHomeHeatmapHint => '點一天看金額，再點一次看明細';
 
   @override
-  String get uiAppHomeMarketValue => '總市值';
-
-  @override
   String get uiAppHomeBookProfit => '帳面損益';
 
   @override
   String get uiAppHomeHoldings => '持股';
 
   @override
-  String get uiAppHomeInvestEmpty => '還沒有持股';
-
-  @override
   String get uiAppHomeGoals => '目標';
-
-  @override
-  String get uiAppHomeGoalsEmpty => '還沒有目標';
-
-  @override
-  String get uiAppHomeGoalDone => '達成了';
-
-  @override
-  String get uiAppHomeGoalBehind => '進度落後';
-
-  @override
-  String uiAppHomeGoalBy(Object date) {
-    return '$date 前';
-  }
 
   @override
   String get uiAppHomeFailed => '這一塊暫時讀不到';
@@ -18956,13 +19184,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppHomeEditSaved => '首頁改好了';
-
-  @override
   String get uiAppHomeEditSavedHere => '先存在這台裝置，連上網路後會同步';
-
-  @override
-  String get uiAppHomeEditRestored => '已改回原本的樣子';
 
   @override
   String uiAppHomeStale(Object time) {
@@ -19027,13 +19249,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppHomePartial => '有些沒算進去';
-
-  @override
   String get uiAppHomeWorthYear => '近一年';
-
-  @override
-  String get uiAppHomeWorthEmpty => '加入帳戶後，就能看到走勢';
 
   @override
   String get uiAppHomeManageLedgers => '管理帳本';

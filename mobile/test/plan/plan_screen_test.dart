@@ -88,7 +88,7 @@ void main() {
     server.home['layout'] = {'order': homeModuleIds, 'hidden': <String>[]};
     await open(tester, DashboardScreen(preferenceUserId: 'demo'));
     final all = find.bySemanticsLabel(
-      '${trKey('uiAppHomeGoals')}，${trKey('uiAppHomeAll')}',
+      '${trKey('uiAppHomeGoals')}，${trKey('uiHomeGoalsLink')}',
     );
     await tap(tester, all);
     expect(find.byType(PlanScreen), findsOneWidget);

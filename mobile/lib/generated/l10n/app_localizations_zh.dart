@@ -1726,6 +1726,471 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
+  String get uiTransferDatabaseTitle => '備份整個網站';
+
+  @override
+  String get uiTransferDatabaseHint => '包含所有使用者、所有帳本。只有超級管理員可以操作。';
+
+  @override
+  String get uiTransferDatabaseDownloadTitle => '下載一份備份';
+
+  @override
+  String get uiTransferDatabaseDownloadHint => '檔案用你設的密語加密，忘記密語就打不開。';
+
+  @override
+  String get uiTransferDatabaseRestoreTitle => '用備份還原';
+
+  @override
+  String get uiTransferDatabaseRestoreHint =>
+      '會用備份蓋掉現在的全部資料。可以用 .apb 或舊版的 .sql。';
+
+  @override
+  String get uiTransferDatabaseChoose => '選擇備份檔案';
+
+  @override
+  String get uiTransferDatabaseDownloaded => '備份下載好了。把檔案和密語分開保管。';
+
+  @override
+  String get uiTransferDatabaseDownloadOffline => '網路中斷，沒有下載成功。連上網路後再試一次。';
+
+  @override
+  String get uiTransferPassphraseDownload => '下載整個網站的備份';
+
+  @override
+  String get uiTransferPassphraseCloud => '上傳備份到 MEGA S4';
+
+  @override
+  String get uiTransferPassphraseHint => '先設一組密語來加密備份。以後還原要用同一組，忘記就打不開。';
+
+  @override
+  String get uiTransferPassphraseRule => '至少 16 個字。和備份檔分開保管。';
+
+  @override
+  String get uiTransferPassphraseDownloadGo => '下載備份';
+
+  @override
+  String get uiTransferPassphraseCloudGo => '上傳備份';
+
+  @override
+  String get uiTransferPassphraseDownloadWorking => '正在準備備份，資料多的話要幾分鐘。先留在這一頁。';
+
+  @override
+  String get uiTransferPassphraseCloudWorking => '正在上傳，資料多的話要幾分鐘。先留在這一頁。';
+
+  @override
+  String get uiTransferRestoreWord => '還原';
+
+  @override
+  String get uiTransferRestoreTitle => '用備份蓋掉整個網站？';
+
+  @override
+  String get uiTransferRestoreImpact =>
+      '所有使用者現在的帳、帳戶、設定都會換成備份當時的內容。備份之後新增或修改的都會不見。';
+
+  @override
+  String get uiTransferRestoreFile => '要用的備份：';
+
+  @override
+  String get uiTransferRestoreCopy => '開始以前，伺服器會先用下面的密語把現在的資料另存一份副本。';
+
+  @override
+  String get uiTransferRestoreOthers => '還原期間所有人都不能使用，最久 30 分鐘。';
+
+  @override
+  String get uiTransferRestoreAfter => '完成後要重新登入。中途失敗時，伺服器會自動換回現在的資料。';
+
+  @override
+  String get uiTransferRestoreBackupFirst => '先下載現在的備份';
+
+  @override
+  String get uiTransferRestoreOldPassphrase => '當時備份用的那一組密語。';
+
+  @override
+  String uiTransferRestoreType(Object word) {
+    return '輸入「$word」才能繼續';
+  }
+
+  @override
+  String get uiTransferRestoreGo => '還原整個網站';
+
+  @override
+  String get uiTransferRestoreIdentity => '正在確認是你本人…';
+
+  @override
+  String get uiTransferRestoreDone => '還原好了，請重新登入';
+
+  @override
+  String get uiTransferRestoreDoneHint => '網站現在是備份當時的內容。';
+
+  @override
+  String get uiTransferRestoreFailed => '沒有還原成功';
+
+  @override
+  String get uiTransferMegaHint => '把加密的整站備份放到雲端，主機壞掉時還找得回來。';
+
+  @override
+  String get uiTransferMegaUnset => '還沒設定';
+
+  @override
+  String uiTransferMegaMissing(Object count) {
+    return '還少 $count 項設定，補齊以後才能上傳。';
+  }
+
+  @override
+  String get uiTransferMegaUpload => '上傳一份備份';
+
+  @override
+  String get uiTransferMegaReadOnly => '只有超級管理員可以上傳或更改設定。';
+
+  @override
+  String get uiTransferMegaKeepKey => '留空就沿用原本的。';
+
+  @override
+  String get uiTransferMegaSaved => '存好設定，馬上生效。';
+
+  @override
+  String get uiTransferMegaUnsure =>
+      '沒收到回應，不確定有沒有上傳完成。到 MEGA S4 看有沒有剛剛這個時間的檔案；沒有的話再上傳一次，多一份也不影響舊的。';
+
+  @override
+  String get uiTransferMegaSaveUnknown =>
+      '沒收到回應，不確定有沒有存好，現在也讀不到設定。連上網路後重新整理，看上面的設定和你填的一不一樣。';
+
+  @override
+  String get uiTransferResticHint => '伺服器自動定期備份整個網站，不必有人在旁邊。';
+
+  @override
+  String get uiTransferResticNever => '還沒備份過';
+
+  @override
+  String get uiTransferResticRunning => '正在備份，可以離開這一頁，伺服器會繼續做完。';
+
+  @override
+  String get uiTransferResticQueued => '已經排進去，輪到就會開始。可以離開這一頁。';
+
+  @override
+  String get uiTransferResticNotReady => '主機還沒有準備好備份的位置和密語，要先由管理主機的人設定。';
+
+  @override
+  String get uiTransferResticMinimumHint => '超過天數的會刪除，但至少留這麼多份。';
+
+  @override
+  String get uiTransferResticLoadFailed => '讀不到備份狀態，每十秒會自動再試。';
+
+  @override
+  String get uiTransferResticStale => '更新不到最新狀態，下面是上次讀到的。每十秒會自動再試。';
+
+  @override
+  String get uiTransferResticSaveUnsure =>
+      '沒收到回應，不確定有沒有存好。連上網路後重新整理，看看條件是不是你填的。';
+
+  @override
+  String get uiTransferResticNotSaved => '伺服器現在還是原本的條件，可能沒有存好。再存一次。';
+
+  @override
+  String get uiTransferResticStartUnsure =>
+      '沒收到回應，不確定有沒有排進去。上面的狀態會自動更新，沒有變成「等待執行」或「備份中」再按一次。';
+
+  @override
+  String get uiAppBackupDone => '還原好了';
+
+  @override
+  String get uiAppBackupUploading => '正在上傳備份。傳完以前不要關掉 App，否則會取消。';
+
+  @override
+  String get uiAppBackupHandling => '備份傳完了，伺服器正在還原，最久 30 分鐘。';
+
+  @override
+  String get uiAppBackupStay => '送出以後讓 App 開著，不要切到別的 App，也不要關掉螢幕。';
+
+  @override
+  String uiAppBackupGot(Object size) {
+    return '已經收到 $size。';
+  }
+
+  @override
+  String uiAppBackupSent(Object sent, Object total) {
+    return '已經傳了 $sent，共 $total。';
+  }
+
+  @override
+  String get uiAppBackupNotKept => '你沒有選存放的位置，備份沒有留下來。要留一份就再下載一次。';
+
+  @override
+  String get uiAppBackupNotABackup =>
+      '收到的不是備份檔，所以沒有存下來。可能是公共 Wi-Fi 要先登入，連好以後再試一次。';
+
+  @override
+  String get uiAppBackupNotSent => '連不上伺服器，還沒有開始。連上網路後再試一次。';
+
+  @override
+  String get uiAppBackupSending => '還原還在進行，先不要再還原一次。';
+
+  @override
+  String get uiAppBackupChecking => '沒收到伺服器的回應，不確定有沒有還原完成。正在向伺服器查結果，先不要再還原一次。';
+
+  @override
+  String get uiAppBackupPaused => '伺服器現在暫停使用，可能還在還原。先不要再還原一次，有結果會寫在這裡。';
+
+  @override
+  String get uiAppBackupUnreachable => '現在連不上伺服器，查不到有沒有還原完成。先不要再還原一次，連上後會自動再查。';
+
+  @override
+  String get uiAppBackupCheckNow => '現在查';
+
+  @override
+  String get uiAppBackupNoTrace =>
+      '伺服器沒有這次還原的紀錄，現在也沒有在還原，可能沒有開始。先看看資料是不是備份當時的內容，再決定要不要重來。';
+
+  @override
+  String get uiAppBackupUndone => '中途失敗，已經換回還原前的資料。';
+
+  @override
+  String get uiAppBackupStuck => '中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。';
+
+  @override
+  String get uiAppBackupIncomplete => '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。';
+
+  @override
+  String get uiAppBackupWrongPhrase => '密語不對或檔案不完整，所以沒有還原，資料沒有改變。';
+
+  @override
+  String get uiAppBackupRefused => '伺服器沒有接受這次還原，資料沒有改變。';
+
+  @override
+  String get uiAppBackupSignedOut => '登入失效了，可能是網站已經還原完成。重新登入後再打開備份的畫面看結果。';
+
+  @override
+  String get uiAppBackupEditRestic => '改備份條件';
+
+  @override
+  String get uiAppBackupWrongDays => '填 1 到 3,650 的整數。';
+
+  @override
+  String get uiAppBackupWrongLeast => '填 8 到 10,000 的整數。';
+
+  @override
+  String uiAppBackupMegaUnsure(Object now) {
+    return '沒收到回應，不確定有沒有存好。伺服器現在的設定是：$now。和你填的不同就再存一次。金鑰不會顯示，改過金鑰的話請再存一次。';
+  }
+
+  @override
+  String get featuresDataTransferMessagesDbExportFailed => '資料庫備份失敗';
+
+  @override
+  String get featuresDataTransferMessagesDbRestoreFailed => '資料庫還原失敗';
+
+  @override
+  String featuresDataTransferMessagesUploadedTo(Object bucket, Object key) {
+    return '已上傳至 $bucket/$key';
+  }
+
+  @override
+  String get featuresDataTransferMessagesMegaBackupFailed => 'MEGA S4 備份失敗';
+
+  @override
+  String get featuresDataTransferMessagesSaveFailed => '設定儲存失敗';
+
+  @override
+  String get featuresDataTransferResticTitle => 'Restic 定期備份';
+
+  @override
+  String get featuresDataTransferResticLastResult => '上次執行';
+
+  @override
+  String get featuresDataTransferResticLastSuccess => '最近成功快照';
+
+  @override
+  String get featuresDataTransferResticNextRun => '下次執行（臺北時間）';
+
+  @override
+  String get featuresDataTransferResticNone => '—';
+
+  @override
+  String get featuresDataTransferResticStatusQueued => '等待執行';
+
+  @override
+  String get featuresDataTransferResticStatusRunning => '備份中';
+
+  @override
+  String get featuresDataTransferResticStatusSuccess => '成功';
+
+  @override
+  String get featuresDataTransferResticStatusFailed => '失敗';
+
+  @override
+  String get featuresDataTransferResticEnabled => '啟用自動備份';
+
+  @override
+  String get featuresDataTransferResticInterval => '備份頻率（臺北時間）';
+
+  @override
+  String featuresDataTransferResticHours(Object count) {
+    return '每 $count 小時';
+  }
+
+  @override
+  String get featuresDataTransferResticRetention => '保留天數';
+
+  @override
+  String get featuresDataTransferResticMinimum => '最低保留份數';
+
+  @override
+  String get featuresDataTransferResticSave => '儲存備份條件';
+
+  @override
+  String get featuresDataTransferResticSaved => '已儲存備份條件。';
+
+  @override
+  String get featuresDataTransferResticStart => '立即備份';
+
+  @override
+  String get featuresDataTransferResticEnqueued => '已排入備份。';
+
+  @override
+  String featuresDataTransferResticKnownGaps(Object count) {
+    return '最近成功的快照有 $count 筆已知歷史缺件，詳情已寫入備份清單。';
+  }
+
+  @override
+  String get featuresDataTransferResticMaintenanceFailed =>
+      '快照已備份，清理或檢查備份庫時發生錯誤。';
+
+  @override
+  String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
+
+  @override
+  String get featuresDataTransferResticErrorsDatabase_connection_failed =>
+      '無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。';
+
+  @override
+  String get featuresDataTransferResticErrorsDatabase_export_failed =>
+      '資料庫匯出失敗，請檢查維護連線及匯出權限。';
+
+  @override
+  String get featuresDataTransferResticErrorsApp_data_read_failed =>
+      '無法完整讀取應用資料目錄。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_missing =>
+      '新發現的附件原檔缺失，這次快照未列為成功。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_read_failed =>
+      '無法讀取附件原檔，請檢查照片儲存設定。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_size_changed =>
+      '附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_decryption_failed =>
+      '新發現的照片無法解密，請檢查應用金鑰。';
+
+  @override
+  String get featuresDataTransferResticErrorsInvalid_known_gaps =>
+      '已知歷史缺件的部署設定格式錯誤。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_unavailable =>
+      '無法完成 MEGA S4 備份庫操作。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_locked =>
+      '備份庫正被其他工作鎖定。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_credentials_invalid =>
+      '備份庫密語不正確。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_not_initialized =>
+      'MEGA S4 的 Restic 備份庫尚未初始化。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestic_unavailable =>
+      '執行環境缺少 Restic。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_incomplete =>
+      'Restic 建立的快照不完整。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_verification_failed =>
+      'MEGA S4 上的快照或清單驗證失敗。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestore_in_progress =>
+      '資料庫正在還原，請等還原完成後再備份。';
+
+  @override
+  String get featuresDataTransferDatabaseDownload => '下載加密備份';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseLabel => '備份密語';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseConfirmation => '再次輸入密語';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseHelp =>
+      '請使用至少 16 個字元且不超過 1 KiB 的密語。還原時需要原密語，請與備份檔分開保管。';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseMismatch => '兩次輸入的密語不一致。';
+
+  @override
+  String get featuresDataTransferDatabaseLegacyPassphraseHelp =>
+      '請設定一組新密語，保護還原前建立的回復副本。';
+
+  @override
+  String get featuresDataTransferDatabaseInvalidBackup =>
+      '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
+
+  @override
+  String get featuresDataTransferDatabaseUploadTooLarge =>
+      '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
+
+  @override
+  String featuresDataTransferDatabaseSnapshotLocation(Object path) {
+    return '還原前的加密副本位於 $path。';
+  }
+
+  @override
+  String get featuresDataTransferMegaTitle => 'MEGA S4 雲端備份';
+
+  @override
+  String get featuresDataTransferMegaState => '狀態：';
+
+  @override
+  String get featuresDataTransferMegaConfigured => '已設定';
+
+  @override
+  String get featuresDataTransferMegaNotConfigured => '尚未完整設定';
+
+  @override
+  String get featuresDataTransferMegaBucket => 'Bucket：';
+
+  @override
+  String get featuresDataTransferMegaConfigure => '設定';
+
+  @override
+  String get featuresDataTransferMegaFormHelp =>
+      '設定寫入伺服器持久化設定檔，立即生效。金鑰欄位請重新輸入，不會預填。';
+
+  @override
+  String get featuresDataTransferMegaBucketName => 'Bucket 名稱';
+
+  @override
+  String get featuresDataTransferMegaPrefix => 'Prefix（選填）';
+
+  @override
+  String get featuresDataTransferMegaEndpoint => 'Endpoint（選填，留空自動推算）';
+
+  @override
+  String get featuresDataTransferMegaSaveSettings => '儲存設定';
+
+  @override
   String get featuresAccountsTypeLabelsSecurities => '證券帳戶';
 
   @override
@@ -5013,6 +5478,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
 
   @override
+  String get uiAdminAboutBackup => '看上次備份是什麼時候、有沒有成功。';
+
+  @override
   String get uiAdminAboutTime => '時鐘差太多，登入和 Passkey 可能會失敗。';
 
   @override
@@ -6135,6 +6603,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiAdminPhotosHowTo =>
+      '用下面的指令產生一組金鑰，填進主機的環境變數，再重新啟動。金鑰要另外備份，弄丟就打不開照片。';
+
+  @override
   String get uiAdminPhotosCompressTitle => '壓縮雲端上的照片';
 
   @override
@@ -6175,6 +6647,57 @@ class AppLocalizationsZh extends AppLocalizations {
   ) {
     return '看了 $scanned 張，壓縮了 $done 張，略過 $skipped 張，$failed 張沒有成功，省下 $size。';
   }
+
+  @override
+  String get uiAdminBackupAuto => '自動備份';
+
+  @override
+  String get uiAdminBackupAutoHint => '用 Restic 定時把資料庫和照片加密，存到 MEGA S4。';
+
+  @override
+  String get uiAdminBackupAutoHidden => '自動備份的狀態只有超級管理員看得到。';
+
+  @override
+  String get uiAdminBackupAutoOff => '已設定，但沒有打開';
+
+  @override
+  String uiAdminBackupFailed(Object time) {
+    return '$time 那次備份失敗。';
+  }
+
+  @override
+  String get uiAdminBackupState => '現在';
+
+  @override
+  String uiAdminBackupEvery(Object hours) {
+    return '每 $hours 小時一次';
+  }
+
+  @override
+  String get uiAdminBackupKeep => '保留';
+
+  @override
+  String uiAdminBackupKeepValue(Object days, Object count) {
+    return '$days 天，至少 $count 份';
+  }
+
+  @override
+  String get uiAdminBackupManual => '自己下載或上傳';
+
+  @override
+  String get uiAdminBackupManualHint => '把整個資料庫加密成一個檔案，自己收好，或上傳到 MEGA S4。';
+
+  @override
+  String get uiAdminBackupLastManual => '最近一次';
+
+  @override
+  String get uiAdminBackupNeverManual => '沒有紀錄';
+
+  @override
+  String get uiAdminBackupByMega => '上傳到 MEGA S4';
+
+  @override
+  String get uiAdminBackupByDownload => '下載';
 
   @override
   String get uiAdminKeysPurposeJwt => '登入';
@@ -7834,9 +8357,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppAdminAiTestUnsure => '沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。';
-
-  @override
-  String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
 
   @override
   String get uiAppAdminLoginsMore => '更多';
@@ -12640,6 +13160,471 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
+  String get uiTransferDatabaseTitle => '備份整個網站';
+
+  @override
+  String get uiTransferDatabaseHint => '包含所有使用者、所有帳本。只有超級管理員可以操作。';
+
+  @override
+  String get uiTransferDatabaseDownloadTitle => '下載一份備份';
+
+  @override
+  String get uiTransferDatabaseDownloadHint => '檔案用你設的密語加密，忘記密語就打不開。';
+
+  @override
+  String get uiTransferDatabaseRestoreTitle => '用備份還原';
+
+  @override
+  String get uiTransferDatabaseRestoreHint =>
+      '會用備份蓋掉現在的全部資料。可以用 .apb 或舊版的 .sql。';
+
+  @override
+  String get uiTransferDatabaseChoose => '選擇備份檔案';
+
+  @override
+  String get uiTransferDatabaseDownloaded => '備份下載好了。把檔案和密語分開保管。';
+
+  @override
+  String get uiTransferDatabaseDownloadOffline => '網路中斷，沒有下載成功。連上網路後再試一次。';
+
+  @override
+  String get uiTransferPassphraseDownload => '下載整個網站的備份';
+
+  @override
+  String get uiTransferPassphraseCloud => '上傳備份到 MEGA S4';
+
+  @override
+  String get uiTransferPassphraseHint => '先設一組密語來加密備份。以後還原要用同一組，忘記就打不開。';
+
+  @override
+  String get uiTransferPassphraseRule => '至少 16 個字。和備份檔分開保管。';
+
+  @override
+  String get uiTransferPassphraseDownloadGo => '下載備份';
+
+  @override
+  String get uiTransferPassphraseCloudGo => '上傳備份';
+
+  @override
+  String get uiTransferPassphraseDownloadWorking => '正在準備備份，資料多的話要幾分鐘。先留在這一頁。';
+
+  @override
+  String get uiTransferPassphraseCloudWorking => '正在上傳，資料多的話要幾分鐘。先留在這一頁。';
+
+  @override
+  String get uiTransferRestoreWord => '還原';
+
+  @override
+  String get uiTransferRestoreTitle => '用備份蓋掉整個網站？';
+
+  @override
+  String get uiTransferRestoreImpact =>
+      '所有使用者現在的帳、帳戶、設定都會換成備份當時的內容。備份之後新增或修改的都會不見。';
+
+  @override
+  String get uiTransferRestoreFile => '要用的備份：';
+
+  @override
+  String get uiTransferRestoreCopy => '開始以前，伺服器會先用下面的密語把現在的資料另存一份副本。';
+
+  @override
+  String get uiTransferRestoreOthers => '還原期間所有人都不能使用，最久 30 分鐘。';
+
+  @override
+  String get uiTransferRestoreAfter => '完成後要重新登入。中途失敗時，伺服器會自動換回現在的資料。';
+
+  @override
+  String get uiTransferRestoreBackupFirst => '先下載現在的備份';
+
+  @override
+  String get uiTransferRestoreOldPassphrase => '當時備份用的那一組密語。';
+
+  @override
+  String uiTransferRestoreType(Object word) {
+    return '輸入「$word」才能繼續';
+  }
+
+  @override
+  String get uiTransferRestoreGo => '還原整個網站';
+
+  @override
+  String get uiTransferRestoreIdentity => '正在確認是你本人…';
+
+  @override
+  String get uiTransferRestoreDone => '還原好了，請重新登入';
+
+  @override
+  String get uiTransferRestoreDoneHint => '網站現在是備份當時的內容。';
+
+  @override
+  String get uiTransferRestoreFailed => '沒有還原成功';
+
+  @override
+  String get uiTransferMegaHint => '把加密的整站備份放到雲端，主機壞掉時還找得回來。';
+
+  @override
+  String get uiTransferMegaUnset => '還沒設定';
+
+  @override
+  String uiTransferMegaMissing(Object count) {
+    return '還少 $count 項設定，補齊以後才能上傳。';
+  }
+
+  @override
+  String get uiTransferMegaUpload => '上傳一份備份';
+
+  @override
+  String get uiTransferMegaReadOnly => '只有超級管理員可以上傳或更改設定。';
+
+  @override
+  String get uiTransferMegaKeepKey => '留空就沿用原本的。';
+
+  @override
+  String get uiTransferMegaSaved => '存好設定，馬上生效。';
+
+  @override
+  String get uiTransferMegaUnsure =>
+      '沒收到回應，不確定有沒有上傳完成。到 MEGA S4 看有沒有剛剛這個時間的檔案；沒有的話再上傳一次，多一份也不影響舊的。';
+
+  @override
+  String get uiTransferMegaSaveUnknown =>
+      '沒收到回應，不確定有沒有存好，現在也讀不到設定。連上網路後重新整理，看上面的設定和你填的一不一樣。';
+
+  @override
+  String get uiTransferResticHint => '伺服器自動定期備份整個網站，不必有人在旁邊。';
+
+  @override
+  String get uiTransferResticNever => '還沒備份過';
+
+  @override
+  String get uiTransferResticRunning => '正在備份，可以離開這一頁，伺服器會繼續做完。';
+
+  @override
+  String get uiTransferResticQueued => '已經排進去，輪到就會開始。可以離開這一頁。';
+
+  @override
+  String get uiTransferResticNotReady => '主機還沒有準備好備份的位置和密語，要先由管理主機的人設定。';
+
+  @override
+  String get uiTransferResticMinimumHint => '超過天數的會刪除，但至少留這麼多份。';
+
+  @override
+  String get uiTransferResticLoadFailed => '讀不到備份狀態，每十秒會自動再試。';
+
+  @override
+  String get uiTransferResticStale => '更新不到最新狀態，下面是上次讀到的。每十秒會自動再試。';
+
+  @override
+  String get uiTransferResticSaveUnsure =>
+      '沒收到回應，不確定有沒有存好。連上網路後重新整理，看看條件是不是你填的。';
+
+  @override
+  String get uiTransferResticNotSaved => '伺服器現在還是原本的條件，可能沒有存好。再存一次。';
+
+  @override
+  String get uiTransferResticStartUnsure =>
+      '沒收到回應，不確定有沒有排進去。上面的狀態會自動更新，沒有變成「等待執行」或「備份中」再按一次。';
+
+  @override
+  String get uiAppBackupDone => '還原好了';
+
+  @override
+  String get uiAppBackupUploading => '正在上傳備份。傳完以前不要關掉 App，否則會取消。';
+
+  @override
+  String get uiAppBackupHandling => '備份傳完了，伺服器正在還原，最久 30 分鐘。';
+
+  @override
+  String get uiAppBackupStay => '送出以後讓 App 開著，不要切到別的 App，也不要關掉螢幕。';
+
+  @override
+  String uiAppBackupGot(Object size) {
+    return '已經收到 $size。';
+  }
+
+  @override
+  String uiAppBackupSent(Object sent, Object total) {
+    return '已經傳了 $sent，共 $total。';
+  }
+
+  @override
+  String get uiAppBackupNotKept => '你沒有選存放的位置，備份沒有留下來。要留一份就再下載一次。';
+
+  @override
+  String get uiAppBackupNotABackup =>
+      '收到的不是備份檔，所以沒有存下來。可能是公共 Wi-Fi 要先登入，連好以後再試一次。';
+
+  @override
+  String get uiAppBackupNotSent => '連不上伺服器，還沒有開始。連上網路後再試一次。';
+
+  @override
+  String get uiAppBackupSending => '還原還在進行，先不要再還原一次。';
+
+  @override
+  String get uiAppBackupChecking => '沒收到伺服器的回應，不確定有沒有還原完成。正在向伺服器查結果，先不要再還原一次。';
+
+  @override
+  String get uiAppBackupPaused => '伺服器現在暫停使用，可能還在還原。先不要再還原一次，有結果會寫在這裡。';
+
+  @override
+  String get uiAppBackupUnreachable => '現在連不上伺服器，查不到有沒有還原完成。先不要再還原一次，連上後會自動再查。';
+
+  @override
+  String get uiAppBackupCheckNow => '現在查';
+
+  @override
+  String get uiAppBackupNoTrace =>
+      '伺服器沒有這次還原的紀錄，現在也沒有在還原，可能沒有開始。先看看資料是不是備份當時的內容，再決定要不要重來。';
+
+  @override
+  String get uiAppBackupUndone => '中途失敗，已經換回還原前的資料。';
+
+  @override
+  String get uiAppBackupStuck => '中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。';
+
+  @override
+  String get uiAppBackupIncomplete => '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。';
+
+  @override
+  String get uiAppBackupWrongPhrase => '密語不對或檔案不完整，所以沒有還原，資料沒有改變。';
+
+  @override
+  String get uiAppBackupRefused => '伺服器沒有接受這次還原，資料沒有改變。';
+
+  @override
+  String get uiAppBackupSignedOut => '登入失效了，可能是網站已經還原完成。重新登入後再打開備份的畫面看結果。';
+
+  @override
+  String get uiAppBackupEditRestic => '改備份條件';
+
+  @override
+  String get uiAppBackupWrongDays => '填 1 到 3,650 的整數。';
+
+  @override
+  String get uiAppBackupWrongLeast => '填 8 到 10,000 的整數。';
+
+  @override
+  String uiAppBackupMegaUnsure(Object now) {
+    return '沒收到回應，不確定有沒有存好。伺服器現在的設定是：$now。和你填的不同就再存一次。金鑰不會顯示，改過金鑰的話請再存一次。';
+  }
+
+  @override
+  String get featuresDataTransferMessagesDbExportFailed => '資料庫備份失敗';
+
+  @override
+  String get featuresDataTransferMessagesDbRestoreFailed => '資料庫還原失敗';
+
+  @override
+  String featuresDataTransferMessagesUploadedTo(Object bucket, Object key) {
+    return '已上傳至 $bucket/$key';
+  }
+
+  @override
+  String get featuresDataTransferMessagesMegaBackupFailed => 'MEGA S4 備份失敗';
+
+  @override
+  String get featuresDataTransferMessagesSaveFailed => '設定儲存失敗';
+
+  @override
+  String get featuresDataTransferResticTitle => 'Restic 定期備份';
+
+  @override
+  String get featuresDataTransferResticLastResult => '上次執行';
+
+  @override
+  String get featuresDataTransferResticLastSuccess => '最近成功快照';
+
+  @override
+  String get featuresDataTransferResticNextRun => '下次執行（臺北時間）';
+
+  @override
+  String get featuresDataTransferResticNone => '—';
+
+  @override
+  String get featuresDataTransferResticStatusQueued => '等待執行';
+
+  @override
+  String get featuresDataTransferResticStatusRunning => '備份中';
+
+  @override
+  String get featuresDataTransferResticStatusSuccess => '成功';
+
+  @override
+  String get featuresDataTransferResticStatusFailed => '失敗';
+
+  @override
+  String get featuresDataTransferResticEnabled => '啟用自動備份';
+
+  @override
+  String get featuresDataTransferResticInterval => '備份頻率（臺北時間）';
+
+  @override
+  String featuresDataTransferResticHours(Object count) {
+    return '每 $count 小時';
+  }
+
+  @override
+  String get featuresDataTransferResticRetention => '保留天數';
+
+  @override
+  String get featuresDataTransferResticMinimum => '最低保留份數';
+
+  @override
+  String get featuresDataTransferResticSave => '儲存備份條件';
+
+  @override
+  String get featuresDataTransferResticSaved => '已儲存備份條件。';
+
+  @override
+  String get featuresDataTransferResticStart => '立即備份';
+
+  @override
+  String get featuresDataTransferResticEnqueued => '已排入備份。';
+
+  @override
+  String featuresDataTransferResticKnownGaps(Object count) {
+    return '最近成功的快照有 $count 筆已知歷史缺件，詳情已寫入備份清單。';
+  }
+
+  @override
+  String get featuresDataTransferResticMaintenanceFailed =>
+      '快照已備份，清理或檢查備份庫時發生錯誤。';
+
+  @override
+  String get featuresDataTransferResticRequestFailed => '備份操作失敗，請查看容器日誌。';
+
+  @override
+  String get featuresDataTransferResticErrorsDatabase_connection_failed =>
+      '無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。';
+
+  @override
+  String get featuresDataTransferResticErrorsDatabase_export_failed =>
+      '資料庫匯出失敗，請檢查維護連線及匯出權限。';
+
+  @override
+  String get featuresDataTransferResticErrorsApp_data_read_failed =>
+      '無法完整讀取應用資料目錄。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_missing =>
+      '新發現的附件原檔缺失，這次快照未列為成功。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_read_failed =>
+      '無法讀取附件原檔，請檢查照片儲存設定。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_size_changed =>
+      '附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。';
+
+  @override
+  String get featuresDataTransferResticErrorsAttachment_decryption_failed =>
+      '新發現的照片無法解密，請檢查應用金鑰。';
+
+  @override
+  String get featuresDataTransferResticErrorsInvalid_known_gaps =>
+      '已知歷史缺件的部署設定格式錯誤。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_unavailable =>
+      '無法完成 MEGA S4 備份庫操作。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_locked =>
+      '備份庫正被其他工作鎖定。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_credentials_invalid =>
+      '備份庫密語不正確。';
+
+  @override
+  String get featuresDataTransferResticErrorsRepository_not_initialized =>
+      'MEGA S4 的 Restic 備份庫尚未初始化。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestic_unavailable =>
+      '執行環境缺少 Restic。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_incomplete =>
+      'Restic 建立的快照不完整。';
+
+  @override
+  String get featuresDataTransferResticErrorsSnapshot_verification_failed =>
+      'MEGA S4 上的快照或清單驗證失敗。';
+
+  @override
+  String get featuresDataTransferResticErrorsRestore_in_progress =>
+      '資料庫正在還原，請等還原完成後再備份。';
+
+  @override
+  String get featuresDataTransferDatabaseDownload => '下載加密備份';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseLabel => '備份密語';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseConfirmation => '再次輸入密語';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseHelp =>
+      '請使用至少 16 個字元且不超過 1 KiB 的密語。還原時需要原密語，請與備份檔分開保管。';
+
+  @override
+  String get featuresDataTransferDatabasePassphraseMismatch => '兩次輸入的密語不一致。';
+
+  @override
+  String get featuresDataTransferDatabaseLegacyPassphraseHelp =>
+      '請設定一組新密語，保護還原前建立的回復副本。';
+
+  @override
+  String get featuresDataTransferDatabaseInvalidBackup =>
+      '請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。';
+
+  @override
+  String get featuresDataTransferDatabaseUploadTooLarge =>
+      '備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。';
+
+  @override
+  String featuresDataTransferDatabaseSnapshotLocation(Object path) {
+    return '還原前的加密副本位於 $path。';
+  }
+
+  @override
+  String get featuresDataTransferMegaTitle => 'MEGA S4 雲端備份';
+
+  @override
+  String get featuresDataTransferMegaState => '狀態：';
+
+  @override
+  String get featuresDataTransferMegaConfigured => '已設定';
+
+  @override
+  String get featuresDataTransferMegaNotConfigured => '尚未完整設定';
+
+  @override
+  String get featuresDataTransferMegaBucket => 'Bucket：';
+
+  @override
+  String get featuresDataTransferMegaConfigure => '設定';
+
+  @override
+  String get featuresDataTransferMegaFormHelp =>
+      '設定寫入伺服器持久化設定檔，立即生效。金鑰欄位請重新輸入，不會預填。';
+
+  @override
+  String get featuresDataTransferMegaBucketName => 'Bucket 名稱';
+
+  @override
+  String get featuresDataTransferMegaPrefix => 'Prefix（選填）';
+
+  @override
+  String get featuresDataTransferMegaEndpoint => 'Endpoint（選填，留空自動推算）';
+
+  @override
+  String get featuresDataTransferMegaSaveSettings => '儲存設定';
+
+  @override
   String get featuresAccountsTypeLabelsSecurities => '證券帳戶';
 
   @override
@@ -15927,6 +16912,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
 
   @override
+  String get uiAdminAboutBackup => '看上次備份是什麼時候、有沒有成功。';
+
+  @override
   String get uiAdminAboutTime => '時鐘差太多，登入和 Passkey 可能會失敗。';
 
   @override
@@ -17049,6 +18037,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiAdminPhotosHowTo =>
+      '用下面的指令產生一組金鑰，填進主機的環境變數，再重新啟動。金鑰要另外備份，弄丟就打不開照片。';
+
+  @override
   String get uiAdminPhotosCompressTitle => '壓縮雲端上的照片';
 
   @override
@@ -17089,6 +18081,57 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   ) {
     return '看了 $scanned 張，壓縮了 $done 張，略過 $skipped 張，$failed 張沒有成功，省下 $size。';
   }
+
+  @override
+  String get uiAdminBackupAuto => '自動備份';
+
+  @override
+  String get uiAdminBackupAutoHint => '用 Restic 定時把資料庫和照片加密，存到 MEGA S4。';
+
+  @override
+  String get uiAdminBackupAutoHidden => '自動備份的狀態只有超級管理員看得到。';
+
+  @override
+  String get uiAdminBackupAutoOff => '已設定，但沒有打開';
+
+  @override
+  String uiAdminBackupFailed(Object time) {
+    return '$time 那次備份失敗。';
+  }
+
+  @override
+  String get uiAdminBackupState => '現在';
+
+  @override
+  String uiAdminBackupEvery(Object hours) {
+    return '每 $hours 小時一次';
+  }
+
+  @override
+  String get uiAdminBackupKeep => '保留';
+
+  @override
+  String uiAdminBackupKeepValue(Object days, Object count) {
+    return '$days 天，至少 $count 份';
+  }
+
+  @override
+  String get uiAdminBackupManual => '自己下載或上傳';
+
+  @override
+  String get uiAdminBackupManualHint => '把整個資料庫加密成一個檔案，自己收好，或上傳到 MEGA S4。';
+
+  @override
+  String get uiAdminBackupLastManual => '最近一次';
+
+  @override
+  String get uiAdminBackupNeverManual => '沒有紀錄';
+
+  @override
+  String get uiAdminBackupByMega => '上傳到 MEGA S4';
+
+  @override
+  String get uiAdminBackupByDownload => '下載';
 
   @override
   String get uiAdminKeysPurposeJwt => '登入';
@@ -18748,9 +19791,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppAdminAiTestUnsure => '沒收到回應，不確定有沒有連上。測試不會改到設定，可以再測一次。';
-
-  @override
-  String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
 
   @override
   String get uiAppAdminLoginsMore => '更多';

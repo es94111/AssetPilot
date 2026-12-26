@@ -113,6 +113,7 @@ class ApiClient {
     '/api/stock-recurring',
     '/api/stock-realized',
     '/api/stock-realized-pl',
+    '/api/stock-performance',
     '/api/stock-settings',
     '/api/exchange-rates',
     // 010-bank-broker-reconciliation（issue #251）：對帳匯入讀寫帳本交易，

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { canManageLedger, canWriteLedger, resolveLedgerAccess, isLedgerDataPath, ledgerFileUrl } from "../../lib/ledgerPolicy.ts";
 import { safeOAuthReturnTo } from "../../lib/loginReturn.ts";
@@ -79,4 +80,19 @@ test("owner and editor mutations are authorized", () => {
       { allowed: true, role },
     );
   }
+});
+
+// 三邊的名單少一個，那一頁看共用帳本時就會拿到個人帳本的數字。
+test("the web, the server and the app send the same paths to the selected ledger", () => {
+  const listed = (file: string, start: string, end: string) => {
+    const text = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+    const from = text.indexOf(start);
+    assert.notEqual(from, -1, file);
+    const body = text.slice(from + start.length, text.indexOf(end, from + start.length)).replace(/^\s*\/\/.*$/gm, '');
+    return [...body.matchAll(/["'](\/api\/[^"']+)["']/g)].map(([, path]) => path).sort();
+  };
+  const web = listed('lib/ledgerPolicy.ts', 'const LEDGER_DATA_API_PREFIXES = [', '];');
+  assert.ok(web.length > 20);
+  assert.deepEqual(listed('server/internal/ledger/policy.go', 'var dataPaths = []string{', '\n}'), web);
+  assert.deepEqual(listed('mobile/lib/api_client.dart', '_ledgerDataPrefixes = <String>[', '];'), web);
 });

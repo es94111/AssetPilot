@@ -137,6 +137,19 @@ test('先選檔案、後選信用卡，正負號照信用卡重新判斷，改�
   await expect(page.getByText('+20', { exact: true })).toBeVisible();
 });
 
+test('格式存好以後再選信用卡，正負號照存好的', async ({ authedPage: page }) => {
+  await callApi(page, 'POST', '/api/accounts', { name: '現金回饋卡', category: 'credit_card', initialBalance: 0, currency: 'TWD' });
+  await page.goto('/finance/reconciliation');
+  await pick(page, '日期,說明,金額\n2026/12/01,超商,65\n2026/12/02,退款,-20\n');
+  await page.getByText('檔案格式', { exact: true }).click();
+  await page.getByLabel('把這個格式存起來').fill('我的銀行');
+  await page.getByRole('button', { name: '存好格式' }).click();
+  await expect(page.getByLabel('存好的格式')).toHaveValue(/.+/);
+  await page.getByLabel('是哪個帳戶的明細').selectOption({ label: '現金回饋卡' });
+  await expect(page.getByLabel('金額欄的正負')).toHaveValue('signed');
+  await expect(page.getByText('+65', { exact: true })).toBeVisible();
+});
+
 test('檢視者看得到歷次結果，不能匯入也不能標示', async ({ authedPage: page, testUser }) => {
   const ledger = await createSharedLedger(page, '家用');
   const reply = await page.request.post('/api/reconciliation/import', {

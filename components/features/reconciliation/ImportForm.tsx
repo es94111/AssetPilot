@@ -74,6 +74,9 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
     if (saved?.profile && picked) { change(fitProfile(saved.profile, picked.text)); setProfileId(id); }
   }, [profiles.data, picked, change]);
 
+  /** 剛存好的格式是確認過的，之後選了信用卡也不再自動改正負號。刪掉時 id 是空的。 */
+  const keepSaved = (id: string) => { if (id) setOwn(settings); setProfileId(id); };
+
   async function choose(file: File | undefined) {
     if (!file || saving) return;
     setError(null);
@@ -206,7 +209,7 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
               open={adjusting} onToggle={(event) => setAdjusting(event.currentTarget.open)} title={t('ui.reconcile.format.title')}
               hint={profileId ? t('ui.reconcile.format.using', { name: profiles.data?.profiles.find(({ id }) => id === profileId)?.name ?? '' }) : undefined}
             >
-              <FormatFields settings={settings} headers={headers} issue={issue} locked={saving} profiles={profiles} profileId={profileId} ledgerId={ledgerId} onChange={change} onApply={applyProfile} onSaved={setProfileId} />
+              <FormatFields settings={settings} headers={headers} issue={issue} locked={saving} profiles={profiles} profileId={profileId} ledgerId={ledgerId} onChange={change} onApply={applyProfile} onSaved={keepSaved} />
             </Disclosure>
           </>
         )}

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-8.1.1-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-8.2.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">

@@ -809,6 +809,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiSettingsNotifyKindsUnread => '讀不到通知的種類';
 
   @override
+  String uiSettingsNotifyKindOn(Object name) {
+    return '「$name」會通知你';
+  }
+
+  @override
+  String uiSettingsNotifyKindOff(Object name) {
+    return '「$name」不再通知';
+  }
+
+  @override
   String get uiSettingsNotifyBill => '帳單到期';
 
   @override
@@ -827,7 +837,76 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiSettingsNotifyDividendHint => '股利發放日當天';
 
   @override
+  String get uiSettingsNotifyDevices => '收通知的裝置';
+
+  @override
+  String get uiSettingsNotifyDevicesHint => '換手機或不用的裝置，可以從這裡拿掉。';
+
+  @override
+  String get uiSettingsNotifyDevicesNone => '還沒有裝置';
+
+  @override
+  String get uiSettingsNotifyDevicesNoneHint => '打開通知後，會出現在這裡，也可以傳一則測試。';
+
+  @override
+  String get uiSettingsNotifyDevicesUnread => '讀不到收通知的裝置';
+
+  @override
+  String uiSettingsNotifySince(Object when) {
+    return '$when 打開';
+  }
+
+  @override
+  String uiSettingsNotifyLast(Object when) {
+    return '上次收到 $when';
+  }
+
+  @override
+  String get uiSettingsNotifyNever => '還沒收到過';
+
+  @override
+  String get uiSettingsNotifyDead => '送不到，已經停了';
+
+  @override
+  String get uiSettingsNotifyRemove => '拿掉';
+
+  @override
+  String uiSettingsNotifyRemoveName(Object name) {
+    return '拿掉 $name';
+  }
+
+  @override
+  String get uiSettingsNotifyRemoveTitle => '拿掉這台裝置？';
+
+  @override
+  String get uiSettingsNotifyRemoveEffect => '它不會再收到推播通知';
+
+  @override
+  String get uiSettingsNotifyRemoveKeep => '它不會被登出，帳目也不會變';
+
+  @override
+  String get uiSettingsNotifyRemoveAgain => '想再收到，要用那台裝置重新打開通知';
+
+  @override
+  String uiSettingsNotifyRemoved(Object name) {
+    return '已拿掉「$name」';
+  }
+
+  @override
   String get uiSettingsNotifyTest => '傳送測試通知';
+
+  @override
+  String uiSettingsNotifyTestSent(Object count) {
+    return '測試通知送到 $count 台裝置了。沒看到的話，看看是不是開了勿擾模式。';
+  }
+
+  @override
+  String uiSettingsNotifyTestFailed(Object reason) {
+    return '測試通知送不出去：$reason';
+  }
+
+  @override
+  String get uiSettingsNotifyTestUnsure => '沒收到回應，不確定有沒有送出去。看看裝置有沒有跳出通知。';
 
   @override
   String get uiSettingsHomeYou => '你和一起記帳的人';
@@ -10640,6 +10719,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppPushKindsHint => '和網頁版共用，每一台打開通知的裝置都會收到。';
+
+  @override
+  String uiAppPushPhoneName(Object system) {
+    return 'AssetPilot App（$system）';
+  }
+
+  @override
+  String get uiAppPushRemoveAgain => '想再收到，打開「在這支手機通知我」就好';
+
+  @override
+  String get uiAppPushOtherPhones =>
+      '別支手機的 App 不會列在這裡。不想讓它收到通知，到「帳號與安全」把那支手機登出。';
+
+  @override
+  String get uiAppPushWebClosed => '這個網站還沒有開放瀏覽器的通知，要由管理員設定。';
+
+  @override
+  String get uiAppPushTestWeb => '傳送測試通知到瀏覽器';
+
+  @override
+  String get uiAppPushTestWebHint => '測試通知只會傳到上面的瀏覽器，不會傳到手機 App。';
+
+  @override
+  String get uiAppPushTestNone => '沒有裝置收得到通知，可能已經被拿掉了。先打開通知，再試一次。';
 
   @override
   String get uiAppSettingsCaptureHint => '把刷卡通知變成等你確認的草稿';
@@ -15677,6 +15780,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiSettingsNotifyKindsUnread => '讀不到通知的種類';
 
   @override
+  String uiSettingsNotifyKindOn(Object name) {
+    return '「$name」會通知你';
+  }
+
+  @override
+  String uiSettingsNotifyKindOff(Object name) {
+    return '「$name」不再通知';
+  }
+
+  @override
   String get uiSettingsNotifyBill => '帳單到期';
 
   @override
@@ -15695,7 +15808,76 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiSettingsNotifyDividendHint => '股利發放日當天';
 
   @override
+  String get uiSettingsNotifyDevices => '收通知的裝置';
+
+  @override
+  String get uiSettingsNotifyDevicesHint => '換手機或不用的裝置，可以從這裡拿掉。';
+
+  @override
+  String get uiSettingsNotifyDevicesNone => '還沒有裝置';
+
+  @override
+  String get uiSettingsNotifyDevicesNoneHint => '打開通知後，會出現在這裡，也可以傳一則測試。';
+
+  @override
+  String get uiSettingsNotifyDevicesUnread => '讀不到收通知的裝置';
+
+  @override
+  String uiSettingsNotifySince(Object when) {
+    return '$when 打開';
+  }
+
+  @override
+  String uiSettingsNotifyLast(Object when) {
+    return '上次收到 $when';
+  }
+
+  @override
+  String get uiSettingsNotifyNever => '還沒收到過';
+
+  @override
+  String get uiSettingsNotifyDead => '送不到，已經停了';
+
+  @override
+  String get uiSettingsNotifyRemove => '拿掉';
+
+  @override
+  String uiSettingsNotifyRemoveName(Object name) {
+    return '拿掉 $name';
+  }
+
+  @override
+  String get uiSettingsNotifyRemoveTitle => '拿掉這台裝置？';
+
+  @override
+  String get uiSettingsNotifyRemoveEffect => '它不會再收到推播通知';
+
+  @override
+  String get uiSettingsNotifyRemoveKeep => '它不會被登出，帳目也不會變';
+
+  @override
+  String get uiSettingsNotifyRemoveAgain => '想再收到，要用那台裝置重新打開通知';
+
+  @override
+  String uiSettingsNotifyRemoved(Object name) {
+    return '已拿掉「$name」';
+  }
+
+  @override
   String get uiSettingsNotifyTest => '傳送測試通知';
+
+  @override
+  String uiSettingsNotifyTestSent(Object count) {
+    return '測試通知送到 $count 台裝置了。沒看到的話，看看是不是開了勿擾模式。';
+  }
+
+  @override
+  String uiSettingsNotifyTestFailed(Object reason) {
+    return '測試通知送不出去：$reason';
+  }
+
+  @override
+  String get uiSettingsNotifyTestUnsure => '沒收到回應，不確定有沒有送出去。看看裝置有沒有跳出通知。';
 
   @override
   String get uiSettingsHomeYou => '你和一起記帳的人';
@@ -25508,6 +25690,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppPushKindsHint => '和網頁版共用，每一台打開通知的裝置都會收到。';
+
+  @override
+  String uiAppPushPhoneName(Object system) {
+    return 'AssetPilot App（$system）';
+  }
+
+  @override
+  String get uiAppPushRemoveAgain => '想再收到，打開「在這支手機通知我」就好';
+
+  @override
+  String get uiAppPushOtherPhones =>
+      '別支手機的 App 不會列在這裡。不想讓它收到通知，到「帳號與安全」把那支手機登出。';
+
+  @override
+  String get uiAppPushWebClosed => '這個網站還沒有開放瀏覽器的通知，要由管理員設定。';
+
+  @override
+  String get uiAppPushTestWeb => '傳送測試通知到瀏覽器';
+
+  @override
+  String get uiAppPushTestWebHint => '測試通知只會傳到上面的瀏覽器，不會傳到手機 App。';
+
+  @override
+  String get uiAppPushTestNone => '沒有裝置收得到通知，可能已經被拿掉了。先打開通知，再試一次。';
 
   @override
   String get uiAppSettingsCaptureHint => '把刷卡通知變成等你確認的草稿';

@@ -1361,6 +1361,22 @@
     "description": "Web path: ui.settings.notify.kindsUnread",
     "x-webPath": "ui.settings.notify.kindsUnread"
   },
+  "uiSettingsNotifyKindOn": "「{name}」會通知你",
+  "@uiSettingsNotifyKindOn": {
+    "description": "Web path: ui.settings.notify.kindOn",
+    "x-webPath": "ui.settings.notify.kindOn",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiSettingsNotifyKindOff": "「{name}」不再通知",
+  "@uiSettingsNotifyKindOff": {
+    "description": "Web path: ui.settings.notify.kindOff",
+    "x-webPath": "ui.settings.notify.kindOff",
+    "placeholders": {
+      "name": {}
+    }
+  },
   "uiSettingsNotifyBill": "帳單到期",
   "@uiSettingsNotifyBill": {
     "description": "Web path: ui.settings.notify.bill",
@@ -1391,10 +1407,123 @@
     "description": "Web path: ui.settings.notify.dividendHint",
     "x-webPath": "ui.settings.notify.dividendHint"
   },
+  "uiSettingsNotifyDevices": "收通知的裝置",
+  "@uiSettingsNotifyDevices": {
+    "description": "Web path: ui.settings.notify.devices",
+    "x-webPath": "ui.settings.notify.devices"
+  },
+  "uiSettingsNotifyDevicesHint": "換手機或不用的裝置，可以從這裡拿掉。",
+  "@uiSettingsNotifyDevicesHint": {
+    "description": "Web path: ui.settings.notify.devicesHint",
+    "x-webPath": "ui.settings.notify.devicesHint"
+  },
+  "uiSettingsNotifyDevicesNone": "還沒有裝置",
+  "@uiSettingsNotifyDevicesNone": {
+    "description": "Web path: ui.settings.notify.devicesNone",
+    "x-webPath": "ui.settings.notify.devicesNone"
+  },
+  "uiSettingsNotifyDevicesNoneHint": "打開通知後，會出現在這裡，也可以傳一則測試。",
+  "@uiSettingsNotifyDevicesNoneHint": {
+    "description": "Web path: ui.settings.notify.devicesNoneHint",
+    "x-webPath": "ui.settings.notify.devicesNoneHint"
+  },
+  "uiSettingsNotifyDevicesUnread": "讀不到收通知的裝置",
+  "@uiSettingsNotifyDevicesUnread": {
+    "description": "Web path: ui.settings.notify.devicesUnread",
+    "x-webPath": "ui.settings.notify.devicesUnread"
+  },
+  "uiSettingsNotifySince": "{when} 打開",
+  "@uiSettingsNotifySince": {
+    "description": "Web path: ui.settings.notify.since",
+    "x-webPath": "ui.settings.notify.since",
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "uiSettingsNotifyLast": "上次收到 {when}",
+  "@uiSettingsNotifyLast": {
+    "description": "Web path: ui.settings.notify.last",
+    "x-webPath": "ui.settings.notify.last",
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "uiSettingsNotifyNever": "還沒收到過",
+  "@uiSettingsNotifyNever": {
+    "description": "Web path: ui.settings.notify.never",
+    "x-webPath": "ui.settings.notify.never"
+  },
+  "uiSettingsNotifyDead": "送不到，已經停了",
+  "@uiSettingsNotifyDead": {
+    "description": "Web path: ui.settings.notify.dead",
+    "x-webPath": "ui.settings.notify.dead"
+  },
+  "uiSettingsNotifyRemove": "拿掉",
+  "@uiSettingsNotifyRemove": {
+    "description": "Web path: ui.settings.notify.remove",
+    "x-webPath": "ui.settings.notify.remove"
+  },
+  "uiSettingsNotifyRemoveName": "拿掉 {name}",
+  "@uiSettingsNotifyRemoveName": {
+    "description": "Web path: ui.settings.notify.removeName",
+    "x-webPath": "ui.settings.notify.removeName",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiSettingsNotifyRemoveTitle": "拿掉這台裝置？",
+  "@uiSettingsNotifyRemoveTitle": {
+    "description": "Web path: ui.settings.notify.removeTitle",
+    "x-webPath": "ui.settings.notify.removeTitle"
+  },
+  "uiSettingsNotifyRemoveEffect": "它不會再收到推播通知",
+  "@uiSettingsNotifyRemoveEffect": {
+    "description": "Web path: ui.settings.notify.removeEffect",
+    "x-webPath": "ui.settings.notify.removeEffect"
+  },
+  "uiSettingsNotifyRemoveKeep": "它不會被登出，帳目也不會變",
+  "@uiSettingsNotifyRemoveKeep": {
+    "description": "Web path: ui.settings.notify.removeKeep",
+    "x-webPath": "ui.settings.notify.removeKeep"
+  },
+  "uiSettingsNotifyRemoveAgain": "想再收到，要用那台裝置重新打開通知",
+  "@uiSettingsNotifyRemoveAgain": {
+    "description": "Web path: ui.settings.notify.removeAgain",
+    "x-webPath": "ui.settings.notify.removeAgain"
+  },
+  "uiSettingsNotifyRemoved": "已拿掉「{name}」",
+  "@uiSettingsNotifyRemoved": {
+    "description": "Web path: ui.settings.notify.removed",
+    "x-webPath": "ui.settings.notify.removed",
+    "placeholders": {
+      "name": {}
+    }
+  },
   "uiSettingsNotifyTest": "傳送測試通知",
   "@uiSettingsNotifyTest": {
     "description": "Web path: ui.settings.notify.test",
     "x-webPath": "ui.settings.notify.test"
+  },
+  "uiSettingsNotifyTestSent": "測試通知送到 {count} 台裝置了。沒看到的話，看看是不是開了勿擾模式。",
+  "@uiSettingsNotifyTestSent": {
+    "description": "Web path: ui.settings.notify.testSent",
+    "x-webPath": "ui.settings.notify.testSent",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiSettingsNotifyTestFailed": "測試通知送不出去：{reason}",
+  "@uiSettingsNotifyTestFailed": {
+    "description": "Web path: ui.settings.notify.testFailed",
+    "x-webPath": "ui.settings.notify.testFailed",
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "uiSettingsNotifyTestUnsure": "沒收到回應，不確定有沒有送出去。看看裝置有沒有跳出通知。",
+  "@uiSettingsNotifyTestUnsure": {
+    "description": "Web path: ui.settings.notify.testUnsure",
+    "x-webPath": "ui.settings.notify.testUnsure"
   },
   "uiSettingsHomeYou": "你和一起記帳的人",
   "@uiSettingsHomeYou": {
@@ -18507,6 +18636,51 @@
   "@uiAppPushKindsHint": {
     "description": "Web path: ui.app.push.kindsHint",
     "x-webPath": "ui.app.push.kindsHint",
+    "x-only": "app"
+  },
+  "uiAppPushPhoneName": "AssetPilot App（{system}）",
+  "@uiAppPushPhoneName": {
+    "description": "Web path: ui.app.push.phoneName",
+    "x-webPath": "ui.app.push.phoneName",
+    "placeholders": {
+      "system": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppPushRemoveAgain": "想再收到，打開「在這支手機通知我」就好",
+  "@uiAppPushRemoveAgain": {
+    "description": "Web path: ui.app.push.removeAgain",
+    "x-webPath": "ui.app.push.removeAgain",
+    "x-only": "app"
+  },
+  "uiAppPushOtherPhones": "別支手機的 App 不會列在這裡。不想讓它收到通知，到「帳號與安全」把那支手機登出。",
+  "@uiAppPushOtherPhones": {
+    "description": "Web path: ui.app.push.otherPhones",
+    "x-webPath": "ui.app.push.otherPhones",
+    "x-only": "app"
+  },
+  "uiAppPushWebClosed": "這個網站還沒有開放瀏覽器的通知，要由管理員設定。",
+  "@uiAppPushWebClosed": {
+    "description": "Web path: ui.app.push.webClosed",
+    "x-webPath": "ui.app.push.webClosed",
+    "x-only": "app"
+  },
+  "uiAppPushTestWeb": "傳送測試通知到瀏覽器",
+  "@uiAppPushTestWeb": {
+    "description": "Web path: ui.app.push.testWeb",
+    "x-webPath": "ui.app.push.testWeb",
+    "x-only": "app"
+  },
+  "uiAppPushTestWebHint": "測試通知只會傳到上面的瀏覽器，不會傳到手機 App。",
+  "@uiAppPushTestWebHint": {
+    "description": "Web path: ui.app.push.testWebHint",
+    "x-webPath": "ui.app.push.testWebHint",
+    "x-only": "app"
+  },
+  "uiAppPushTestNone": "沒有裝置收得到通知，可能已經被拿掉了。先打開通知，再試一次。",
+  "@uiAppPushTestNone": {
+    "description": "Web path: ui.app.push.testNone",
+    "x-webPath": "ui.app.push.testNone",
     "x-only": "app"
   },
   "uiAppSettingsCaptureHint": "把刷卡通知變成等你確認的草稿",

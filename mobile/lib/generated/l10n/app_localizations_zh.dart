@@ -11552,6 +11552,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiTxExportHint => '把目前篩選的結果存成 CSV 檔';
 
   @override
+  String get uiTxExportChanging => '剛才一直有人在改帳，檔案可能會少幾筆，所以沒有匯出。等一下再試一次。';
+
+  @override
   String get uiTxSelect => '選取';
 
   @override
@@ -26569,6 +26572,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiTxExportHint => '把目前篩選的結果存成 CSV 檔';
+
+  @override
+  String get uiTxExportChanging => '剛才一直有人在改帳，檔案可能會少幾筆，所以沒有匯出。等一下再試一次。';
 
   @override
   String get uiTxSelect => '選取';

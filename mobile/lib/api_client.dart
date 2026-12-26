@@ -11,6 +11,7 @@ import 'package:http_parser/http_parser.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api/transactions_api.dart';
 import 'app_widget_sync.dart';
 import 'play_integrity.dart';
 import 'platform/app_link_service.dart' show SignInCancelled;
@@ -1057,33 +1058,22 @@ class ApiClient {
 
   // ── 交易 ────────────────────────────────────────────────────
 
-  /// [summary] 是全部符合條件的合計，要帶 `summary: true` 才有。
-  Future<
-    ({List<dynamic> items, int page, int pages, int total, Object? summary})
-  >
-  transactions({
+  /// 符合條件的交易，新的在前。交易清單的條件比較多，用 `TxFilter`。
+  Future<TransactionPage> transactions({
     String? dateFrom,
     String? dateTo,
     String? type,
     String? accountId,
     String? categoryId,
-    String? categorySource,
-    bool categoryExact = false,
     String? keyword,
     int page = 1,
     int pageSize = 100,
-    bool includedInStats = false,
     bool includeLinkedInvoice = false,
-    List<String> tagIds = const [],
-    bool summary = false,
     bool mergeTransfers = false,
-  }) async {
-    final q = <String, String>{'limit': '$pageSize', 'sort': 'date_desc'};
+  }) {
+    final q = {'sort': 'date_desc'};
     if (mergeTransfers) q['mergeTransfers'] = '1';
-    if (includedInStats) q['includedInStats'] = '1';
     if (includeLinkedInvoice) q['includeLinkedInvoice'] = '1';
-    if (summary) q['summary'] = '1';
-    if (tagIds.isNotEmpty) q['tagIds'] = tagIds.join(',');
     if (dateFrom != null) q['dateFrom'] = dateFrom;
     if (dateTo != null) q['dateTo'] = dateTo;
     if (type != null && type != 'all') q['type'] = type;
@@ -1091,42 +1081,10 @@ class ApiClient {
     if (categoryId != null && categoryId.isNotEmpty) {
       q['categoryId'] = categoryId;
     }
-    if (categorySource != null && categorySource.isNotEmpty) {
-      q['categorySource'] = categorySource;
-    }
-    // 只看直接記在這個分類的，不包含子分類。
-    if (categoryExact) q['categoryMatch'] = 'exact';
     if (keyword != null && keyword.trim().isNotEmpty) {
       q['keyword'] = keyword.trim();
     }
-    while (true) {
-      q['page'] = '$page';
-      final path = Uri(path: '/api/transactions', queryParameters: q);
-      final response = await _send('GET', path.toString());
-      if (response is List) {
-        return (
-          items: response,
-          page: 1,
-          pages: 1,
-          total: response.length,
-          summary: null,
-        );
-      }
-      final items = response['data'] as List;
-      final pages = (response['totalPages'] as int?) ?? 1;
-      final last = pages < 1 ? 1 : pages;
-      if (page <= last) {
-        return (
-          items: items,
-          page: page,
-          pages: last,
-          total: (response['total'] as num?)?.toInt() ?? items.length,
-          summary: response['summary'],
-        );
-      }
-      // A deletion on the final page can move the last record to an earlier page.
-      page = last;
-    }
+    return transactionPage(q, page: page, limit: pageSize);
   }
 
   Future<Map<String, dynamic>> createTransaction(Map<String, dynamic> body) =>

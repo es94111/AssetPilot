@@ -232,7 +232,7 @@ void main() {
     expect(savedNotes, [for (var i = 1; i < 1100; i++) '第$i筆']);
   });
 
-  testWidgets('一直有人在改時最多讀三次，重複的只留一筆', (tester) async {
+  testWidgets('讀了三次都有人在改，就不交出可能少幾筆的檔案，並說原因', (tester) async {
     final server = TxServer(rows: many(600));
     await show(tester, server, size: const Size(400, 850));
     var added = 0;
@@ -248,8 +248,8 @@ void main() {
     };
     await export(tester);
     expect(added, 3);
-    expect(savedNotes.toSet(), hasLength(savedNotes.length));
-    expect(savedNotes, containsAll([for (var i = 0; i < 600; i++) '第$i筆']));
+    expect(exchange.saved, isEmpty);
+    expect(find.textContaining('剛才一直有人在改帳'), findsOneWidget);
   });
 
   for (final (name, answer, said)

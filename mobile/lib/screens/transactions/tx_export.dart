@@ -117,13 +117,14 @@ class TxExport extends ChangeNotifier {
     }
   }
 
-  /// 讀到一半有人記帳或刪帳，頁與頁之間會錯開，從頭再讀才不會漏。
-  /// 和網頁的「選取全部」一樣最多讀三次。
+  /// 讀到一半有人記帳或刪帳，頁與頁之間會錯開，從頭再讀才不會漏。讀了三次都這樣
+  /// 就不匯出，不能交出少了幾筆的檔案。和網頁相同。
   Future<List<TxCsvRow>> _readAll() async {
-    for (var tries = 1; ; tries++) {
-      final (rows, steady) = await _readOnce();
-      if (steady || tries == 3) return rows;
+    for (var tries = 0; tries < 3; tries++) {
+      final (rows, whole) = await _readOnce();
+      if (whole) return rows;
     }
+    throw AddRefusal(trKey('uiTxExportChanging'));
   }
 
   Future<(List<TxCsvRow>, bool)> _readOnce() async {
@@ -152,6 +153,7 @@ class TxExport extends ChangeNotifier {
 /// 沒有匯出的原因。伺服器用中文說明的照它說。
 String txExportError(Object error) => switch (error) {
   TxExportStop() => trKey('uiAppTxExportMoved'),
+  AddRefusal(:final message) => message,
   ApiException(statusCode: 0) => trKey('uiTxNoConnection'),
   _ when planUncertain(error) => trKey('uiInvestListExportFailed'),
   _ => plainError(error),

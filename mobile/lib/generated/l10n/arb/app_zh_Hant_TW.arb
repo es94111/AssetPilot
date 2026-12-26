@@ -20071,6 +20071,11 @@
     "description": "Web path: ui.tx.exportHint",
     "x-webPath": "ui.tx.exportHint"
   },
+  "uiTxExportChanging": "剛才一直有人在改帳，檔案可能會少幾筆，所以沒有匯出。等一下再試一次。",
+  "@uiTxExportChanging": {
+    "description": "Web path: ui.tx.exportChanging",
+    "x-webPath": "ui.tx.exportChanging"
+  },
   "uiTxSelect": "選取",
   "@uiTxSelect": {
     "description": "Web path: ui.tx.select",

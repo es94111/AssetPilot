@@ -3619,6 +3619,7 @@ export const zhTW = {
       tableName: "交易清單",
       export: "匯出",
       exportHint: "把目前篩選的結果存成 CSV 檔",
+      exportChanging: "剛才一直有人在改帳，檔案可能會少幾筆，所以沒有匯出。等一下再試一次。",
       select: "選取",
       selectOne: "選取「{name}」",
       selectLoaded: "選取已載入的交易",

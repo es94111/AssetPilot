@@ -363,6 +363,30 @@ test('匯出的是目前篩選的全部結果', async ({ authedPage: page, testU
   expect(csv).toBe(official); // 欄位與寫法和伺服器的匯出相同，可以再匯入
 });
 
+test('匯出時有人改帳：重讀到完整才給檔案，一直對不起來就說沒有匯出', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { date: '2026-02-10', amount: 120, note: '便當' });
+  await page.goto(`${LIST}?dateFrom=2026-02-01&dateTo=2026-02-28`);
+  // 讀到的比伺服器說的少一筆，就是讀到一半有人改過。
+  let reads = 0, broken = 2;
+  await page.route(/\/api\/transactions\?.*limit=500/, async (route) => {
+    reads += 1;
+    const response = await route.fetch(), body = await response.json();
+    await route.fulfill({ response, json: reads <= broken ? { ...body, total: body.total + 1 } : body });
+  });
+  const button = page.getByRole('button', { name: '匯出' });
+  const download = page.waitForEvent('download');
+  await button.click();
+  expect(await readFile(await (await download).path(), 'utf8')).toContain('便當');
+  expect(reads).toBe(3);
+
+  broken = Infinity;
+  let files = 0;
+  page.on('download', () => { files += 1; });
+  await button.click();
+  await expect(page.getByText('剛才一直有人在改帳')).toBeVisible();
+  expect([reads, files]).toEqual([6, 0]);
+});
+
 test('照片可以加、看大圖、刪除', async ({ authedPage: page, testUser }, testInfo) => {
   const id = await createE2ETransaction(testUser.id, { date: '2026-02-10', note: '收據' });
   await page.goto(`${ALL}&tx=${id}`);

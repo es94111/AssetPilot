@@ -20203,6 +20203,12 @@ abstract class AppLocalizations {
   /// **'把目前篩選的結果存成 CSV 檔'**
   String get uiTxExportHint;
 
+  /// Web path: ui.tx.exportChanging
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才一直有人在改帳，檔案可能會少幾筆，所以沒有匯出。等一下再試一次。'**
+  String get uiTxExportChanging;
+
   /// Web path: ui.tx.select
   ///
   /// In zh_Hant_TW, this message translates to:

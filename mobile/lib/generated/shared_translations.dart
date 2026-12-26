@@ -3346,6 +3346,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'featuresTransactionsOcrFailed': '辨識失敗，請手動輸入（{message}）',
     'uiTxExport': '匯出',
     'uiTxExportHint': '把目前篩選的結果存成 CSV 檔',
+    'uiTxExportChanging': '剛才一直有人在改帳，檔案可能會少幾筆，所以沒有匯出。等一下再試一次。',
     'uiTxSelect': '選取',
     'uiTxChosenCategory': '指定的分類',
     'uiTxTypeAll': '全部',

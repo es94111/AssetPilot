@@ -1733,6 +1733,30 @@ abstract class AppLocalizations {
   /// **'下一月'**
   String get dashboardFiltersNextMonth;
 
+  /// Web path: public.common.privacy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'隱私權政策'**
+  String get publicCommonPrivacy;
+
+  /// Web path: public.common.terms
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'服務條款'**
+  String get publicCommonTerms;
+
+  /// Web path: public.common.lastUpdated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最後更新日期：{date}'**
+  String publicCommonLastUpdated(Object date);
+
+  /// Web path: public.common.dates.apiCredits
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'2026 年 12 月 24 日'**
+  String get publicCommonDatesApiCredits;
+
   /// Web path: ui.entry.steps
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -2230,6 +2254,120 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'開始使用'**
   String get publicHomeStartUsing;
+
+  /// Web path: public.apiCreditsPage.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'API 使用與授權'**
+  String get publicApiCreditsPageTitle;
+
+  /// Web path: public.apiCreditsPage.description
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。'**
+  String get publicApiCreditsPageDescription;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.data
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料查詢'**
+  String get publicApiCreditsPageServiceKindsData;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.auth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'身份驗證'**
+  String get publicApiCreditsPageServiceKindsAuth;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.email
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Email 通道'**
+  String get publicApiCreditsPageServiceKindsEmail;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'雲端備份'**
+  String get publicApiCreditsPageServiceKindsBackup;
+
+  /// Web path: public.apiCreditsPage.transparencyText
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。'**
+  String get publicApiCreditsPageTransparencyText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.fx.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯率同步'**
+  String get publicApiCreditsPageUsageNotesFxTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.fx.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只查詢公開匯率資料，不會送出個人財務明細。'**
+  String get publicApiCreditsPageUsageNotesFxText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.stock.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股票資料'**
+  String get publicApiCreditsPageUsageNotesStockTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.stock.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'僅帶股票代號與市場資料，不包含帳戶、持股成本或交易紀錄。'**
+  String get publicApiCreditsPageUsageNotesStockText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.audit.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入稽核'**
+  String get publicApiCreditsPageUsageNotesAuditTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.audit.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入稽核可能將來源 IP 送至 IPinfo 查詢國家或地區。'**
+  String get publicApiCreditsPageUsageNotesAuditText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.login.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第三方登入'**
+  String get publicApiCreditsPageUsageNotesLoginTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.login.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入或綁定帳號時會與 Google 交換驗證資料。'**
+  String get publicApiCreditsPageUsageNotesLoginText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.backup.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'雲端備份'**
+  String get publicApiCreditsPageUsageNotesBackupTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.backup.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'管理員使用備份上傳功能時，MEGA S4 會收到已加密的 .apb 備份。'**
+  String get publicApiCreditsPageUsageNotesBackupText;
+
+  /// Web path: public.apiCreditsPage.serviceSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'此清單共 {total} 項。服務方案與授權條款請查閱各官方網站。'**
+  String publicApiCreditsPageServiceSummary(Object total);
+
+  /// Web path: public.apiCreditsPage.officialSite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'官方網站'**
+  String get publicApiCreditsPageOfficialSite;
 
   /// Web path: features.common.account
   ///
@@ -4712,8 +4850,20 @@ abstract class AppLocalizations {
   /// Web path: ui.appTx.noTagsHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'標籤要先在網頁版建立，之後就能在這裡選。'**
+  /// **'到標籤頁新增，回來就能在這裡選。'**
   String get uiAppTxNoTagsHint;
+
+  /// Web path: ui.appTx.tagsOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標籤都停用了'**
+  String get uiAppTxTagsOff;
+
+  /// Web path: ui.appTx.tagsOffHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到標籤頁打開或新增，回來就能在這裡選。'**
+  String get uiAppTxTagsOffHint;
 
   /// Web path: ui.appTx.tagsFailed
   ///
@@ -10101,6 +10251,42 @@ abstract class AppLocalizations {
   /// **'到主機上打開自動校時。Linux 執行 timedatectl set-ntp true，Windows 在「日期和時間」打開自動設定時間。容器用的是主機的時鐘，不用另外設定。'**
   String get uiAdminClockHowTo;
 
+  /// Web path: ui.outside.credits.counts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'共 {total} 項：{kinds}。其中 {marked} 項需要標示來源。'**
+  String uiOutsideCreditsCounts(Object total, Object kinds, Object marked);
+
+  /// Web path: ui.outside.credits.kind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} {count}'**
+  String uiOutsideCreditsKind(Object name, Object count);
+
+  /// Web path: ui.outside.credits.when
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'什麼時候會送出什麼'**
+  String get uiOutsideCreditsWhen;
+
+  /// Web path: ui.outside.credits.list
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部的服務'**
+  String get uiOutsideCreditsList;
+
+  /// Web path: ui.appAbout.site
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 的官方網站（打開瀏覽器）'**
+  String uiAppAboutSite(Object name);
+
+  /// Web path: ui.appAbout.mailCopied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手機沒有可以寄信的 App，已經複製 {mail}'**
+  String uiAppAboutMailCopied(Object mail);
+
   /// Web path: ui.shell.nav.home
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12285,17 +12471,11 @@ abstract class AppLocalizations {
   /// **'TW=台灣,JP=日本,US=美國,CN=中國,HK=香港,MO=澳門,KR=南韓,SG=新加坡,MY=馬來西亞,TH=泰國,VN=越南,PH=菲律賓,ID=印尼,IN=印度,AU=澳洲,NZ=紐西蘭,CA=加拿大,GB=英國,DE=德國,FR=法國,NL=荷蘭,IE=愛爾蘭,CH=瑞士,AT=奧地利,BE=比利時,IT=義大利,ES=西班牙,PT=葡萄牙,SE=瑞典,NO=挪威,FI=芬蘭,DK=丹麥,PL=波蘭,CZ=捷克,TR=土耳其,AE=阿拉伯聯合大公國,BR=巴西,MX=墨西哥,RU=俄羅斯,UA=烏克蘭,IL=以色列,ZA=南非'**
   String get uiAppSettingsCountries;
 
-  /// Web path: ui.appSettings.zones
+  /// Web path: ui.appSettings.zoneSearch
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Asia/Taipei=台北標準時間,Asia/Tokyo=日本標準時間,Asia/Hong_Kong=香港時間,Asia/Shanghai=中國標準時間,Asia/Singapore=新加坡標準時間,Asia/Seoul=韓國標準時間,Asia/Bangkok=中南半島時間,Europe/London=英國時間,Europe/Paris=中歐標準時間,America/Los_Angeles=太平洋時間,America/New_York=東部時間,Australia/Sydney=澳洲東部標準時間'**
-  String get uiAppSettingsZones;
-
-  /// Web path: ui.appSettings.zoneOther
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'其他時區，到網頁版選'**
-  String get uiAppSettingsZoneOther;
+  /// **'搜尋時區，例如日本或 Tokyo'**
+  String get uiAppSettingsZoneSearch;
 
   /// Web path: ui.appSettings.pinnedHint
   ///
@@ -13040,6 +13220,312 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'看 {month} 月'**
   String uiTxSeeMonth(Object month);
+
+  /// Web path: features.tags.stats.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'筆數'**
+  String get featuresTagsStatsCount;
+
+  /// Web path: ui.tags.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增標籤'**
+  String get uiTagsAdd;
+
+  /// Web path: ui.tags.edit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'編輯標籤'**
+  String get uiTagsEdit;
+
+  /// Web path: ui.tags.intro
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一筆帳只能有一個分類，但可以貼很多個標籤，例如「家用」「旅行」。只有支出和收入能貼。'**
+  String get uiTagsIntro;
+
+  /// Web path: ui.tags.head
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標籤'**
+  String get uiTagsHead;
+
+  /// Web path: ui.tags.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆'**
+  String uiTagsCount(Object count);
+
+  /// Web path: ui.tags.unused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒用過'**
+  String get uiTagsUnused;
+
+  /// Web path: ui.tags.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已停用'**
+  String get uiTagsOff;
+
+  /// Web path: ui.tags.offHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記帳時選不到，以前貼的都還在。'**
+  String get uiTagsOffHint;
+
+  /// Web path: ui.tags.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有標籤'**
+  String get uiTagsEmpty;
+
+  /// Web path: ui.tags.emptyViewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本的人新增之後，就會出現在這裡。'**
+  String get uiTagsEmptyViewer;
+
+  /// Web path: ui.tags.search
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'搜尋標籤'**
+  String get uiTagsSearch;
+
+  /// Web path: ui.tags.searchNone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到「{keyword}」'**
+  String uiTagsSearchNone(Object keyword);
+
+  /// Web path: ui.tags.form.name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'名稱'**
+  String get uiTagsFormName;
+
+  /// Web path: ui.tags.form.needName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請輸入名稱'**
+  String get uiTagsFormNeedName;
+
+  /// Web path: ui.tags.form.tooLong
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最多 30 個字'**
+  String get uiTagsFormTooLong;
+
+  /// Web path: ui.tags.form.nameUsed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經有「{name}」了，換一個名稱'**
+  String uiTagsFormNameUsed(Object name);
+
+  /// Web path: ui.tags.form.used
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 筆交易貼了它'**
+  String uiTagsFormUsed(Object count);
+
+  /// Web path: ui.tags.form.active
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記帳時可以選'**
+  String get uiTagsFormActive;
+
+  /// Web path: ui.tags.form.activeHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'關掉後選不到，以前貼的都還在。'**
+  String get uiTagsFormActiveHint;
+
+  /// Web path: ui.tags.form.gone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個標籤已經被刪掉了'**
+  String get uiTagsFormGone;
+
+  /// Web path: ui.tags.del.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這個標籤？'**
+  String get uiTagsDelTitle;
+
+  /// Web path: ui.tags.del.used
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會從 {count} 筆交易拿掉這個標籤，交易本身不會刪除。'**
+  String uiTagsDelUsed(Object count);
+
+  /// Web path: ui.tags.del.unused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有交易用到它。'**
+  String get uiTagsDelUnused;
+
+  /// Web path: ui.tags.del.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只是不想再看到它的話，改成停用就好，以前貼的會留著。'**
+  String get uiTagsDelOff;
+
+  /// Web path: ui.tags.stats.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標籤花了多少'**
+  String get uiTagsStatsTitle;
+
+  /// Web path: ui.tags.stats.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'期間'**
+  String get uiTagsStatsPeriod;
+
+  /// Web path: ui.tags.stats.year
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年'**
+  String get uiTagsStatsYear;
+
+  /// Web path: ui.tags.stats.month
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月'**
+  String get uiTagsStatsMonth;
+
+  /// Web path: ui.tags.stats.lastMonth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上個月'**
+  String get uiTagsStatsLastMonth;
+
+  /// Web path: ui.tags.stats.threeMonths
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近三個月'**
+  String get uiTagsStatsThreeMonths;
+
+  /// Web path: ui.tags.stats.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部'**
+  String get uiTagsStatsAll;
+
+  /// Web path: ui.tags.stats.custom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自己選日期'**
+  String get uiTagsStatsCustom;
+
+  /// Web path: ui.tags.stats.from
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從'**
+  String get uiTagsStatsFrom;
+
+  /// Web path: ui.tags.stats.to
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到'**
+  String get uiTagsStatsTo;
+
+  /// Web path: ui.tags.stats.badRange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束日期要在開始日期之後'**
+  String get uiTagsStatsBadRange;
+
+  /// Web path: ui.tags.stats.pick
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只看這些標籤'**
+  String get uiTagsStatsPick;
+
+  /// Web path: ui.tags.stats.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示全部 {count} 個'**
+  String uiTagsStatsMore(Object count);
+
+  /// Web path: ui.tags.stats.mode
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選了好幾個標籤時'**
+  String get uiTagsStatsMode;
+
+  /// Web path: ui.tags.stats.any
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有其中一個'**
+  String get uiTagsStatsAny;
+
+  /// Web path: ui.tags.stats.allOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部都有'**
+  String get uiTagsStatsAllOf;
+
+  /// Web path: ui.tags.stats.total
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'合計（同一筆只算一次）'**
+  String get uiTagsStatsTotal;
+
+  /// Web path: ui.tags.stats.perTag
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個標籤'**
+  String get uiTagsStatsPerTag;
+
+  /// Web path: ui.tags.stats.byMonth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個月用在哪些分類'**
+  String get uiTagsStatsByMonth;
+
+  /// Web path: ui.tags.stats.monthTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年 {month} 月'**
+  String uiTagsStatsMonthTitle(Object year, Object month);
+
+  /// Web path: ui.tags.stats.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有貼標籤的交易'**
+  String get uiTagsStatsNone;
+
+  /// Web path: ui.tags.stats.incomeToo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入'**
+  String get uiTagsStatsIncomeToo;
+
+  /// Web path: ui.tags.stats.note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一筆交易貼了兩個標籤，兩個標籤都會算到，所以加起來可能比合計多。「不計入統計」的交易沒有算進來。'**
+  String get uiTagsStatsNote;
+
+  /// Web path: ui.tags.stats.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這次沒有讀到，畫面是剛才的內容。'**
+  String get uiTagsStatsFailed;
+
+  /// Web path: ui.appTags.delUnread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到這個標籤有幾筆交易，先不刪。'**
+  String get uiAppTagsDelUnread;
+
+  /// Web path: ui.appTags.delUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定刪除了沒有。再試一次會先核對。'**
+  String get uiAppTagsDelUnsure;
 
   /// Web path: ui.invest.split.others
   ///
@@ -16427,6 +16913,42 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'編輯常用導覽'**
   String get uxEditPrimaryNavigation;
+
+  /// Web path: public.apiCreditsPage.usageNotes.email.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'電子郵件'**
+  String get publicApiCreditsPageUsageNotesEmailTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.email.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'寄送報表、邀請或測試信時，SMTP 或 Resend 會收到收件地址與信件內容。報表可能含啟用的財務摘要及明細。'**
+  String get publicApiCreditsPageUsageNotesEmailText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.receipt.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收據辨識'**
+  String get publicApiCreditsPageUsageNotesReceiptTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.receipt.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'由使用者啟動辨識時，伺服器會將所選收據影像送給已設定的 OCR 服務。'**
+  String get publicApiCreditsPageUsageNotesReceiptText;
+
+  /// Web path: public.apiCreditsPage.usageNotes.notifications.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手機通知辨識'**
+  String get publicApiCreditsPageUsageNotesNotificationsTitle;
+
+  /// Web path: public.apiCreditsPage.usageNotes.notifications.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用 iPhone 通知辨識並執行捷徑時，系統會將經篩選及遮蔽識別資料的通知文字、時間及時區送至已同意的辨識服務。'**
+  String get publicApiCreditsPageUsageNotesNotificationsText;
 
   /// Web path: ux.findTool
   ///

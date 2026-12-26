@@ -6,6 +6,7 @@ export 'card.dart';
 export 'category_style.dart';
 export 'close.dart';
 export 'controls.dart';
+export 'disclosure.dart';
 export 'feedback.dart';
 export 'field.dart';
 export 'gain_color_setting.dart';

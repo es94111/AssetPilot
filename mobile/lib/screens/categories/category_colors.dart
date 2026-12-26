@@ -4,6 +4,28 @@ import '../../l10n.dart';
 import '../../ui/ui.dart';
 import 'category_model.dart';
 
+/// 每一格的名稱，順序和 [swatches] 相同。
+List<String> _names() => [
+  trKey('uiCategoriesFormColor1'),
+  trKey('uiCategoriesFormColor2'),
+  trKey('uiCategoriesFormColor3'),
+  trKey('uiCategoriesFormColor4'),
+  trKey('uiCategoriesFormColor5'),
+  trKey('uiCategoriesFormColor6'),
+  trKey('uiCategoriesFormColor7'),
+  trKey('uiCategoriesFormColor8'),
+  trKey('uiCategoriesFormColor9'),
+  trKey('uiCategoriesFormColor10'),
+];
+
+/// 存著的顏色叫什麼。自己調過的舊顏色沒有名稱，直接寫色碼。
+String colorName(String stored) => switch (swatchKind(stored)) {
+  SwatchKind.auto => trKey('uiCategoriesFormAuto'),
+  SwatchKind.grey => trKey('uiCategoriesFormOther'),
+  SwatchKind.listed => _names()[swatches.indexOf(stored.toLowerCase())],
+  SwatchKind.custom => stored,
+};
+
 /// 固定的幾種顏色，深色和淺色主題都看得清楚。自己調過的舊顏色會留著，
 /// 直到選了別的。
 class CategoryColors extends StatelessWidget {
@@ -11,27 +33,20 @@ class CategoryColors extends StatelessWidget {
     super.key,
     required this.value,
     required this.onChanged,
+    this.auto = true,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
 
+  /// 有沒有「自動，依名稱」。標籤沒有依名稱決定的顏色。
+  final bool auto;
+
   @override
   Widget build(BuildContext context) {
     final p = context.ap;
     final kind = swatchKind(value);
-    final names = [
-      trKey('uiCategoriesFormColor1'),
-      trKey('uiCategoriesFormColor2'),
-      trKey('uiCategoriesFormColor3'),
-      trKey('uiCategoriesFormColor4'),
-      trKey('uiCategoriesFormColor5'),
-      trKey('uiCategoriesFormColor6'),
-      trKey('uiCategoriesFormColor7'),
-      trKey('uiCategoriesFormColor8'),
-      trKey('uiCategoriesFormColor9'),
-      trKey('uiCategoriesFormColor10'),
-    ];
+    final names = _names();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -45,15 +60,16 @@ class CategoryColors extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ApChip(
-            label: trKey('uiCategoriesFormAuto'),
-            icon: kind == SwatchKind.auto ? ApIcons.check : null,
-            selected: kind == SwatchKind.auto,
-            onTap: () => onChanged(autoColor),
+        if (auto)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ApChip(
+              label: trKey('uiCategoriesFormAuto'),
+              icon: kind == SwatchKind.auto ? ApIcons.check : null,
+              selected: kind == SwatchKind.auto,
+              onTap: () => onChanged(autoColor),
+            ),
           ),
-        ),
         const SizedBox(height: 4),
         Transform.translate(
           // 圓點外面有觸控的留白，往左移才和上下的字對齊。

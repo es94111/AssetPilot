@@ -18,6 +18,7 @@ class ApRouteData {
     this.previousExpense,
     this.budget,
     this.fixedLeft = 0,
+    this.later = 0,
     this.fixedByDay = const {},
     this.income,
   });
@@ -42,6 +43,10 @@ class ApRouteData {
   /// 到月底以前還沒扣的固定支出。
   final num fixedLeft;
 
+  /// 日期在今天以後、已經先記好的支出，不在 [daily] 裡。錢不能再花，所以和固定支出
+  /// 一起留著；文字算在「已花」。
+  final num later;
+
   /// 知道扣款日的固定支出：幾號 → 金額，點線會在那天往上走一階。
   /// 加起來比 [fixedLeft] 少時，其餘平均放進剩下的日子。
   final Map<int, num> fixedByDay;
@@ -64,7 +69,7 @@ class ApRouteData {
   ]);
 
   double get spent => cum.last;
-  double get kept => current ? math.max(0, fixedLeft.toDouble()) : 0;
+  double get kept => current ? math.max(0, (fixedLeft + later).toDouble()) : 0;
 
   /// 扣掉已花與固定支出後剩多少，可以是負的。
   double? get left => limit == null ? null : limit! - spent - kept;
@@ -96,6 +101,7 @@ class ApRouteData {
       other.previousExpense == previousExpense &&
       other.budget == budget &&
       other.fixedLeft == fixedLeft &&
+      other.later == later &&
       other.income == income &&
       listEquals(other.daily, daily) &&
       listEquals(other.previousDaily, previousDaily) &&
@@ -108,6 +114,7 @@ class ApRouteData {
     today,
     budget,
     fixedLeft,
+    later,
     income,
     Object.hashAll(daily),
     Object.hashAll(previousDaily),

@@ -312,7 +312,8 @@ ApRouteData routeDataOf(HomeData d) {
     previousDaily: hasPrevious ? d.previousDaily : const [],
     previousExpense: hasPrevious ? d.previousExpense : null,
     budget: d.budget?.total,
-    fixedLeft: (d.budget?.fixedLeft ?? 0) + d.expenseAfterToday,
+    fixedLeft: d.budget?.fixedLeft ?? 0,
+    later: d.expenseAfterToday,
     fixedByDay: fixed,
     income: d.income,
   );

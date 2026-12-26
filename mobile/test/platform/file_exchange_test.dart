@@ -118,6 +118,20 @@ void main() {
     expect(other.existsSync(), isTrue);
   });
 
+  test('打開 App 時就清掉，不用等到下次匯出或還原', () async {
+    final old = File('${temp.path}/file_exchange/abc/backup.apb')
+      ..createSync(recursive: true);
+    await ExchangeFolder.sweep();
+    expect(old.existsSync(), isFalse);
+    final now = await downloaded();
+    await ExchangeFolder.sweep();
+    expect(now.existsSync(), isTrue, reason: '這次正在用的不能清');
+    expect(
+      File('lib/main.dart').readAsStringSync(),
+      contains('ExchangeFolder.sweep()'),
+    );
+  });
+
   test('檔名：擋掉路徑、控制字元與偽裝', () {
     for (final (header, want) in const [
       (null, 'x.csv'),

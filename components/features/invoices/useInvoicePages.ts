@@ -66,6 +66,8 @@ export function useInvoicePages(status: InvoiceBindingStatus | 'all', until: str
     }
   }, [fetchPage, put, status]);
 
+  // 換成另一種狀態時從頭讀，不能接在上一種的後面。
+  useEffect(() => () => { current.current = null; setData(null); }, [status]);
   const reload = useCallback(() => read(null, current.current?.pages ?? 1), [read]);
   useEffect(() => {
     if (!enabled) return;

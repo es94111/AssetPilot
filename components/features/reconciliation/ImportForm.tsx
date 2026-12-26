@@ -39,7 +39,8 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   const profiles = useApiData(loadProfiles);
   const [accountId, setAccountId] = useState(firstAccount);
   const [picked, setPicked] = useState<Picked | null>(null);
-  const [settings, setSettings] = useState<Settings | null>(null);
+  /** 存好的或手動改過的格式。沒有時照檔案內容猜。 */
+  const [own, setOwn] = useState<Settings | null>(null);
   /** 用哪一個存好的格式。手動改了任何一格就不算了。 */
   const [profileId, setProfileId] = useState('');
   const [adjusting, setAdjusting] = useState(false);
@@ -54,6 +55,10 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   const chosen = accountId === ALL || account ? accountId : '';
   useEffect(() => { if (firstAccount && accounts && !account && accountId === firstAccount) setAccountId(''); }, [accounts, account, accountId, firstAccount]);
 
+  const isCard = account?.category === 'credit_card';
+  // 先選檔案、後選信用卡時，正負號會照信用卡重新判斷。
+  const guess = useMemo(() => (picked?.format === 'csv' ? guessSettings(picked.text, isCard) : null), [picked, isCard]);
+  const settings = own ?? guess;
   const rows = useMemo(() => (picked?.format === 'csv' && settings ? splitRows(picked.text, settings.delimiter) : []), [picked, settings]);
   const headers = useMemo(() => (settings ? headersOf(rows, settings) : []), [rows, settings]);
   const issue = settings && picked?.format === 'csv' ? checkSettings(settings, headers) : null;
@@ -63,7 +68,7 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   const bad = useMemo(() => read.filter((row) => row.problem), [read]);
   const good = read.length - bad.length;
 
-  const change = useCallback((next: Settings) => { setSettings(next); setProfileId(''); setSkipBad(false); setBadRows(null); setError(null); }, []);
+  const change = useCallback((next: Settings) => { setOwn(next); setProfileId(''); setSkipBad(false); setBadRows(null); setError(null); }, []);
   const applyProfile = useCallback((id: string) => {
     const saved = profiles.data?.profiles.find((profile) => profile.id === id);
     if (saved?.profile && picked) { change(fitProfile(saved.profile, picked.text)); setProfileId(id); }
@@ -81,12 +86,13 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
     const format = detectReconciliationFormat(file.name);
     setPicked({ name: file.name, text, format });
     setProfileId('');
-    if (format === 'ofx') { setSettings(null); setAdjusting(false); return; }
+    setOwn(null);
+    if (format === 'ofx') { setAdjusting(false); return; }
     const known = knownProfile(profiles.data?.profiles ?? [], text);
-    const next = known?.profile ? fitProfile(known.profile, text) : guessSettings(text, account?.category === 'credit_card');
+    const saved = known?.profile ? fitProfile(known.profile, text) : null, next = saved ?? guessSettings(text, isCard);
     const all = splitRows(text, next.delimiter);
     const unsure = !!checkSettings(next, headersOf(all, next)) || !readStatement(all, next).some((row) => !row.problem);
-    setSettings(next);
+    setOwn(saved);
     setProfileId(known?.id ?? '');
     setAdjusting(unsure);
   }
@@ -110,7 +116,7 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
       const id = await sendStatement({
         format: picked.format, content: ready?.content ?? picked.text, filename: picked.name,
         ...(chosen !== ALL && { accountId: chosen }), ...(ready && { profile: ready.profile }),
-        sourceKind: account?.category === 'credit_card' ? 'credit_card' : 'bank',
+        sourceKind: isCard ? 'credit_card' : 'bank',
       }, ledgerId);
       if (ready?.lines.length) saveProgress(ledgerId, id, { lines: ready.lines });
       onDone(id);

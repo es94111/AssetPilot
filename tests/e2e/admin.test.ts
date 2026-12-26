@@ -268,6 +268,14 @@ test('photo maintenance asks first, keeps going when leaving the section and rep
   expect(calls).toBe(1);
 });
 
+test('the audit list does not call people deleted when the user list cannot be read', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  await answers(page, { '/api/admin/users': 'fail', '/api/admin/data-audit': { data: [{ id: 'a', timestamp: Date.now(), user_id: 'user-1', role: 'super', action: 'admin.user.create', result: 'success', metadata: '{}' }], total: 1, totalPages: 1 } });
+  await page.goto(section('audit'));
+  await expect(page.getByText('user-1').first()).toBeVisible();
+  await expect(page.getByText('已經刪除的使用者')).toHaveCount(0);
+});
+
 test('clearing expired records uses the saved period, and a private key needs a typed confirmation', async ({ authedPage: page, testUser }) => {
   await setAdminRole(testUser.id, 'super');
   await page.goto(section('audit'));

@@ -78,7 +78,7 @@ export function Allocation({ detail, categories, locked, onSave }: {
                   <li key={item.id} className="inv-item">
                     <p className="type-body font-semibold [overflow-wrap:anywhere]">{item.name}<span className="type-sub ms-2 font-normal text-text2">{item.subtotal !== null && <Money value={item.subtotal} />}</span></p>
                     <SelectField label={<span className="sr-only">{t('ui.tx.invoice.itemCategory', { name: item.name })}</span>} value={lines[index]?.categoryId ?? ''} disabled={!categories} onChange={(event) => change(item.id, { categoryId: event.target.value })}>
-                      <CategoryOptions categories={categories ?? []} empty={t('ui.tx.invoice.sameCategory')} value={lines[index]?.categoryId ?? ''} />
+                      <CategoryOptions parents categories={categories ?? []} empty={t('ui.tx.invoice.sameCategory')} value={lines[index]?.categoryId ?? ''} />
                     </SelectField>
                     {byHand && <Field label={<span className="sr-only">{t('features.invoices.itemAmountInput', { name: item.name })}</span>} inputMode="numeric" autoComplete="off" value={lines[index]?.amount ?? ''} onChange={(event) => change(item.id, { amount: event.target.value })} />}
                   </li>

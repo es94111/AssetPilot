@@ -26,7 +26,8 @@ export function AuditSection({ canWrite }: SectionProps) {
   return <><AuditList canWrite={canWrite} version={version} /><Retention canWrite={canWrite} onPurged={() => setVersion(version + 1)} /></>;
 }
 
-function useAuditWords(users: readonly User[]) {
+/** users 是 null 時還沒讀到名單，failed 是讀不到：只寫識別碼，不能說他已經刪除。 */
+function useAuditWords(users: readonly User[] | null, failed: boolean) {
   const { t } = useT();
   return useMemo(() => {
     const word = (group: string, code: string) => { const path = `ui.admin.audit.${group}.${wordKey(code)}`, text = t(path); return text === path ? '' : text; };
@@ -40,10 +41,14 @@ function useAuditWords(users: readonly User[]) {
       action: (log: AuditLog) => word('actions', log.action) || log.action || '—',
       result: (log: AuditLog) => word('results', log.result) || log.result || '—',
       role: (log: AuditLog) => word('roles', log.role) || log.role || '—',
-      who: (log: AuditLog) => users.find((user) => user.id === log.user_id)?.email || (log.user_id ? t('ui.admin.audit.gone') : t('ui.admin.audit.system')),
+      who: (log: AuditLog) => {
+        if (!log.user_id) return t('ui.admin.audit.system');
+        if (!users) return failed ? log.user_id : '…';
+        return users.find((user) => user.id === log.user_id)?.email || t('ui.admin.audit.gone');
+      },
       details: (log: AuditLog) => auditDetails(log).map(([name, raw]) => ({ label: word('meta', metaKey(name)) || name, value: value(name, raw) })),
     };
-  }, [t, users]);
+  }, [t, users, failed]);
 }
 
 function AuditList({ canWrite, version }: { canWrite: boolean; version: number }) {
@@ -51,7 +56,7 @@ function AuditList({ canWrite, version }: { canWrite: boolean; version: number }
   const { when, exact, timezone } = useAdminTime();
   const toast = useToast();
   const users = useHomeData<User[]>(API.users);
-  const words = useAuditWords(users.data ?? []);
+  const words = useAuditWords(users.data, !!users.error);
   const [filter, setFilter] = useState(NO_FILTER);
   const [page, setPage] = useState(1);
   const [opened, setOpened] = useState<AuditLog | null>(null);

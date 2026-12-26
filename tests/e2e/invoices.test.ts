@@ -116,6 +116,23 @@ test('三百張發票：數量是全部的，先列五十張，用搜尋找得�
   await expect(page.getByRole('button', { name: /店家300/ })).toBeVisible();
 });
 
+test('「已綁定」換到「全部」時，沒綁定的也在，數量跟著變', async ({ authedPage: page, testUser }) => {
+  const tx = await createE2ETransaction(testUser.id, { amount: 185, date: day(1), note: '全聯' });
+  const invoice = await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '全聯', total: 185, items: milk });
+  await query('UPDATE expense_invoices SET transaction_id = $2 WHERE id = $1', [invoice, tx]);
+  await more(testUser.id, 2);
+  await page.goto('/finance/invoices');
+  const tab = (name: RegExp) => page.locator('label').filter({ hasText: name }).click();
+  await tab(/^已綁定/);
+  await expect(page.getByRole('button', { name: /全聯/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /店家/ })).toHaveCount(0);
+  await tab(/^全部/);
+  await expect(page.getByRole('button', { name: /店家/ })).toHaveCount(2);
+  await tab(/^已綁定/);
+  await expect(page.getByRole('button', { name: /店家/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /全聯/ })).toBeVisible();
+});
+
 test('共用帳本說明發票只在個人帳本，讀取失敗可以再試', async ({ authedPage: page }) => {
   const ledger = await createSharedLedger(page, '家用');
   await page.goto('/finance/invoices');

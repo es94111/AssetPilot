@@ -29,7 +29,8 @@ class CopyField extends StatefulWidget {
   /// 暫時蓋住內容，長度不變，畫面才不會跳。
   final bool covered;
 
-  /// 這是密鑰，複製時要請系統不要把內容顯示出來。
+  /// 這是密鑰，複製時要請系統不要把內容顯示出來。系統的選取選單會用一般的方式複製，
+  /// 還能拿去搜尋或分享，所以不讓人選取，只能按「複製」。
   final bool private;
 
   /// 這是畫面上最該按的按鈕。
@@ -87,10 +88,12 @@ class _CopyFieldState extends State<CopyField> {
               color: p.surface2,
               borderRadius: BorderRadius.circular(ApCorner.control),
             ),
-            child: SelectableText(
-              widget.covered ? '•' * widget.value.length : widget.value,
-              style: codeStyle(context),
-            ),
+            child: widget.private
+                ? Text(
+                    widget.covered ? '•' * widget.value.length : widget.value,
+                    style: codeStyle(context),
+                  )
+                : SelectableText(widget.value, style: codeStyle(context)),
           ),
         ),
         if (_copied == false) ...[
@@ -98,7 +101,11 @@ class _CopyFieldState extends State<CopyField> {
           Semantics(
             liveRegion: true,
             child: Text(
-              trKey('uiAppApiCopyFailed'),
+              trKey(
+                widget.private
+                    ? 'uiAppApiSecretCopyFailed'
+                    : 'uiAppApiCopyFailed',
+              ),
               style: ApType.sub.copyWith(color: p.danger),
             ),
           ),

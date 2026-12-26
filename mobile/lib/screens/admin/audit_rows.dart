@@ -72,6 +72,7 @@ const auditGroups = {
     'admin.cert.deploy',
     'admin.cert.delete',
     'api_token_create',
+    'api_token_update',
     'api_token_revoke',
   ],
   'purge': [

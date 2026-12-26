@@ -87,6 +87,24 @@ void main() {
     expect(enabled(tester, '存好了，關閉'), isTrue);
   });
 
+  testWidgets('長按密鑰不會跳出系統的選單，報讀聽得到；連線位址不是密鑰，照樣能選', (tester) async {
+    await open(tester);
+    await press(tester, '新增權杖');
+    await type(tester, '名稱', '家裡');
+    await press(tester, '建立權杖');
+    await tester.longPress(find.text('fake-token-1'));
+    await settle(tester);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+    expect(
+      find.ancestor(
+        of: find.text('fake-token-1'),
+        matching: find.byType(SelectableText),
+      ),
+      findsNothing,
+    );
+    expect(find.bySemanticsLabel(RegExp('fake-token-1')), findsOneWidget);
+  });
+
   testWidgets('離開 App 時先蓋住密鑰，回來再顯示', (tester) async {
     await open(tester);
     await press(tester, '新增權杖');

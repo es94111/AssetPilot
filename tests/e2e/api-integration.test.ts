@@ -128,6 +128,43 @@ test('Webhook：新增、看沒送到的原因、停用、改事件、刪除', a
   expect(await query('SELECT id FROM webhook_deliveries WHERE user_id = $1', [testUser.id])).toHaveLength(0);
 });
 
+test('修改 Webhook 只送改過的欄位，不會蓋掉別處剛改的；沒改就不送', async ({ authedPage: page }) => {
+  await callApi(page, 'POST', HOOKS, { url: 'https://93.184.215.14/in', events: ['transaction.created', 'transaction.updated'] });
+  const list = async () => (await callApi<{ subscriptions: Hook[] }>(page, 'GET', HOOKS)).subscriptions;
+  const [hook] = await list();
+  const sent: unknown[] = [];
+  page.on('request', (request) => { if (request.method() === 'PATCH') sent.push(request.postDataJSON()); });
+  const edit = page.getByRole('dialog', { name: '編輯 Webhook' }), save = edit.getByRole('button', { name: '存好修改' });
+  const open = async (name: string) => {
+    await page.getByRole('button', { name }).click();
+    await page.getByRole('dialog', { name }).getByRole('button', { name: '編輯' }).click();
+  };
+  await page.goto(PAGE);
+  await open('93.184.215.14/in');
+  await save.click();
+  await expect(edit).toBeHidden();
+  expect(sent).toEqual([]);
+
+  await open('93.184.215.14/in');
+  await callApi(page, 'PATCH', `${HOOKS}/${hook.id}`, { events: ['transaction.deleted'] });
+  sent.length = 0;
+  await edit.getByLabel('通知到哪個網址').fill('https://93.184.215.14/new');
+  await save.click();
+  await expect(edit).toBeHidden();
+  expect(sent).toEqual([{ url: 'https://93.184.215.14/new' }]);
+  expect(await list()).toMatchObject([{ url: 'https://93.184.215.14/new', events: ['transaction.deleted'] }]);
+
+  // 開關停用以後，在別處又打開，這裡要看得出來。
+  await page.getByRole('button', { name: '93.184.215.14/new' }).click();
+  const active = page.getByRole('dialog', { name: '93.184.215.14/new' }).getByRole('switch', { name: '送出通知' });
+  await active.click();
+  await expect.poll(async () => (await list())[0].active).toBe(false);
+  await expect(active).not.toBeChecked();
+  await callApi(page, 'PATCH', `${HOOKS}/${hook.id}`, { active: true });
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(active).toBeChecked();
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`權杖與 Webhook 的清單、表單、內容都沒有重大無障礙問題（${theme}）`, async ({ authedPage: page }, testInfo) => {
     await forceTheme(page, theme);

@@ -201,6 +201,13 @@ String loginReasonWords(String reason) => switch (reason) {
     'uiAdminLoginsReasonGoogleAccountMismatch',
   ),
   'other_account' => trKey('uiAdminLoginsReasonOtherAccount'),
+  'binding_mismatch' => trKey('uiAdminLoginsReasonBindingMismatch'),
+  'invalid_redirect_uri' => trKey('uiAdminLoginsReasonInvalidRedirectUri'),
+  'email_already_registered' => trKey(
+    'uiAdminLoginsReasonEmailAlreadyRegistered',
+  ),
+  'invalid_identity_token' => trKey('uiAdminLoginsReasonInvalidIdentityToken'),
+  'unknown' => trKey('uiAdminLoginsReasonUnknown'),
   _ when reason.startsWith('integrity_') => trKey(
     'uiAdminLoginsReasonIntegrity',
   ),

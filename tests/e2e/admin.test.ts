@@ -276,6 +276,49 @@ test('the audit list does not call people deleted when the user list cannot be r
   await expect(page.getByText('已經刪除的使用者')).toHaveCount(0);
 });
 
+test('clearing stops when someone else has just changed how long records are kept', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  let days = '365', offline = false, purged = 0;
+  await page.route('**/api/admin/data-audit/retention', (route) => (offline ? route.abort() : route.fulfill({ json: { retention_days: days } })));
+  await page.route('**/api/admin/data-audit/purge', (route) => { purged += 1; return route.fulfill({ json: { ok: true, deleted: 3, retention_days: days, cutoff: '2026-11-01T00:00:00.000Z' } }); });
+  await page.goto(section('audit'));
+  const ask = page.getByRole('button', { name: '清除過期的紀錄' });
+  const dialog = page.getByRole('dialog', { name: '清除過期的操作紀錄？' }), go = dialog.getByRole('button', { name: '清除過期的紀錄' });
+  await ask.click();
+  await expect(dialog).toContainText('刪掉超過 365 天');
+  days = '30';
+  await go.click();
+  await expect(dialog.getByRole('alert')).toContainText('保留時間剛剛改成「30 天」');
+  // 視窗上寫的還是同意時的內容，再按一次也不能照新的時間刪。
+  await expect(dialog).toContainText('刪掉超過 365 天');
+  await go.click();
+  await expect(dialog.getByRole('alert')).toContainText('保留時間剛剛改成「30 天」');
+  expect(purged).toBe(0);
+  await dialog.getByRole('button', { name: '取消' }).click();
+
+  await ask.click();
+  await expect(dialog).toContainText('刪掉超過 30 天');
+  offline = true;
+  await go.click();
+  await expect(dialog.getByRole('alert')).toContainText('什麼都沒有改');
+  expect(purged).toBe(0);
+  offline = false;
+  await go.click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('已刪除 3 筆')).toBeVisible();
+  expect(purged).toBe(1);
+});
+
+test('the audit list names every kind of record and marks both kinds of failure', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  const rows = [['ledger.delete', 'success', { ledger_name: '旅行' }], ['keyring.rotation.paused', 'failure', {}], ['export_transactions', 'cancelled', {}]] as const;
+  await answers(page, { '/api/admin/data-audit': { data: rows.map(([action, result, metadata], index) => ({ id: `a${index}`, timestamp: Date.now(), user_id: '', role: 'system', action, result, metadata })), total: rows.length, totalPages: 1 } });
+  await page.goto(section('audit'));
+  for (const text of ['刪除共用帳本', '金鑰輪替停止', '已取消']) await expect(page.getByText(text).first()).toBeVisible();
+  await expect(page.getByText('帳本 旅行').first()).toBeVisible();
+  await expect(page.getByText('失敗', { exact: true }).locator('visible=true').first()).toHaveClass(/text-danger/);
+});
+
 test('clearing expired records uses the saved period, and a private key needs a typed confirmation', async ({ authedPage: page, testUser }) => {
   await setAdminRole(testUser.id, 'super');
   await page.goto(section('audit'));

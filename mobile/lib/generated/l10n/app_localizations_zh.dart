@@ -7044,6 +7044,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
 
   @override
+  String get uiAdminLoginsReasonBindingMismatch => '不是同一個瀏覽器送回來的';
+
+  @override
+  String get uiAdminLoginsReasonInvalidRedirectUri => 'Google 登入的網址沒有設定';
+
+  @override
+  String get uiAdminLoginsReasonEmailAlreadyRegistered => '信箱已經註冊過';
+
+  @override
+  String get uiAdminLoginsReasonInvalidIdentityToken => 'Apple 沒有通過驗證';
+
+  @override
+  String get uiAdminLoginsReasonUnknown => '沒有記下原因';
+
+  @override
   String get uiAdminLoginsDeleteOne => '刪除這筆紀錄';
 
   @override
@@ -7727,6 +7742,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String uiAdminAuditPurgeChanged(Object keep) {
+    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
+  }
+
+  @override
   String get uiAdminAuditResultsSuccess => '成功';
 
   @override
@@ -7734,6 +7754,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminAuditResultsRolledBack => '失敗，已復原';
+
+  @override
+  String get uiAdminAuditResultsFailure => '失敗';
+
+  @override
+  String get uiAdminAuditResultsCancelled => '已取消';
 
   @override
   String get uiAdminAuditRolesUser => '一般使用者';
@@ -7970,6 +7996,102 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminAuditMetaRemovedPushSubscriptionCount => '移除的推播';
 
   @override
+  String get uiAdminAuditMetaLedgerName => '帳本';
+
+  @override
+  String get uiAdminAuditMetaLedgerId => '帳本編號';
+
+  @override
+  String get uiAdminAuditMetaTransactionId => '交易編號';
+
+  @override
+  String get uiAdminAuditMetaLinkedTransactionId => '另一邊的交易編號';
+
+  @override
+  String get uiAdminAuditMetaAttachmentId => '照片編號';
+
+  @override
+  String get uiAdminAuditMetaMimeType => '檔案種類';
+
+  @override
+  String get uiAdminAuditMetaRepaymentSummaryId => '還款編號';
+
+  @override
+  String get uiAdminAuditMetaApiTokenId => 'API 金鑰編號';
+
+  @override
+  String get uiAdminAuditMetaWebhookSubscriptionId => 'Webhook 編號';
+
+  @override
+  String get uiAdminAuditMetaWebhookDeliveryId => '通知編號';
+
+  @override
+  String get uiAdminAuditMetaWebhookEventType => '通知的事件';
+
+  @override
+  String get uiAdminAuditMetaWebhookStatus => '通知結果';
+
+  @override
+  String get uiAdminAuditMetaReconciliationSessionId => '對帳編號';
+
+  @override
+  String get uiAdminAuditMetaReconciliationProfileId => '對帳設定編號';
+
+  @override
+  String get uiAdminAuditMetaSourceFormat => '檔案格式';
+
+  @override
+  String get uiAdminAuditMetaSourceKind => '對帳單種類';
+
+  @override
+  String get uiAdminAuditMetaStatementTotal => '對帳單筆數';
+
+  @override
+  String get uiAdminAuditMetaLedgerTotal => '帳上筆數';
+
+  @override
+  String get uiAdminAuditMetaMatched => '對上的筆數';
+
+  @override
+  String get uiAdminAuditMetaLedgerOnly => '只在帳上';
+
+  @override
+  String get uiAdminAuditMetaStatementOnly => '只在對帳單';
+
+  @override
+  String get uiAdminAuditMetaAmountMismatch => '金額不同';
+
+  @override
+  String get uiAdminAuditMetaReason => '原因代碼';
+
+  @override
+  String get uiAdminAuditMetaFields => '改了哪些欄位';
+
+  @override
+  String get uiAdminAuditMetaRunId => '備份編號';
+
+  @override
+  String get uiAdminAuditMetaBackupPath => '備份檔位置';
+
+  @override
+  String get uiAdminAuditMetaUnknownColumns => '看不懂的欄位';
+
+  @override
+  String get uiAdminAuditMetaFilterParams => '篩選條件';
+
+  @override
+  String get uiAdminAuditMetaNormalizedPath => '整理後的頁面';
+
+  @override
+  String get uiAdminAuditMetaNext => '要去的頁面';
+
+  @override
+  String get uiAdminAuditMetaRawUrl => '原本的網址';
+
+  @override
+  String get uiAdminAuditMetaPattern => '符合的規則';
+
+  @override
   String get uiAdminAuditActionsExportAccounts => '匯出帳戶';
 
   @override
@@ -8175,6 +8297,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminAuditActionsLedgerOwnershipTransferred => '移交帳本';
+
+  @override
+  String get uiAdminAuditActionsApiTokenUpdate => '改 API 金鑰';
+
+  @override
+  String get uiAdminAuditActionsMcpConnectionUpdate => '改 AI 工具連線';
+
+  @override
+  String get uiAdminAuditActionsMcpCredentialUpdate => '改 AI 工具憑證';
+
+  @override
+  String get uiAdminAuditActionsRecoveryCodesGenerate => '產生復原碼';
+
+  @override
+  String get uiAdminAuditActionsRecoveryCodesRegenerate => '換一批復原碼';
+
+  @override
+  String get uiAdminAuditActionsSetupChallenge => '開始首次設定';
+
+  @override
+  String get uiAdminAuditActionsSetupComplete => '完成首次設定';
+
+  @override
+  String get uiAdminAuditActionsLedgerDelete => '刪除共用帳本';
 
   @override
   String get uiAdminKeysNow => '三把金鑰';
@@ -10928,11 +11074,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
-
-  @override
-  String uiAppAdminPurgeChanged(Object keep) {
-    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
-  }
 
   @override
   String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';
@@ -14440,6 +14581,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppApiCopyFailed => '沒有複製到。請長按上面的文字，選起來自己複製。';
+
+  @override
+  String get uiAppApiSecretCopyFailed => '沒有複製到。再按一次，還是不行就自己抄下來。';
 
   @override
   String get featuresInvoicesTitle => '發票';
@@ -22075,6 +22219,21 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
 
   @override
+  String get uiAdminLoginsReasonBindingMismatch => '不是同一個瀏覽器送回來的';
+
+  @override
+  String get uiAdminLoginsReasonInvalidRedirectUri => 'Google 登入的網址沒有設定';
+
+  @override
+  String get uiAdminLoginsReasonEmailAlreadyRegistered => '信箱已經註冊過';
+
+  @override
+  String get uiAdminLoginsReasonInvalidIdentityToken => 'Apple 沒有通過驗證';
+
+  @override
+  String get uiAdminLoginsReasonUnknown => '沒有記下原因';
+
+  @override
   String get uiAdminLoginsDeleteOne => '刪除這筆紀錄';
 
   @override
@@ -22758,6 +22917,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String uiAdminAuditPurgeChanged(Object keep) {
+    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
+  }
+
+  @override
   String get uiAdminAuditResultsSuccess => '成功';
 
   @override
@@ -22765,6 +22929,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminAuditResultsRolledBack => '失敗，已復原';
+
+  @override
+  String get uiAdminAuditResultsFailure => '失敗';
+
+  @override
+  String get uiAdminAuditResultsCancelled => '已取消';
 
   @override
   String get uiAdminAuditRolesUser => '一般使用者';
@@ -23001,6 +23171,102 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminAuditMetaRemovedPushSubscriptionCount => '移除的推播';
 
   @override
+  String get uiAdminAuditMetaLedgerName => '帳本';
+
+  @override
+  String get uiAdminAuditMetaLedgerId => '帳本編號';
+
+  @override
+  String get uiAdminAuditMetaTransactionId => '交易編號';
+
+  @override
+  String get uiAdminAuditMetaLinkedTransactionId => '另一邊的交易編號';
+
+  @override
+  String get uiAdminAuditMetaAttachmentId => '照片編號';
+
+  @override
+  String get uiAdminAuditMetaMimeType => '檔案種類';
+
+  @override
+  String get uiAdminAuditMetaRepaymentSummaryId => '還款編號';
+
+  @override
+  String get uiAdminAuditMetaApiTokenId => 'API 金鑰編號';
+
+  @override
+  String get uiAdminAuditMetaWebhookSubscriptionId => 'Webhook 編號';
+
+  @override
+  String get uiAdminAuditMetaWebhookDeliveryId => '通知編號';
+
+  @override
+  String get uiAdminAuditMetaWebhookEventType => '通知的事件';
+
+  @override
+  String get uiAdminAuditMetaWebhookStatus => '通知結果';
+
+  @override
+  String get uiAdminAuditMetaReconciliationSessionId => '對帳編號';
+
+  @override
+  String get uiAdminAuditMetaReconciliationProfileId => '對帳設定編號';
+
+  @override
+  String get uiAdminAuditMetaSourceFormat => '檔案格式';
+
+  @override
+  String get uiAdminAuditMetaSourceKind => '對帳單種類';
+
+  @override
+  String get uiAdminAuditMetaStatementTotal => '對帳單筆數';
+
+  @override
+  String get uiAdminAuditMetaLedgerTotal => '帳上筆數';
+
+  @override
+  String get uiAdminAuditMetaMatched => '對上的筆數';
+
+  @override
+  String get uiAdminAuditMetaLedgerOnly => '只在帳上';
+
+  @override
+  String get uiAdminAuditMetaStatementOnly => '只在對帳單';
+
+  @override
+  String get uiAdminAuditMetaAmountMismatch => '金額不同';
+
+  @override
+  String get uiAdminAuditMetaReason => '原因代碼';
+
+  @override
+  String get uiAdminAuditMetaFields => '改了哪些欄位';
+
+  @override
+  String get uiAdminAuditMetaRunId => '備份編號';
+
+  @override
+  String get uiAdminAuditMetaBackupPath => '備份檔位置';
+
+  @override
+  String get uiAdminAuditMetaUnknownColumns => '看不懂的欄位';
+
+  @override
+  String get uiAdminAuditMetaFilterParams => '篩選條件';
+
+  @override
+  String get uiAdminAuditMetaNormalizedPath => '整理後的頁面';
+
+  @override
+  String get uiAdminAuditMetaNext => '要去的頁面';
+
+  @override
+  String get uiAdminAuditMetaRawUrl => '原本的網址';
+
+  @override
+  String get uiAdminAuditMetaPattern => '符合的規則';
+
+  @override
   String get uiAdminAuditActionsExportAccounts => '匯出帳戶';
 
   @override
@@ -23206,6 +23472,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminAuditActionsLedgerOwnershipTransferred => '移交帳本';
+
+  @override
+  String get uiAdminAuditActionsApiTokenUpdate => '改 API 金鑰';
+
+  @override
+  String get uiAdminAuditActionsMcpConnectionUpdate => '改 AI 工具連線';
+
+  @override
+  String get uiAdminAuditActionsMcpCredentialUpdate => '改 AI 工具憑證';
+
+  @override
+  String get uiAdminAuditActionsRecoveryCodesGenerate => '產生復原碼';
+
+  @override
+  String get uiAdminAuditActionsRecoveryCodesRegenerate => '換一批復原碼';
+
+  @override
+  String get uiAdminAuditActionsSetupChallenge => '開始首次設定';
+
+  @override
+  String get uiAdminAuditActionsSetupComplete => '完成首次設定';
+
+  @override
+  String get uiAdminAuditActionsLedgerDelete => '刪除共用帳本';
 
   @override
   String get uiAdminKeysNow => '三把金鑰';
@@ -25959,11 +26249,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
-
-  @override
-  String uiAppAdminPurgeChanged(Object keep) {
-    return '保留時間剛剛改成「$keep」，所以還沒有清除。先關掉，看過新的保留時間再決定。';
-  }
 
   @override
   String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';
@@ -29471,6 +29756,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppApiCopyFailed => '沒有複製到。請長按上面的文字，選起來自己複製。';
+
+  @override
+  String get uiAppApiSecretCopyFailed => '沒有複製到。再按一次，還是不行就自己抄下來。';
 
   @override
   String get featuresInvoicesTitle => '發票';

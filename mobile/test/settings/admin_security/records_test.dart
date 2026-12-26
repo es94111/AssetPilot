@@ -235,6 +235,28 @@ void main() {
       expect(server.reads(_audit).last.url.query, 'page=2&pageSize=50');
     });
 
+    testWidgets('以前只看得到代號的操作與結果，都寫成白話', (tester) async {
+      server.audit = [
+        auditLog(0, 'ledger.delete', metadata: {'ledger_name': '旅行'}),
+        auditLog(1, 'mcp_connection_update'),
+        auditLog(2, 'keyring.rotation.paused', result: 'failure', user: ''),
+        auditLog(3, 'export_transactions', result: 'cancelled'),
+      ];
+      await audits(tester);
+      expect(find.text('改 AI 工具連線'), findsOneWidget);
+      expect(has('失敗・系統'), findsOneWidget);
+      expect(has('已取消・'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<RecordRow>(find.byType(RecordRow))
+            .map((row) => row.alert.isNotEmpty && row.danger),
+        [false, false, true, false],
+      );
+      await press(tester, '刪除共用帳本');
+      expect(find.text('旅行'), findsOneWidget);
+      expect(find.text('帳本'), findsOneWidget);
+    });
+
     testWidgets('明細列出每一個細節欄位', (tester) async {
       server.audit = [
         auditLog(

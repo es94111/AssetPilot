@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/Sheet';
@@ -30,9 +30,16 @@ function Panel({ item, shown, onClose, onCut }: Props & { shown: AiLink }) {
   const when = useWhen(), day = useDay();
   const { busy, failure, run } = useSubmit();
   const [wanted, setWanted] = useState<Partial<Record<Permission, boolean>>>({});
-  const [selected, setSelected] = useState<string[]>(() => shown.readTools ?? readTools.map(({ value }) => value));
+  // 清單重讀之後就照新的顯示，別處剛改的才看得到。正在送出時讀到的可能是舊的，先不換。
+  const sending = useRef(busy);
+  useEffect(() => { sending.current = busy; });
+  useEffect(() => { if (!sending.current) setWanted({}); }, [shown]);
+  /** 自己勾過的查詢。沒動過的照清單上的，別處剛改的才不會被蓋回去。 */
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
+  const allowed = (tool: string) => shown.readTools?.includes(tool) ?? true;
+  const selected = readTools.map(({ value }) => value).filter((tool) => picked[tool] ?? allowed(tool));
   const [term, setTerm] = useState({ choice: 'keep', date: defaultTokenExpiresAtInputValue().slice(0, 10) });
-  const changed = readTools.some(({ value }) => (shown.readTools?.includes(value) ?? true) !== selected.includes(value));
+  const changed = readTools.some(({ value }) => picked[value] !== undefined && picked[value] !== allowed(value));
   const invalid = term.choice === 'custom' && !(Date.parse(`${term.date}T23:59:59`) > Date.now());
   const save = async () => {
     if (invalid || busy) return;
@@ -77,7 +84,7 @@ function Panel({ item, shown, onClose, onCut }: Props & { shown: AiLink }) {
           <Expiry none term={term} onChange={setTerm} keep={shown.expiresAt ? t('ui.api.expiresOn', { date: day(shown.expiresAt) }) : t('ui.api.noExpiry')}
             min={defaultTokenExpiresAtInputValue(new Date(Date.now() - 90 * 86_400_000)).slice(0, 10)} error={invalid ? t('ui.api.needDate') : undefined} />
           <Checks label={t('ui.ai.sheet.read')} options={readTools} selected={selected}
-            onToggle={(name) => setSelected((prev) => prev.includes(name) ? prev.filter((v) => v !== name) : [...prev, name])} />
+            onToggle={(name) => setPicked((now) => ({ ...now, [name]: !(now[name] ?? allowed(name)) }))} />
         </fieldset>
       </div>
     </Sheet>

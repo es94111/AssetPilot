@@ -42,8 +42,11 @@ export function WebhookForm({ open, item, onClose, onCreated }: { open: boolean;
     let secret = '';
     const done = await run(async () => {
       try {
-        if (item) await ledgerApi('').send('PATCH', `${HOOKS_URL}/${encodeURIComponent(item.id)}`, { url: address, events });
-        else ({ secret } = await create({ url: address, events }));
+        if (item) {
+          // 只送改過的，才不會蓋掉別處剛改的。
+          const patch = { ...(address !== item.url ? { url: address } : {}), ...(events.join() !== intersectKnown(item.events, ALL).join() ? { events } : {}) };
+          if (Object.keys(patch).length) await ledgerApi('').send('PATCH', `${HOOKS_URL}/${encodeURIComponent(item.id)}`, patch);
+        } else ({ secret } = await create({ url: address, events }));
       } catch (error) {
         throw !item && isUnsure(error) && navigator.onLine ? new Refused(t('ui.api.lost')) : error;
       } finally {

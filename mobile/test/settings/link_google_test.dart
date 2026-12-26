@@ -1,4 +1,6 @@
 // 在 App 裡綁定 Google：要先確認是本人，state 只給綁定用，沒收到回應不能說失敗。
+import 'dart:async';
+
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/screens/settings/confirm_identity.dart';
 import 'package:assetpilot/screens/settings/link_google.dart';
@@ -127,6 +129,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.requests.where((r) => r.method == 'POST'), isEmpty);
     expect(results, isEmpty);
+  });
+
+  testWidgets('送出授權碼以後才關掉：其實綁好了，要重讀現在的樣子', (tester) async {
+    await open(tester);
+    final hold = Completer<void>();
+    server.others['/api/account/link-google'] = (_) async {
+      await hold.future;
+      return reply({'success': true, 'avatarUrl': ''});
+    };
+    await server.press(tester, go);
+    await server.comeBack(tester, googleBack);
+    await tester.tap(find.text('取消'));
+    await tester.pump();
+    expect(unsure, 0);
+    hold.complete();
+    await server.settle(tester);
+    expect(unsure, 1);
   });
 
   testWidgets('瀏覽器打不開、逾時：說原因', (tester) async {

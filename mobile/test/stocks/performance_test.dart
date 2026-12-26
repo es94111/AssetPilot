@@ -287,6 +287,12 @@ void main() {
       expect(find.text(trKey('uiInvestDivToHoldings')), findsNothing);
     });
 
+    testWidgets('伺服器還沒有績效時，說要先更新伺服器', (tester) async {
+      answer = (_) async => http.Response('<h1>404</h1>', 404);
+      await open(tester);
+      expect(find.text(trKey('uiAppOldServerTitle')), findsOneWidget);
+    });
+
     testWidgets('讀不到、收到的不是績效時可以再試', (tester) async {
       final normal = answer;
       answer = (_) async => reply({'maintenance': true});

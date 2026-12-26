@@ -18,12 +18,13 @@ import 'report_fixture.dart';
 class _SlowServer extends ReportServer {
   /// 這一年的回應先不給。
   String? slowFrom;
-  final gate = Completer<void>();
+  late Completer<void> gate;
 
   @override
   Future<http.Response> handle(http.Request request) async {
     final reply = await super.handle(request);
-    if (request.url.queryParameters['from'] == slowFrom) await gate.future;
+    final from = request.url.queryParameters['from'];
+    if (from != null && from == slowFrom) await gate.future;
     return reply;
   }
 }
@@ -183,7 +184,9 @@ void main() {
 
   testWidgets('換年份時，比較慢的舊回應不能蓋掉新的', (tester) async {
     await open(tester);
-    server.slowFrom = '2025-01-01';
+    server
+      ..gate = Completer()
+      ..slowFrom = '2025-01-01';
     await choose(tester, '最近一年', '2025 年');
     await choose(tester, '2025 年', '2026 年');
     server.gate.complete();

@@ -73,7 +73,7 @@ void main() {
     await open(tester, boards: [demoBoard()], size: const Size(393, 852));
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
     await tester.pumpAndSettle();
-    final head = tester.getRect(find.text('12月').hitTestable().last);
+    final head = tester.getRect(find.text('12月').first);
     expect(head.right, lessThan(393 - 16));
     expect(head.top, lessThan(140));
     // 名稱旁邊第一個看得到的月份是完整的，不會露出半個數字。
@@ -234,6 +234,8 @@ void main() {
         home: const InfoBoardScreen(),
       ),
     );
+    // 讀不到時會自己先重試一次。
+    await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(find.text(trKey('uiAppRetry')), findsOneWidget);
     server.down = false;

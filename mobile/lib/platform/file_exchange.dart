@@ -1,3 +1,4 @@
+import 'dart:async' show Completer;
 import 'dart:io' show File, FileSystemException;
 
 import 'package:flutter/foundation.dart';
@@ -123,6 +124,10 @@ class PhoneFileExchange implements FileExchange {
 class FakeFileExchange implements FileExchange {
   PickedFile? next;
   bool saves = true;
+
+  /// 請使用者選位置幾次，以及他選好以前要等什麼。
+  int asked = 0;
+  Completer<void>? hold;
   final saved = <({String name, String mime, List<int> bytes})>[];
 
   @override
@@ -134,6 +139,8 @@ class FakeFileExchange implements FileExchange {
     required String name,
     required String mime,
   }) async {
+    asked++;
+    await hold?.future;
     if (saves) {
       saved.add((name: name, mime: mime, bytes: file.readAsBytesSync()));
     }

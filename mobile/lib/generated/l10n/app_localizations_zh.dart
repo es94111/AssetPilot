@@ -2101,6 +2101,15 @@ class AppLocalizationsZh extends AppLocalizations {
       '沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。';
 
   @override
+  String uiTransferBundleNoPhotos(Object count) {
+    return '有 $count 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。';
+  }
+
+  @override
+  String get uiTransferBundleOversize =>
+      '這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。';
+
+  @override
   String get uiTransferBundleAsk => '用這個檔案補回資料？';
 
   @override
@@ -2204,11 +2213,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppTransferBundleCut =>
+  String get uiTransferBundleCut =>
       '檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。';
 
   @override
-  String get uiAppTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
+  String get uiTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
 
   @override
   String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
@@ -2219,8 +2228,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String uiAppTransferBundlePhotos(Object count) {
-    return '有 $count 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。';
+  String uiTransferBundlePhotos(Object count) {
+    return '有 $count 張照片沒有補回。再用同一個檔案補一次；還是一樣的話，是檔案裡沒有這些照片。';
   }
 
   @override
@@ -2447,7 +2456,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppBackupStuck => '中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。';
 
   @override
-  String get uiAppBackupIncomplete =>
+  String get uiTransferRestoreIncomplete =>
       '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。';
 
   @override
@@ -17123,6 +17132,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。';
 
   @override
+  String uiTransferBundleNoPhotos(Object count) {
+    return '有 $count 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。';
+  }
+
+  @override
+  String get uiTransferBundleOversize =>
+      '這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。';
+
+  @override
   String get uiTransferBundleAsk => '用這個檔案補回資料？';
 
   @override
@@ -17226,11 +17244,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppTransferBundleCut =>
+  String get uiTransferBundleCut =>
       '檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。';
 
   @override
-  String get uiAppTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
+  String get uiTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
 
   @override
   String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
@@ -17241,8 +17259,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String uiAppTransferBundlePhotos(Object count) {
-    return '有 $count 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。';
+  String uiTransferBundlePhotos(Object count) {
+    return '有 $count 張照片沒有補回。再用同一個檔案補一次；還是一樣的話，是檔案裡沒有這些照片。';
   }
 
   @override
@@ -17469,7 +17487,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppBackupStuck => '中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。';
 
   @override
-  String get uiAppBackupIncomplete =>
+  String get uiTransferRestoreIncomplete =>
       '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。';
 
   @override

@@ -207,7 +207,8 @@ func (h handlers) exportDividends(r *http.Request, id auth.Identity) (*httpapi.R
 		alias: "sd",
 		base: `SELECT sd.id, sd.date, sd.cash_dividend, sd.stock_dividend_shares, sd.note, sd.reinvest, sd.reinvest_shares, sd.reinvest_price,
 				s.symbol, s.market, s.name, s.stock_type, s.currency,
-				CASE WHEN sd.cash_dividend > 0 THEN COALESCE(NULLIF(a.name, ''), income.account_name, '') ELSE '' END
+				-- 只有配股的也要寫出帳戶，留白的話匯入時會放進最近一次買進的帳戶。
+				COALESCE(NULLIF(a.name, ''), income.account_name, '')
 			FROM stock_dividends sd
 			JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id
 			LEFT JOIN accounts a ON sd.account_id = a.id AND a.user_id = sd.user_id

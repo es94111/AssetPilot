@@ -45,6 +45,9 @@ class TransferServer extends SettingsServer {
   final bundles = <List<int>>[];
   bool noLog = false;
 
+  /// 下載資料包時，伺服器說有幾張照片讀不到。
+  int missingPhotos = 0;
+
   @override
   Future<void> install() async {
     await super.install();
@@ -159,6 +162,7 @@ class TransferServer extends SettingsServer {
             'content-type': 'application/zip',
             'content-disposition':
                 'attachment; filename="assetpilot-backup-u1-1.zip"',
+            if (missingPhotos > 0) 'x-assetpilot-missing-photos': '$missingPhotos',
           },
         );
       }

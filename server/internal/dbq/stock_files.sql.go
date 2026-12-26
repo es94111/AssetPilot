@@ -81,7 +81,7 @@ func (q *Queries) StockFilesDayTradeDays(ctx context.Context, userID string) ([]
 
 const stockFilesDividendKeys = `-- name: StockFilesDividendKeys :many
 SELECT sd.date, COALESCE(sd.cash_dividend, 0)::numeric AS cash_dividend, COALESCE(sd.stock_dividend_shares, 0)::numeric AS stock_dividend_shares,
-  s.symbol, COALESCE(s.market, '')::text AS market
+  s.symbol, COALESCE(s.market, '')::text AS market, COALESCE(sd.account_id, '')::text AS account_id
 FROM stock_dividends sd JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id WHERE sd.user_id = $1
 `
 
@@ -91,6 +91,7 @@ type StockFilesDividendKeysRow struct {
 	StockDividendShares float64
 	Symbol              string
 	Market              string
+	AccountID           string
 }
 
 func (q *Queries) StockFilesDividendKeys(ctx context.Context, userID string) ([]StockFilesDividendKeysRow, error) {
@@ -108,6 +109,7 @@ func (q *Queries) StockFilesDividendKeys(ctx context.Context, userID string) ([]
 			&i.StockDividendShares,
 			&i.Symbol,
 			&i.Market,
+			&i.AccountID,
 		); err != nil {
 			return nil, err
 		}

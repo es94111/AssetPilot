@@ -19,6 +19,7 @@ extension ApiTransport on ApiClient {
   Future<List<dynamic>> getList(String path) => _getList(path);
 
   /// 下載成檔案，邊收邊寫，很大的檔案也不會占滿記憶體。
+  /// [onHeaders] 在開始收內容以前呼叫一次，名稱都是小寫。
   /// [fallbackName] 是伺服器沒有說檔名時用的。[onProgress] 的 total 不知道時是 null。
   ///
   /// 存好（`FileExchange.save`）或不要了，都要把檔案刪掉。沒有收完時這裡會自己刪，
@@ -29,6 +30,7 @@ extension ApiTransport on ApiClient {
     Object? body,
     required String fallbackName,
     void Function(int received, int? total)? onProgress,
+    void Function(Map<String, String> headers)? onHeaders,
   }) async {
     if (method != 'GET') _ensureLedgerWritable(path);
     // 一開始就固定帳本和登入，途中換了也不會拿到別本帳的檔案。
@@ -69,6 +71,7 @@ extension ApiTransport on ApiClient {
           continue;
         }
         await _checkReply(res, method, path, sentCookie);
+        onHeaders?.call(res.headers);
         final mime = (res.headers['content-type'] ?? 'application/octet-stream')
             .split(';')
             .first

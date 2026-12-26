@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"time"
@@ -45,9 +46,16 @@ func (h handlers) restoreBundle(r *http.Request, id auth.Identity) (*httpapi.Res
 		return nil, err
 	}
 	defer done()
+	limit := queue.uploadTime(r.ContentLength)
+	httpapi.AllowSlowUpload(r, queue.uploadIdle, limit) // 已經確認登入，而且每個人只有一份
 	file, size, err := upload(r.Body)
+	if errors.Is(err, errIncomplete) {
+		// 什麼都還沒有做。沒收到回應的 App 靠這筆紀錄知道結果。
+		h.writeAudit(r, id, "restore_data_bundle", "failed", map[string]string{"failure_reason": "incomplete_upload"})
+	}
 	if errors.Is(err, os.ErrDeadlineExceeded) {
-		return httpapi.Empty(http.StatusRequestTimeout), nil // 內容沒有在期限內收完，和入口的回應相同
+		return nil, httpapi.Reject(http.StatusBadRequest, fmt.Sprintf("上傳太慢，所以停止了：超過 %.0f 分鐘沒有收到內容，或總共超過 %.0f 分鐘。沒有補回任何資料，請換較快的網路再試。",
+			math.Ceil(queue.uploadIdle.Minutes()), math.Ceil(limit.Minutes())))
 	}
 	if err != nil {
 		return nil, err

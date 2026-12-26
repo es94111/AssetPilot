@@ -8,8 +8,10 @@ type SaveFilePickerWindow = Window & {
  * 下載一個檔案。toFile 時先請人選存在哪裡，再邊收邊寫，Excel 很大時才不會先占滿記憶體。
  * 自己取消選擇時回傳 false。
  */
-export async function downloadFrom(url: string, { ledgerId, toFile, name, request, message }: {
+export async function downloadFrom(url: string, { ledgerId, toFile, name, request, message, onSaved }: {
   ledgerId?: string; toFile?: boolean; name?: string; request?: RequestInit; message?: (status: number, data: { error?: string; message?: string }) => string;
+  /** 存好以後，看標頭和大小有沒有要提醒的。 */
+  onSaved?: (headers: Headers, size: number) => void;
 } = {}): Promise<boolean> {
   let writable: WritableStream<Uint8Array> | undefined;
   const picker = toFile ? (window as SaveFilePickerWindow).showSaveFilePicker : undefined;
@@ -37,7 +39,8 @@ export async function downloadFrom(url: string, { ledgerId, toFile, name, reques
   if (res.headers.get('Content-Type')?.includes('text/html')) { await drop(); throw badReply(); }
   if (writable && res.body) { await res.body.pipeTo(writable); return true; }
   await drop();
-  const href = URL.createObjectURL(await res.blob());
+  const content = await res.blob();
+  const href = URL.createObjectURL(content);
   const link = document.createElement('a');
   link.href = href;
   link.download = (res.headers.get('Content-Disposition') ?? '').match(/filename="([^"]+)"/)?.[1] || name || 'download.bin';
@@ -45,5 +48,6 @@ export async function downloadFrom(url: string, { ledgerId, toFile, name, reques
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(href), 1000);
+  onSaved?.(res.headers, content.size);
   return true;
 }

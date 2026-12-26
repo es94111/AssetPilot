@@ -3,6 +3,10 @@ package userdata
 import (
 	"slices"
 	"strings"
+	"testing"
+	"time"
+
+	"github.com/es94111/AssetPilot/server/internal/core"
 )
 
 // 只給測試使用。
@@ -12,6 +16,13 @@ func BundleTables() (out []string) {
 		out = append(out, t.name)
 	}
 	return out
+}
+
+// SetUploadLimits 把收取資料包的期限改短。
+func SetUploadLimits(t testing.TB, d *core.Deps, idle, total time.Duration) {
+	t.Helper()
+	q := core.Shared(d, newTurns)
+	q.uploadIdle, q.uploadLeast, q.uploadMost = idle, total, total
 }
 
 // KnownIDs 列出已經決定怎麼核對的欄位，格式是「表.欄位」。

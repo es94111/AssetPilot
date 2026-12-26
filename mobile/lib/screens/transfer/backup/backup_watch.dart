@@ -244,7 +244,7 @@ BackupOutcome _readRestore(BackupRecord record, bool sameLogin) {
   )) {
     ('rollback_postgres_sql', _) => trKey('uiAppBackupStuck'),
     ('restore_postgres_sql', _) => trKey('uiAppBackupUndone'),
-    (_, 'incomplete_upload') => trKey('uiAppBackupIncomplete'),
+    (_, 'incomplete_upload') => trKey('uiTransferRestoreIncomplete'),
     (_, 'decryption_failed') => trKey('uiAppBackupWrongPhrase'),
     _ => trKey('uiAppBackupRefused'),
   }, path);

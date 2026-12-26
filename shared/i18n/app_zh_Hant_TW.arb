@@ -7013,14 +7013,12 @@
   "uiRecurringResume": "恢復",
   "@uiRecurringResume": {
     "description": "Web path: ui.recurring.resume",
-    "x-webPath": "ui.recurring.resume",
-    "x-only": "web"
+    "x-webPath": "ui.recurring.resume"
   },
   "uiRecurringPause": "暫停",
   "@uiRecurringPause": {
     "description": "Web path: ui.recurring.pause",
-    "x-webPath": "ui.recurring.pause",
-    "x-only": "web"
+    "x-webPath": "ui.recurring.pause"
   },
   "uiRecurringFrom": "原幣",
   "@uiRecurringFrom": {
@@ -17685,14 +17683,12 @@
   "uiAdminYes": "是",
   "@uiAdminYes": {
     "description": "Web path: ui.admin.yes",
-    "x-webPath": "ui.admin.yes",
-    "x-only": "web"
+    "x-webPath": "ui.admin.yes"
   },
   "uiAdminNo": "不是",
   "@uiAdminNo": {
     "description": "Web path: ui.admin.no",
-    "x-webPath": "ui.admin.no",
-    "x-only": "web"
+    "x-webPath": "ui.admin.no"
   },
   "uiAdminUndo": "放棄修改",
   "@uiAdminUndo": {
@@ -17708,8 +17704,7 @@
   "uiAdminHowTo": "怎麼設定",
   "@uiAdminHowTo": {
     "description": "Web path: ui.admin.howTo",
-    "x-webPath": "ui.admin.howTo",
-    "x-only": "web"
+    "x-webPath": "ui.admin.howTo"
   },
   "uiAdminToTransfer": "到匯入匯出",
   "@uiAdminToTransfer": {
@@ -17964,20 +17959,17 @@
   "uiAdminAboutAudit": "匯出、還原、改設定、改權限都會留下紀錄。",
   "@uiAdminAboutAudit": {
     "description": "Web path: ui.admin.about.audit",
-    "x-webPath": "ui.admin.about.audit",
-    "x-only": "web"
+    "x-webPath": "ui.admin.about.audit"
   },
   "uiAdminAboutKeys": "登入、API 金鑰和照片各用一把金鑰加密，可以定期換新的。",
   "@uiAdminAboutKeys": {
     "description": "Web path: ui.admin.about.keys",
-    "x-webPath": "ui.admin.about.keys",
-    "x-only": "web"
+    "x-webPath": "ui.admin.about.keys"
   },
   "uiAdminAboutCerts": "網站放在 Cloudflare 後面時才需要。",
   "@uiAdminAboutCerts": {
     "description": "Web path: ui.admin.about.certs",
-    "x-webPath": "ui.admin.about.certs",
-    "x-only": "web"
+    "x-webPath": "ui.admin.about.certs"
   },
   "uiAdminAboutTime": "時鐘差太多，登入和 Passkey 可能會失敗。",
   "@uiAdminAboutTime": {
@@ -17998,8 +17990,7 @@
   "uiAdminActUnsure": "沒收到回應，不確定有沒有做完。已經重新讀取，先看看現在的狀態，再決定要不要再按一次。",
   "@uiAdminActUnsure": {
     "description": "Web path: ui.admin.act.unsure",
-    "x-webPath": "ui.admin.act.unsure",
-    "x-only": "web"
+    "x-webPath": "ui.admin.act.unsure"
   },
   "uiAdminActJobUnsure": "沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。",
   "@uiAdminActJobUnsure": {
@@ -18012,8 +18003,7 @@
     "x-webPath": "ui.admin.confirm.type",
     "placeholders": {
       "word": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminTimeYesterday": "昨天",
   "@uiAdminTimeYesterday": {
@@ -18668,8 +18658,7 @@
     "placeholders": {
       "shown": {},
       "total": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminRecordsUsersShown": "看到 {shown} 位，共 {total} 位",
   "@uiAdminRecordsUsersShown": {
@@ -18689,8 +18678,7 @@
   "uiAdminRecordsFilters": "篩選",
   "@uiAdminRecordsFilters": {
     "description": "Web path: ui.admin.records.filters",
-    "x-webPath": "ui.admin.records.filters",
-    "x-only": "web"
+    "x-webPath": "ui.admin.records.filters"
   },
   "uiAdminRecordsFiltersOn": "篩選（{count}）",
   "@uiAdminRecordsFiltersOn": {
@@ -18698,14 +18686,12 @@
     "x-webPath": "ui.admin.records.filtersOn",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminRecordsSee": "看結果",
   "@uiAdminRecordsSee": {
     "description": "Web path: ui.admin.records.see",
-    "x-webPath": "ui.admin.records.see",
-    "x-only": "web"
+    "x-webPath": "ui.admin.records.see"
   },
   "uiAdminRecordsFound": "{count} 筆",
   "@uiAdminRecordsFound": {
@@ -18713,20 +18699,17 @@
     "x-webPath": "ui.admin.records.found",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminRecordsFrom": "從哪一天",
   "@uiAdminRecordsFrom": {
     "description": "Web path: ui.admin.records.from",
-    "x-webPath": "ui.admin.records.from",
-    "x-only": "web"
+    "x-webPath": "ui.admin.records.from"
   },
   "uiAdminRecordsTo": "到哪一天",
   "@uiAdminRecordsTo": {
     "description": "Web path: ui.admin.records.to",
-    "x-webPath": "ui.admin.records.to",
-    "x-only": "web"
+    "x-webPath": "ui.admin.records.to"
   },
   "uiAdminRecordsAnyResult": "全部結果",
   "@uiAdminRecordsAnyResult": {
@@ -18736,8 +18719,7 @@
   "uiAdminRecordsExport": "匯出 CSV",
   "@uiAdminRecordsExport": {
     "description": "Web path: ui.admin.records.export",
-    "x-webPath": "ui.admin.records.export",
-    "x-only": "web"
+    "x-webPath": "ui.admin.records.export"
   },
   "uiAdminRecordsPick": "選取 {name}",
   "@uiAdminRecordsPick": {
@@ -18754,8 +18736,7 @@
     "x-webPath": "ui.admin.records.pickShown",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminRecordsPicked": "已選 {count} 筆",
   "@uiAdminRecordsPicked": {
@@ -18763,14 +18744,12 @@
     "x-webPath": "ui.admin.records.picked",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminRecordsUnpick": "取消選取",
   "@uiAdminRecordsUnpick": {
     "description": "Web path: ui.admin.records.unpick",
-    "x-webPath": "ui.admin.records.unpick",
-    "x-only": "web"
+    "x-webPath": "ui.admin.records.unpick"
   },
   "uiAdminRoleUser": "一般使用者",
   "@uiAdminRoleUser": {
@@ -19160,14 +19139,12 @@
   "uiAdminLoginsEveryone": "所有人",
   "@uiAdminLoginsEveryone": {
     "description": "Web path: ui.admin.logins.everyone",
-    "x-webPath": "ui.admin.logins.everyone",
-    "x-only": "web"
+    "x-webPath": "ui.admin.logins.everyone"
   },
   "uiAdminLoginsMine": "我自己",
   "@uiAdminLoginsMine": {
     "description": "Web path: ui.admin.logins.mine",
-    "x-webPath": "ui.admin.logins.mine",
-    "x-only": "web"
+    "x-webPath": "ui.admin.logins.mine"
   },
   "uiAdminLoginsTime": "時間",
   "@uiAdminLoginsTime": {
@@ -19177,8 +19154,7 @@
   "uiAdminLoginsPerson": "誰",
   "@uiAdminLoginsPerson": {
     "description": "Web path: ui.admin.logins.person",
-    "x-webPath": "ui.admin.logins.person",
-    "x-only": "web"
+    "x-webPath": "ui.admin.logins.person"
   },
   "uiAdminLoginsHow": "方式",
   "@uiAdminLoginsHow": {
@@ -19203,8 +19179,7 @@
   "uiAdminLoginsAgent": "瀏覽器資訊",
   "@uiAdminLoginsAgent": {
     "description": "Web path: ui.admin.logins.agent",
-    "x-webPath": "ui.admin.logins.agent",
-    "x-only": "web"
+    "x-webPath": "ui.admin.logins.agent"
   },
   "uiAdminLoginsResult": "結果",
   "@uiAdminLoginsResult": {
@@ -19242,8 +19217,7 @@
     "x-webPath": "ui.admin.logins.limit",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminLoginsMethodGoogle": "Google",
   "@uiAdminLoginsMethodGoogle": {
@@ -19315,8 +19289,7 @@
   "uiAdminLoginsDeleteOne": "刪除這筆紀錄",
   "@uiAdminLoginsDeleteOne": {
     "description": "Web path: ui.admin.logins.deleteOne",
-    "x-webPath": "ui.admin.logins.deleteOne",
-    "x-only": "web"
+    "x-webPath": "ui.admin.logins.deleteOne"
   },
   "uiAdminLoginsDeleteAsk": "刪除 {count} 筆登入紀錄？",
   "@uiAdminLoginsDeleteAsk": {
@@ -19324,8 +19297,7 @@
     "x-webPath": "ui.admin.logins.deleteAsk",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminLoginsDeleteGo": "刪除 {count} 筆",
   "@uiAdminLoginsDeleteGo": {
@@ -19333,20 +19305,17 @@
     "x-webPath": "ui.admin.logins.deleteGo",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminLoginsDeleteTrace": "操作紀錄會留下是誰刪的、刪了幾筆。",
   "@uiAdminLoginsDeleteTrace": {
     "description": "Web path: ui.admin.logins.deleteTrace",
-    "x-webPath": "ui.admin.logins.deleteTrace",
-    "x-only": "web"
+    "x-webPath": "ui.admin.logins.deleteTrace"
   },
   "uiAdminLoginsDeleteKeep": "只刪紀錄，不會把人登出。",
   "@uiAdminLoginsDeleteKeep": {
     "description": "Web path: ui.admin.logins.deleteKeep",
-    "x-webPath": "ui.admin.logins.deleteKeep",
-    "x-only": "web"
+    "x-webPath": "ui.admin.logins.deleteKeep"
   },
   "uiAdminLoginsDeleted": "已刪除 {count} 筆登入紀錄",
   "@uiAdminLoginsDeleted": {
@@ -19354,8 +19323,7 @@
     "x-webPath": "ui.admin.logins.deleted",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminEmailTitle": "用什麼寄信",
   "@uiAdminEmailTitle": {
@@ -20437,8 +20405,7 @@
   "uiAdminAuditWho": "誰",
   "@uiAdminAuditWho": {
     "description": "Web path: ui.admin.audit.who",
-    "x-webPath": "ui.admin.audit.who",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.who"
   },
   "uiAdminAuditDetail": "細節",
   "@uiAdminAuditDetail": {
@@ -20449,50 +20416,42 @@
   "uiAdminAuditKind": "哪一類",
   "@uiAdminAuditKind": {
     "description": "Web path: ui.admin.audit.kind",
-    "x-webPath": "ui.admin.audit.kind",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.kind"
   },
   "uiAdminAuditAnyKind": "全部動作",
   "@uiAdminAuditAnyKind": {
     "description": "Web path: ui.admin.audit.anyKind",
-    "x-webPath": "ui.admin.audit.anyKind",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.anyKind"
   },
   "uiAdminAuditNone": "沒有符合的操作紀錄",
   "@uiAdminAuditNone": {
     "description": "Web path: ui.admin.audit.none",
-    "x-webPath": "ui.admin.audit.none",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.none"
   },
   "uiAdminAuditGone": "已經刪除的使用者",
   "@uiAdminAuditGone": {
     "description": "Web path: ui.admin.audit.gone",
-    "x-webPath": "ui.admin.audit.gone",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.gone"
   },
   "uiAdminAuditSystem": "系統",
   "@uiAdminAuditSystem": {
     "description": "Web path: ui.admin.audit.system",
-    "x-webPath": "ui.admin.audit.system",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.system"
   },
   "uiAdminAuditPages": "換頁",
   "@uiAdminAuditPages": {
     "description": "Web path: ui.admin.audit.pages",
-    "x-webPath": "ui.admin.audit.pages",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.pages"
   },
   "uiAdminAuditNewer": "比較新的",
   "@uiAdminAuditNewer": {
     "description": "Web path: ui.admin.audit.newer",
-    "x-webPath": "ui.admin.audit.newer",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.newer"
   },
   "uiAdminAuditOlder": "比較舊的",
   "@uiAdminAuditOlder": {
     "description": "Web path: ui.admin.audit.older",
-    "x-webPath": "ui.admin.audit.older",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.older"
   },
   "uiAdminAuditPage": "第 {page} 頁，共 {pages} 頁",
   "@uiAdminAuditPage": {
@@ -20501,8 +20460,7 @@
     "placeholders": {
       "page": {},
       "pages": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditExportAll": "匯出全部 {count} 筆",
   "@uiAdminAuditExportAll": {
@@ -20510,8 +20468,7 @@
     "x-webPath": "ui.admin.audit.exportAll",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditExportSome": "匯出符合的 {count} 筆",
   "@uiAdminAuditExportSome": {
@@ -20519,62 +20476,52 @@
     "x-webPath": "ui.admin.audit.exportSome",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditExported": "已下載操作紀錄",
   "@uiAdminAuditExported": {
     "description": "Web path: ui.admin.audit.exported",
-    "x-webPath": "ui.admin.audit.exported",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.exported"
   },
   "uiAdminAuditGroupsPeople": "帳號與權限",
   "@uiAdminAuditGroupsPeople": {
     "description": "Web path: ui.admin.audit.groups.people",
-    "x-webPath": "ui.admin.audit.groups.people",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.groups.people"
   },
   "uiAdminAuditGroupsSettings": "設定",
   "@uiAdminAuditGroupsSettings": {
     "description": "Web path: ui.admin.audit.groups.settings",
-    "x-webPath": "ui.admin.audit.groups.settings",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.groups.settings"
   },
   "uiAdminAuditGroupsBackup": "備份與還原",
   "@uiAdminAuditGroupsBackup": {
     "description": "Web path: ui.admin.audit.groups.backup",
-    "x-webPath": "ui.admin.audit.groups.backup",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.groups.backup"
   },
   "uiAdminAuditGroupsSecurity": "金鑰與憑證",
   "@uiAdminAuditGroupsSecurity": {
     "description": "Web path: ui.admin.audit.groups.security",
-    "x-webPath": "ui.admin.audit.groups.security",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.groups.security"
   },
   "uiAdminAuditGroupsPurge": "刪除紀錄",
   "@uiAdminAuditGroupsPurge": {
     "description": "Web path: ui.admin.audit.groups.purge",
-    "x-webPath": "ui.admin.audit.groups.purge",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.groups.purge"
   },
   "uiAdminAuditKeep": "保留多久",
   "@uiAdminAuditKeep": {
     "description": "Web path: ui.admin.audit.keep",
-    "x-webPath": "ui.admin.audit.keep",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.keep"
   },
   "uiAdminAuditKeepHint": "超過時間的紀錄每天會自動清掉。",
   "@uiAdminAuditKeepHint": {
     "description": "Web path: ui.admin.audit.keepHint",
-    "x-webPath": "ui.admin.audit.keepHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.keepHint"
   },
   "uiAdminAuditKeepFor": "保留時間",
   "@uiAdminAuditKeepFor": {
     "description": "Web path: ui.admin.audit.keepFor",
-    "x-webPath": "ui.admin.audit.keepFor",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.keepFor"
   },
   "uiAdminAuditDays": "{days} 天",
   "@uiAdminAuditDays": {
@@ -20582,20 +20529,17 @@
     "x-webPath": "ui.admin.audit.days",
     "placeholders": {
       "days": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditForever": "一直保留",
   "@uiAdminAuditForever": {
     "description": "Web path: ui.admin.audit.forever",
-    "x-webPath": "ui.admin.audit.forever",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.forever"
   },
   "uiAdminAuditPurge": "清除過期的紀錄",
   "@uiAdminAuditPurge": {
     "description": "Web path: ui.admin.audit.purge",
-    "x-webPath": "ui.admin.audit.purge",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.purge"
   },
   "uiAdminAuditPurgeHint": "不等每天的自動清理，現在就刪掉超過 {days} 天的。",
   "@uiAdminAuditPurgeHint": {
@@ -20603,26 +20547,22 @@
     "x-webPath": "ui.admin.audit.purgeHint",
     "placeholders": {
       "days": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditPurgeForever": "設定成一直保留，沒有過期的紀錄可以清除。",
   "@uiAdminAuditPurgeForever": {
     "description": "Web path: ui.admin.audit.purgeForever",
-    "x-webPath": "ui.admin.audit.purgeForever",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.purgeForever"
   },
   "uiAdminAuditPurgeUnsaved": "先把保留時間存好，才能清除。",
   "@uiAdminAuditPurgeUnsaved": {
     "description": "Web path: ui.admin.audit.purgeUnsaved",
-    "x-webPath": "ui.admin.audit.purgeUnsaved",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.purgeUnsaved"
   },
   "uiAdminAuditPurgeAsk": "清除過期的操作紀錄？",
   "@uiAdminAuditPurgeAsk": {
     "description": "Web path: ui.admin.audit.purgeAsk",
-    "x-webPath": "ui.admin.audit.purgeAsk",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.purgeAsk"
   },
   "uiAdminAuditPurgeWhat": "刪掉超過 {days} 天的操作紀錄。",
   "@uiAdminAuditPurgeWhat": {
@@ -20630,20 +20570,17 @@
     "x-webPath": "ui.admin.audit.purgeWhat",
     "placeholders": {
       "days": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditPurgeSafe": "保留時間以內的不會動到。",
   "@uiAdminAuditPurgeSafe": {
     "description": "Web path: ui.admin.audit.purgeSafe",
-    "x-webPath": "ui.admin.audit.purgeSafe",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.purgeSafe"
   },
   "uiAdminAuditPurgeTrace": "這次清除也會留下一筆紀錄。",
   "@uiAdminAuditPurgeTrace": {
     "description": "Web path: ui.admin.audit.purgeTrace",
-    "x-webPath": "ui.admin.audit.purgeTrace",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.purgeTrace"
   },
   "uiAdminAuditPurged": "已刪除 {count} 筆 {time} 以前的紀錄。",
   "@uiAdminAuditPurged": {
@@ -20652,8 +20589,7 @@
     "placeholders": {
       "count": {},
       "time": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditPurgedNone": "已刪除 {count} 筆。",
   "@uiAdminAuditPurgedNone": {
@@ -20661,932 +20597,777 @@
     "x-webPath": "ui.admin.audit.purgedNone",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminAuditResultsSuccess": "成功",
   "@uiAdminAuditResultsSuccess": {
     "description": "Web path: ui.admin.audit.results.success",
-    "x-webPath": "ui.admin.audit.results.success",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.results.success"
   },
   "uiAdminAuditResultsFailed": "失敗",
   "@uiAdminAuditResultsFailed": {
     "description": "Web path: ui.admin.audit.results.failed",
-    "x-webPath": "ui.admin.audit.results.failed",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.results.failed"
   },
   "uiAdminAuditResultsRolledBack": "失敗，已復原",
   "@uiAdminAuditResultsRolledBack": {
     "description": "Web path: ui.admin.audit.results.rolled_back",
-    "x-webPath": "ui.admin.audit.results.rolled_back",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.results.rolled_back"
   },
   "uiAdminAuditRolesUser": "一般使用者",
   "@uiAdminAuditRolesUser": {
     "description": "Web path: ui.admin.audit.roles.user",
-    "x-webPath": "ui.admin.audit.roles.user",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.roles.user"
   },
   "uiAdminAuditRolesReadonly": "一般管理員",
   "@uiAdminAuditRolesReadonly": {
     "description": "Web path: ui.admin.audit.roles.readonly",
-    "x-webPath": "ui.admin.audit.roles.readonly",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.roles.readonly"
   },
   "uiAdminAuditRolesSuper": "超級管理員",
   "@uiAdminAuditRolesSuper": {
     "description": "Web path: ui.admin.audit.roles.super",
-    "x-webPath": "ui.admin.audit.roles.super",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.roles.super"
   },
   "uiAdminAuditRolesSuperAdmin": "超級管理員",
   "@uiAdminAuditRolesSuperAdmin": {
     "description": "Web path: ui.admin.audit.roles.super_admin",
-    "x-webPath": "ui.admin.audit.roles.super_admin",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.roles.super_admin"
   },
   "uiAdminAuditRolesAdmin": "管理員",
   "@uiAdminAuditRolesAdmin": {
     "description": "Web path: ui.admin.audit.roles.admin",
-    "x-webPath": "ui.admin.audit.roles.admin",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.roles.admin"
   },
   "uiAdminAuditRolesSystem": "系統",
   "@uiAdminAuditRolesSystem": {
     "description": "Web path: ui.admin.audit.roles.system",
-    "x-webPath": "ui.admin.audit.roles.system",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.roles.system"
   },
   "uiAdminAuditFieldsPublicRegistration": "開放註冊",
   "@uiAdminAuditFieldsPublicRegistration": {
     "description": "Web path: ui.admin.audit.fields.publicRegistration",
-    "x-webPath": "ui.admin.audit.fields.publicRegistration",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.publicRegistration"
   },
   "uiAdminAuditFieldsAllowedRegistrationEmails": "註冊名單",
   "@uiAdminAuditFieldsAllowedRegistrationEmails": {
     "description": "Web path: ui.admin.audit.fields.allowedRegistrationEmails",
-    "x-webPath": "ui.admin.audit.fields.allowedRegistrationEmails",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.allowedRegistrationEmails"
   },
   "uiAdminAuditFieldsAdminIpAllowlist": "管理員位址",
   "@uiAdminAuditFieldsAdminIpAllowlist": {
     "description": "Web path: ui.admin.audit.fields.adminIpAllowlist",
-    "x-webPath": "ui.admin.audit.fields.adminIpAllowlist",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.adminIpAllowlist"
   },
   "uiAdminAuditFieldsRouteAuditMode": "稽核模式",
   "@uiAdminAuditFieldsRouteAuditMode": {
     "description": "Web path: ui.admin.audit.fields.routeAuditMode",
-    "x-webPath": "ui.admin.audit.fields.routeAuditMode",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.routeAuditMode"
   },
   "uiAdminAuditFieldsTransactionPhotoStorage": "照片位置",
   "@uiAdminAuditFieldsTransactionPhotoStorage": {
     "description": "Web path: ui.admin.audit.fields.transactionPhotoStorage",
-    "x-webPath": "ui.admin.audit.fields.transactionPhotoStorage",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.transactionPhotoStorage"
   },
   "uiAdminAuditFieldsTransactionPhotoMaxBytes": "照片大小",
   "@uiAdminAuditFieldsTransactionPhotoMaxBytes": {
     "description": "Web path: ui.admin.audit.fields.transactionPhotoMaxBytes",
-    "x-webPath": "ui.admin.audit.fields.transactionPhotoMaxBytes",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.transactionPhotoMaxBytes"
   },
   "uiAdminAuditFieldsStockAutoUpdateEnabled": "股價自動更新",
   "@uiAdminAuditFieldsStockAutoUpdateEnabled": {
     "description": "Web path: ui.admin.audit.fields.stockAutoUpdateEnabled",
-    "x-webPath": "ui.admin.audit.fields.stockAutoUpdateEnabled",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.stockAutoUpdateEnabled"
   },
   "uiAdminAuditFieldsStockAutoUpdateIntervalMin": "股價更新間隔",
   "@uiAdminAuditFieldsStockAutoUpdateIntervalMin": {
     "description": "Web path: ui.admin.audit.fields.stockAutoUpdateIntervalMin",
-    "x-webPath": "ui.admin.audit.fields.stockAutoUpdateIntervalMin",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.stockAutoUpdateIntervalMin"
   },
   "uiAdminAuditFieldsExpectedInstanceCount": "副本數",
   "@uiAdminAuditFieldsExpectedInstanceCount": {
     "description": "Web path: ui.admin.audit.fields.expectedInstanceCount",
-    "x-webPath": "ui.admin.audit.fields.expectedInstanceCount",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.expectedInstanceCount"
   },
   "uiAdminAuditFieldsBackupConfirmation": "備份確認",
   "@uiAdminAuditFieldsBackupConfirmation": {
     "description": "Web path: ui.admin.audit.fields.backupConfirmation",
-    "x-webPath": "ui.admin.audit.fields.backupConfirmation",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.backupConfirmation"
   },
   "uiAdminAuditFieldsScheduleSettings": "輪替排程",
   "@uiAdminAuditFieldsScheduleSettings": {
     "description": "Web path: ui.admin.audit.fields.scheduleSettings",
-    "x-webPath": "ui.admin.audit.fields.scheduleSettings",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.scheduleSettings"
   },
   "uiAdminAuditFieldsResumed": "恢復",
   "@uiAdminAuditFieldsResumed": {
     "description": "Web path: ui.admin.audit.fields.resumed",
-    "x-webPath": "ui.admin.audit.fields.resumed",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.resumed"
   },
   "uiAdminAuditFieldsPaused": "暫停",
   "@uiAdminAuditFieldsPaused": {
     "description": "Web path: ui.admin.audit.fields.paused",
-    "x-webPath": "ui.admin.audit.fields.paused",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.fields.paused"
   },
   "uiAdminAuditMetaTargetEmail": "對象",
   "@uiAdminAuditMetaTargetEmail": {
     "description": "Web path: ui.admin.audit.meta.target_email",
-    "x-webPath": "ui.admin.audit.meta.target_email",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.target_email"
   },
   "uiAdminAuditMetaTargetUserId": "對象編號",
   "@uiAdminAuditMetaTargetUserId": {
     "description": "Web path: ui.admin.audit.meta.target_user_id",
-    "x-webPath": "ui.admin.audit.meta.target_user_id",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.target_user_id"
   },
   "uiAdminAuditMetaWasAdmin": "原本是管理員",
   "@uiAdminAuditMetaWasAdmin": {
     "description": "Web path: ui.admin.audit.meta.was_admin",
-    "x-webPath": "ui.admin.audit.meta.was_admin",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.was_admin"
   },
   "uiAdminAuditMetaIsAdmin": "現在是管理員",
   "@uiAdminAuditMetaIsAdmin": {
     "description": "Web path: ui.admin.audit.meta.is_admin",
-    "x-webPath": "ui.admin.audit.meta.is_admin",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.is_admin"
   },
   "uiAdminAuditMetaOldRole": "原本的角色",
   "@uiAdminAuditMetaOldRole": {
     "description": "Web path: ui.admin.audit.meta.old_role",
-    "x-webPath": "ui.admin.audit.meta.old_role",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.old_role"
   },
   "uiAdminAuditMetaNewRole": "新的角色",
   "@uiAdminAuditMetaNewRole": {
     "description": "Web path: ui.admin.audit.meta.new_role",
-    "x-webPath": "ui.admin.audit.meta.new_role",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.new_role"
   },
   "uiAdminAuditMetaChangedFields": "改了",
   "@uiAdminAuditMetaChangedFields": {
     "description": "Web path: ui.admin.audit.meta.changed_fields",
-    "x-webPath": "ui.admin.audit.meta.changed_fields",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.changed_fields"
   },
   "uiAdminAuditMetaSetting": "設定",
   "@uiAdminAuditMetaSetting": {
     "description": "Web path: ui.admin.audit.meta.setting",
-    "x-webPath": "ui.admin.audit.meta.setting",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.setting"
   },
   "uiAdminAuditMetaCertType": "憑證種類",
   "@uiAdminAuditMetaCertType": {
     "description": "Web path: ui.admin.audit.meta.cert_type",
-    "x-webPath": "ui.admin.audit.meta.cert_type",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.cert_type"
   },
   "uiAdminAuditMetaDeletedCount": "刪除筆數",
   "@uiAdminAuditMetaDeletedCount": {
     "description": "Web path: ui.admin.audit.meta.deleted_count",
-    "x-webPath": "ui.admin.audit.meta.deleted_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.deleted_count"
   },
   "uiAdminAuditMetaRequestedCount": "選了幾筆",
   "@uiAdminAuditMetaRequestedCount": {
     "description": "Web path: ui.admin.audit.meta.requested_count",
-    "x-webPath": "ui.admin.audit.meta.requested_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.requested_count"
   },
   "uiAdminAuditMetaScope": "範圍",
   "@uiAdminAuditMetaScope": {
     "description": "Web path: ui.admin.audit.meta.scope",
-    "x-webPath": "ui.admin.audit.meta.scope",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.scope"
   },
   "uiAdminAuditMetaLogId": "紀錄編號",
   "@uiAdminAuditMetaLogId": {
     "description": "Web path: ui.admin.audit.meta.log_id",
-    "x-webPath": "ui.admin.audit.meta.log_id",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.log_id"
   },
   "uiAdminAuditMetaSelf": "改自己的",
   "@uiAdminAuditMetaSelf": {
     "description": "Web path: ui.admin.audit.meta.self",
-    "x-webPath": "ui.admin.audit.meta.self",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.self"
   },
   "uiAdminAuditMetaFilename": "檔名",
   "@uiAdminAuditMetaFilename": {
     "description": "Web path: ui.admin.audit.meta.filename",
-    "x-webPath": "ui.admin.audit.meta.filename",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.filename"
   },
   "uiAdminAuditMetaFormat": "格式",
   "@uiAdminAuditMetaFormat": {
     "description": "Web path: ui.admin.audit.meta.format",
-    "x-webPath": "ui.admin.audit.meta.format",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.format"
   },
   "uiAdminAuditMetaRows": "筆數",
   "@uiAdminAuditMetaRows": {
     "description": "Web path: ui.admin.audit.meta.rows",
-    "x-webPath": "ui.admin.audit.meta.rows",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.rows"
   },
   "uiAdminAuditMetaImported": "匯入",
   "@uiAdminAuditMetaImported": {
     "description": "Web path: ui.admin.audit.meta.imported",
-    "x-webPath": "ui.admin.audit.meta.imported",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.imported"
   },
   "uiAdminAuditMetaSkipped": "略過",
   "@uiAdminAuditMetaSkipped": {
     "description": "Web path: ui.admin.audit.meta.skipped",
-    "x-webPath": "ui.admin.audit.meta.skipped",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.skipped"
   },
   "uiAdminAuditMetaErrors": "失敗",
   "@uiAdminAuditMetaErrors": {
     "description": "Web path: ui.admin.audit.meta.errors",
-    "x-webPath": "ui.admin.audit.meta.errors",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.errors"
   },
   "uiAdminAuditMetaWarnings": "提醒",
   "@uiAdminAuditMetaWarnings": {
     "description": "Web path: ui.admin.audit.meta.warnings",
-    "x-webPath": "ui.admin.audit.meta.warnings",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.warnings"
   },
   "uiAdminAuditMetaByteSize": "位元組",
   "@uiAdminAuditMetaByteSize": {
     "description": "Web path: ui.admin.audit.meta.byte_size",
-    "x-webPath": "ui.admin.audit.meta.byte_size",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.byte_size"
   },
   "uiAdminAuditMetaTransactionSummary": "交易",
   "@uiAdminAuditMetaTransactionSummary": {
     "description": "Web path: ui.admin.audit.meta.transaction_summary",
-    "x-webPath": "ui.admin.audit.meta.transaction_summary",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.transaction_summary"
   },
   "uiAdminAuditMetaMcpCredentialId": "連線編號",
   "@uiAdminAuditMetaMcpCredentialId": {
     "description": "Web path: ui.admin.audit.meta.mcp_credential_id",
-    "x-webPath": "ui.admin.audit.meta.mcp_credential_id",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.mcp_credential_id"
   },
   "uiAdminAuditMetaMcpCredentialName": "連線名稱",
   "@uiAdminAuditMetaMcpCredentialName": {
     "description": "Web path: ui.admin.audit.meta.mcp_credential_name",
-    "x-webPath": "ui.admin.audit.meta.mcp_credential_name",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.mcp_credential_name"
   },
   "uiAdminAuditMetaRetentionDays": "保留天數",
   "@uiAdminAuditMetaRetentionDays": {
     "description": "Web path: ui.admin.audit.meta.retention_days",
-    "x-webPath": "ui.admin.audit.meta.retention_days",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.retention_days"
   },
   "uiAdminAuditMetaCutoff": "刪到",
   "@uiAdminAuditMetaCutoff": {
     "description": "Web path: ui.admin.audit.meta.cutoff",
-    "x-webPath": "ui.admin.audit.meta.cutoff",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.cutoff"
   },
   "uiAdminAuditMetaFailureReason": "原因",
   "@uiAdminAuditMetaFailureReason": {
     "description": "Web path: ui.admin.audit.meta.failure_reason",
-    "x-webPath": "ui.admin.audit.meta.failure_reason",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.failure_reason"
   },
   "uiAdminAuditMetaFailureStage": "停在",
   "@uiAdminAuditMetaFailureStage": {
     "description": "Web path: ui.admin.audit.meta.failure_stage",
-    "x-webPath": "ui.admin.audit.meta.failure_stage",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.failure_stage"
   },
   "uiAdminAuditMetaBeforeRestorePath": "還原前的副本",
   "@uiAdminAuditMetaBeforeRestorePath": {
     "description": "Web path: ui.admin.audit.meta.before_restore_path",
-    "x-webPath": "ui.admin.audit.meta.before_restore_path",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.before_restore_path"
   },
   "uiAdminAuditMetaBucket": "儲存空間",
   "@uiAdminAuditMetaBucket": {
     "description": "Web path: ui.admin.audit.meta.bucket",
-    "x-webPath": "ui.admin.audit.meta.bucket",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.bucket"
   },
   "uiAdminAuditMetaObjectKey": "檔案",
   "@uiAdminAuditMetaObjectKey": {
     "description": "Web path: ui.admin.audit.meta.object_key",
-    "x-webPath": "ui.admin.audit.meta.object_key",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.object_key"
   },
   "uiAdminAuditMetaEndpoint": "位置",
   "@uiAdminAuditMetaEndpoint": {
     "description": "Web path: ui.admin.audit.meta.endpoint",
-    "x-webPath": "ui.admin.audit.meta.endpoint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.endpoint"
   },
   "uiAdminAuditMetaRegion": "地區",
   "@uiAdminAuditMetaRegion": {
     "description": "Web path: ui.admin.audit.meta.region",
-    "x-webPath": "ui.admin.audit.meta.region",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.region"
   },
   "uiAdminAuditMetaStorage": "存放",
   "@uiAdminAuditMetaStorage": {
     "description": "Web path: ui.admin.audit.meta.storage",
-    "x-webPath": "ui.admin.audit.meta.storage",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.storage"
   },
   "uiAdminAuditMetaPurpose": "用途",
   "@uiAdminAuditMetaPurpose": {
     "description": "Web path: ui.admin.audit.meta.purpose",
-    "x-webPath": "ui.admin.audit.meta.purpose",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.purpose"
   },
   "uiAdminAuditMetaRotationId": "輪替編號",
   "@uiAdminAuditMetaRotationId": {
     "description": "Web path: ui.admin.audit.meta.rotation_id",
-    "x-webPath": "ui.admin.audit.meta.rotation_id",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.rotation_id"
   },
   "uiAdminAuditMetaErrorCode": "錯誤代碼",
   "@uiAdminAuditMetaErrorCode": {
     "description": "Web path: ui.admin.audit.meta.error_code",
-    "x-webPath": "ui.admin.audit.meta.error_code",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.error_code"
   },
   "uiAdminAuditMetaEnabled": "啟用",
   "@uiAdminAuditMetaEnabled": {
     "description": "Web path: ui.admin.audit.meta.enabled",
-    "x-webPath": "ui.admin.audit.meta.enabled",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.enabled"
   },
   "uiAdminAuditMetaIntervalHours": "每幾小時",
   "@uiAdminAuditMetaIntervalHours": {
     "description": "Web path: ui.admin.audit.meta.interval_hours",
-    "x-webPath": "ui.admin.audit.meta.interval_hours",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.interval_hours"
   },
   "uiAdminAuditMetaMinimumSnapshots": "最少份數",
   "@uiAdminAuditMetaMinimumSnapshots": {
     "description": "Web path: ui.admin.audit.meta.minimum_snapshots",
-    "x-webPath": "ui.admin.audit.meta.minimum_snapshots",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.minimum_snapshots"
   },
   "uiAdminAuditMetaDateFrom": "從",
   "@uiAdminAuditMetaDateFrom": {
     "description": "Web path: ui.admin.audit.meta.date_from",
-    "x-webPath": "ui.admin.audit.meta.date_from",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.date_from"
   },
   "uiAdminAuditMetaDateTo": "到",
   "@uiAdminAuditMetaDateTo": {
     "description": "Web path: ui.admin.audit.meta.date_to",
-    "x-webPath": "ui.admin.audit.meta.date_to",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.date_to"
   },
   "uiAdminAuditMetaApiTokenName": "API 金鑰",
   "@uiAdminAuditMetaApiTokenName": {
     "description": "Web path: ui.admin.audit.meta.api_token_name",
-    "x-webPath": "ui.admin.audit.meta.api_token_name",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.api_token_name"
   },
   "uiAdminAuditMetaApiTokenScopes": "權限",
   "@uiAdminAuditMetaApiTokenScopes": {
     "description": "Web path: ui.admin.audit.meta.api_token_scopes",
-    "x-webPath": "ui.admin.audit.meta.api_token_scopes",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.api_token_scopes"
   },
   "uiAdminAuditMetaWebhookUrl": "網址",
   "@uiAdminAuditMetaWebhookUrl": {
     "description": "Web path: ui.admin.audit.meta.webhook_url",
-    "x-webPath": "ui.admin.audit.meta.webhook_url",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.webhook_url"
   },
   "uiAdminAuditMetaWebhookEvents": "事件",
   "@uiAdminAuditMetaWebhookEvents": {
     "description": "Web path: ui.admin.audit.meta.webhook_events",
-    "x-webPath": "ui.admin.audit.meta.webhook_events",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.webhook_events"
   },
   "uiAdminAuditMetaProvider": "服務",
   "@uiAdminAuditMetaProvider": {
     "description": "Web path: ui.admin.audit.meta.provider",
-    "x-webPath": "ui.admin.audit.meta.provider",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.provider"
   },
   "uiAdminAuditMetaStatus": "狀態",
   "@uiAdminAuditMetaStatus": {
     "description": "Web path: ui.admin.audit.meta.status",
-    "x-webPath": "ui.admin.audit.meta.status",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.status"
   },
   "uiAdminAuditMetaSource": "來源",
   "@uiAdminAuditMetaSource": {
     "description": "Web path: ui.admin.audit.meta.source",
-    "x-webPath": "ui.admin.audit.meta.source",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.source"
   },
   "uiAdminAuditMetaPath": "頁面",
   "@uiAdminAuditMetaPath": {
     "description": "Web path: ui.admin.audit.meta.path",
-    "x-webPath": "ui.admin.audit.meta.path",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.path"
   },
   "uiAdminAuditMetaRecoveryCodeCount": "復原碼數",
   "@uiAdminAuditMetaRecoveryCodeCount": {
     "description": "Web path: ui.admin.audit.meta.recovery_code_count",
-    "x-webPath": "ui.admin.audit.meta.recovery_code_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.recovery_code_count"
   },
   "uiAdminAuditMetaRemovedPasskeyCount": "移除的 Passkey",
   "@uiAdminAuditMetaRemovedPasskeyCount": {
     "description": "Web path: ui.admin.audit.meta.removed_passkey_count",
-    "x-webPath": "ui.admin.audit.meta.removed_passkey_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.removed_passkey_count"
   },
   "uiAdminAuditMetaRevokedSessionCount": "登出的裝置",
   "@uiAdminAuditMetaRevokedSessionCount": {
     "description": "Web path: ui.admin.audit.meta.revoked_session_count",
-    "x-webPath": "ui.admin.audit.meta.revoked_session_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.revoked_session_count"
   },
   "uiAdminAuditMetaRevokedApiTokenCount": "撤銷的 API 金鑰",
   "@uiAdminAuditMetaRevokedApiTokenCount": {
     "description": "Web path: ui.admin.audit.meta.revoked_api_token_count",
-    "x-webPath": "ui.admin.audit.meta.revoked_api_token_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.revoked_api_token_count"
   },
   "uiAdminAuditMetaRevokedAiConnectionCount": "中斷的 AI 工具",
   "@uiAdminAuditMetaRevokedAiConnectionCount": {
     "description": "Web path: ui.admin.audit.meta.revoked_ai_connection_count",
-    "x-webPath": "ui.admin.audit.meta.revoked_ai_connection_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.revoked_ai_connection_count"
   },
   "uiAdminAuditMetaUnlinkedGoogle": "解除 Google",
   "@uiAdminAuditMetaUnlinkedGoogle": {
     "description": "Web path: ui.admin.audit.meta.unlinked_google",
-    "x-webPath": "ui.admin.audit.meta.unlinked_google",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.unlinked_google"
   },
   "uiAdminAuditMetaDisabledWebhookCount": "停用的 Webhook",
   "@uiAdminAuditMetaDisabledWebhookCount": {
     "description": "Web path: ui.admin.audit.meta.disabled_webhook_count",
-    "x-webPath": "ui.admin.audit.meta.disabled_webhook_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.disabled_webhook_count"
   },
   "uiAdminAuditMetaRemovedPushSubscriptionCount": "移除的推播",
   "@uiAdminAuditMetaRemovedPushSubscriptionCount": {
     "description": "Web path: ui.admin.audit.meta.removed_push_subscription_count",
-    "x-webPath": "ui.admin.audit.meta.removed_push_subscription_count",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.meta.removed_push_subscription_count"
   },
   "uiAdminAuditActionsExportAccounts": "匯出帳戶",
   "@uiAdminAuditActionsExportAccounts": {
     "description": "Web path: ui.admin.audit.actions.export_accounts",
-    "x-webPath": "ui.admin.audit.actions.export_accounts",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_accounts"
   },
   "uiAdminAuditActionsImportAccounts": "匯入帳戶",
   "@uiAdminAuditActionsImportAccounts": {
     "description": "Web path: ui.admin.audit.actions.import_accounts",
-    "x-webPath": "ui.admin.audit.actions.import_accounts",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.import_accounts"
   },
   "uiAdminAuditActionsExportCategories": "匯出分類",
   "@uiAdminAuditActionsExportCategories": {
     "description": "Web path: ui.admin.audit.actions.export_categories",
-    "x-webPath": "ui.admin.audit.actions.export_categories",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_categories"
   },
   "uiAdminAuditActionsImportCategories": "匯入分類",
   "@uiAdminAuditActionsImportCategories": {
     "description": "Web path: ui.admin.audit.actions.import_categories",
-    "x-webPath": "ui.admin.audit.actions.import_categories",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.import_categories"
   },
   "uiAdminAuditActionsExportTransactions": "匯出交易",
   "@uiAdminAuditActionsExportTransactions": {
     "description": "Web path: ui.admin.audit.actions.export_transactions",
-    "x-webPath": "ui.admin.audit.actions.export_transactions",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_transactions"
   },
   "uiAdminAuditActionsImportTransactions": "匯入交易",
   "@uiAdminAuditActionsImportTransactions": {
     "description": "Web path: ui.admin.audit.actions.import_transactions",
-    "x-webPath": "ui.admin.audit.actions.import_transactions",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.import_transactions"
   },
   "uiAdminAuditActionsExportReports": "匯出報表",
   "@uiAdminAuditActionsExportReports": {
     "description": "Web path: ui.admin.audit.actions.export_reports",
-    "x-webPath": "ui.admin.audit.actions.export_reports",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_reports"
   },
   "uiAdminAuditActionsExportStockTransactions": "匯出股票交易",
   "@uiAdminAuditActionsExportStockTransactions": {
     "description": "Web path: ui.admin.audit.actions.export_stock_transactions",
-    "x-webPath": "ui.admin.audit.actions.export_stock_transactions",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_stock_transactions"
   },
   "uiAdminAuditActionsImportStockTransactions": "匯入股票交易",
   "@uiAdminAuditActionsImportStockTransactions": {
     "description": "Web path: ui.admin.audit.actions.import_stock_transactions",
-    "x-webPath": "ui.admin.audit.actions.import_stock_transactions",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.import_stock_transactions"
   },
   "uiAdminAuditActionsExportStockDividends": "匯出股利",
   "@uiAdminAuditActionsExportStockDividends": {
     "description": "Web path: ui.admin.audit.actions.export_stock_dividends",
-    "x-webPath": "ui.admin.audit.actions.export_stock_dividends",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_stock_dividends"
   },
   "uiAdminAuditActionsImportStockDividends": "匯入股利",
   "@uiAdminAuditActionsImportStockDividends": {
     "description": "Web path: ui.admin.audit.actions.import_stock_dividends",
-    "x-webPath": "ui.admin.audit.actions.import_stock_dividends",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.import_stock_dividends"
   },
   "uiAdminAuditActionsExportStockPerformance": "匯出投資績效",
   "@uiAdminAuditActionsExportStockPerformance": {
     "description": "Web path: ui.admin.audit.actions.export_stock_performance",
-    "x-webPath": "ui.admin.audit.actions.export_stock_performance",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_stock_performance"
   },
   "uiAdminAuditActionsExportDataBundle": "下載個人完整備份",
   "@uiAdminAuditActionsExportDataBundle": {
     "description": "Web path: ui.admin.audit.actions.export_data_bundle",
-    "x-webPath": "ui.admin.audit.actions.export_data_bundle",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.export_data_bundle"
   },
   "uiAdminAuditActionsRestoreDataBundle": "還原個人完整備份",
   "@uiAdminAuditActionsRestoreDataBundle": {
     "description": "Web path: ui.admin.audit.actions.restore_data_bundle",
-    "x-webPath": "ui.admin.audit.actions.restore_data_bundle",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.restore_data_bundle"
   },
   "uiAdminAuditActionsDownloadBackup": "下載整站備份",
   "@uiAdminAuditActionsDownloadBackup": {
     "description": "Web path: ui.admin.audit.actions.download_backup",
-    "x-webPath": "ui.admin.audit.actions.download_backup",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.download_backup"
   },
   "uiAdminAuditActionsRestoreBackup": "還原整站備份",
   "@uiAdminAuditActionsRestoreBackup": {
     "description": "Web path: ui.admin.audit.actions.restore_backup",
-    "x-webPath": "ui.admin.audit.actions.restore_backup",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.restore_backup"
   },
   "uiAdminAuditActionsRestoreFailed": "還原整站備份失敗",
   "@uiAdminAuditActionsRestoreFailed": {
     "description": "Web path: ui.admin.audit.actions.restore_failed",
-    "x-webPath": "ui.admin.audit.actions.restore_failed",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.restore_failed"
   },
   "uiAdminAuditActionsMegaS4Backup": "上傳備份到 MEGA S4",
   "@uiAdminAuditActionsMegaS4Backup": {
     "description": "Web path: ui.admin.audit.actions.mega_s4_backup",
-    "x-webPath": "ui.admin.audit.actions.mega_s4_backup",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.mega_s4_backup"
   },
   "uiAdminAuditActionsMegaS4ConfigUpdate": "改雲端備份位置",
   "@uiAdminAuditActionsMegaS4ConfigUpdate": {
     "description": "Web path: ui.admin.audit.actions.mega_s4_config_update",
-    "x-webPath": "ui.admin.audit.actions.mega_s4_config_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.mega_s4_config_update"
   },
   "uiAdminAuditActionsResticBackupRequested": "開始自動備份",
   "@uiAdminAuditActionsResticBackupRequested": {
     "description": "Web path: ui.admin.audit.actions.restic_backup_requested",
-    "x-webPath": "ui.admin.audit.actions.restic_backup_requested",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.restic_backup_requested"
   },
   "uiAdminAuditActionsResticBackupSettingsUpdate": "改自動備份條件",
   "@uiAdminAuditActionsResticBackupSettingsUpdate": {
     "description": "Web path: ui.admin.audit.actions.restic_backup_settings_update",
-    "x-webPath": "ui.admin.audit.actions.restic_backup_settings_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.restic_backup_settings_update"
   },
   "uiAdminAuditActionsUserTimezoneUpdate": "改時區",
   "@uiAdminAuditActionsUserTimezoneUpdate": {
     "description": "Web path: ui.admin.audit.actions.user_timezone_update",
-    "x-webPath": "ui.admin.audit.actions.user_timezone_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.user_timezone_update"
   },
   "uiAdminAuditActionsAdminUserCreate": "新增使用者",
   "@uiAdminAuditActionsAdminUserCreate": {
     "description": "Web path: ui.admin.audit.actions.admin_user_create",
-    "x-webPath": "ui.admin.audit.actions.admin_user_create",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_user_create"
   },
   "uiAdminAuditActionsAdminUserRoleChange": "改使用者角色",
   "@uiAdminAuditActionsAdminUserRoleChange": {
     "description": "Web path: ui.admin.audit.actions.admin_user_role_change",
-    "x-webPath": "ui.admin.audit.actions.admin_user_role_change",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_user_role_change"
   },
   "uiAdminAuditActionsAdminUserDelete": "刪除使用者",
   "@uiAdminAuditActionsAdminUserDelete": {
     "description": "Web path: ui.admin.audit.actions.admin_user_delete",
-    "x-webPath": "ui.admin.audit.actions.admin_user_delete",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_user_delete"
   },
   "uiAdminAuditActionsAdminUserPasswordReset": "重設密碼",
   "@uiAdminAuditActionsAdminUserPasswordReset": {
     "description": "Web path: ui.admin.audit.actions.admin_user_password_reset",
-    "x-webPath": "ui.admin.audit.actions.admin_user_password_reset",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_user_password_reset"
   },
   "uiAdminAuditActionsAdminSystemSettingsUpdate": "改系統設定",
   "@uiAdminAuditActionsAdminSystemSettingsUpdate": {
     "description": "Web path: ui.admin.audit.actions.admin_system_settings_update",
-    "x-webPath": "ui.admin.audit.actions.admin_system_settings_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_system_settings_update"
   },
   "uiAdminAuditActionsAdminNotificationAiUpdate": "改通知辨識設定",
   "@uiAdminAuditActionsAdminNotificationAiUpdate": {
     "description": "Web path: ui.admin.audit.actions.admin_notification_ai_update",
-    "x-webPath": "ui.admin.audit.actions.admin_notification_ai_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_notification_ai_update"
   },
   "uiAdminAuditActionsAdminAuditPurge": "清除操作紀錄",
   "@uiAdminAuditActionsAdminAuditPurge": {
     "description": "Web path: ui.admin.audit.actions.admin_audit_purge",
-    "x-webPath": "ui.admin.audit.actions.admin_audit_purge",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_audit_purge"
   },
   "uiAdminAuditActionsAdminAuditRetentionUpdate": "改紀錄保留時間",
   "@uiAdminAuditActionsAdminAuditRetentionUpdate": {
     "description": "Web path: ui.admin.audit.actions.admin_audit_retention_update",
-    "x-webPath": "ui.admin.audit.actions.admin_audit_retention_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_audit_retention_update"
   },
   "uiAdminAuditActionsAdminLoginAuditDelete": "刪除登入紀錄",
   "@uiAdminAuditActionsAdminLoginAuditDelete": {
     "description": "Web path: ui.admin.audit.actions.admin_login_audit_delete",
-    "x-webPath": "ui.admin.audit.actions.admin_login_audit_delete",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_login_audit_delete"
   },
   "uiAdminAuditActionsAdminLoginAuditBatchDelete": "刪除多筆登入紀錄",
   "@uiAdminAuditActionsAdminLoginAuditBatchDelete": {
     "description": "Web path: ui.admin.audit.actions.admin_login_audit_batch_delete",
-    "x-webPath": "ui.admin.audit.actions.admin_login_audit_batch_delete",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_login_audit_batch_delete"
   },
   "uiAdminAuditActionsAdminCertDeploy": "更新網站憑證",
   "@uiAdminAuditActionsAdminCertDeploy": {
     "description": "Web path: ui.admin.audit.actions.admin_cert_deploy",
-    "x-webPath": "ui.admin.audit.actions.admin_cert_deploy",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_cert_deploy"
   },
   "uiAdminAuditActionsAdminCertDelete": "刪除網站憑證",
   "@uiAdminAuditActionsAdminCertDelete": {
     "description": "Web path: ui.admin.audit.actions.admin_cert_delete",
-    "x-webPath": "ui.admin.audit.actions.admin_cert_delete",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_cert_delete"
   },
   "uiAdminAuditActionsAdminServerTimeUpdate": "清除校時結果",
   "@uiAdminAuditActionsAdminServerTimeUpdate": {
     "description": "Web path: ui.admin.audit.actions.admin_server_time_update",
-    "x-webPath": "ui.admin.audit.actions.admin_server_time_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_server_time_update"
   },
   "uiAdminAuditActionsAdminKeyringRotationSettingsUpdate": "改金鑰輪替設定",
   "@uiAdminAuditActionsAdminKeyringRotationSettingsUpdate": {
     "description": "Web path: ui.admin.audit.actions.admin_keyring_rotation_settings_update",
-    "x-webPath": "ui.admin.audit.actions.admin_keyring_rotation_settings_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_keyring_rotation_settings_update"
   },
   "uiAdminAuditActionsAdminKeyringRotationPause": "暫停金鑰輪替",
   "@uiAdminAuditActionsAdminKeyringRotationPause": {
     "description": "Web path: ui.admin.audit.actions.admin_keyring_rotation_pause",
-    "x-webPath": "ui.admin.audit.actions.admin_keyring_rotation_pause",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_keyring_rotation_pause"
   },
   "uiAdminAuditActionsAdminKeyringRotationResume": "恢復金鑰輪替",
   "@uiAdminAuditActionsAdminKeyringRotationResume": {
     "description": "Web path: ui.admin.audit.actions.admin_keyring_rotation_resume",
-    "x-webPath": "ui.admin.audit.actions.admin_keyring_rotation_resume",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.admin_keyring_rotation_resume"
   },
   "uiAdminAuditActionsKeyringRotationCompleted": "金鑰輪替完成",
   "@uiAdminAuditActionsKeyringRotationCompleted": {
     "description": "Web path: ui.admin.audit.actions.keyring_rotation_completed",
-    "x-webPath": "ui.admin.audit.actions.keyring_rotation_completed",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.keyring_rotation_completed"
   },
   "uiAdminAuditActionsKeyringRotationPaused": "金鑰輪替停止",
   "@uiAdminAuditActionsKeyringRotationPaused": {
     "description": "Web path: ui.admin.audit.actions.keyring_rotation_paused",
-    "x-webPath": "ui.admin.audit.actions.keyring_rotation_paused",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.keyring_rotation_paused"
   },
   "uiAdminAuditActionsCompressTransactionPhotos": "壓縮照片",
   "@uiAdminAuditActionsCompressTransactionPhotos": {
     "description": "Web path: ui.admin.audit.actions.compress_transaction_photos",
-    "x-webPath": "ui.admin.audit.actions.compress_transaction_photos",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.compress_transaction_photos"
   },
   "uiAdminAuditActionsEncryptTransactionPhotos": "加密照片",
   "@uiAdminAuditActionsEncryptTransactionPhotos": {
     "description": "Web path: ui.admin.audit.actions.encrypt_transaction_photos",
-    "x-webPath": "ui.admin.audit.actions.encrypt_transaction_photos",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.encrypt_transaction_photos"
   },
   "uiAdminAuditActionsUploadTransactionPhoto": "上傳照片",
   "@uiAdminAuditActionsUploadTransactionPhoto": {
     "description": "Web path: ui.admin.audit.actions.upload_transaction_photo",
-    "x-webPath": "ui.admin.audit.actions.upload_transaction_photo",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.upload_transaction_photo"
   },
   "uiAdminAuditActionsDeleteTransactionPhoto": "刪除照片",
   "@uiAdminAuditActionsDeleteTransactionPhoto": {
     "description": "Web path: ui.admin.audit.actions.delete_transaction_photo",
-    "x-webPath": "ui.admin.audit.actions.delete_transaction_photo",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.delete_transaction_photo"
   },
   "uiAdminAuditActionsReceiptOcr": "辨識收據",
   "@uiAdminAuditActionsReceiptOcr": {
     "description": "Web path: ui.admin.audit.actions.receipt_ocr",
-    "x-webPath": "ui.admin.audit.actions.receipt_ocr",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.receipt_ocr"
   },
   "uiAdminAuditActionsAccountSelfDelete": "刪除自己的帳號",
   "@uiAdminAuditActionsAccountSelfDelete": {
     "description": "Web path: ui.admin.audit.actions.account_self_delete",
-    "x-webPath": "ui.admin.audit.actions.account_self_delete",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.account_self_delete"
   },
   "uiAdminAuditActionsAccountPasswordChange": "改密碼",
   "@uiAdminAuditActionsAccountPasswordChange": {
     "description": "Web path: ui.admin.audit.actions.account_password_change",
-    "x-webPath": "ui.admin.audit.actions.account_password_change",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.account_password_change"
   },
   "uiAdminAuditActionsRecoverySessionStart": "開始用復原碼",
   "@uiAdminAuditActionsRecoverySessionStart": {
     "description": "Web path: ui.admin.audit.actions.recovery_session_start",
-    "x-webPath": "ui.admin.audit.actions.recovery_session_start",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.recovery_session_start"
   },
   "uiAdminAuditActionsRecoveryComplete": "用復原碼救回帳號",
   "@uiAdminAuditActionsRecoveryComplete": {
     "description": "Web path: ui.admin.audit.actions.recovery_complete",
-    "x-webPath": "ui.admin.audit.actions.recovery_complete",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.recovery_complete"
   },
   "uiAdminAuditActionsApiTokenCreate": "新增 API 金鑰",
   "@uiAdminAuditActionsApiTokenCreate": {
     "description": "Web path: ui.admin.audit.actions.api_token_create",
-    "x-webPath": "ui.admin.audit.actions.api_token_create",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.api_token_create"
   },
   "uiAdminAuditActionsApiTokenRevoke": "撤銷 API 金鑰",
   "@uiAdminAuditActionsApiTokenRevoke": {
     "description": "Web path: ui.admin.audit.actions.api_token_revoke",
-    "x-webPath": "ui.admin.audit.actions.api_token_revoke",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.api_token_revoke"
   },
   "uiAdminAuditActionsWebhookSubscriptionCreate": "新增 Webhook",
   "@uiAdminAuditActionsWebhookSubscriptionCreate": {
     "description": "Web path: ui.admin.audit.actions.webhook_subscription_create",
-    "x-webPath": "ui.admin.audit.actions.webhook_subscription_create",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.webhook_subscription_create"
   },
   "uiAdminAuditActionsWebhookSubscriptionUpdate": "改 Webhook",
   "@uiAdminAuditActionsWebhookSubscriptionUpdate": {
     "description": "Web path: ui.admin.audit.actions.webhook_subscription_update",
-    "x-webPath": "ui.admin.audit.actions.webhook_subscription_update",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.webhook_subscription_update"
   },
   "uiAdminAuditActionsWebhookSubscriptionDelete": "刪除 Webhook",
   "@uiAdminAuditActionsWebhookSubscriptionDelete": {
     "description": "Web path: ui.admin.audit.actions.webhook_subscription_delete",
-    "x-webPath": "ui.admin.audit.actions.webhook_subscription_delete",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.webhook_subscription_delete"
   },
   "uiAdminAuditActionsMcpQuery": "AI 工具查詢資料",
   "@uiAdminAuditActionsMcpQuery": {
     "description": "Web path: ui.admin.audit.actions.mcp_query",
-    "x-webPath": "ui.admin.audit.actions.mcp_query",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.mcp_query"
   },
   "uiAdminAuditActionsMcpCreateTransaction": "AI 工具記一筆",
   "@uiAdminAuditActionsMcpCreateTransaction": {
     "description": "Web path: ui.admin.audit.actions.mcp_create_transaction",
-    "x-webPath": "ui.admin.audit.actions.mcp_create_transaction",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.mcp_create_transaction"
   },
   "uiAdminAuditActionsMcpUpdateTransactionNote": "AI 工具改備註",
   "@uiAdminAuditActionsMcpUpdateTransactionNote": {
     "description": "Web path: ui.admin.audit.actions.mcp_update_transaction_note",
-    "x-webPath": "ui.admin.audit.actions.mcp_update_transaction_note",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.mcp_update_transaction_note"
   },
   "uiAdminAuditActionsMcpCreateCreditCardRepayment": "AI 工具記還款",
   "@uiAdminAuditActionsMcpCreateCreditCardRepayment": {
     "description": "Web path: ui.admin.audit.actions.mcp_create_credit_card_repayment",
-    "x-webPath": "ui.admin.audit.actions.mcp_create_credit_card_repayment",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.mcp_create_credit_card_repayment"
   },
   "uiAdminAuditActionsRestoreAiCreatedTransaction": "復原 AI 記的交易",
   "@uiAdminAuditActionsRestoreAiCreatedTransaction": {
     "description": "Web path: ui.admin.audit.actions.restore_ai_created_transaction",
-    "x-webPath": "ui.admin.audit.actions.restore_ai_created_transaction",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.restore_ai_created_transaction"
   },
   "uiAdminAuditActionsRestoreAiModifiedNote": "復原 AI 改的備註",
   "@uiAdminAuditActionsRestoreAiModifiedNote": {
     "description": "Web path: ui.admin.audit.actions.restore_ai_modified_note",
-    "x-webPath": "ui.admin.audit.actions.restore_ai_modified_note",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.restore_ai_modified_note"
   },
   "uiAdminAuditActionsImportReconciliation": "匯入對帳檔",
   "@uiAdminAuditActionsImportReconciliation": {
     "description": "Web path: ui.admin.audit.actions.import_reconciliation",
-    "x-webPath": "ui.admin.audit.actions.import_reconciliation",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.import_reconciliation"
   },
   "uiAdminAuditActionsDeleteReconciliationProfile": "刪除對帳設定",
   "@uiAdminAuditActionsDeleteReconciliationProfile": {
     "description": "Web path: ui.admin.audit.actions.delete_reconciliation_profile",
-    "x-webPath": "ui.admin.audit.actions.delete_reconciliation_profile",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.delete_reconciliation_profile"
   },
   "uiAdminAuditActionsRecurringGenerated": "固定收支入帳",
   "@uiAdminAuditActionsRecurringGenerated": {
     "description": "Web path: ui.admin.audit.actions.recurring_generated",
-    "x-webPath": "ui.admin.audit.actions.recurring_generated",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.recurring_generated"
   },
   "uiAdminAuditActionsStockRecurringGenerated": "定期定額入帳",
   "@uiAdminAuditActionsStockRecurringGenerated": {
     "description": "Web path: ui.admin.audit.actions.stock_recurring_generated",
-    "x-webPath": "ui.admin.audit.actions.stock_recurring_generated",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.stock_recurring_generated"
   },
   "uiAdminAuditActionsDeniedReadOnly": "唯讀被拒絕",
   "@uiAdminAuditActionsDeniedReadOnly": {
     "description": "Web path: ui.admin.audit.actions.denied_read_only",
-    "x-webPath": "ui.admin.audit.actions.denied_read_only",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.denied_read_only"
   },
   "uiAdminAuditActionsInvitationAccepted": "接受帳本邀請",
   "@uiAdminAuditActionsInvitationAccepted": {
     "description": "Web path: ui.admin.audit.actions.invitation_accepted",
-    "x-webPath": "ui.admin.audit.actions.invitation_accepted",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.invitation_accepted"
   },
   "uiAdminAuditActionsInvitationRevoked": "收回帳本邀請",
   "@uiAdminAuditActionsInvitationRevoked": {
     "description": "Web path: ui.admin.audit.actions.invitation_revoked",
-    "x-webPath": "ui.admin.audit.actions.invitation_revoked",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.invitation_revoked"
   },
   "uiAdminAuditActionsLedgerCreated": "建立共用帳本",
   "@uiAdminAuditActionsLedgerCreated": {
     "description": "Web path: ui.admin.audit.actions.ledger_created",
-    "x-webPath": "ui.admin.audit.actions.ledger_created",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.ledger_created"
   },
   "uiAdminAuditActionsLedgerOwnershipTransferred": "移交帳本",
   "@uiAdminAuditActionsLedgerOwnershipTransferred": {
     "description": "Web path: ui.admin.audit.actions.ledger_ownership_transferred",
-    "x-webPath": "ui.admin.audit.actions.ledger_ownership_transferred",
-    "x-only": "web"
+    "x-webPath": "ui.admin.audit.actions.ledger_ownership_transferred"
   },
   "uiAdminKeysNow": "三把金鑰",
   "@uiAdminKeysNow": {
     "description": "Web path: ui.admin.keys.now",
-    "x-webPath": "ui.admin.keys.now",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.now"
   },
   "uiAdminKeysNowHint": "換金鑰不會把人登出，也不會改到帳目。舊的金鑰會留著，以前的備份才打得開。",
   "@uiAdminKeysNowHint": {
     "description": "Web path: ui.admin.keys.nowHint",
-    "x-webPath": "ui.admin.keys.nowHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.nowHint"
   },
   "uiAdminKeysOff": "這台伺服器還沒啟用金鑰輪替，現在用的是固定的金鑰。功能都正常，只是不能自動換。",
   "@uiAdminKeysOff": {
     "description": "Web path: ui.admin.keys.off",
-    "x-webPath": "ui.admin.keys.off",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.off"
   },
   "uiAdminKeysHowTo": "要先備份，再照說明文件的順序設定，順序錯了會讀不到資料。文件在 docs/key-rotation-runbooks.md。",
   "@uiAdminKeysHowTo": {
     "description": "Web path: ui.admin.keys.howTo",
-    "x-webPath": "ui.admin.keys.howTo",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.howTo"
   },
   "uiAdminKeysPurposeJwt": "登入",
   "@uiAdminKeysPurposeJwt": {
@@ -21606,20 +21387,17 @@
   "uiAdminKeysAboutJwt": "證明這個人已經登入。",
   "@uiAdminKeysAboutJwt": {
     "description": "Web path: ui.admin.keys.about.jwt",
-    "x-webPath": "ui.admin.keys.about.jwt",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.about.jwt"
   },
   "uiAdminKeysAboutApiToken": "保護每個人建立的 API 金鑰與 Webhook。",
   "@uiAdminKeysAboutApiToken": {
     "description": "Web path: ui.admin.keys.about.api-token",
-    "x-webPath": "ui.admin.keys.about.api-token",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.about.api-token"
   },
   "uiAdminKeysAboutPhoto": "保護每張照片的加密金鑰。",
   "@uiAdminKeysAboutPhoto": {
     "description": "Web path: ui.admin.keys.about.photo",
-    "x-webPath": "ui.admin.keys.about.photo",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.about.photo"
   },
   "uiAdminKeysPlan": "每 {days} 天自動換，下次是 {date}",
   "@uiAdminKeysPlan": {
@@ -21628,8 +21406,7 @@
     "placeholders": {
       "days": {},
       "date": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysPlanPaused": "每 {days} 天自動換，已暫停",
   "@uiAdminKeysPlanPaused": {
@@ -21637,14 +21414,12 @@
     "x-webPath": "ui.admin.keys.planPaused",
     "placeholders": {
       "days": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysNoPlan": "沒有自動換",
   "@uiAdminKeysNoPlan": {
     "description": "Web path: ui.admin.keys.noPlan",
-    "x-webPath": "ui.admin.keys.noPlan",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.noPlan"
   },
   "uiAdminKeysCurrent": "現在用的是 {kid}，{date} 建立",
   "@uiAdminKeysCurrent": {
@@ -21653,14 +21428,12 @@
     "placeholders": {
       "kid": {},
       "date": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysNoKey": "還沒有金鑰",
   "@uiAdminKeysNoKey": {
     "description": "Web path: ui.admin.keys.noKey",
-    "x-webPath": "ui.admin.keys.noKey",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.noKey"
   },
   "uiAdminKeysSteps": "「{name}」輪替的進度",
   "@uiAdminKeysSteps": {
@@ -21668,38 +21441,32 @@
     "x-webPath": "ui.admin.keys.steps",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysStepDone": "，已完成",
   "@uiAdminKeysStepDone": {
     "description": "Web path: ui.admin.keys.stepDone",
-    "x-webPath": "ui.admin.keys.stepDone",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.stepDone"
   },
   "uiAdminKeysStepMade": "備好新金鑰",
   "@uiAdminKeysStepMade": {
     "description": "Web path: ui.admin.keys.step.made",
-    "x-webPath": "ui.admin.keys.step.made",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.step.made"
   },
   "uiAdminKeysStepChecked": "確認讀得到",
   "@uiAdminKeysStepChecked": {
     "description": "Web path: ui.admin.keys.step.checked",
-    "x-webPath": "ui.admin.keys.step.checked",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.step.checked"
   },
   "uiAdminKeysStepReencrypt": "換上並重新加密",
   "@uiAdminKeysStepReencrypt": {
     "description": "Web path: ui.admin.keys.step.reencrypt",
-    "x-webPath": "ui.admin.keys.step.reencrypt",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.step.reencrypt"
   },
   "uiAdminKeysStepFinish": "完成",
   "@uiAdminKeysStepFinish": {
     "description": "Web path: ui.admin.keys.step.finish",
-    "x-webPath": "ui.admin.keys.step.finish",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.step.finish"
   },
   "uiAdminKeysWaiting": "等每一台伺服器確認讀得到新金鑰，{ready}/{expected} 台好了。全部通過以前，用的還是舊金鑰。",
   "@uiAdminKeysWaiting": {
@@ -21708,8 +21475,7 @@
     "placeholders": {
       "ready": {},
       "expected": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysWorking": "已經重新加密 {count} 筆，會自己做完。",
   "@uiAdminKeysWorking": {
@@ -21717,8 +21483,7 @@
     "x-webPath": "ui.admin.keys.working",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysStopped": "停在這一步，已經重新加密 {count} 筆。{time} 之後沒有再動。",
   "@uiAdminKeysStopped": {
@@ -21727,14 +21492,12 @@
     "placeholders": {
       "count": {},
       "time": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysStoppedEarly": "停在這一步，還沒有換，用的還是舊金鑰。",
   "@uiAdminKeysStoppedEarly": {
     "description": "Web path: ui.admin.keys.stoppedEarly",
-    "x-webPath": "ui.admin.keys.stoppedEarly",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.stoppedEarly"
   },
   "uiAdminKeysReadyFailed": "{count} 台讀不到。",
   "@uiAdminKeysReadyFailed": {
@@ -21742,8 +21505,7 @@
     "x-webPath": "ui.admin.keys.readyFailed",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysResumed": "「{name}」已恢復",
   "@uiAdminKeysResumed": {
@@ -21751,8 +21513,7 @@
     "x-webPath": "ui.admin.keys.resumed",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysPausedDone": "「{name}」已暫停",
   "@uiAdminKeysPausedDone": {
@@ -21760,8 +21521,7 @@
     "x-webPath": "ui.admin.keys.pausedDone",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysPauseAsk": "暫停「{name}」的輪替？",
   "@uiAdminKeysPauseAsk": {
@@ -21769,50 +21529,42 @@
     "x-webPath": "ui.admin.keys.pauseAsk",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysPauseHint": "隨時可以再恢復。",
   "@uiAdminKeysPauseHint": {
     "description": "Web path: ui.admin.keys.pauseHint",
-    "x-webPath": "ui.admin.keys.pauseHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.pauseHint"
   },
   "uiAdminKeysPauseBatch": "正在處理的這一批會做完，然後停在這一步。",
   "@uiAdminKeysPauseBatch": {
     "description": "Web path: ui.admin.keys.pauseBatch",
-    "x-webPath": "ui.admin.keys.pauseBatch",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.pauseBatch"
   },
   "uiAdminKeysPausePlan": "時間到了也不會開始，等你按「恢復」。",
   "@uiAdminKeysPausePlan": {
     "description": "Web path: ui.admin.keys.pausePlan",
-    "x-webPath": "ui.admin.keys.pausePlan",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.pausePlan"
   },
   "uiAdminKeysPauseSafe": "暫停期間，新舊金鑰都讀得到，登入和資料不受影響。",
   "@uiAdminKeysPauseSafe": {
     "description": "Web path: ui.admin.keys.pauseSafe",
-    "x-webPath": "ui.admin.keys.pauseSafe",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.pauseSafe"
   },
   "uiAdminKeysReplicas": "執行中的伺服器",
   "@uiAdminKeysReplicas": {
     "description": "Web path: ui.admin.keys.replicas",
-    "x-webPath": "ui.admin.keys.replicas",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.replicas"
   },
   "uiAdminKeysReplicasHint": "同時執行好幾台時，要每一台都讀得到新金鑰才會換。",
   "@uiAdminKeysReplicasHint": {
     "description": "Web path: ui.admin.keys.replicasHint",
-    "x-webPath": "ui.admin.keys.replicasHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.replicasHint"
   },
   "uiAdminKeysOnline": "在線",
   "@uiAdminKeysOnline": {
     "description": "Web path: ui.admin.keys.online",
-    "x-webPath": "ui.admin.keys.online",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.online"
   },
   "uiAdminKeysOnlineOf": "{online} 台，應該有 {expected} 台",
   "@uiAdminKeysOnlineOf": {
@@ -21821,8 +21573,7 @@
     "placeholders": {
       "online": {},
       "expected": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysFew": "只看到 {online} 台，設定是 {expected} 台。到齊以前不會換金鑰。",
   "@uiAdminKeysFew": {
@@ -21831,8 +21582,7 @@
     "placeholders": {
       "online": {},
       "expected": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysReplica": "伺服器 {id}",
   "@uiAdminKeysReplica": {
@@ -21840,26 +21590,22 @@
     "x-webPath": "ui.admin.keys.replica",
     "placeholders": {
       "id": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysReady": "正常",
   "@uiAdminKeysReady": {
     "description": "Web path: ui.admin.keys.ready",
-    "x-webPath": "ui.admin.keys.ready",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.ready"
   },
   "uiAdminKeysNotReady": "讀不到金鑰",
   "@uiAdminKeysNotReady": {
     "description": "Web path: ui.admin.keys.notReady",
-    "x-webPath": "ui.admin.keys.notReady",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.notReady"
   },
   "uiAdminKeysLost": "沒有回應",
   "@uiAdminKeysLost": {
     "description": "Web path: ui.admin.keys.lost",
-    "x-webPath": "ui.admin.keys.lost",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.lost"
   },
   "uiAdminKeysSeen": "{time} 回報",
   "@uiAdminKeysSeen": {
@@ -21867,14 +21613,12 @@
     "x-webPath": "ui.admin.keys.seen",
     "placeholders": {
       "time": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysBackup": "備份確認",
   "@uiAdminKeysBackup": {
     "description": "Web path: ui.admin.keys.backup",
-    "x-webPath": "ui.admin.keys.backup",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.backup"
   },
   "uiAdminKeysBackupDone": "管理員 {time} 確認過備份可以用",
   "@uiAdminKeysBackupDone": {
@@ -21882,32 +21626,27 @@
     "x-webPath": "ui.admin.keys.backupDone",
     "placeholders": {
       "time": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysBackupNot": "還沒有人確認過",
   "@uiAdminKeysBackupNot": {
     "description": "Web path: ui.admin.keys.backupNot",
-    "x-webPath": "ui.admin.keys.backupNot",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.backupNot"
   },
   "uiAdminKeysSettings": "自動輪替設定",
   "@uiAdminKeysSettings": {
     "description": "Web path: ui.admin.keys.settings",
-    "x-webPath": "ui.admin.keys.settings",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.settings"
   },
   "uiAdminKeysSettingsHint": "時間到了會自己開始，做完再排下一次。",
   "@uiAdminKeysSettingsHint": {
     "description": "Web path: ui.admin.keys.settingsHint",
-    "x-webPath": "ui.admin.keys.settingsHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.settingsHint"
   },
   "uiAdminKeysSettingsOff": "啟用金鑰輪替以後，才能在這裡設定。",
   "@uiAdminKeysSettingsOff": {
     "description": "Web path: ui.admin.keys.settingsOff",
-    "x-webPath": "ui.admin.keys.settingsOff",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.settingsOff"
   },
   "uiAdminKeysAuto": "自動換「{name}」",
   "@uiAdminKeysAuto": {
@@ -21915,8 +21654,7 @@
     "x-webPath": "ui.admin.keys.auto",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysDays": "「{name}」多久換一次",
   "@uiAdminKeysDays": {
@@ -21924,68 +21662,57 @@
     "x-webPath": "ui.admin.keys.days",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysDay": "天",
   "@uiAdminKeysDay": {
     "description": "Web path: ui.admin.keys.day",
-    "x-webPath": "ui.admin.keys.day",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.day"
   },
   "uiAdminKeysWrongDays": "填 1 到 3650 的整數。",
   "@uiAdminKeysWrongDays": {
     "description": "Web path: ui.admin.keys.wrongDays",
-    "x-webPath": "ui.admin.keys.wrongDays",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.wrongDays"
   },
   "uiAdminKeysExpected": "應該有幾台伺服器",
   "@uiAdminKeysExpected": {
     "description": "Web path: ui.admin.keys.expected",
-    "x-webPath": "ui.admin.keys.expected",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.expected"
   },
   "uiAdminKeysExpectedHint": "會處理使用者請求的都要算。沒有到齊就不會換。",
   "@uiAdminKeysExpectedHint": {
     "description": "Web path: ui.admin.keys.expectedHint",
-    "x-webPath": "ui.admin.keys.expectedHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.expectedHint"
   },
   "uiAdminKeysWrongInstances": "填 1 到 100 的整數。",
   "@uiAdminKeysWrongInstances": {
     "description": "Web path: ui.admin.keys.wrongInstances",
-    "x-webPath": "ui.admin.keys.wrongInstances",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.wrongInstances"
   },
   "uiAdminKeysConfirmBackup": "我確認資料庫備份已經設定好，而且試過可以還原",
   "@uiAdminKeysConfirmBackup": {
     "description": "Web path: ui.admin.keys.confirmBackup",
-    "x-webPath": "ui.admin.keys.confirmBackup",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.confirmBackup"
   },
   "uiAdminKeysConfirmBackupHint": "系統不會替你檢查外面的備份。換金鑰途中出事時，只能靠備份救回來。",
   "@uiAdminKeysConfirmBackupHint": {
     "description": "Web path: ui.admin.keys.confirmBackupHint",
-    "x-webPath": "ui.admin.keys.confirmBackupHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.confirmBackupHint"
   },
   "uiAdminKeysOpenAsk": "打開自動輪替？",
   "@uiAdminKeysOpenAsk": {
     "description": "Web path: ui.admin.keys.openAsk",
-    "x-webPath": "ui.admin.keys.openAsk",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.openAsk"
   },
   "uiAdminKeysOpenHint": "時間到了會自己開始，不會再問一次。",
   "@uiAdminKeysOpenHint": {
     "description": "Web path: ui.admin.keys.openHint",
-    "x-webPath": "ui.admin.keys.openHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.openHint"
   },
   "uiAdminKeysOpenGo": "打開",
   "@uiAdminKeysOpenGo": {
     "description": "Web path: ui.admin.keys.openGo",
-    "x-webPath": "ui.admin.keys.openGo",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.openGo"
   },
   "uiAdminKeysOpenItem": "{name}：每 {days} 天",
   "@uiAdminKeysOpenItem": {
@@ -21994,26 +21721,22 @@
     "placeholders": {
       "name": {},
       "days": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysOpenWait": "每一台伺服器都讀得到新金鑰以後才會換。",
   "@uiAdminKeysOpenWait": {
     "description": "Web path: ui.admin.keys.openWait",
-    "x-webPath": "ui.admin.keys.openWait",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.openWait"
   },
   "uiAdminKeysOpenRewrite": "換上之後，會分批把舊資料用新金鑰重新加密。中途可以暫停。",
   "@uiAdminKeysOpenRewrite": {
     "description": "Web path: ui.admin.keys.openRewrite",
-    "x-webPath": "ui.admin.keys.openRewrite",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.openRewrite"
   },
   "uiAdminKeysOpenKeep": "舊的金鑰會留著，以前的備份才打得開。",
   "@uiAdminKeysOpenKeep": {
     "description": "Web path: ui.admin.keys.openKeep",
-    "x-webPath": "ui.admin.keys.openKeep",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.openKeep"
   },
   "uiAdminKeysCodesOther": "沒有做完，代碼 {code}。",
   "@uiAdminKeysCodesOther": {
@@ -22021,158 +21744,132 @@
     "x-webPath": "ui.admin.keys.codes.other",
     "placeholders": {
       "code": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminKeysCodesKEYRINGCONFIGURATIONFAILED": "金鑰的設定有問題，檢查主機上的金鑰設定。",
   "@uiAdminKeysCodesKEYRINGCONFIGURATIONFAILED": {
     "description": "Web path: ui.admin.keys.codes.KEYRING_CONFIGURATION_FAILED",
-    "x-webPath": "ui.admin.keys.codes.KEYRING_CONFIGURATION_FAILED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.KEYRING_CONFIGURATION_FAILED"
   },
   "uiAdminKeysCodesKEYRINGCHECKFAILED": "檢查金鑰時出錯，可能是資料庫暫時沒有回應。",
   "@uiAdminKeysCodesKEYRINGCHECKFAILED": {
     "description": "Web path: ui.admin.keys.codes.KEYRING_CHECK_FAILED",
-    "x-webPath": "ui.admin.keys.codes.KEYRING_CHECK_FAILED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.KEYRING_CHECK_FAILED"
   },
   "uiAdminKeysCodesKEYRINGDISABLED": "金鑰輪替還沒啟用，不能打開自動輪替。",
   "@uiAdminKeysCodesKEYRINGDISABLED": {
     "description": "Web path: ui.admin.keys.codes.KEYRING_DISABLED",
-    "x-webPath": "ui.admin.keys.codes.KEYRING_DISABLED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.KEYRING_DISABLED"
   },
   "uiAdminKeysCodesBACKUPNOTCONFIRMED": "先勾選確認備份，才能打開自動輪替。",
   "@uiAdminKeysCodesBACKUPNOTCONFIRMED": {
     "description": "Web path: ui.admin.keys.codes.BACKUP_NOT_CONFIRMED",
-    "x-webPath": "ui.admin.keys.codes.BACKUP_NOT_CONFIRMED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.BACKUP_NOT_CONFIRMED"
   },
   "uiAdminKeysCodesACTIVEKEYMISSING": "還沒有可以用的金鑰，不能開始換。",
   "@uiAdminKeysCodesACTIVEKEYMISSING": {
     "description": "Web path: ui.admin.keys.codes.ACTIVE_KEY_MISSING",
-    "x-webPath": "ui.admin.keys.codes.ACTIVE_KEY_MISSING",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.ACTIVE_KEY_MISSING"
   },
   "uiAdminKeysCodesSCHEDULENOTFOUND": "還沒有這個排程，先把設定存好。",
   "@uiAdminKeysCodesSCHEDULENOTFOUND": {
     "description": "Web path: ui.admin.keys.codes.SCHEDULE_NOT_FOUND",
-    "x-webPath": "ui.admin.keys.codes.SCHEDULE_NOT_FOUND",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.SCHEDULE_NOT_FOUND"
   },
   "uiAdminKeysCodesINVALIDINSTANCECOUNT": "伺服器台數要是 1 到 100。",
   "@uiAdminKeysCodesINVALIDINSTANCECOUNT": {
     "description": "Web path: ui.admin.keys.codes.INVALID_INSTANCE_COUNT",
-    "x-webPath": "ui.admin.keys.codes.INVALID_INSTANCE_COUNT",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.INVALID_INSTANCE_COUNT"
   },
   "uiAdminKeysCodesINVALIDROTATIONSETTINGS": "設定的內容不對，重新整理後再試。",
   "@uiAdminKeysCodesINVALIDROTATIONSETTINGS": {
     "description": "Web path: ui.admin.keys.codes.INVALID_ROTATION_SETTINGS",
-    "x-webPath": "ui.admin.keys.codes.INVALID_ROTATION_SETTINGS",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.INVALID_ROTATION_SETTINGS"
   },
   "uiAdminKeysCodesROTATIONBUSY": "另一台伺服器正在處理，等一下再試。",
   "@uiAdminKeysCodesROTATIONBUSY": {
     "description": "Web path: ui.admin.keys.codes.ROTATION_BUSY",
-    "x-webPath": "ui.admin.keys.codes.ROTATION_BUSY",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.ROTATION_BUSY"
   },
   "uiAdminKeysCodesROTATIONINPROGRESS": "上一次還沒換完。",
   "@uiAdminKeysCodesROTATIONINPROGRESS": {
     "description": "Web path: ui.admin.keys.codes.ROTATION_IN_PROGRESS",
-    "x-webPath": "ui.admin.keys.codes.ROTATION_IN_PROGRESS",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.ROTATION_IN_PROGRESS"
   },
   "uiAdminKeysCodesROTATIONBATCHFAILED": "重新加密到一半出錯。已經做完的不受影響，按「恢復」會接著做。",
   "@uiAdminKeysCodesROTATIONBATCHFAILED": {
     "description": "Web path: ui.admin.keys.codes.ROTATION_BATCH_FAILED",
-    "x-webPath": "ui.admin.keys.codes.ROTATION_BATCH_FAILED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.ROTATION_BATCH_FAILED"
   },
   "uiAdminKeysCodesROTATIONRUNFAILED": "這次沒有開始成功，會自己再試。",
   "@uiAdminKeysCodesROTATIONRUNFAILED": {
     "description": "Web path: ui.admin.keys.codes.ROTATION_RUN_FAILED",
-    "x-webPath": "ui.admin.keys.codes.ROTATION_RUN_FAILED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.ROTATION_RUN_FAILED"
   },
   "uiAdminKeysCodesRETRYLIMITEXCEEDED": "試了好幾次都沒有成功，已經停下來。查出原因後按「恢復」。",
   "@uiAdminKeysCodesRETRYLIMITEXCEEDED": {
     "description": "Web path: ui.admin.keys.codes.RETRY_LIMIT_EXCEEDED",
-    "x-webPath": "ui.admin.keys.codes.RETRY_LIMIT_EXCEEDED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.RETRY_LIMIT_EXCEEDED"
   },
   "uiAdminKeysCodesREPLICAREADINESSFAILED": "有伺服器讀不到新金鑰，所以沒有換。檢查那一台的金鑰設定。",
   "@uiAdminKeysCodesREPLICAREADINESSFAILED": {
     "description": "Web path: ui.admin.keys.codes.REPLICA_READINESS_FAILED",
-    "x-webPath": "ui.admin.keys.codes.REPLICA_READINESS_FAILED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.REPLICA_READINESS_FAILED"
   },
   "uiAdminKeysCodesREPLICAREADINESSINCOMPLETE": "伺服器沒有到齊，所以沒有換。確認台數設定對不對。",
   "@uiAdminKeysCodesREPLICAREADINESSINCOMPLETE": {
     "description": "Web path: ui.admin.keys.codes.REPLICA_READINESS_INCOMPLETE",
-    "x-webPath": "ui.admin.keys.codes.REPLICA_READINESS_INCOMPLETE",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.REPLICA_READINESS_INCOMPLETE"
   },
   "uiAdminKeysCodesPENDINGKEYSELFTESTFAILED": "新金鑰沒有通過測試，所以沒有換。",
   "@uiAdminKeysCodesPENDINGKEYSELFTESTFAILED": {
     "description": "Web path: ui.admin.keys.codes.PENDING_KEY_SELF_TEST_FAILED",
-    "x-webPath": "ui.admin.keys.codes.PENDING_KEY_SELF_TEST_FAILED",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.PENDING_KEY_SELF_TEST_FAILED"
   },
   "uiAdminKeysCodesNODESTILLRUNNING": "還有舊版的伺服器在執行，全部更新後才能換。",
   "@uiAdminKeysCodesNODESTILLRUNNING": {
     "description": "Web path: ui.admin.keys.codes.NODE_STILL_RUNNING",
-    "x-webPath": "ui.admin.keys.codes.NODE_STILL_RUNNING",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.NODE_STILL_RUNNING"
   },
   "uiAdminKeysCodesDATABASEUNAVAILABLE": "資料庫暫時沒有回應。",
   "@uiAdminKeysCodesDATABASEUNAVAILABLE": {
     "description": "Web path: ui.admin.keys.codes.DATABASE_UNAVAILABLE",
-    "x-webPath": "ui.admin.keys.codes.DATABASE_UNAVAILABLE",
-    "x-only": "web"
+    "x-webPath": "ui.admin.keys.codes.DATABASE_UNAVAILABLE"
   },
   "uiAdminCertsSite": "網站憑證與私鑰",
   "@uiAdminCertsSite": {
     "description": "Web path: ui.admin.certs.site",
-    "x-webPath": "ui.admin.certs.site",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.site"
   },
   "uiAdminCertsSiteHint": "讓 Cloudflare 到這台主機的連線也加密。",
   "@uiAdminCertsSiteHint": {
     "description": "Web path: ui.admin.certs.siteHint",
-    "x-webPath": "ui.admin.certs.siteHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.siteHint"
   },
   "uiAdminCertsCert": "憑證",
   "@uiAdminCertsCert": {
     "description": "Web path: ui.admin.certs.cert",
-    "x-webPath": "ui.admin.certs.cert",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.cert"
   },
   "uiAdminCertsKey": "私鑰",
   "@uiAdminCertsKey": {
     "description": "Web path: ui.admin.certs.key",
-    "x-webPath": "ui.admin.certs.key",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.key"
   },
   "uiAdminCertsKeyHint": "只送出這一次，之後不會顯示。只換憑證時留空，會和現在的私鑰核對。",
   "@uiAdminCertsKeyHint": {
     "description": "Web path: ui.admin.certs.keyHint",
-    "x-webPath": "ui.admin.certs.keyHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.keyHint"
   },
   "uiAdminCertsCa": "Cloudflare 的根憑證",
   "@uiAdminCertsCa": {
     "description": "Web path: ui.admin.certs.ca",
-    "x-webPath": "ui.admin.certs.ca",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.ca"
   },
   "uiAdminCertsCaHint": "用來確認連進來的真的是 Cloudflare。",
   "@uiAdminCertsCaHint": {
     "description": "Web path: ui.admin.certs.caHint",
-    "x-webPath": "ui.admin.certs.caHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.caHint"
   },
   "uiAdminCertsRange": "{from} 到 {to}",
   "@uiAdminCertsRange": {
@@ -22181,158 +21878,132 @@
     "placeholders": {
       "from": {},
       "to": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiAdminCertsPaste": "貼上新的憑證或私鑰",
   "@uiAdminCertsPaste": {
     "description": "Web path: ui.admin.certs.paste",
-    "x-webPath": "ui.admin.certs.paste",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.paste"
   },
   "uiAdminCertsPasteCa": "貼上根憑證",
   "@uiAdminCertsPasteCa": {
     "description": "Web path: ui.admin.certs.pasteCa",
-    "x-webPath": "ui.admin.certs.pasteCa",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.pasteCa"
   },
   "uiAdminCertsDeploy": "換上",
   "@uiAdminCertsDeploy": {
     "description": "Web path: ui.admin.certs.deploy",
-    "x-webPath": "ui.admin.certs.deploy",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.deploy"
   },
   "uiAdminCertsDeployed": "已經換上新的憑證。",
   "@uiAdminCertsDeployed": {
     "description": "Web path: ui.admin.certs.deployed",
-    "x-webPath": "ui.admin.certs.deployed",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.deployed"
   },
   "uiAdminCertsCaDeployed": "已經換上新的根憑證。",
   "@uiAdminCertsCaDeployed": {
     "description": "Web path: ui.admin.certs.caDeployed",
-    "x-webPath": "ui.admin.certs.caDeployed",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.caDeployed"
   },
   "uiAdminCertsRestart": "重新啟動伺服器後才會生效。",
   "@uiAdminCertsRestart": {
     "description": "Web path: ui.admin.certs.restart",
-    "x-webPath": "ui.admin.certs.restart",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.restart"
   },
   "uiAdminCertsRemoveCert": "刪除憑證",
   "@uiAdminCertsRemoveCert": {
     "description": "Web path: ui.admin.certs.removeCert",
-    "x-webPath": "ui.admin.certs.removeCert",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.removeCert"
   },
   "uiAdminCertsRemoveKey": "刪除私鑰",
   "@uiAdminCertsRemoveKey": {
     "description": "Web path: ui.admin.certs.removeKey",
-    "x-webPath": "ui.admin.certs.removeKey",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.removeKey"
   },
   "uiAdminCertsRemoveCa": "刪除根憑證",
   "@uiAdminCertsRemoveCa": {
     "description": "Web path: ui.admin.certs.removeCa",
-    "x-webPath": "ui.admin.certs.removeCa",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.removeCa"
   },
   "uiAdminCertsRemoveCertHint": "只刪憑證，私鑰留著。",
   "@uiAdminCertsRemoveCertHint": {
     "description": "Web path: ui.admin.certs.removeCertHint",
-    "x-webPath": "ui.admin.certs.removeCertHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.removeCertHint"
   },
   "uiAdminCertsRemoveKeyHint": "只刪私鑰。沒有另外留一份的話，拿不回來。",
   "@uiAdminCertsRemoveKeyHint": {
     "description": "Web path: ui.admin.certs.removeKeyHint",
-    "x-webPath": "ui.admin.certs.removeKeyHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.removeKeyHint"
   },
   "uiAdminCertsRemoveCaHint": "只刪根憑證，網站憑證和私鑰留著。",
   "@uiAdminCertsRemoveCaHint": {
     "description": "Web path: ui.admin.certs.removeCaHint",
-    "x-webPath": "ui.admin.certs.removeCaHint",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.removeCaHint"
   },
   "uiAdminCertsNoKeyBack": "這裡不能把私鑰顯示或下載出來，刪除後不能復原。",
   "@uiAdminCertsNoKeyBack": {
     "description": "Web path: ui.admin.certs.noKeyBack",
-    "x-webPath": "ui.admin.certs.noKeyBack",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.noKeyBack"
   },
   "uiAdminCertsCanPaste": "手上有原本的檔案，就可以再貼回來。",
   "@uiAdminCertsCanPaste": {
     "description": "Web path: ui.admin.certs.canPaste",
-    "x-webPath": "ui.admin.certs.canPaste",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.canPaste"
   },
   "uiAdminCertsWord": "刪除私鑰",
   "@uiAdminCertsWord": {
     "description": "Web path: ui.admin.certs.word",
-    "x-webPath": "ui.admin.certs.word",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.word"
   },
   "uiAdminCertsOthers": "其他的檔案不受影響。",
   "@uiAdminCertsOthers": {
     "description": "Web path: ui.admin.certs.others",
-    "x-webPath": "ui.admin.certs.others",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.others"
   },
   "uiAdminCertsAskCert": "刪除網站憑證？",
   "@uiAdminCertsAskCert": {
     "description": "Web path: ui.admin.certs.ask.cert",
-    "x-webPath": "ui.admin.certs.ask.cert",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.ask.cert"
   },
   "uiAdminCertsAskKey": "刪除私鑰？",
   "@uiAdminCertsAskKey": {
     "description": "Web path: ui.admin.certs.ask.key",
-    "x-webPath": "ui.admin.certs.ask.key",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.ask.key"
   },
   "uiAdminCertsAskCa": "刪除根憑證？",
   "@uiAdminCertsAskCa": {
     "description": "Web path: ui.admin.certs.ask.ca",
-    "x-webPath": "ui.admin.certs.ask.ca",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.ask.ca"
   },
   "uiAdminCertsEffectCert": "重新啟動後，Cloudflare 可能連不到這個網站。",
   "@uiAdminCertsEffectCert": {
     "description": "Web path: ui.admin.certs.effect.cert",
-    "x-webPath": "ui.admin.certs.effect.cert",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.effect.cert"
   },
   "uiAdminCertsEffectKey": "重新啟動後，網站可能打不開，要換上新的憑證和私鑰才會恢復。",
   "@uiAdminCertsEffectKey": {
     "description": "Web path: ui.admin.certs.effect.key",
-    "x-webPath": "ui.admin.certs.effect.key",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.effect.key"
   },
   "uiAdminCertsEffectCa": "重新啟動後，不會再確認連進來的是不是 Cloudflare。",
   "@uiAdminCertsEffectCa": {
     "description": "Web path: ui.admin.certs.effect.ca",
-    "x-webPath": "ui.admin.certs.effect.ca",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.effect.ca"
   },
   "uiAdminCertsGoneCert": "已刪除網站憑證，私鑰還在。",
   "@uiAdminCertsGoneCert": {
     "description": "Web path: ui.admin.certs.gone.cert",
-    "x-webPath": "ui.admin.certs.gone.cert",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.gone.cert"
   },
   "uiAdminCertsGoneKey": "已刪除私鑰，憑證還在。",
   "@uiAdminCertsGoneKey": {
     "description": "Web path: ui.admin.certs.gone.key",
-    "x-webPath": "ui.admin.certs.gone.key",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.gone.key"
   },
   "uiAdminCertsGoneCa": "已刪除根憑證。",
   "@uiAdminCertsGoneCa": {
     "description": "Web path: ui.admin.certs.gone.ca",
-    "x-webPath": "ui.admin.certs.gone.ca",
-    "x-only": "web"
+    "x-webPath": "ui.admin.certs.gone.ca"
   },
   "uiAdminClockTitle": "時鐘",
   "@uiAdminClockTitle": {
@@ -27256,22 +26927,40 @@
     "x-webPath": "ui.appAdmin.photosHowTo",
     "x-only": "app"
   },
-  "uiAppAdminLoginsMore": "更多",
-  "@uiAppAdminLoginsMore": {
-    "description": "Web path: ui.appAdmin.loginsMore",
-    "x-webPath": "ui.appAdmin.loginsMore",
+  "uiAppAdminLoginsExported": "已下載登入紀錄",
+  "@uiAppAdminLoginsExported": {
+    "description": "Web path: ui.appAdmin.loginsExported",
+    "x-webPath": "ui.appAdmin.loginsExported",
     "x-only": "app"
   },
-  "uiAppAdminLoginsWeb": "到網頁版處理",
-  "@uiAppAdminLoginsWeb": {
-    "description": "Web path: ui.appAdmin.loginsWeb",
-    "x-webPath": "ui.appAdmin.loginsWeb",
+  "uiAppAdminExportFailed": "檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。",
+  "@uiAppAdminExportFailed": {
+    "description": "Web path: ui.appAdmin.exportFailed",
+    "x-webPath": "ui.appAdmin.exportFailed",
     "x-only": "app"
   },
-  "uiAppAdminLoginsWebHint": "依日期和人篩選、匯出或刪除紀錄",
-  "@uiAppAdminLoginsWebHint": {
-    "description": "Web path: ui.appAdmin.loginsWebHint",
-    "x-webPath": "ui.appAdmin.loginsWebHint",
+  "uiAppAdminCertsReplaceAsk": "換掉現在放的檔案？",
+  "@uiAppAdminCertsReplaceAsk": {
+    "description": "Web path: ui.appAdmin.certsReplaceAsk",
+    "x-webPath": "ui.appAdmin.certsReplaceAsk",
+    "x-only": "app"
+  },
+  "uiAppAdminCertsReplaceOld": "原本的會被蓋掉，這裡拿不回來。先確認手上另外留了一份。",
+  "@uiAppAdminCertsReplaceOld": {
+    "description": "Web path: ui.appAdmin.certsReplaceOld",
+    "x-webPath": "ui.appAdmin.certsReplaceOld",
+    "x-only": "app"
+  },
+  "uiAppAdminCertsReplaceCheck": "格式不對，或憑證和私鑰不相配，就不會換。",
+  "@uiAppAdminCertsReplaceCheck": {
+    "description": "Web path: ui.appAdmin.certsReplaceCheck",
+    "x-webPath": "ui.appAdmin.certsReplaceCheck",
+    "x-only": "app"
+  },
+  "uiAppAdminCertsMasked": "貼上後只看得到圓點。",
+  "@uiAppAdminCertsMasked": {
+    "description": "Web path: ui.appAdmin.certsMasked",
+    "x-webPath": "ui.appAdmin.certsMasked",
     "x-only": "app"
   },
   "uiBoardSaved": "{year} 年到現在存下",

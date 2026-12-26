@@ -59,7 +59,7 @@ class _AdminScreenState extends State<AdminScreen> {
     final page = switch (section) {
       AdminSection.users => UsersSection(canWrite: canWrite),
       AdminSection.signup => SignupSection(canWrite: canWrite),
-      AdminSection.logins => const LoginsSection(),
+      AdminSection.logins => LoginsSection(canWrite: canWrite),
       AdminSection.stocks => StocksSection(canWrite: canWrite),
       AdminSection.photos => PhotosSection(canWrite: canWrite),
       AdminSection.time => TimeSection(canWrite: canWrite),

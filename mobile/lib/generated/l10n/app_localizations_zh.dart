@@ -1569,6 +1569,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
 
   @override
+  String get uiRecurringResume => '恢復';
+
+  @override
+  String get uiRecurringPause => '暫停';
+
+  @override
   String get uiRecurringStatsOut => '不計入統計';
 
   @override
@@ -4760,7 +4766,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminOff => '關';
 
   @override
+  String get uiAdminYes => '是';
+
+  @override
+  String get uiAdminNo => '不是';
+
+  @override
   String get uiAdminUndo => '放棄修改';
+
+  @override
+  String get uiAdminHowTo => '怎麼設定';
 
   @override
   String get uiAdminToTransfer => '到匯入匯出';
@@ -4841,13 +4856,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
 
   @override
+  String get uiAdminAboutAudit => '匯出、還原、改設定、改權限都會留下紀錄。';
+
+  @override
+  String get uiAdminAboutKeys => '登入、API 金鑰和照片各用一把金鑰加密，可以定期換新的。';
+
+  @override
+  String get uiAdminAboutCerts => '網站放在 Cloudflare 後面時才需要。';
+
+  @override
   String get uiAdminAboutTime => '時鐘差太多，登入和 Passkey 可能會失敗。';
 
   @override
   String get uiAdminActSaved => '已存好';
 
   @override
+  String get uiAdminActUnsure => '沒收到回應，不確定有沒有做完。已經重新讀取，先看看現在的狀態，再決定要不要再按一次。';
+
+  @override
   String get uiAdminActJobUnsure => '沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。';
+
+  @override
+  String uiAdminConfirmType(Object word) {
+    return '輸入「$word」';
+  }
 
   @override
   String get uiAdminTimeNone => '不到 1 秒';
@@ -5209,10 +5241,53 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String uiAdminRecordsRecordsShown(Object shown, Object total) {
+    return '看到 $shown 筆，共 $total 筆';
+  }
+
+  @override
   String get uiAdminRecordsClear => '清除條件';
 
   @override
+  String get uiAdminRecordsFilters => '篩選';
+
+  @override
+  String uiAdminRecordsFiltersOn(Object count) {
+    return '篩選（$count）';
+  }
+
+  @override
+  String get uiAdminRecordsSee => '看結果';
+
+  @override
+  String uiAdminRecordsFound(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiAdminRecordsFrom => '從哪一天';
+
+  @override
+  String get uiAdminRecordsTo => '到哪一天';
+
+  @override
   String get uiAdminRecordsAnyResult => '全部結果';
+
+  @override
+  String get uiAdminRecordsExport => '匯出 CSV';
+
+  @override
+  String uiAdminRecordsPickShown(Object count) {
+    return '選取看得到的 $count 筆';
+  }
+
+  @override
+  String uiAdminRecordsPicked(Object count) {
+    return '已選 $count 筆';
+  }
+
+  @override
+  String get uiAdminRecordsUnpick => '取消選取';
 
   @override
   String get uiAdminRoleUser => '一般使用者';
@@ -5426,7 +5501,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminSignupLockGo => '還是要存';
 
   @override
+  String get uiAdminLoginsEveryone => '所有人';
+
+  @override
+  String get uiAdminLoginsMine => '我自己';
+
+  @override
   String get uiAdminLoginsTime => '時間';
+
+  @override
+  String get uiAdminLoginsPerson => '誰';
 
   @override
   String get uiAdminLoginsHow => '方式';
@@ -5439,6 +5523,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminLoginsDevice => '裝置';
+
+  @override
+  String get uiAdminLoginsAgent => '瀏覽器資訊';
 
   @override
   String get uiAdminLoginsResult => '結果';
@@ -5457,6 +5544,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminLoginsNone => '沒有符合的登入紀錄';
+
+  @override
+  String uiAdminLoginsLimit(Object count) {
+    return '只列出最近 $count 筆。';
+  }
 
   @override
   String get uiAdminLoginsMethodPassword => '密碼（已停用）';
@@ -5490,6 +5582,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
+
+  @override
+  String get uiAdminLoginsDeleteOne => '刪除這筆紀錄';
+
+  @override
+  String uiAdminLoginsDeleteAsk(Object count) {
+    return '刪除 $count 筆登入紀錄？';
+  }
+
+  @override
+  String uiAdminLoginsDeleteGo(Object count) {
+    return '刪除 $count 筆';
+  }
+
+  @override
+  String get uiAdminLoginsDeleteTrace => '操作紀錄會留下是誰刪的、刪了幾筆。';
+
+  @override
+  String get uiAdminLoginsDeleteKeep => '只刪紀錄，不會把人登出。';
+
+  @override
+  String uiAdminLoginsDeleted(Object count) {
+    return '已刪除 $count 筆登入紀錄';
+  }
 
   @override
   String get uiAdminStocksTitle => '自動更新';
@@ -5692,6 +5808,584 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiAdminAuditWho => '誰';
+
+  @override
+  String get uiAdminAuditKind => '哪一類';
+
+  @override
+  String get uiAdminAuditAnyKind => '全部動作';
+
+  @override
+  String get uiAdminAuditNone => '沒有符合的操作紀錄';
+
+  @override
+  String get uiAdminAuditGone => '已經刪除的使用者';
+
+  @override
+  String get uiAdminAuditSystem => '系統';
+
+  @override
+  String get uiAdminAuditPages => '換頁';
+
+  @override
+  String get uiAdminAuditNewer => '比較新的';
+
+  @override
+  String get uiAdminAuditOlder => '比較舊的';
+
+  @override
+  String uiAdminAuditPage(Object page, Object pages) {
+    return '第 $page 頁，共 $pages 頁';
+  }
+
+  @override
+  String uiAdminAuditExportAll(Object count) {
+    return '匯出全部 $count 筆';
+  }
+
+  @override
+  String uiAdminAuditExportSome(Object count) {
+    return '匯出符合的 $count 筆';
+  }
+
+  @override
+  String get uiAdminAuditExported => '已下載操作紀錄';
+
+  @override
+  String get uiAdminAuditGroupsPeople => '帳號與權限';
+
+  @override
+  String get uiAdminAuditGroupsSettings => '設定';
+
+  @override
+  String get uiAdminAuditGroupsBackup => '備份與還原';
+
+  @override
+  String get uiAdminAuditGroupsSecurity => '金鑰與憑證';
+
+  @override
+  String get uiAdminAuditGroupsPurge => '刪除紀錄';
+
+  @override
+  String get uiAdminAuditKeep => '保留多久';
+
+  @override
+  String get uiAdminAuditKeepHint => '超過時間的紀錄每天會自動清掉。';
+
+  @override
+  String get uiAdminAuditKeepFor => '保留時間';
+
+  @override
+  String uiAdminAuditDays(Object days) {
+    return '$days 天';
+  }
+
+  @override
+  String get uiAdminAuditForever => '一直保留';
+
+  @override
+  String get uiAdminAuditPurge => '清除過期的紀錄';
+
+  @override
+  String uiAdminAuditPurgeHint(Object days) {
+    return '不等每天的自動清理，現在就刪掉超過 $days 天的。';
+  }
+
+  @override
+  String get uiAdminAuditPurgeForever => '設定成一直保留，沒有過期的紀錄可以清除。';
+
+  @override
+  String get uiAdminAuditPurgeUnsaved => '先把保留時間存好，才能清除。';
+
+  @override
+  String get uiAdminAuditPurgeAsk => '清除過期的操作紀錄？';
+
+  @override
+  String uiAdminAuditPurgeWhat(Object days) {
+    return '刪掉超過 $days 天的操作紀錄。';
+  }
+
+  @override
+  String get uiAdminAuditPurgeSafe => '保留時間以內的不會動到。';
+
+  @override
+  String get uiAdminAuditPurgeTrace => '這次清除也會留下一筆紀錄。';
+
+  @override
+  String uiAdminAuditPurged(Object count, Object time) {
+    return '已刪除 $count 筆 $time 以前的紀錄。';
+  }
+
+  @override
+  String uiAdminAuditPurgedNone(Object count) {
+    return '已刪除 $count 筆。';
+  }
+
+  @override
+  String get uiAdminAuditResultsSuccess => '成功';
+
+  @override
+  String get uiAdminAuditResultsFailed => '失敗';
+
+  @override
+  String get uiAdminAuditResultsRolledBack => '失敗，已復原';
+
+  @override
+  String get uiAdminAuditRolesUser => '一般使用者';
+
+  @override
+  String get uiAdminAuditRolesReadonly => '一般管理員';
+
+  @override
+  String get uiAdminAuditRolesSuper => '超級管理員';
+
+  @override
+  String get uiAdminAuditRolesSuperAdmin => '超級管理員';
+
+  @override
+  String get uiAdminAuditRolesAdmin => '管理員';
+
+  @override
+  String get uiAdminAuditRolesSystem => '系統';
+
+  @override
+  String get uiAdminAuditFieldsPublicRegistration => '開放註冊';
+
+  @override
+  String get uiAdminAuditFieldsAllowedRegistrationEmails => '註冊名單';
+
+  @override
+  String get uiAdminAuditFieldsAdminIpAllowlist => '管理員位址';
+
+  @override
+  String get uiAdminAuditFieldsRouteAuditMode => '稽核模式';
+
+  @override
+  String get uiAdminAuditFieldsTransactionPhotoStorage => '照片位置';
+
+  @override
+  String get uiAdminAuditFieldsTransactionPhotoMaxBytes => '照片大小';
+
+  @override
+  String get uiAdminAuditFieldsStockAutoUpdateEnabled => '股價自動更新';
+
+  @override
+  String get uiAdminAuditFieldsStockAutoUpdateIntervalMin => '股價更新間隔';
+
+  @override
+  String get uiAdminAuditFieldsExpectedInstanceCount => '副本數';
+
+  @override
+  String get uiAdminAuditFieldsBackupConfirmation => '備份確認';
+
+  @override
+  String get uiAdminAuditFieldsScheduleSettings => '輪替排程';
+
+  @override
+  String get uiAdminAuditFieldsResumed => '恢復';
+
+  @override
+  String get uiAdminAuditFieldsPaused => '暫停';
+
+  @override
+  String get uiAdminAuditMetaTargetEmail => '對象';
+
+  @override
+  String get uiAdminAuditMetaTargetUserId => '對象編號';
+
+  @override
+  String get uiAdminAuditMetaWasAdmin => '原本是管理員';
+
+  @override
+  String get uiAdminAuditMetaIsAdmin => '現在是管理員';
+
+  @override
+  String get uiAdminAuditMetaOldRole => '原本的角色';
+
+  @override
+  String get uiAdminAuditMetaNewRole => '新的角色';
+
+  @override
+  String get uiAdminAuditMetaChangedFields => '改了';
+
+  @override
+  String get uiAdminAuditMetaSetting => '設定';
+
+  @override
+  String get uiAdminAuditMetaCertType => '憑證種類';
+
+  @override
+  String get uiAdminAuditMetaDeletedCount => '刪除筆數';
+
+  @override
+  String get uiAdminAuditMetaRequestedCount => '選了幾筆';
+
+  @override
+  String get uiAdminAuditMetaScope => '範圍';
+
+  @override
+  String get uiAdminAuditMetaLogId => '紀錄編號';
+
+  @override
+  String get uiAdminAuditMetaSelf => '改自己的';
+
+  @override
+  String get uiAdminAuditMetaFilename => '檔名';
+
+  @override
+  String get uiAdminAuditMetaFormat => '格式';
+
+  @override
+  String get uiAdminAuditMetaRows => '筆數';
+
+  @override
+  String get uiAdminAuditMetaImported => '匯入';
+
+  @override
+  String get uiAdminAuditMetaSkipped => '略過';
+
+  @override
+  String get uiAdminAuditMetaErrors => '失敗';
+
+  @override
+  String get uiAdminAuditMetaWarnings => '提醒';
+
+  @override
+  String get uiAdminAuditMetaByteSize => '位元組';
+
+  @override
+  String get uiAdminAuditMetaTransactionSummary => '交易';
+
+  @override
+  String get uiAdminAuditMetaMcpCredentialId => '連線編號';
+
+  @override
+  String get uiAdminAuditMetaMcpCredentialName => '連線名稱';
+
+  @override
+  String get uiAdminAuditMetaRetentionDays => '保留天數';
+
+  @override
+  String get uiAdminAuditMetaCutoff => '刪到';
+
+  @override
+  String get uiAdminAuditMetaFailureReason => '原因';
+
+  @override
+  String get uiAdminAuditMetaFailureStage => '停在';
+
+  @override
+  String get uiAdminAuditMetaBeforeRestorePath => '還原前的副本';
+
+  @override
+  String get uiAdminAuditMetaBucket => '儲存空間';
+
+  @override
+  String get uiAdminAuditMetaObjectKey => '檔案';
+
+  @override
+  String get uiAdminAuditMetaEndpoint => '位置';
+
+  @override
+  String get uiAdminAuditMetaRegion => '地區';
+
+  @override
+  String get uiAdminAuditMetaStorage => '存放';
+
+  @override
+  String get uiAdminAuditMetaPurpose => '用途';
+
+  @override
+  String get uiAdminAuditMetaRotationId => '輪替編號';
+
+  @override
+  String get uiAdminAuditMetaErrorCode => '錯誤代碼';
+
+  @override
+  String get uiAdminAuditMetaEnabled => '啟用';
+
+  @override
+  String get uiAdminAuditMetaIntervalHours => '每幾小時';
+
+  @override
+  String get uiAdminAuditMetaMinimumSnapshots => '最少份數';
+
+  @override
+  String get uiAdminAuditMetaDateFrom => '從';
+
+  @override
+  String get uiAdminAuditMetaDateTo => '到';
+
+  @override
+  String get uiAdminAuditMetaApiTokenName => 'API 金鑰';
+
+  @override
+  String get uiAdminAuditMetaApiTokenScopes => '權限';
+
+  @override
+  String get uiAdminAuditMetaWebhookUrl => '網址';
+
+  @override
+  String get uiAdminAuditMetaWebhookEvents => '事件';
+
+  @override
+  String get uiAdminAuditMetaProvider => '服務';
+
+  @override
+  String get uiAdminAuditMetaStatus => '狀態';
+
+  @override
+  String get uiAdminAuditMetaSource => '來源';
+
+  @override
+  String get uiAdminAuditMetaPath => '頁面';
+
+  @override
+  String get uiAdminAuditMetaRecoveryCodeCount => '復原碼數';
+
+  @override
+  String get uiAdminAuditMetaRemovedPasskeyCount => '移除的 Passkey';
+
+  @override
+  String get uiAdminAuditMetaRevokedSessionCount => '登出的裝置';
+
+  @override
+  String get uiAdminAuditMetaRevokedApiTokenCount => '撤銷的 API 金鑰';
+
+  @override
+  String get uiAdminAuditMetaRevokedAiConnectionCount => '中斷的 AI 工具';
+
+  @override
+  String get uiAdminAuditMetaUnlinkedGoogle => '解除 Google';
+
+  @override
+  String get uiAdminAuditMetaDisabledWebhookCount => '停用的 Webhook';
+
+  @override
+  String get uiAdminAuditMetaRemovedPushSubscriptionCount => '移除的推播';
+
+  @override
+  String get uiAdminAuditActionsExportAccounts => '匯出帳戶';
+
+  @override
+  String get uiAdminAuditActionsImportAccounts => '匯入帳戶';
+
+  @override
+  String get uiAdminAuditActionsExportCategories => '匯出分類';
+
+  @override
+  String get uiAdminAuditActionsImportCategories => '匯入分類';
+
+  @override
+  String get uiAdminAuditActionsExportTransactions => '匯出交易';
+
+  @override
+  String get uiAdminAuditActionsImportTransactions => '匯入交易';
+
+  @override
+  String get uiAdminAuditActionsExportReports => '匯出報表';
+
+  @override
+  String get uiAdminAuditActionsExportStockTransactions => '匯出股票交易';
+
+  @override
+  String get uiAdminAuditActionsImportStockTransactions => '匯入股票交易';
+
+  @override
+  String get uiAdminAuditActionsExportStockDividends => '匯出股利';
+
+  @override
+  String get uiAdminAuditActionsImportStockDividends => '匯入股利';
+
+  @override
+  String get uiAdminAuditActionsExportStockPerformance => '匯出投資績效';
+
+  @override
+  String get uiAdminAuditActionsExportDataBundle => '下載個人完整備份';
+
+  @override
+  String get uiAdminAuditActionsRestoreDataBundle => '還原個人完整備份';
+
+  @override
+  String get uiAdminAuditActionsDownloadBackup => '下載整站備份';
+
+  @override
+  String get uiAdminAuditActionsRestoreBackup => '還原整站備份';
+
+  @override
+  String get uiAdminAuditActionsRestoreFailed => '還原整站備份失敗';
+
+  @override
+  String get uiAdminAuditActionsMegaS4Backup => '上傳備份到 MEGA S4';
+
+  @override
+  String get uiAdminAuditActionsMegaS4ConfigUpdate => '改雲端備份位置';
+
+  @override
+  String get uiAdminAuditActionsResticBackupRequested => '開始自動備份';
+
+  @override
+  String get uiAdminAuditActionsResticBackupSettingsUpdate => '改自動備份條件';
+
+  @override
+  String get uiAdminAuditActionsUserTimezoneUpdate => '改時區';
+
+  @override
+  String get uiAdminAuditActionsAdminUserCreate => '新增使用者';
+
+  @override
+  String get uiAdminAuditActionsAdminUserRoleChange => '改使用者角色';
+
+  @override
+  String get uiAdminAuditActionsAdminUserDelete => '刪除使用者';
+
+  @override
+  String get uiAdminAuditActionsAdminUserPasswordReset => '重設密碼';
+
+  @override
+  String get uiAdminAuditActionsAdminSystemSettingsUpdate => '改系統設定';
+
+  @override
+  String get uiAdminAuditActionsAdminNotificationAiUpdate => '改通知辨識設定';
+
+  @override
+  String get uiAdminAuditActionsAdminAuditPurge => '清除操作紀錄';
+
+  @override
+  String get uiAdminAuditActionsAdminAuditRetentionUpdate => '改紀錄保留時間';
+
+  @override
+  String get uiAdminAuditActionsAdminLoginAuditDelete => '刪除登入紀錄';
+
+  @override
+  String get uiAdminAuditActionsAdminLoginAuditBatchDelete => '刪除多筆登入紀錄';
+
+  @override
+  String get uiAdminAuditActionsAdminCertDeploy => '更新網站憑證';
+
+  @override
+  String get uiAdminAuditActionsAdminCertDelete => '刪除網站憑證';
+
+  @override
+  String get uiAdminAuditActionsAdminServerTimeUpdate => '清除校時結果';
+
+  @override
+  String get uiAdminAuditActionsAdminKeyringRotationSettingsUpdate => '改金鑰輪替設定';
+
+  @override
+  String get uiAdminAuditActionsAdminKeyringRotationPause => '暫停金鑰輪替';
+
+  @override
+  String get uiAdminAuditActionsAdminKeyringRotationResume => '恢復金鑰輪替';
+
+  @override
+  String get uiAdminAuditActionsKeyringRotationCompleted => '金鑰輪替完成';
+
+  @override
+  String get uiAdminAuditActionsKeyringRotationPaused => '金鑰輪替停止';
+
+  @override
+  String get uiAdminAuditActionsCompressTransactionPhotos => '壓縮照片';
+
+  @override
+  String get uiAdminAuditActionsEncryptTransactionPhotos => '加密照片';
+
+  @override
+  String get uiAdminAuditActionsUploadTransactionPhoto => '上傳照片';
+
+  @override
+  String get uiAdminAuditActionsDeleteTransactionPhoto => '刪除照片';
+
+  @override
+  String get uiAdminAuditActionsReceiptOcr => '辨識收據';
+
+  @override
+  String get uiAdminAuditActionsAccountSelfDelete => '刪除自己的帳號';
+
+  @override
+  String get uiAdminAuditActionsAccountPasswordChange => '改密碼';
+
+  @override
+  String get uiAdminAuditActionsRecoverySessionStart => '開始用復原碼';
+
+  @override
+  String get uiAdminAuditActionsRecoveryComplete => '用復原碼救回帳號';
+
+  @override
+  String get uiAdminAuditActionsApiTokenCreate => '新增 API 金鑰';
+
+  @override
+  String get uiAdminAuditActionsApiTokenRevoke => '撤銷 API 金鑰';
+
+  @override
+  String get uiAdminAuditActionsWebhookSubscriptionCreate => '新增 Webhook';
+
+  @override
+  String get uiAdminAuditActionsWebhookSubscriptionUpdate => '改 Webhook';
+
+  @override
+  String get uiAdminAuditActionsWebhookSubscriptionDelete => '刪除 Webhook';
+
+  @override
+  String get uiAdminAuditActionsMcpQuery => 'AI 工具查詢資料';
+
+  @override
+  String get uiAdminAuditActionsMcpCreateTransaction => 'AI 工具記一筆';
+
+  @override
+  String get uiAdminAuditActionsMcpUpdateTransactionNote => 'AI 工具改備註';
+
+  @override
+  String get uiAdminAuditActionsMcpCreateCreditCardRepayment => 'AI 工具記還款';
+
+  @override
+  String get uiAdminAuditActionsRestoreAiCreatedTransaction => '復原 AI 記的交易';
+
+  @override
+  String get uiAdminAuditActionsRestoreAiModifiedNote => '復原 AI 改的備註';
+
+  @override
+  String get uiAdminAuditActionsImportReconciliation => '匯入對帳檔';
+
+  @override
+  String get uiAdminAuditActionsDeleteReconciliationProfile => '刪除對帳設定';
+
+  @override
+  String get uiAdminAuditActionsRecurringGenerated => '固定收支入帳';
+
+  @override
+  String get uiAdminAuditActionsStockRecurringGenerated => '定期定額入帳';
+
+  @override
+  String get uiAdminAuditActionsDeniedReadOnly => '唯讀被拒絕';
+
+  @override
+  String get uiAdminAuditActionsInvitationAccepted => '接受帳本邀請';
+
+  @override
+  String get uiAdminAuditActionsInvitationRevoked => '收回帳本邀請';
+
+  @override
+  String get uiAdminAuditActionsLedgerCreated => '建立共用帳本';
+
+  @override
+  String get uiAdminAuditActionsLedgerOwnershipTransferred => '移交帳本';
+
+  @override
+  String get uiAdminKeysNow => '三把金鑰';
+
+  @override
+  String get uiAdminKeysNowHint => '換金鑰不會把人登出，也不會改到帳目。舊的金鑰會留著，以前的備份才打得開。';
+
+  @override
+  String get uiAdminKeysOff => '這台伺服器還沒啟用金鑰輪替，現在用的是固定的金鑰。功能都正常，只是不能自動換。';
+
+  @override
+  String get uiAdminKeysHowTo =>
+      '要先備份，再照說明文件的順序設定，順序錯了會讀不到資料。文件在 docs/key-rotation-runbooks.md。';
+
+  @override
   String get uiAdminKeysPurposeJwt => '登入';
 
   @override
@@ -5699,6 +6393,383 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminKeysPurposePhoto => '照片';
+
+  @override
+  String get uiAdminKeysAboutJwt => '證明這個人已經登入。';
+
+  @override
+  String get uiAdminKeysAboutApiToken => '保護每個人建立的 API 金鑰與 Webhook。';
+
+  @override
+  String get uiAdminKeysAboutPhoto => '保護每張照片的加密金鑰。';
+
+  @override
+  String uiAdminKeysPlan(Object days, Object date) {
+    return '每 $days 天自動換，下次是 $date';
+  }
+
+  @override
+  String uiAdminKeysPlanPaused(Object days) {
+    return '每 $days 天自動換，已暫停';
+  }
+
+  @override
+  String get uiAdminKeysNoPlan => '沒有自動換';
+
+  @override
+  String uiAdminKeysCurrent(Object kid, Object date) {
+    return '現在用的是 $kid，$date 建立';
+  }
+
+  @override
+  String get uiAdminKeysNoKey => '還沒有金鑰';
+
+  @override
+  String uiAdminKeysSteps(Object name) {
+    return '「$name」輪替的進度';
+  }
+
+  @override
+  String get uiAdminKeysStepDone => '，已完成';
+
+  @override
+  String get uiAdminKeysStepMade => '備好新金鑰';
+
+  @override
+  String get uiAdminKeysStepChecked => '確認讀得到';
+
+  @override
+  String get uiAdminKeysStepReencrypt => '換上並重新加密';
+
+  @override
+  String get uiAdminKeysStepFinish => '完成';
+
+  @override
+  String uiAdminKeysWaiting(Object ready, Object expected) {
+    return '等每一台伺服器確認讀得到新金鑰，$ready/$expected 台好了。全部通過以前，用的還是舊金鑰。';
+  }
+
+  @override
+  String uiAdminKeysWorking(Object count) {
+    return '已經重新加密 $count 筆，會自己做完。';
+  }
+
+  @override
+  String uiAdminKeysStopped(Object count, Object time) {
+    return '停在這一步，已經重新加密 $count 筆。$time 之後沒有再動。';
+  }
+
+  @override
+  String get uiAdminKeysStoppedEarly => '停在這一步，還沒有換，用的還是舊金鑰。';
+
+  @override
+  String uiAdminKeysReadyFailed(Object count) {
+    return '$count 台讀不到。';
+  }
+
+  @override
+  String uiAdminKeysResumed(Object name) {
+    return '「$name」已恢復';
+  }
+
+  @override
+  String uiAdminKeysPausedDone(Object name) {
+    return '「$name」已暫停';
+  }
+
+  @override
+  String uiAdminKeysPauseAsk(Object name) {
+    return '暫停「$name」的輪替？';
+  }
+
+  @override
+  String get uiAdminKeysPauseHint => '隨時可以再恢復。';
+
+  @override
+  String get uiAdminKeysPauseBatch => '正在處理的這一批會做完，然後停在這一步。';
+
+  @override
+  String get uiAdminKeysPausePlan => '時間到了也不會開始，等你按「恢復」。';
+
+  @override
+  String get uiAdminKeysPauseSafe => '暫停期間，新舊金鑰都讀得到，登入和資料不受影響。';
+
+  @override
+  String get uiAdminKeysReplicas => '執行中的伺服器';
+
+  @override
+  String get uiAdminKeysReplicasHint => '同時執行好幾台時，要每一台都讀得到新金鑰才會換。';
+
+  @override
+  String get uiAdminKeysOnline => '在線';
+
+  @override
+  String uiAdminKeysOnlineOf(Object online, Object expected) {
+    return '$online 台，應該有 $expected 台';
+  }
+
+  @override
+  String uiAdminKeysFew(Object online, Object expected) {
+    return '只看到 $online 台，設定是 $expected 台。到齊以前不會換金鑰。';
+  }
+
+  @override
+  String uiAdminKeysReplica(Object id) {
+    return '伺服器 $id';
+  }
+
+  @override
+  String get uiAdminKeysReady => '正常';
+
+  @override
+  String get uiAdminKeysNotReady => '讀不到金鑰';
+
+  @override
+  String get uiAdminKeysLost => '沒有回應';
+
+  @override
+  String uiAdminKeysSeen(Object time) {
+    return '$time 回報';
+  }
+
+  @override
+  String get uiAdminKeysBackup => '備份確認';
+
+  @override
+  String uiAdminKeysBackupDone(Object time) {
+    return '管理員 $time 確認過備份可以用';
+  }
+
+  @override
+  String get uiAdminKeysBackupNot => '還沒有人確認過';
+
+  @override
+  String get uiAdminKeysSettings => '自動輪替設定';
+
+  @override
+  String get uiAdminKeysSettingsHint => '時間到了會自己開始，做完再排下一次。';
+
+  @override
+  String get uiAdminKeysSettingsOff => '啟用金鑰輪替以後，才能在這裡設定。';
+
+  @override
+  String uiAdminKeysAuto(Object name) {
+    return '自動換「$name」';
+  }
+
+  @override
+  String uiAdminKeysDays(Object name) {
+    return '「$name」多久換一次';
+  }
+
+  @override
+  String get uiAdminKeysDay => '天';
+
+  @override
+  String get uiAdminKeysWrongDays => '填 1 到 3650 的整數。';
+
+  @override
+  String get uiAdminKeysExpected => '應該有幾台伺服器';
+
+  @override
+  String get uiAdminKeysExpectedHint => '會處理使用者請求的都要算。沒有到齊就不會換。';
+
+  @override
+  String get uiAdminKeysWrongInstances => '填 1 到 100 的整數。';
+
+  @override
+  String get uiAdminKeysConfirmBackup => '我確認資料庫備份已經設定好，而且試過可以還原';
+
+  @override
+  String get uiAdminKeysConfirmBackupHint => '系統不會替你檢查外面的備份。換金鑰途中出事時，只能靠備份救回來。';
+
+  @override
+  String get uiAdminKeysOpenAsk => '打開自動輪替？';
+
+  @override
+  String get uiAdminKeysOpenHint => '時間到了會自己開始，不會再問一次。';
+
+  @override
+  String get uiAdminKeysOpenGo => '打開';
+
+  @override
+  String uiAdminKeysOpenItem(Object name, Object days) {
+    return '$name：每 $days 天';
+  }
+
+  @override
+  String get uiAdminKeysOpenWait => '每一台伺服器都讀得到新金鑰以後才會換。';
+
+  @override
+  String get uiAdminKeysOpenRewrite => '換上之後，會分批把舊資料用新金鑰重新加密。中途可以暫停。';
+
+  @override
+  String get uiAdminKeysOpenKeep => '舊的金鑰會留著，以前的備份才打得開。';
+
+  @override
+  String uiAdminKeysCodesOther(Object code) {
+    return '沒有做完，代碼 $code。';
+  }
+
+  @override
+  String get uiAdminKeysCodesKEYRINGCONFIGURATIONFAILED =>
+      '金鑰的設定有問題，檢查主機上的金鑰設定。';
+
+  @override
+  String get uiAdminKeysCodesKEYRINGCHECKFAILED => '檢查金鑰時出錯，可能是資料庫暫時沒有回應。';
+
+  @override
+  String get uiAdminKeysCodesKEYRINGDISABLED => '金鑰輪替還沒啟用，不能打開自動輪替。';
+
+  @override
+  String get uiAdminKeysCodesBACKUPNOTCONFIRMED => '先勾選確認備份，才能打開自動輪替。';
+
+  @override
+  String get uiAdminKeysCodesACTIVEKEYMISSING => '還沒有可以用的金鑰，不能開始換。';
+
+  @override
+  String get uiAdminKeysCodesSCHEDULENOTFOUND => '還沒有這個排程，先把設定存好。';
+
+  @override
+  String get uiAdminKeysCodesINVALIDINSTANCECOUNT => '伺服器台數要是 1 到 100。';
+
+  @override
+  String get uiAdminKeysCodesINVALIDROTATIONSETTINGS => '設定的內容不對，重新整理後再試。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONBUSY => '另一台伺服器正在處理，等一下再試。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONINPROGRESS => '上一次還沒換完。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONBATCHFAILED =>
+      '重新加密到一半出錯。已經做完的不受影響，按「恢復」會接著做。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONRUNFAILED => '這次沒有開始成功，會自己再試。';
+
+  @override
+  String get uiAdminKeysCodesRETRYLIMITEXCEEDED =>
+      '試了好幾次都沒有成功，已經停下來。查出原因後按「恢復」。';
+
+  @override
+  String get uiAdminKeysCodesREPLICAREADINESSFAILED =>
+      '有伺服器讀不到新金鑰，所以沒有換。檢查那一台的金鑰設定。';
+
+  @override
+  String get uiAdminKeysCodesREPLICAREADINESSINCOMPLETE =>
+      '伺服器沒有到齊，所以沒有換。確認台數設定對不對。';
+
+  @override
+  String get uiAdminKeysCodesPENDINGKEYSELFTESTFAILED => '新金鑰沒有通過測試，所以沒有換。';
+
+  @override
+  String get uiAdminKeysCodesNODESTILLRUNNING => '還有舊版的伺服器在執行，全部更新後才能換。';
+
+  @override
+  String get uiAdminKeysCodesDATABASEUNAVAILABLE => '資料庫暫時沒有回應。';
+
+  @override
+  String get uiAdminCertsSite => '網站憑證與私鑰';
+
+  @override
+  String get uiAdminCertsSiteHint => '讓 Cloudflare 到這台主機的連線也加密。';
+
+  @override
+  String get uiAdminCertsCert => '憑證';
+
+  @override
+  String get uiAdminCertsKey => '私鑰';
+
+  @override
+  String get uiAdminCertsKeyHint => '只送出這一次，之後不會顯示。只換憑證時留空，會和現在的私鑰核對。';
+
+  @override
+  String get uiAdminCertsCa => 'Cloudflare 的根憑證';
+
+  @override
+  String get uiAdminCertsCaHint => '用來確認連進來的真的是 Cloudflare。';
+
+  @override
+  String uiAdminCertsRange(Object from, Object to) {
+    return '$from 到 $to';
+  }
+
+  @override
+  String get uiAdminCertsPaste => '貼上新的憑證或私鑰';
+
+  @override
+  String get uiAdminCertsPasteCa => '貼上根憑證';
+
+  @override
+  String get uiAdminCertsDeploy => '換上';
+
+  @override
+  String get uiAdminCertsDeployed => '已經換上新的憑證。';
+
+  @override
+  String get uiAdminCertsCaDeployed => '已經換上新的根憑證。';
+
+  @override
+  String get uiAdminCertsRestart => '重新啟動伺服器後才會生效。';
+
+  @override
+  String get uiAdminCertsRemoveCert => '刪除憑證';
+
+  @override
+  String get uiAdminCertsRemoveKey => '刪除私鑰';
+
+  @override
+  String get uiAdminCertsRemoveCa => '刪除根憑證';
+
+  @override
+  String get uiAdminCertsRemoveCertHint => '只刪憑證，私鑰留著。';
+
+  @override
+  String get uiAdminCertsRemoveKeyHint => '只刪私鑰。沒有另外留一份的話，拿不回來。';
+
+  @override
+  String get uiAdminCertsRemoveCaHint => '只刪根憑證，網站憑證和私鑰留著。';
+
+  @override
+  String get uiAdminCertsNoKeyBack => '這裡不能把私鑰顯示或下載出來，刪除後不能復原。';
+
+  @override
+  String get uiAdminCertsCanPaste => '手上有原本的檔案，就可以再貼回來。';
+
+  @override
+  String get uiAdminCertsWord => '刪除私鑰';
+
+  @override
+  String get uiAdminCertsOthers => '其他的檔案不受影響。';
+
+  @override
+  String get uiAdminCertsAskCert => '刪除網站憑證？';
+
+  @override
+  String get uiAdminCertsAskKey => '刪除私鑰？';
+
+  @override
+  String get uiAdminCertsAskCa => '刪除根憑證？';
+
+  @override
+  String get uiAdminCertsEffectCert => '重新啟動後，Cloudflare 可能連不到這個網站。';
+
+  @override
+  String get uiAdminCertsEffectKey => '重新啟動後，網站可能打不開，要換上新的憑證和私鑰才會恢復。';
+
+  @override
+  String get uiAdminCertsEffectCa => '重新啟動後，不會再確認連進來的是不是 Cloudflare。';
+
+  @override
+  String get uiAdminCertsGoneCert => '已刪除網站憑證，私鑰還在。';
+
+  @override
+  String get uiAdminCertsGoneKey => '已刪除私鑰，憑證還在。';
+
+  @override
+  String get uiAdminCertsGoneCa => '已刪除根憑證。';
 
   @override
   String get uiAdminClockTitle => '時鐘';
@@ -7172,13 +8243,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
 
   @override
-  String get uiAppAdminLoginsMore => '更多';
+  String get uiAppAdminLoginsExported => '已下載登入紀錄';
 
   @override
-  String get uiAppAdminLoginsWeb => '到網頁版處理';
+  String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
 
   @override
-  String get uiAppAdminLoginsWebHint => '依日期和人篩選、匯出或刪除紀錄';
+  String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';
+
+  @override
+  String get uiAppAdminCertsReplaceOld => '原本的會被蓋掉，這裡拿不回來。先確認手上另外留了一份。';
+
+  @override
+  String get uiAppAdminCertsReplaceCheck => '格式不對，或憑證和私鑰不相配，就不會換。';
+
+  @override
+  String get uiAppAdminCertsMasked => '貼上後只看得到圓點。';
 
   @override
   String get uiChartShowTable => '看表格';
@@ -11125,6 +12205,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
 
   @override
+  String get uiRecurringResume => '恢復';
+
+  @override
+  String get uiRecurringPause => '暫停';
+
+  @override
   String get uiRecurringStatsOut => '不計入統計';
 
   @override
@@ -14316,7 +15402,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminOff => '關';
 
   @override
+  String get uiAdminYes => '是';
+
+  @override
+  String get uiAdminNo => '不是';
+
+  @override
   String get uiAdminUndo => '放棄修改';
+
+  @override
+  String get uiAdminHowTo => '怎麼設定';
 
   @override
   String get uiAdminToTransfer => '到匯入匯出';
@@ -14397,13 +15492,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminAboutPhotos => '記帳時附上的照片放在哪裡，以及怎麼保護。';
 
   @override
+  String get uiAdminAboutAudit => '匯出、還原、改設定、改權限都會留下紀錄。';
+
+  @override
+  String get uiAdminAboutKeys => '登入、API 金鑰和照片各用一把金鑰加密，可以定期換新的。';
+
+  @override
+  String get uiAdminAboutCerts => '網站放在 Cloudflare 後面時才需要。';
+
+  @override
   String get uiAdminAboutTime => '時鐘差太多，登入和 Passkey 可能會失敗。';
 
   @override
   String get uiAdminActSaved => '已存好';
 
   @override
+  String get uiAdminActUnsure => '沒收到回應，不確定有沒有做完。已經重新讀取，先看看現在的狀態，再決定要不要再按一次。';
+
+  @override
   String get uiAdminActJobUnsure => '沒收到回應，伺服器可能還在做。過幾分鐘再看一次；還沒做完時再按，也不會同時做兩次。';
+
+  @override
+  String uiAdminConfirmType(Object word) {
+    return '輸入「$word」';
+  }
 
   @override
   String get uiAdminTimeNone => '不到 1 秒';
@@ -14765,10 +15877,53 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String uiAdminRecordsRecordsShown(Object shown, Object total) {
+    return '看到 $shown 筆，共 $total 筆';
+  }
+
+  @override
   String get uiAdminRecordsClear => '清除條件';
 
   @override
+  String get uiAdminRecordsFilters => '篩選';
+
+  @override
+  String uiAdminRecordsFiltersOn(Object count) {
+    return '篩選（$count）';
+  }
+
+  @override
+  String get uiAdminRecordsSee => '看結果';
+
+  @override
+  String uiAdminRecordsFound(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiAdminRecordsFrom => '從哪一天';
+
+  @override
+  String get uiAdminRecordsTo => '到哪一天';
+
+  @override
   String get uiAdminRecordsAnyResult => '全部結果';
+
+  @override
+  String get uiAdminRecordsExport => '匯出 CSV';
+
+  @override
+  String uiAdminRecordsPickShown(Object count) {
+    return '選取看得到的 $count 筆';
+  }
+
+  @override
+  String uiAdminRecordsPicked(Object count) {
+    return '已選 $count 筆';
+  }
+
+  @override
+  String get uiAdminRecordsUnpick => '取消選取';
 
   @override
   String get uiAdminRoleUser => '一般使用者';
@@ -14982,7 +16137,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminSignupLockGo => '還是要存';
 
   @override
+  String get uiAdminLoginsEveryone => '所有人';
+
+  @override
+  String get uiAdminLoginsMine => '我自己';
+
+  @override
   String get uiAdminLoginsTime => '時間';
+
+  @override
+  String get uiAdminLoginsPerson => '誰';
 
   @override
   String get uiAdminLoginsHow => '方式';
@@ -14995,6 +16159,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminLoginsDevice => '裝置';
+
+  @override
+  String get uiAdminLoginsAgent => '瀏覽器資訊';
 
   @override
   String get uiAdminLoginsResult => '結果';
@@ -15013,6 +16180,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminLoginsNone => '沒有符合的登入紀錄';
+
+  @override
+  String uiAdminLoginsLimit(Object count) {
+    return '只列出最近 $count 筆。';
+  }
 
   @override
   String get uiAdminLoginsMethodPassword => '密碼（已停用）';
@@ -15046,6 +16218,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
+
+  @override
+  String get uiAdminLoginsDeleteOne => '刪除這筆紀錄';
+
+  @override
+  String uiAdminLoginsDeleteAsk(Object count) {
+    return '刪除 $count 筆登入紀錄？';
+  }
+
+  @override
+  String uiAdminLoginsDeleteGo(Object count) {
+    return '刪除 $count 筆';
+  }
+
+  @override
+  String get uiAdminLoginsDeleteTrace => '操作紀錄會留下是誰刪的、刪了幾筆。';
+
+  @override
+  String get uiAdminLoginsDeleteKeep => '只刪紀錄，不會把人登出。';
+
+  @override
+  String uiAdminLoginsDeleted(Object count) {
+    return '已刪除 $count 筆登入紀錄';
+  }
 
   @override
   String get uiAdminStocksTitle => '自動更新';
@@ -15248,6 +16444,584 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiAdminAuditWho => '誰';
+
+  @override
+  String get uiAdminAuditKind => '哪一類';
+
+  @override
+  String get uiAdminAuditAnyKind => '全部動作';
+
+  @override
+  String get uiAdminAuditNone => '沒有符合的操作紀錄';
+
+  @override
+  String get uiAdminAuditGone => '已經刪除的使用者';
+
+  @override
+  String get uiAdminAuditSystem => '系統';
+
+  @override
+  String get uiAdminAuditPages => '換頁';
+
+  @override
+  String get uiAdminAuditNewer => '比較新的';
+
+  @override
+  String get uiAdminAuditOlder => '比較舊的';
+
+  @override
+  String uiAdminAuditPage(Object page, Object pages) {
+    return '第 $page 頁，共 $pages 頁';
+  }
+
+  @override
+  String uiAdminAuditExportAll(Object count) {
+    return '匯出全部 $count 筆';
+  }
+
+  @override
+  String uiAdminAuditExportSome(Object count) {
+    return '匯出符合的 $count 筆';
+  }
+
+  @override
+  String get uiAdminAuditExported => '已下載操作紀錄';
+
+  @override
+  String get uiAdminAuditGroupsPeople => '帳號與權限';
+
+  @override
+  String get uiAdminAuditGroupsSettings => '設定';
+
+  @override
+  String get uiAdminAuditGroupsBackup => '備份與還原';
+
+  @override
+  String get uiAdminAuditGroupsSecurity => '金鑰與憑證';
+
+  @override
+  String get uiAdminAuditGroupsPurge => '刪除紀錄';
+
+  @override
+  String get uiAdminAuditKeep => '保留多久';
+
+  @override
+  String get uiAdminAuditKeepHint => '超過時間的紀錄每天會自動清掉。';
+
+  @override
+  String get uiAdminAuditKeepFor => '保留時間';
+
+  @override
+  String uiAdminAuditDays(Object days) {
+    return '$days 天';
+  }
+
+  @override
+  String get uiAdminAuditForever => '一直保留';
+
+  @override
+  String get uiAdminAuditPurge => '清除過期的紀錄';
+
+  @override
+  String uiAdminAuditPurgeHint(Object days) {
+    return '不等每天的自動清理，現在就刪掉超過 $days 天的。';
+  }
+
+  @override
+  String get uiAdminAuditPurgeForever => '設定成一直保留，沒有過期的紀錄可以清除。';
+
+  @override
+  String get uiAdminAuditPurgeUnsaved => '先把保留時間存好，才能清除。';
+
+  @override
+  String get uiAdminAuditPurgeAsk => '清除過期的操作紀錄？';
+
+  @override
+  String uiAdminAuditPurgeWhat(Object days) {
+    return '刪掉超過 $days 天的操作紀錄。';
+  }
+
+  @override
+  String get uiAdminAuditPurgeSafe => '保留時間以內的不會動到。';
+
+  @override
+  String get uiAdminAuditPurgeTrace => '這次清除也會留下一筆紀錄。';
+
+  @override
+  String uiAdminAuditPurged(Object count, Object time) {
+    return '已刪除 $count 筆 $time 以前的紀錄。';
+  }
+
+  @override
+  String uiAdminAuditPurgedNone(Object count) {
+    return '已刪除 $count 筆。';
+  }
+
+  @override
+  String get uiAdminAuditResultsSuccess => '成功';
+
+  @override
+  String get uiAdminAuditResultsFailed => '失敗';
+
+  @override
+  String get uiAdminAuditResultsRolledBack => '失敗，已復原';
+
+  @override
+  String get uiAdminAuditRolesUser => '一般使用者';
+
+  @override
+  String get uiAdminAuditRolesReadonly => '一般管理員';
+
+  @override
+  String get uiAdminAuditRolesSuper => '超級管理員';
+
+  @override
+  String get uiAdminAuditRolesSuperAdmin => '超級管理員';
+
+  @override
+  String get uiAdminAuditRolesAdmin => '管理員';
+
+  @override
+  String get uiAdminAuditRolesSystem => '系統';
+
+  @override
+  String get uiAdminAuditFieldsPublicRegistration => '開放註冊';
+
+  @override
+  String get uiAdminAuditFieldsAllowedRegistrationEmails => '註冊名單';
+
+  @override
+  String get uiAdminAuditFieldsAdminIpAllowlist => '管理員位址';
+
+  @override
+  String get uiAdminAuditFieldsRouteAuditMode => '稽核模式';
+
+  @override
+  String get uiAdminAuditFieldsTransactionPhotoStorage => '照片位置';
+
+  @override
+  String get uiAdminAuditFieldsTransactionPhotoMaxBytes => '照片大小';
+
+  @override
+  String get uiAdminAuditFieldsStockAutoUpdateEnabled => '股價自動更新';
+
+  @override
+  String get uiAdminAuditFieldsStockAutoUpdateIntervalMin => '股價更新間隔';
+
+  @override
+  String get uiAdminAuditFieldsExpectedInstanceCount => '副本數';
+
+  @override
+  String get uiAdminAuditFieldsBackupConfirmation => '備份確認';
+
+  @override
+  String get uiAdminAuditFieldsScheduleSettings => '輪替排程';
+
+  @override
+  String get uiAdminAuditFieldsResumed => '恢復';
+
+  @override
+  String get uiAdminAuditFieldsPaused => '暫停';
+
+  @override
+  String get uiAdminAuditMetaTargetEmail => '對象';
+
+  @override
+  String get uiAdminAuditMetaTargetUserId => '對象編號';
+
+  @override
+  String get uiAdminAuditMetaWasAdmin => '原本是管理員';
+
+  @override
+  String get uiAdminAuditMetaIsAdmin => '現在是管理員';
+
+  @override
+  String get uiAdminAuditMetaOldRole => '原本的角色';
+
+  @override
+  String get uiAdminAuditMetaNewRole => '新的角色';
+
+  @override
+  String get uiAdminAuditMetaChangedFields => '改了';
+
+  @override
+  String get uiAdminAuditMetaSetting => '設定';
+
+  @override
+  String get uiAdminAuditMetaCertType => '憑證種類';
+
+  @override
+  String get uiAdminAuditMetaDeletedCount => '刪除筆數';
+
+  @override
+  String get uiAdminAuditMetaRequestedCount => '選了幾筆';
+
+  @override
+  String get uiAdminAuditMetaScope => '範圍';
+
+  @override
+  String get uiAdminAuditMetaLogId => '紀錄編號';
+
+  @override
+  String get uiAdminAuditMetaSelf => '改自己的';
+
+  @override
+  String get uiAdminAuditMetaFilename => '檔名';
+
+  @override
+  String get uiAdminAuditMetaFormat => '格式';
+
+  @override
+  String get uiAdminAuditMetaRows => '筆數';
+
+  @override
+  String get uiAdminAuditMetaImported => '匯入';
+
+  @override
+  String get uiAdminAuditMetaSkipped => '略過';
+
+  @override
+  String get uiAdminAuditMetaErrors => '失敗';
+
+  @override
+  String get uiAdminAuditMetaWarnings => '提醒';
+
+  @override
+  String get uiAdminAuditMetaByteSize => '位元組';
+
+  @override
+  String get uiAdminAuditMetaTransactionSummary => '交易';
+
+  @override
+  String get uiAdminAuditMetaMcpCredentialId => '連線編號';
+
+  @override
+  String get uiAdminAuditMetaMcpCredentialName => '連線名稱';
+
+  @override
+  String get uiAdminAuditMetaRetentionDays => '保留天數';
+
+  @override
+  String get uiAdminAuditMetaCutoff => '刪到';
+
+  @override
+  String get uiAdminAuditMetaFailureReason => '原因';
+
+  @override
+  String get uiAdminAuditMetaFailureStage => '停在';
+
+  @override
+  String get uiAdminAuditMetaBeforeRestorePath => '還原前的副本';
+
+  @override
+  String get uiAdminAuditMetaBucket => '儲存空間';
+
+  @override
+  String get uiAdminAuditMetaObjectKey => '檔案';
+
+  @override
+  String get uiAdminAuditMetaEndpoint => '位置';
+
+  @override
+  String get uiAdminAuditMetaRegion => '地區';
+
+  @override
+  String get uiAdminAuditMetaStorage => '存放';
+
+  @override
+  String get uiAdminAuditMetaPurpose => '用途';
+
+  @override
+  String get uiAdminAuditMetaRotationId => '輪替編號';
+
+  @override
+  String get uiAdminAuditMetaErrorCode => '錯誤代碼';
+
+  @override
+  String get uiAdminAuditMetaEnabled => '啟用';
+
+  @override
+  String get uiAdminAuditMetaIntervalHours => '每幾小時';
+
+  @override
+  String get uiAdminAuditMetaMinimumSnapshots => '最少份數';
+
+  @override
+  String get uiAdminAuditMetaDateFrom => '從';
+
+  @override
+  String get uiAdminAuditMetaDateTo => '到';
+
+  @override
+  String get uiAdminAuditMetaApiTokenName => 'API 金鑰';
+
+  @override
+  String get uiAdminAuditMetaApiTokenScopes => '權限';
+
+  @override
+  String get uiAdminAuditMetaWebhookUrl => '網址';
+
+  @override
+  String get uiAdminAuditMetaWebhookEvents => '事件';
+
+  @override
+  String get uiAdminAuditMetaProvider => '服務';
+
+  @override
+  String get uiAdminAuditMetaStatus => '狀態';
+
+  @override
+  String get uiAdminAuditMetaSource => '來源';
+
+  @override
+  String get uiAdminAuditMetaPath => '頁面';
+
+  @override
+  String get uiAdminAuditMetaRecoveryCodeCount => '復原碼數';
+
+  @override
+  String get uiAdminAuditMetaRemovedPasskeyCount => '移除的 Passkey';
+
+  @override
+  String get uiAdminAuditMetaRevokedSessionCount => '登出的裝置';
+
+  @override
+  String get uiAdminAuditMetaRevokedApiTokenCount => '撤銷的 API 金鑰';
+
+  @override
+  String get uiAdminAuditMetaRevokedAiConnectionCount => '中斷的 AI 工具';
+
+  @override
+  String get uiAdminAuditMetaUnlinkedGoogle => '解除 Google';
+
+  @override
+  String get uiAdminAuditMetaDisabledWebhookCount => '停用的 Webhook';
+
+  @override
+  String get uiAdminAuditMetaRemovedPushSubscriptionCount => '移除的推播';
+
+  @override
+  String get uiAdminAuditActionsExportAccounts => '匯出帳戶';
+
+  @override
+  String get uiAdminAuditActionsImportAccounts => '匯入帳戶';
+
+  @override
+  String get uiAdminAuditActionsExportCategories => '匯出分類';
+
+  @override
+  String get uiAdminAuditActionsImportCategories => '匯入分類';
+
+  @override
+  String get uiAdminAuditActionsExportTransactions => '匯出交易';
+
+  @override
+  String get uiAdminAuditActionsImportTransactions => '匯入交易';
+
+  @override
+  String get uiAdminAuditActionsExportReports => '匯出報表';
+
+  @override
+  String get uiAdminAuditActionsExportStockTransactions => '匯出股票交易';
+
+  @override
+  String get uiAdminAuditActionsImportStockTransactions => '匯入股票交易';
+
+  @override
+  String get uiAdminAuditActionsExportStockDividends => '匯出股利';
+
+  @override
+  String get uiAdminAuditActionsImportStockDividends => '匯入股利';
+
+  @override
+  String get uiAdminAuditActionsExportStockPerformance => '匯出投資績效';
+
+  @override
+  String get uiAdminAuditActionsExportDataBundle => '下載個人完整備份';
+
+  @override
+  String get uiAdminAuditActionsRestoreDataBundle => '還原個人完整備份';
+
+  @override
+  String get uiAdminAuditActionsDownloadBackup => '下載整站備份';
+
+  @override
+  String get uiAdminAuditActionsRestoreBackup => '還原整站備份';
+
+  @override
+  String get uiAdminAuditActionsRestoreFailed => '還原整站備份失敗';
+
+  @override
+  String get uiAdminAuditActionsMegaS4Backup => '上傳備份到 MEGA S4';
+
+  @override
+  String get uiAdminAuditActionsMegaS4ConfigUpdate => '改雲端備份位置';
+
+  @override
+  String get uiAdminAuditActionsResticBackupRequested => '開始自動備份';
+
+  @override
+  String get uiAdminAuditActionsResticBackupSettingsUpdate => '改自動備份條件';
+
+  @override
+  String get uiAdminAuditActionsUserTimezoneUpdate => '改時區';
+
+  @override
+  String get uiAdminAuditActionsAdminUserCreate => '新增使用者';
+
+  @override
+  String get uiAdminAuditActionsAdminUserRoleChange => '改使用者角色';
+
+  @override
+  String get uiAdminAuditActionsAdminUserDelete => '刪除使用者';
+
+  @override
+  String get uiAdminAuditActionsAdminUserPasswordReset => '重設密碼';
+
+  @override
+  String get uiAdminAuditActionsAdminSystemSettingsUpdate => '改系統設定';
+
+  @override
+  String get uiAdminAuditActionsAdminNotificationAiUpdate => '改通知辨識設定';
+
+  @override
+  String get uiAdminAuditActionsAdminAuditPurge => '清除操作紀錄';
+
+  @override
+  String get uiAdminAuditActionsAdminAuditRetentionUpdate => '改紀錄保留時間';
+
+  @override
+  String get uiAdminAuditActionsAdminLoginAuditDelete => '刪除登入紀錄';
+
+  @override
+  String get uiAdminAuditActionsAdminLoginAuditBatchDelete => '刪除多筆登入紀錄';
+
+  @override
+  String get uiAdminAuditActionsAdminCertDeploy => '更新網站憑證';
+
+  @override
+  String get uiAdminAuditActionsAdminCertDelete => '刪除網站憑證';
+
+  @override
+  String get uiAdminAuditActionsAdminServerTimeUpdate => '清除校時結果';
+
+  @override
+  String get uiAdminAuditActionsAdminKeyringRotationSettingsUpdate => '改金鑰輪替設定';
+
+  @override
+  String get uiAdminAuditActionsAdminKeyringRotationPause => '暫停金鑰輪替';
+
+  @override
+  String get uiAdminAuditActionsAdminKeyringRotationResume => '恢復金鑰輪替';
+
+  @override
+  String get uiAdminAuditActionsKeyringRotationCompleted => '金鑰輪替完成';
+
+  @override
+  String get uiAdminAuditActionsKeyringRotationPaused => '金鑰輪替停止';
+
+  @override
+  String get uiAdminAuditActionsCompressTransactionPhotos => '壓縮照片';
+
+  @override
+  String get uiAdminAuditActionsEncryptTransactionPhotos => '加密照片';
+
+  @override
+  String get uiAdminAuditActionsUploadTransactionPhoto => '上傳照片';
+
+  @override
+  String get uiAdminAuditActionsDeleteTransactionPhoto => '刪除照片';
+
+  @override
+  String get uiAdminAuditActionsReceiptOcr => '辨識收據';
+
+  @override
+  String get uiAdminAuditActionsAccountSelfDelete => '刪除自己的帳號';
+
+  @override
+  String get uiAdminAuditActionsAccountPasswordChange => '改密碼';
+
+  @override
+  String get uiAdminAuditActionsRecoverySessionStart => '開始用復原碼';
+
+  @override
+  String get uiAdminAuditActionsRecoveryComplete => '用復原碼救回帳號';
+
+  @override
+  String get uiAdminAuditActionsApiTokenCreate => '新增 API 金鑰';
+
+  @override
+  String get uiAdminAuditActionsApiTokenRevoke => '撤銷 API 金鑰';
+
+  @override
+  String get uiAdminAuditActionsWebhookSubscriptionCreate => '新增 Webhook';
+
+  @override
+  String get uiAdminAuditActionsWebhookSubscriptionUpdate => '改 Webhook';
+
+  @override
+  String get uiAdminAuditActionsWebhookSubscriptionDelete => '刪除 Webhook';
+
+  @override
+  String get uiAdminAuditActionsMcpQuery => 'AI 工具查詢資料';
+
+  @override
+  String get uiAdminAuditActionsMcpCreateTransaction => 'AI 工具記一筆';
+
+  @override
+  String get uiAdminAuditActionsMcpUpdateTransactionNote => 'AI 工具改備註';
+
+  @override
+  String get uiAdminAuditActionsMcpCreateCreditCardRepayment => 'AI 工具記還款';
+
+  @override
+  String get uiAdminAuditActionsRestoreAiCreatedTransaction => '復原 AI 記的交易';
+
+  @override
+  String get uiAdminAuditActionsRestoreAiModifiedNote => '復原 AI 改的備註';
+
+  @override
+  String get uiAdminAuditActionsImportReconciliation => '匯入對帳檔';
+
+  @override
+  String get uiAdminAuditActionsDeleteReconciliationProfile => '刪除對帳設定';
+
+  @override
+  String get uiAdminAuditActionsRecurringGenerated => '固定收支入帳';
+
+  @override
+  String get uiAdminAuditActionsStockRecurringGenerated => '定期定額入帳';
+
+  @override
+  String get uiAdminAuditActionsDeniedReadOnly => '唯讀被拒絕';
+
+  @override
+  String get uiAdminAuditActionsInvitationAccepted => '接受帳本邀請';
+
+  @override
+  String get uiAdminAuditActionsInvitationRevoked => '收回帳本邀請';
+
+  @override
+  String get uiAdminAuditActionsLedgerCreated => '建立共用帳本';
+
+  @override
+  String get uiAdminAuditActionsLedgerOwnershipTransferred => '移交帳本';
+
+  @override
+  String get uiAdminKeysNow => '三把金鑰';
+
+  @override
+  String get uiAdminKeysNowHint => '換金鑰不會把人登出，也不會改到帳目。舊的金鑰會留著，以前的備份才打得開。';
+
+  @override
+  String get uiAdminKeysOff => '這台伺服器還沒啟用金鑰輪替，現在用的是固定的金鑰。功能都正常，只是不能自動換。';
+
+  @override
+  String get uiAdminKeysHowTo =>
+      '要先備份，再照說明文件的順序設定，順序錯了會讀不到資料。文件在 docs/key-rotation-runbooks.md。';
+
+  @override
   String get uiAdminKeysPurposeJwt => '登入';
 
   @override
@@ -15255,6 +17029,383 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminKeysPurposePhoto => '照片';
+
+  @override
+  String get uiAdminKeysAboutJwt => '證明這個人已經登入。';
+
+  @override
+  String get uiAdminKeysAboutApiToken => '保護每個人建立的 API 金鑰與 Webhook。';
+
+  @override
+  String get uiAdminKeysAboutPhoto => '保護每張照片的加密金鑰。';
+
+  @override
+  String uiAdminKeysPlan(Object days, Object date) {
+    return '每 $days 天自動換，下次是 $date';
+  }
+
+  @override
+  String uiAdminKeysPlanPaused(Object days) {
+    return '每 $days 天自動換，已暫停';
+  }
+
+  @override
+  String get uiAdminKeysNoPlan => '沒有自動換';
+
+  @override
+  String uiAdminKeysCurrent(Object kid, Object date) {
+    return '現在用的是 $kid，$date 建立';
+  }
+
+  @override
+  String get uiAdminKeysNoKey => '還沒有金鑰';
+
+  @override
+  String uiAdminKeysSteps(Object name) {
+    return '「$name」輪替的進度';
+  }
+
+  @override
+  String get uiAdminKeysStepDone => '，已完成';
+
+  @override
+  String get uiAdminKeysStepMade => '備好新金鑰';
+
+  @override
+  String get uiAdminKeysStepChecked => '確認讀得到';
+
+  @override
+  String get uiAdminKeysStepReencrypt => '換上並重新加密';
+
+  @override
+  String get uiAdminKeysStepFinish => '完成';
+
+  @override
+  String uiAdminKeysWaiting(Object ready, Object expected) {
+    return '等每一台伺服器確認讀得到新金鑰，$ready/$expected 台好了。全部通過以前，用的還是舊金鑰。';
+  }
+
+  @override
+  String uiAdminKeysWorking(Object count) {
+    return '已經重新加密 $count 筆，會自己做完。';
+  }
+
+  @override
+  String uiAdminKeysStopped(Object count, Object time) {
+    return '停在這一步，已經重新加密 $count 筆。$time 之後沒有再動。';
+  }
+
+  @override
+  String get uiAdminKeysStoppedEarly => '停在這一步，還沒有換，用的還是舊金鑰。';
+
+  @override
+  String uiAdminKeysReadyFailed(Object count) {
+    return '$count 台讀不到。';
+  }
+
+  @override
+  String uiAdminKeysResumed(Object name) {
+    return '「$name」已恢復';
+  }
+
+  @override
+  String uiAdminKeysPausedDone(Object name) {
+    return '「$name」已暫停';
+  }
+
+  @override
+  String uiAdminKeysPauseAsk(Object name) {
+    return '暫停「$name」的輪替？';
+  }
+
+  @override
+  String get uiAdminKeysPauseHint => '隨時可以再恢復。';
+
+  @override
+  String get uiAdminKeysPauseBatch => '正在處理的這一批會做完，然後停在這一步。';
+
+  @override
+  String get uiAdminKeysPausePlan => '時間到了也不會開始，等你按「恢復」。';
+
+  @override
+  String get uiAdminKeysPauseSafe => '暫停期間，新舊金鑰都讀得到，登入和資料不受影響。';
+
+  @override
+  String get uiAdminKeysReplicas => '執行中的伺服器';
+
+  @override
+  String get uiAdminKeysReplicasHint => '同時執行好幾台時，要每一台都讀得到新金鑰才會換。';
+
+  @override
+  String get uiAdminKeysOnline => '在線';
+
+  @override
+  String uiAdminKeysOnlineOf(Object online, Object expected) {
+    return '$online 台，應該有 $expected 台';
+  }
+
+  @override
+  String uiAdminKeysFew(Object online, Object expected) {
+    return '只看到 $online 台，設定是 $expected 台。到齊以前不會換金鑰。';
+  }
+
+  @override
+  String uiAdminKeysReplica(Object id) {
+    return '伺服器 $id';
+  }
+
+  @override
+  String get uiAdminKeysReady => '正常';
+
+  @override
+  String get uiAdminKeysNotReady => '讀不到金鑰';
+
+  @override
+  String get uiAdminKeysLost => '沒有回應';
+
+  @override
+  String uiAdminKeysSeen(Object time) {
+    return '$time 回報';
+  }
+
+  @override
+  String get uiAdminKeysBackup => '備份確認';
+
+  @override
+  String uiAdminKeysBackupDone(Object time) {
+    return '管理員 $time 確認過備份可以用';
+  }
+
+  @override
+  String get uiAdminKeysBackupNot => '還沒有人確認過';
+
+  @override
+  String get uiAdminKeysSettings => '自動輪替設定';
+
+  @override
+  String get uiAdminKeysSettingsHint => '時間到了會自己開始，做完再排下一次。';
+
+  @override
+  String get uiAdminKeysSettingsOff => '啟用金鑰輪替以後，才能在這裡設定。';
+
+  @override
+  String uiAdminKeysAuto(Object name) {
+    return '自動換「$name」';
+  }
+
+  @override
+  String uiAdminKeysDays(Object name) {
+    return '「$name」多久換一次';
+  }
+
+  @override
+  String get uiAdminKeysDay => '天';
+
+  @override
+  String get uiAdminKeysWrongDays => '填 1 到 3650 的整數。';
+
+  @override
+  String get uiAdminKeysExpected => '應該有幾台伺服器';
+
+  @override
+  String get uiAdminKeysExpectedHint => '會處理使用者請求的都要算。沒有到齊就不會換。';
+
+  @override
+  String get uiAdminKeysWrongInstances => '填 1 到 100 的整數。';
+
+  @override
+  String get uiAdminKeysConfirmBackup => '我確認資料庫備份已經設定好，而且試過可以還原';
+
+  @override
+  String get uiAdminKeysConfirmBackupHint => '系統不會替你檢查外面的備份。換金鑰途中出事時，只能靠備份救回來。';
+
+  @override
+  String get uiAdminKeysOpenAsk => '打開自動輪替？';
+
+  @override
+  String get uiAdminKeysOpenHint => '時間到了會自己開始，不會再問一次。';
+
+  @override
+  String get uiAdminKeysOpenGo => '打開';
+
+  @override
+  String uiAdminKeysOpenItem(Object name, Object days) {
+    return '$name：每 $days 天';
+  }
+
+  @override
+  String get uiAdminKeysOpenWait => '每一台伺服器都讀得到新金鑰以後才會換。';
+
+  @override
+  String get uiAdminKeysOpenRewrite => '換上之後，會分批把舊資料用新金鑰重新加密。中途可以暫停。';
+
+  @override
+  String get uiAdminKeysOpenKeep => '舊的金鑰會留著，以前的備份才打得開。';
+
+  @override
+  String uiAdminKeysCodesOther(Object code) {
+    return '沒有做完，代碼 $code。';
+  }
+
+  @override
+  String get uiAdminKeysCodesKEYRINGCONFIGURATIONFAILED =>
+      '金鑰的設定有問題，檢查主機上的金鑰設定。';
+
+  @override
+  String get uiAdminKeysCodesKEYRINGCHECKFAILED => '檢查金鑰時出錯，可能是資料庫暫時沒有回應。';
+
+  @override
+  String get uiAdminKeysCodesKEYRINGDISABLED => '金鑰輪替還沒啟用，不能打開自動輪替。';
+
+  @override
+  String get uiAdminKeysCodesBACKUPNOTCONFIRMED => '先勾選確認備份，才能打開自動輪替。';
+
+  @override
+  String get uiAdminKeysCodesACTIVEKEYMISSING => '還沒有可以用的金鑰，不能開始換。';
+
+  @override
+  String get uiAdminKeysCodesSCHEDULENOTFOUND => '還沒有這個排程，先把設定存好。';
+
+  @override
+  String get uiAdminKeysCodesINVALIDINSTANCECOUNT => '伺服器台數要是 1 到 100。';
+
+  @override
+  String get uiAdminKeysCodesINVALIDROTATIONSETTINGS => '設定的內容不對，重新整理後再試。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONBUSY => '另一台伺服器正在處理，等一下再試。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONINPROGRESS => '上一次還沒換完。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONBATCHFAILED =>
+      '重新加密到一半出錯。已經做完的不受影響，按「恢復」會接著做。';
+
+  @override
+  String get uiAdminKeysCodesROTATIONRUNFAILED => '這次沒有開始成功，會自己再試。';
+
+  @override
+  String get uiAdminKeysCodesRETRYLIMITEXCEEDED =>
+      '試了好幾次都沒有成功，已經停下來。查出原因後按「恢復」。';
+
+  @override
+  String get uiAdminKeysCodesREPLICAREADINESSFAILED =>
+      '有伺服器讀不到新金鑰，所以沒有換。檢查那一台的金鑰設定。';
+
+  @override
+  String get uiAdminKeysCodesREPLICAREADINESSINCOMPLETE =>
+      '伺服器沒有到齊，所以沒有換。確認台數設定對不對。';
+
+  @override
+  String get uiAdminKeysCodesPENDINGKEYSELFTESTFAILED => '新金鑰沒有通過測試，所以沒有換。';
+
+  @override
+  String get uiAdminKeysCodesNODESTILLRUNNING => '還有舊版的伺服器在執行，全部更新後才能換。';
+
+  @override
+  String get uiAdminKeysCodesDATABASEUNAVAILABLE => '資料庫暫時沒有回應。';
+
+  @override
+  String get uiAdminCertsSite => '網站憑證與私鑰';
+
+  @override
+  String get uiAdminCertsSiteHint => '讓 Cloudflare 到這台主機的連線也加密。';
+
+  @override
+  String get uiAdminCertsCert => '憑證';
+
+  @override
+  String get uiAdminCertsKey => '私鑰';
+
+  @override
+  String get uiAdminCertsKeyHint => '只送出這一次，之後不會顯示。只換憑證時留空，會和現在的私鑰核對。';
+
+  @override
+  String get uiAdminCertsCa => 'Cloudflare 的根憑證';
+
+  @override
+  String get uiAdminCertsCaHint => '用來確認連進來的真的是 Cloudflare。';
+
+  @override
+  String uiAdminCertsRange(Object from, Object to) {
+    return '$from 到 $to';
+  }
+
+  @override
+  String get uiAdminCertsPaste => '貼上新的憑證或私鑰';
+
+  @override
+  String get uiAdminCertsPasteCa => '貼上根憑證';
+
+  @override
+  String get uiAdminCertsDeploy => '換上';
+
+  @override
+  String get uiAdminCertsDeployed => '已經換上新的憑證。';
+
+  @override
+  String get uiAdminCertsCaDeployed => '已經換上新的根憑證。';
+
+  @override
+  String get uiAdminCertsRestart => '重新啟動伺服器後才會生效。';
+
+  @override
+  String get uiAdminCertsRemoveCert => '刪除憑證';
+
+  @override
+  String get uiAdminCertsRemoveKey => '刪除私鑰';
+
+  @override
+  String get uiAdminCertsRemoveCa => '刪除根憑證';
+
+  @override
+  String get uiAdminCertsRemoveCertHint => '只刪憑證，私鑰留著。';
+
+  @override
+  String get uiAdminCertsRemoveKeyHint => '只刪私鑰。沒有另外留一份的話，拿不回來。';
+
+  @override
+  String get uiAdminCertsRemoveCaHint => '只刪根憑證，網站憑證和私鑰留著。';
+
+  @override
+  String get uiAdminCertsNoKeyBack => '這裡不能把私鑰顯示或下載出來，刪除後不能復原。';
+
+  @override
+  String get uiAdminCertsCanPaste => '手上有原本的檔案，就可以再貼回來。';
+
+  @override
+  String get uiAdminCertsWord => '刪除私鑰';
+
+  @override
+  String get uiAdminCertsOthers => '其他的檔案不受影響。';
+
+  @override
+  String get uiAdminCertsAskCert => '刪除網站憑證？';
+
+  @override
+  String get uiAdminCertsAskKey => '刪除私鑰？';
+
+  @override
+  String get uiAdminCertsAskCa => '刪除根憑證？';
+
+  @override
+  String get uiAdminCertsEffectCert => '重新啟動後，Cloudflare 可能連不到這個網站。';
+
+  @override
+  String get uiAdminCertsEffectKey => '重新啟動後，網站可能打不開，要換上新的憑證和私鑰才會恢復。';
+
+  @override
+  String get uiAdminCertsEffectCa => '重新啟動後，不會再確認連進來的是不是 Cloudflare。';
+
+  @override
+  String get uiAdminCertsGoneCert => '已刪除網站憑證，私鑰還在。';
+
+  @override
+  String get uiAdminCertsGoneKey => '已刪除私鑰，憑證還在。';
+
+  @override
+  String get uiAdminCertsGoneCa => '已刪除根憑證。';
 
   @override
   String get uiAdminClockTitle => '時鐘';
@@ -16728,13 +18879,22 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
 
   @override
-  String get uiAppAdminLoginsMore => '更多';
+  String get uiAppAdminLoginsExported => '已下載登入紀錄';
 
   @override
-  String get uiAppAdminLoginsWeb => '到網頁版處理';
+  String get uiAppAdminExportFailed => '檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。';
 
   @override
-  String get uiAppAdminLoginsWebHint => '依日期和人篩選、匯出或刪除紀錄';
+  String get uiAppAdminCertsReplaceAsk => '換掉現在放的檔案？';
+
+  @override
+  String get uiAppAdminCertsReplaceOld => '原本的會被蓋掉，這裡拿不回來。先確認手上另外留了一份。';
+
+  @override
+  String get uiAppAdminCertsReplaceCheck => '格式不對，或憑證和私鑰不相配，就不會換。';
+
+  @override
+  String get uiAppAdminCertsMasked => '貼上後只看得到圓點。';
 
   @override
   String get uiChartShowTable => '看表格';

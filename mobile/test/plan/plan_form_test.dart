@@ -123,7 +123,7 @@ void main() {
   testWidgets('停住的排最前面，修正時指出要重選的帳戶', (tester) async {
     await open(tester, PlanTab.recurring);
     expect(
-      tester.getTopLeft(label('uiAppPlanStuck')).dy,
+      tester.getTopLeft(label('uiRecurringTrouble', {'count': 1})).dy,
       lessThan(tester.getTopLeft(label('uiAppPlanWithinWeek')).dy),
     );
     await tap(tester, label('uiAppPlanFix'));
@@ -135,7 +135,7 @@ void main() {
     await tap(tester, find.text('玉山銀行').last);
     await tap(tester, keyed('plan-save'));
     expect(row(server.rules, 'r7')['accountId'], 'bank');
-    expect(label('uiAppPlanStuck'), findsNothing);
+    expect(label('uiRecurringTrouble', {'count': 1}), findsNothing);
     await settle(tester);
   });
 

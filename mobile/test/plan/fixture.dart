@@ -1,9 +1,12 @@
 // 規劃區測試共用的假伺服器：預算、固定收支、目標、貸款都會真的改，
 // 還能模擬「有做完但沒收到回應」。日期固定在 2026/12/24。
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:assetpilot/ledger_clock.dart';
+import 'package:assetpilot/models.dart';
+import 'package:assetpilot/screens/plan/plan_dates.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
@@ -71,6 +74,18 @@ class PlanServer extends FakeHomeServer {
 
   /// 做完這一步就斷線。
   String? dropAfter;
+
+  /// 做完了但回這個，例如中間的代理回的網頁。只發生一次。
+  final garbled = <String, http.Response>{};
+
+  /// 收到以後先等著，例如帳本正在匯入。
+  final holds = <String, Completer<void>>{};
+
+  /// 金額或匯率不對，補記時跳過的固定收支。
+  final unpostable = <String>{};
+
+  /// 補記以前，權限檢查就先自動補好了，所以回 0 筆。
+  bool postsFirst = false;
 
   /// 直接回這個狀態，例如 `PUT /api/goals/g1`。只發生一次。
   final refused = <String, (int, Json)>{};
@@ -180,8 +195,9 @@ class PlanServer extends FakeHomeServer {
     }
     if (!own.contains(name)) return super.handle(request);
     requests.add(request);
-    beforeWrite.remove('${request.method} $path')?.call();
     final step = '${request.method} $path';
+    await holds[step]?.future;
+    beforeWrite.remove(step)?.call();
     if (refused.remove(step) case (final status, final body)?) {
       return reply(body, status);
     }
@@ -193,7 +209,7 @@ class PlanServer extends FakeHomeServer {
       down = true;
     }
     if (lost.remove(step)) throw const SocketException('lost');
-    return result;
+    return garbled.remove(step) ?? result;
   }
 
   http.Response _ok(http.Request request, Object body) {
@@ -260,9 +276,40 @@ class PlanServer extends FakeHomeServer {
     return reply({'id': id});
   }
 
+  /// 和伺服器一樣補到今天，回傳多了幾筆交易。
+  int catchUp() {
+    final today = LedgerClock.today();
+    var posted = 0;
+    for (final row in rules) {
+      final item = Recurring.fromJson(row);
+      if (!item.isActive || item.needsAttention) continue;
+      if (unpostable.contains(item.id)) continue;
+      final due = item.dueBetween(DateTime(0), today);
+      if (due.isEmpty) continue;
+      posted += due.length;
+      String day(DateTime at) => at.toIso8601String().substring(0, 10);
+      row
+        ..['lastGenerated'] = day(due.last)
+        ..['nextDate'] = day(
+          nextRuns(
+            parseDay(item.startDate)!,
+            item.frequency,
+            last: due.last,
+            count: 1,
+          ).single,
+        )
+        ..['updatedAt'] = ++_clock;
+    }
+    return posted;
+  }
+
   http.Response _rows(http.Request request, String name, List<String> parts) {
     final rows = _table(name);
     if (request.method == 'GET') return reply(rows);
+    if (parts.last == 'process') {
+      final posted = catchUp();
+      return reply({'generated': postsFirst ? 0 : posted});
+    }
     if (parts.length == 1 && delayFirst) {
       delayFirst = false;
       _late = () => _create(name, jsonDecode(request.body) as Json);
@@ -290,7 +337,13 @@ class PlanServer extends FakeHomeServer {
       rows[at] = {
         ...rows[at],
         ..._stored(name, parts[1], jsonDecode(request.body) as Json),
+        if (name == 'recurring') ...{
+          'lastGenerated': rows[at]['lastGenerated'],
+          'nextDate': rows[at]['nextDate'],
+        },
       };
+      // 修好以後，伺服器下一次收到請求就會接著補記。
+      if (name == 'recurring') catchUp();
     }
     return reply({'ok': true});
   }

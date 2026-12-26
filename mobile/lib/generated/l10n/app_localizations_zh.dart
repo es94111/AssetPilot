@@ -1732,7 +1732,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiRecurringStatsIn => '計入統計';
 
   @override
+  String uiRecurringMissedMany(Object date, Object count) {
+    return '從 $date起有 $count 期還沒記。';
+  }
+
+  @override
+  String uiRecurringMissedOne(Object date) {
+    return '$date這一期還沒記。';
+  }
+
+  @override
+  String get uiRecurringCatchUp => '現在補記';
+
+  @override
+  String uiRecurringTrouble(Object count) {
+    return '$count 筆沒有自動記帳';
+  }
+
+  @override
   String get uiRecurringSoon => '接下來 7 天';
+
+  @override
+  String uiRecurringCaughtUp(Object count) {
+    return '補記了 $count 筆';
+  }
+
+  @override
+  String get uiRecurringNothing => '沒有需要補記的';
 
   @override
   String get uiRecurringFoundTitle => '可能是固定收支';
@@ -4940,7 +4966,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppPlanStuck => '需要處理';
+  String get uiAppPlanCatchUpUnsure =>
+      '沒收到回應，不確定有沒有補記好。看一下重新讀取後的清單，還沒記的可以再按一次，同一期不會記兩次。';
+
+  @override
+  String uiAppPlanCatchUpLeft(Object count) {
+    return '有 $count 筆固定收支補不了，通常是金額或匯率不對。打開檢查，存好後再補記一次。';
+  }
 
   @override
   String get uiAppPlanWithinWeek => '接下來 7 天';
@@ -16568,7 +16600,33 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiRecurringStatsIn => '計入統計';
 
   @override
+  String uiRecurringMissedMany(Object date, Object count) {
+    return '從 $date起有 $count 期還沒記。';
+  }
+
+  @override
+  String uiRecurringMissedOne(Object date) {
+    return '$date這一期還沒記。';
+  }
+
+  @override
+  String get uiRecurringCatchUp => '現在補記';
+
+  @override
+  String uiRecurringTrouble(Object count) {
+    return '$count 筆沒有自動記帳';
+  }
+
+  @override
   String get uiRecurringSoon => '接下來 7 天';
+
+  @override
+  String uiRecurringCaughtUp(Object count) {
+    return '補記了 $count 筆';
+  }
+
+  @override
+  String get uiRecurringNothing => '沒有需要補記的';
 
   @override
   String get uiRecurringFoundTitle => '可能是固定收支';
@@ -19776,7 +19834,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppPlanStuck => '需要處理';
+  String get uiAppPlanCatchUpUnsure =>
+      '沒收到回應，不確定有沒有補記好。看一下重新讀取後的清單，還沒記的可以再按一次，同一期不會記兩次。';
+
+  @override
+  String uiAppPlanCatchUpLeft(Object count) {
+    return '有 $count 筆固定收支補不了，通常是金額或匯率不對。打開檢查，存好後再補記一次。';
+  }
 
   @override
   String get uiAppPlanWithinWeek => '接下來 7 天';

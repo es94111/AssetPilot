@@ -7077,8 +7077,7 @@
     "placeholders": {
       "date": {},
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiRecurringMissedOne": "{date}這一期還沒記。",
   "@uiRecurringMissedOne": {
@@ -7086,8 +7085,7 @@
     "x-webPath": "ui.recurring.missedOne",
     "placeholders": {
       "date": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiRecurringProblemCategory": "原本的分類刪掉了，所以停止記帳。",
   "@uiRecurringProblemCategory": {
@@ -7146,8 +7144,7 @@
   "uiRecurringCatchUp": "現在補記",
   "@uiRecurringCatchUp": {
     "description": "Web path: ui.recurring.catchUp",
-    "x-webPath": "ui.recurring.catchUp",
-    "x-only": "web"
+    "x-webPath": "ui.recurring.catchUp"
   },
   "uiRecurringTrouble": "{count} 筆沒有自動記帳",
   "@uiRecurringTrouble": {
@@ -7155,8 +7152,7 @@
     "x-webPath": "ui.recurring.trouble",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiRecurringSoon": "接下來 7 天",
   "@uiRecurringSoon": {
@@ -7217,14 +7213,12 @@
     "x-webPath": "ui.recurring.caughtUp",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiRecurringNothing": "沒有需要補記的",
   "@uiRecurringNothing": {
     "description": "Web path: ui.recurring.nothing",
-    "x-webPath": "ui.recurring.nothing",
-    "x-only": "web"
+    "x-webPath": "ui.recurring.nothing"
   },
   "uiRecurringEmpty": "還沒有固定收支",
   "@uiRecurringEmpty": {
@@ -14950,10 +14944,19 @@
     },
     "x-only": "app"
   },
-  "uiAppPlanStuck": "需要處理",
-  "@uiAppPlanStuck": {
-    "description": "Web path: ui.appPlan.stuck",
-    "x-webPath": "ui.appPlan.stuck",
+  "uiAppPlanCatchUpUnsure": "沒收到回應，不確定有沒有補記好。看一下重新讀取後的清單，還沒記的可以再按一次，同一期不會記兩次。",
+  "@uiAppPlanCatchUpUnsure": {
+    "description": "Web path: ui.appPlan.catchUpUnsure",
+    "x-webPath": "ui.appPlan.catchUpUnsure",
+    "x-only": "app"
+  },
+  "uiAppPlanCatchUpLeft": "有 {count} 筆固定收支補不了，通常是金額或匯率不對。打開檢查，存好後再補記一次。",
+  "@uiAppPlanCatchUpLeft": {
+    "description": "Web path: ui.appPlan.catchUpLeft",
+    "x-webPath": "ui.appPlan.catchUpLeft",
+    "placeholders": {
+      "count": {}
+    },
     "x-only": "app"
   },
   "uiAppPlanWithinWeek": "接下來 7 天",

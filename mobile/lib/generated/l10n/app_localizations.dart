@@ -3233,11 +3233,47 @@ abstract class AppLocalizations {
   /// **'計入統計'**
   String get uiRecurringStatsIn;
 
+  /// Web path: ui.recurring.missedMany
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從 {date}起有 {count} 期還沒記。'**
+  String uiRecurringMissedMany(Object date, Object count);
+
+  /// Web path: ui.recurring.missedOne
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date}這一期還沒記。'**
+  String uiRecurringMissedOne(Object date);
+
+  /// Web path: ui.recurring.catchUp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在補記'**
+  String get uiRecurringCatchUp;
+
+  /// Web path: ui.recurring.trouble
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆沒有自動記帳'**
+  String uiRecurringTrouble(Object count);
+
   /// Web path: ui.recurring.soon
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'接下來 7 天'**
   String get uiRecurringSoon;
+
+  /// Web path: ui.recurring.caughtUp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補記了 {count} 筆'**
+  String uiRecurringCaughtUp(Object count);
+
+  /// Web path: ui.recurring.nothing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有需要補記的'**
+  String get uiRecurringNothing;
 
   /// Web path: ui.recurring.found.title
   ///
@@ -8675,11 +8711,17 @@ abstract class AppLocalizations {
   /// **'{count} 筆'**
   String uiAppPlanItems(Object count);
 
-  /// Web path: ui.appPlan.stuck
+  /// Web path: ui.appPlan.catchUpUnsure
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'需要處理'**
-  String get uiAppPlanStuck;
+  /// **'沒收到回應，不確定有沒有補記好。看一下重新讀取後的清單，還沒記的可以再按一次，同一期不會記兩次。'**
+  String get uiAppPlanCatchUpUnsure;
+
+  /// Web path: ui.appPlan.catchUpLeft
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 筆固定收支補不了，通常是金額或匯率不對。打開檢查，存好後再補記一次。'**
+  String uiAppPlanCatchUpLeft(Object count);
 
   /// Web path: ui.appPlan.withinWeek
   ///

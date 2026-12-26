@@ -14247,6 +14247,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppApiCopyFailed => '沒有複製到。請長按上面的文字，選起來自己複製。';
 
   @override
+  String get uiAppApiSecretCopyFailed => '沒有複製到。再按一次，還是不行就自己抄下來。';
+
+  @override
   String get featuresInvoicesTitle => '發票';
 
   @override
@@ -29081,6 +29084,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppApiCopyFailed => '沒有複製到。請長按上面的文字，選起來自己複製。';
+
+  @override
+  String get uiAppApiSecretCopyFailed => '沒有複製到。再按一次，還是不行就自己抄下來。';
 
   @override
   String get featuresInvoicesTitle => '發票';

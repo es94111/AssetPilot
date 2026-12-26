@@ -24892,6 +24892,12 @@ abstract class AppLocalizations {
   /// **'沒有複製到。請長按上面的文字，選起來自己複製。'**
   String get uiAppApiCopyFailed;
 
+  /// Web path: ui.appApi.secretCopyFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有複製到。再按一次，還是不行就自己抄下來。'**
+  String get uiAppApiSecretCopyFailed;
+
   /// Web path: features.invoices.title
   ///
   /// In zh_Hant_TW, this message translates to:

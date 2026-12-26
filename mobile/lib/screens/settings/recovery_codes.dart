@@ -246,7 +246,8 @@ class _CodesDialogState extends State<_CodesDialog> {
   );
 }
 
-/// 一列一組，前面有編號，抄寫時才不會漏。放不下時每行一樣多段，不會從一段中間斷開。
+/// 一列一組，前面有編號，抄寫時才不會漏。不能選取：系統的選單會用一般的方式複製，
+/// 內容會出現在畫面角落，請人按「複製」。放不下時每行一樣多段，不會從一段中間斷開。
 class _CodeList extends StatelessWidget {
   const _CodeList(this.codes);
 
@@ -289,7 +290,7 @@ class _CodeList extends StatelessWidget {
                   ),
                   Expanded(
                     child: LayoutBuilder(
-                      builder: (context, box) => SelectableText(
+                      builder: (context, box) => Text(
                         _lines(context, code, style, box.maxWidth),
                         key: ValueKey(code),
                         semanticsLabel: code,

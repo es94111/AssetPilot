@@ -4126,6 +4126,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiApiHookDelLog': '送出的紀錄也會一起刪除，不能復原。',
     'uiApiHookDelDone': '已刪除 Webhook',
     'uiAppApiCopyFailed': '沒有複製到。請長按上面的文字，選起來自己複製。',
+    'uiAppApiSecretCopyFailed': '沒有複製到。再按一次，還是不行就自己抄下來。',
     'featuresInvoicesTitle': '發票',
     'uiInvoicesPeriod': '{year} 年 {from}–{to} 月',
     'uiInvoicesOffline': '現在沒有網路，還沒有送出。連上網路後再試一次。',

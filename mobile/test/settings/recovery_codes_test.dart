@@ -135,6 +135,21 @@ void main() {
     expect(native.last, 'protect false');
   });
 
+  testWidgets('長按復原碼不會跳出系統的選單，只能用我們的複製', (tester) async {
+    await open(tester);
+    await make(tester);
+    await tester.longPress(find.byKey(ValueKey(recoveryCodes.first)));
+    await settle(tester);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(EditableText),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('離開 App 時先蓋住復原碼，回來再顯示', (tester) async {
     await open(tester);
     await make(tester);
@@ -245,7 +260,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await settle(tester);
     expect(tester.takeException(), isNull);
-    final shown = tester.widget<SelectableText>(
+    final shown = tester.widget<Text>(
       find.byKey(ValueKey(recoveryCodes.first)),
     );
     expect(

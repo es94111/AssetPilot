@@ -24905,6 +24905,12 @@
     "x-webPath": "ui.appApi.copyFailed",
     "x-only": "app"
   },
+  "uiAppApiSecretCopyFailed": "沒有複製到。再按一次，還是不行就自己抄下來。",
+  "@uiAppApiSecretCopyFailed": {
+    "description": "Web path: ui.appApi.secretCopyFailed",
+    "x-webPath": "ui.appApi.secretCopyFailed",
+    "x-only": "app"
+  },
   "featuresInvoicesTitle": "發票",
   "@featuresInvoicesTitle": {
     "description": "Web path: features.invoices.title",

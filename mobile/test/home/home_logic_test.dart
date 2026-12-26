@@ -226,6 +226,30 @@ void main() {
       expect((home.failed, home.data!.expense), (false, 1));
     });
 
+    test('已經不能看這本帳時，之前的內容也拿掉', () async {
+      final home = await open();
+      await HomeCache.write(
+        ledgerId: 'personal:test',
+        ledger: '',
+        savedAt: DateTime(2026, 12, 24),
+        body: demo('home'),
+      );
+      server.rejected['/api/home'] = 403;
+      await home.refresh();
+      expect(home.failed, isTrue);
+      expect((home.data, home.latest, home.todo), (null, null, null));
+      expect(home.worth.data, isNull);
+      expect(await HomeCache.read('personal:test'), isNull);
+      home.shiftMonth(-1);
+      expect(home.data, isNull);
+
+      server.rejected.clear();
+      home.showMonth(null);
+      await pumpEventQueue();
+      expect(home.data!.expense, 35237);
+      expect(home.worth.data, isNotEmpty);
+    });
+
     test('比較慢的舊月份不會蓋掉後來選的月份', () async {
       final home = await open();
       final slow = Completer<void>();

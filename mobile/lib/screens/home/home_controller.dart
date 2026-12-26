@@ -285,11 +285,28 @@ class HomeController extends ChangeNotifier {
       if (_disposed || request != _request) return;
       failed = true;
       serverOld = error is ApiException && error.serverOld;
+      if (error is ApiException &&
+          !serverOld &&
+          const [403, 404].contains(error.statusCode) &&
+          _api.activeLedgerId == ledger) {
+        _forget();
+      }
     }
     loading = false;
     waitingFresh = false;
     _slowTimer?.cancel();
     _changed();
+  }
+
+  /// 沒有權限或帳本已經不在，之前的內容也不能再看，和網頁相同。
+  void _forget() {
+    data = latest = _current = null;
+    savedAt = null;
+    _months.clear();
+    for (final section in [worth, invest, goals]) {
+      section.data = null;
+    }
+    unawaited(HomeCache.clear());
   }
 
   /// 往前或往後一個月。未來的月份沒有東西可看，所以停在本月。

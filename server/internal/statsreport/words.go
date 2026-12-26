@@ -231,7 +231,7 @@ func (r report) weekOpening() string {
 	income, net := whole(r.totals.PeriodIncome), whole(r.periodNet)
 	saved := whole(r.totals.CompareExpense) - whole(r.totals.PeriodExpense)
 	if r.overspent() {
-		return r.turn("這 7 天花得比收入多 "+nt(-net)+"。\n先看看錢去了哪裡，不用急著做決定。", "這 7 天支出多了一些。\n有些日子就是這樣，看清楚就好。")
+		return r.turn("這 7 天花得比收入多 "+nt(-net)+"。\n先看看錢去了哪裡，不用急著做決定。", "這 7 天支出比收入多。\n有些日子就是這樣，看清楚就好。")
 	}
 	switch r.trend() {
 	case less:
@@ -249,6 +249,9 @@ func (r report) weekOpening() string {
 	case r.trend() == steady:
 		return r.turn("這 7 天和前 7 天差不多。\n步調很穩。", "花費和前 7 天差不多。\n穩穩的，也是一種本事。")
 	}
+	if r.totals.FirstDate > r.period.start { // 這 7 天的中間才開始記帳，下一封也還不能比
+		return "這 7 天的花費都收好了。\n慢慢看就好。"
+	}
 	return "這 7 天先當起點。\n下次就有得比了。"
 }
 
@@ -258,7 +261,7 @@ func (r report) monthOpening() string {
 	case whole(r.totals.PeriodIncome) == 0:
 		return r.spendingOpening()
 	case r.overspent():
-		return r.turn(n.this+"花得比收入多 "+nt(-net)+"。\n有些月份就是這樣，先看清楚錢去了哪裡。", n.this+"支出多了一些。\n辛苦了，先看清楚就好。")
+		return r.turn(n.this+"花得比收入多 "+nt(-net)+"。\n有些月份就是這樣，先看清楚錢去了哪裡。", n.this+"支出比收入多。\n辛苦了，先看清楚就好。")
 	case net == 0:
 		return n.this + "收支剛好打平。\n不多也不少。"
 	case r.trend() == less:

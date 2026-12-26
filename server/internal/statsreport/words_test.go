@@ -40,12 +40,13 @@ func TestOpeningFitsTheNumbers(t *testing.T) {
 		{"日報差不多", daily, 0, 1000, 900, 4, 2, []string{"差不多", "4 筆"}, []string{"少", "多一"}},
 		{"日報沒得比", daily, 0, 1000, 0, 4, 0, []string{"4 筆"}, []string{"前天"}},
 		{"週報少很多", weekly, 0, 5000, 8000, 9, 9, []string{"少花了 NT$3,000"}, []string{"多"}},
-		{"週報花得比收入多", weekly, 1000, 5000, 8000, 9, 9, []string{"比收入多 NT$4,000", "支出多了一些"}, []string{"少花"}},
+		{"週報花得比收入多", weekly, 1000, 5000, 8000, 9, 9, []string{"比收入多 NT$4,000", "支出比收入多"}, []string{"少花", "多了"}},
 		{"週報差不多", weekly, 0, 5000, 5100, 9, 9, []string{"差不多"}, []string{"少", "多了"}},
 		{"週報沒得比", weekly, 0, 5000, 0, 9, 0, []string{"起點"}, []string{"少", "多"}},
 		{"月報有剩", monthly, 50000, 40000, 41000, 9, 9, []string{"留下了 NT$10,000", "留下 NT$10,000"}, []string{"少", "多一些"}},
 		{"月報有剩而且花得少", monthly, 50000, 40000, 60000, 9, 9, []string{"月少"}, []string{"多"}},
-		{"月報花得比收入多", monthly, 50000, 60000, 41000, 9, 9, []string{"比收入多 NT$10,000", "支出多了一些"}, []string{"留下"}},
+		{"月報花得比收入多", monthly, 50000, 60000, 41000, 9, 9, []string{"比收入多 NT$10,000", "支出比收入多"}, []string{"留下", "多了"}},
+		{"月報花得比收入多，但是比上個月少", monthly, 45000, 50000, 60000, 9, 9, []string{"比收入多 NT$5,000", "支出比收入多"}, []string{"留下", "多了"}},
 		{"月報沒有收入也沒得比", monthly, 0, 60000, 0, 9, 0, []string{"只看到支出"}, []string{"留下", "可能", "比"}},
 		{"月報沒有收入，花得多", monthly, 0, 60000, 41000, 9, 9, []string{"月多花了 NT$19,000", "花得比較多"}, []string{"留下", "可能", "少"}},
 		{"月報沒有收入，花得少", monthly, 0, 41000, 60000, 9, 9, []string{"月少花了 NT$19,000", "月少。"}, []string{"留下", "可能", "多"}},
@@ -80,6 +81,20 @@ func TestOpeningFitsTheNumbers(t *testing.T) {
 		}
 		if c.freq == daily && c.countBefore > 0 && len(seen) < 2 {
 			t.Errorf("%s 每天都是同一句", c.name)
+		}
+	}
+}
+
+// 說了「下次就有得比」，下一封就真的要能比。
+func TestFirstWeekPromisesOnlyWhatIsTrue(t *testing.T) {
+	now := taipei(2026, 12, 23, 9)
+	for first, promise := range map[string]bool{"2026-12-01": true, "2026-12-16": true, "2026-12-17": false, "2026-12-22": false} {
+		r := say(t, weekly, now, 0, 5000, 0, 9, 0)
+		r.totals.FirstDate = first
+		next := say(t, weekly, now.AddDate(0, 0, 7), 0, 5000, 5000, 9, 9)
+		next.totals.FirstDate = first
+		if said := strings.Contains(r.openingText(), "下次就有得比"); said != promise || said != next.comparable() {
+			t.Errorf("從 %s 開始記帳：說了「%s」，下一封能不能比：%v", first, r.openingText(), next.comparable())
 		}
 	}
 }

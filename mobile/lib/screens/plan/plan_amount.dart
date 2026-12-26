@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
 import '../add/add_types.dart';
 import '../add/amount_expression.dart';
 import '../add/amount_input.dart';
 import '../add/amount_keypad.dart';
+import '../ledger_title.dart' show OtherLedgerNote;
 import 'plan_form.dart';
 import 'plan_widgets.dart';
 
@@ -111,6 +113,7 @@ class _AmountSheet extends StatefulWidget {
 }
 
 class _AmountSheetState extends State<_AmountSheet> {
+  final _ledgerId = ApiClient.instance.activeLedgerId;
   late final _amount = PlanAmount(
     currency: widget.currency,
     value: widget.value,
@@ -215,6 +218,9 @@ class _AmountSheetState extends State<_AmountSheet> {
                           ),
                           const SizedBox(height: 8),
                         ],
+                        // 沒有 onSave 時只是把數字交給打開它的那一頁。
+                        if (widget.onSave != null)
+                          OtherLedgerNote(_ledgerId),
                         AmountDisplay(amount: _amount),
                         if (widget.note != null) ...[
                           const SizedBox(height: 4),

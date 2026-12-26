@@ -85,31 +85,13 @@ class AddTopBar extends StatelessWidget {
         ),
       ),
     );
-    // 記到共用帳本時一定寫出來，不管是從哪裡打開的。
-    if (form.pin.personal || form.isEdit) return bar;
+    // 新增到共用帳本時一定寫出來，不管是從哪裡打開的。
+    final id = form.pin.ledgerId;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         bar,
-        LedgerName(
-          ledgerId: form.pin.ledgerId,
-          builder: (context, name) => Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-            child: Text(
-              key: const ValueKey('add-ledger'),
-              trKey('uiAppAddToLedger', {
-                'name': name ?? trKey('uiAppLedgerShared'),
-              }),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: ApType.sub.copyWith(
-                color: p.text2,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
+        form.pin.personal || form.isEdit ? OtherLedgerNote(id) : LedgerNote(id),
       ],
     );
   }

@@ -1,9 +1,12 @@
 // 由連結打開的頁面還開著時，又來一個連結：要看得到新的頁面，不越疊越多，也不丟掉填到一半的。
+import 'dart:async';
+
 import 'package:assetpilot/screens/accounts_screen.dart';
 import 'package:assetpilot/screens/budgets_screen.dart';
 import 'package:assetpilot/screens/ledger_screen.dart';
 import 'package:assetpilot/screens/transaction_form_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'link_fixture.dart';
 
@@ -45,14 +48,34 @@ void main() {
     expect(tester.state(find.byType(TransactionFormScreen)), same(form));
 
     // 同一個小工具再按一次，留著原本那張；換一種才另外打開。
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 2100)),
-    );
+    await app.later();
     await app.link(widget);
     expect(tester.state(find.byType(TransactionFormScreen)), same(form));
     expect(app.count(TransactionFormScreen), 1);
     await app.link('assetpilot://transaction/new?type=income');
     expect(app.count(TransactionFormScreen), 2);
+    await app.back();
+    expect(tester.state(find.byType(TransactionFormScreen)), same(form));
+
+    // 換一種的關掉以後，原本的小工具還是回到原本那張。
+    await app.later();
+    await app.link(widget);
+    expect(app.count(TransactionFormScreen), 1);
+
+    // 被通知的頁面蓋住時，按小工具會回到填到一半的那張。
+    await app.tap('accounts');
+    await app.later();
+    await app.link(widget);
+    expect(app.count(AccountsScreen), 0);
+    expect(tester.state(find.byType(TransactionFormScreen)), same(form));
+
+    // 上面又開了別張表單時不動，兩張都留著。
+    await app.tap('accounts');
+    await app.link('assetpilot://transaction/new?type=income');
+    await app.later();
+    await app.link(widget);
+    expect(app.count(TransactionFormScreen), 2);
+    await app.back();
     await app.back();
     expect(tester.state(find.byType(TransactionFormScreen)), same(form));
 
@@ -63,10 +86,29 @@ void main() {
     await app.back();
     expect(app.navigator.canPop(), isFalse);
 
-    // 關掉以後，小工具可以再用。
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 2100)),
+    // 表單在通知的頁面上面，而且開著自己的面板：不能再疊一張空白的。
+    await app.tap('accounts');
+    await app.later();
+    await app.link(widget);
+    expect(app.count(TransactionFormScreen), 1);
+    unawaited(
+      showDialog<void>(
+        context: tester.element(find.byType(TransactionFormScreen)),
+        builder: (_) => const Dialog(child: Text('備註')),
+      ),
     );
+    await app.settle();
+    await app.later();
+    await app.link(widget);
+    expect(app.count(TransactionFormScreen), 1);
+    expect(find.text('備註'), findsOneWidget);
+    await app.back();
+    await app.back();
+    await app.back();
+    expect(app.navigator.canPop(), isFalse);
+
+    // 關掉以後，小工具可以再用。
+    await app.later();
     await app.link(widget);
     expect(find.byType(TransactionFormScreen), findsOneWidget);
     await app.back();

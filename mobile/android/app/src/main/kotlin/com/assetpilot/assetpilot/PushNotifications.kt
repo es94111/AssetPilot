@@ -251,8 +251,13 @@ object PushNotifications {
     /** 點下去要打開的頁面。只接受小寫英文，其他一律打開首頁。能打開哪些頁由 Dart 決定。 */
     fun linkOf(target: String?, now: Long): String {
         val page = target?.takeIf { it.matches(Regex("[a-z]{1,30}")) } ?: "home"
-        return "assetpilot://notification/$page?tap=$now"
+        return "$LINK$page?tap=$now"
     }
+
+    /** 這個連結是上次打開 App 時就點過的通知。[restored] 是系統正在還原被收掉的畫面。 */
+    fun alreadyOpened(link: String?, restored: Boolean): Boolean = restored && link.orEmpty().startsWith(LINK)
+
+    private const val LINK = "assetpilot://notification/"
 
     private fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return

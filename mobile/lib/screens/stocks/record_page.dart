@@ -81,6 +81,7 @@ class RecordPage extends StatelessWidget {
         },
         child: AddLayout(
           tone: edit ? AddMode.edit : AddMode.create,
+          ledgerId: saver.pin.ledgerId,
           onKey: (event) => locked
               ? KeyEventResult.ignored
               : handleAmountKey(input, event),

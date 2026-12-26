@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../generated/design_tokens.dart';
 import '../home_preferences.dart';
 import '../l10n.dart';
+import '../ledger_pages.dart';
 import 'controls.dart';
 import 'icons.dart';
 import 'nav_bar.dart';
@@ -65,7 +66,7 @@ Future<MobileNavigationPreference?> apEditNavigation(
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: false,
-  builder: (_) => _NavEditor(current),
+  builder: (_) => KeepOpen(child: _NavEditor(current)),
 );
 
 class _NavEditor extends StatefulWidget {

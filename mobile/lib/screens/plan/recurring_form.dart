@@ -299,6 +299,7 @@ class _RecurringFormScreenState extends State<RecurringFormScreen>
     const decimal = TextInputType.numberWithOptions(decimal: true);
     final rate = num.tryParse(_rate.text.trim()) ?? 0;
     return PlanForm(
+      ledgerId: ledger.id,
       title: trKey(_isNew ? 'featuresRecurringAdd' : 'featuresRecurringEdit'),
       saveLabel: saveLabel(_isNew),
       onSave: _save,

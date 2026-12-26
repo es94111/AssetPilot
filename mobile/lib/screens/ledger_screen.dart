@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../l10n.dart';
+import '../ledger_pages.dart';
 import '../ui/ui.dart';
 import 'plan/plan_widgets.dart' show PlanFailed, PlanStale, planTwoColumns;
 import 'settings/edit_sheet.dart';
@@ -72,6 +73,9 @@ class LedgerScreen extends StatefulWidget {
 class _LedgerScreenState extends State<LedgerScreen> {
   final _api = ApiClient.instance;
   late final _feed = Feed(_load);
+
+  /// 在別的地方換了帳本，「現在用這本」要跟著換。
+  late final _changes = Listenable.merge([_feed, _api.activeLedgerChanges]);
 
   /// 平板右邊正在看哪一本，空字串是現在用的那一本。
   String _viewing = '';
@@ -180,15 +184,17 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (wide) return setState(() => _viewing = ledger.id);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (pageContext) => ListenableBuilder(
-          listenable: _feed,
-          builder: (_, _) => _detail(
-            // 在這一頁改名或移交後，要顯示新的內容。
-            _feed.data?.where((l) => l.id == ledger.id).firstOrNull ?? ledger,
-            onGone: () => Navigator.of(pageContext).pop(),
-            builder: (context, cards, reload) => ApScaffold(
-              title: trKey('uiSettingsHomeLedgers'),
-              body: SettingsBody(onRefresh: reload, first: cards),
+        builder: (pageContext) => KeepOpen(
+          child: ListenableBuilder(
+            listenable: _changes,
+            builder: (_, _) => _detail(
+              // 在這一頁改名或移交後，要顯示新的內容。
+              _feed.data?.where((l) => l.id == ledger.id).firstOrNull ?? ledger,
+              onGone: () => Navigator.of(pageContext).pop(),
+              builder: (context, cards, reload) => ApScaffold(
+                title: trKey('uiSettingsHomeLedgers'),
+                body: SettingsBody(onRefresh: reload, first: cards),
+              ),
             ),
           ),
         ),
@@ -233,7 +239,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       ),
     ],
     body: ListenableBuilder(
-      listenable: _feed,
+      listenable: _changes,
       builder: (context, _) => LayoutBuilder(
         builder: (context, box) {
           final wide = box.maxWidth >= planTwoColumns && !bigText(context);

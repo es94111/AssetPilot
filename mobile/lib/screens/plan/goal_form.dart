@@ -253,6 +253,7 @@ class _GoalFormScreenState extends State<GoalFormScreen>
     final today = LedgerClock.today();
     final hint = _hint;
     return PlanForm(
+      ledgerId: ledger.id,
       title: trKey(_isNew ? 'featuresGoalsNewGoal' : 'featuresGoalsEditGoal'),
       saveLabel: saveLabel(_isNew),
       onSave: _save,

@@ -1,9 +1,12 @@
 // 連結與通知測試共用：把整個 App 的主畫面打開，假裝系統送來連結。
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/app.dart';
+import 'package:assetpilot/ledger_pages.dart';
+import 'package:assetpilot/offline/offline_draft_store.dart';
 import 'package:assetpilot/platform/deep_link_service.dart';
 import 'package:assetpilot/theme.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,11 +19,22 @@ class LinkedApp {
 
   final WidgetTester tester;
   final server = FakeHomeServer();
+  final _openPages = OpenPages();
   MockStreamHandlerEventSink? _system;
 
   /// [initial] 是打開 App 的那個連結，Android 會一直記得它。
-  Future<void> open({String? initial, String ledger = ''}) async {
+  /// [login] 時 App 知道是誰，這台裝置記得的設定才存得起來。
+  Future<void> open({
+    String? initial,
+    String ledger = '',
+    bool login = false,
+  }) async {
     mockPlugins(tester);
+    if (login) {
+      FlutterSecureStorage.setMockInitialValues({'authCookie': 'authToken=evan'});
+      OfflineDraftStore.overrideBackend = {};
+      addTearDown(() => OfflineDraftStore.overrideBackend = null);
+    }
     final messenger = tester.binding.defaultBinaryMessenger
       ..setMockStreamHandler(
         const EventChannel('com.llfbandit.app_links/events'),
@@ -67,6 +81,7 @@ class LinkedApp {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAssetPilotTheme(Brightness.light),
+        navigatorObservers: [_openPages],
         home: HomeShell(onLoggedOut: () {}),
       ),
     );
@@ -85,6 +100,11 @@ class LinkedApp {
     send(uri);
     await settle();
   }
+
+  /// 過了一會兒。同一個連結在兩秒內只算一次，用的是真的時間。
+  Future<void> later() => tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 2100)),
+  );
 
   int _taps = 0;
 

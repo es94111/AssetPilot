@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../ui/ui.dart';
+import '../ledger_title.dart' show OtherLedgerNote;
 import 'budget_check.dart';
 import 'budget_history.dart';
 import 'budget_math.dart';
@@ -210,13 +211,21 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen> {
                         ? 'uiAppPlanStepAmounts'
                         : 'uiAppPlanStepTotal',
                   ),
-                  body: BudgetAmountStep(
-                    plan: plan,
-                    selected: plan.shown.any((row) => row.id == _selected)
-                        ? _selected
-                        : '',
-                    onSelect: (id) => setState(() => _selected = id),
-                    onNext: _next,
+                  body: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OtherLedgerNote(_ledger.id),
+                      Expanded(
+                        child: BudgetAmountStep(
+                          plan: plan,
+                          selected: plan.shown.any((row) => row.id == _selected)
+                              ? _selected
+                              : '',
+                          onSelect: (id) => setState(() => _selected = id),
+                          onNext: _next,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 _ => _page(
@@ -253,6 +262,7 @@ class _BudgetSetupScreenState extends State<BudgetSetupScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                OtherLedgerNote(_ledger.id),
                 if (_error != null) PlanError(_error!),
                 ApButton(
                   key: const ValueKey('plan-save'),

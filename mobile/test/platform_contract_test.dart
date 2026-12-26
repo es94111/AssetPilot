@@ -270,6 +270,27 @@ void main() {
       );
     });
 
+    test('Android 還原被收掉的畫面時，先換掉點過的通知才交給 Flutter', () {
+      // app_links 在 super.onCreate 裡就讀走 intent，換得太晚會再跳到那一頁。
+      final create = RegExp(
+        r'override fun onCreate\(.*?super\.onCreate\(',
+        dotAll: true,
+      ).stringMatch(
+        File(
+          'android/app/src/main/kotlin/com/assetpilot/assetpilot/MainActivity.kt',
+        ).readAsStringSync(),
+      );
+      expect(
+        create,
+        matches(
+          RegExp(
+            r'if \(PushNotifications\.alreadyOpened\(intent\?\.dataString, '
+            r'restored = savedInstanceState != null\)\) \{\s*intent = ',
+          ),
+        ),
+      );
+    });
+
     test('擴充的 Info.plist 沒有憑證或網路權限', () {
       // 擴充不應持有憑證；Widget 只讀 App Group 快照。
       for (final path in [

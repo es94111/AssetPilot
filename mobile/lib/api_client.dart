@@ -223,14 +223,24 @@ class ApiClient {
     String ledgerId, {
     bool readOnly = false,
   }) async {
-    final changed = _activeLedgerId != ledgerId;
+    final (before, beforeReadOnly) = (_activeLedgerId, activeLedgerReadOnly);
+    final changed = before != ledgerId;
     _activeLedgerId = ledgerId;
     _activeLedgerReadOnly.value = readOnly;
-    final p = await SharedPreferences.getInstance();
-    if (ledgerId.isEmpty) {
-      await p.remove(_kActiveLedger);
-    } else {
-      await p.setString(_kActiveLedger, ledgerId);
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (ledgerId.isEmpty) {
+        await p.remove(_kActiveLedger);
+      } else {
+        await p.setString(_kActiveLedger, ledgerId);
+      }
+    } catch (_) {
+      // 沒換成。畫面都還是原本那本帳，之後的請求也要留在那本。
+      if (_activeLedgerId == ledgerId) {
+        _activeLedgerId = before;
+        _activeLedgerReadOnly.value = beforeReadOnly;
+      }
+      rethrow;
     }
     if (changed) {
       // 切換帳本時清除 iOS Widget 快照：快照只反映個人帳本，切到共享帳本

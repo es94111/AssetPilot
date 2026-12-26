@@ -67,6 +67,7 @@ void main() {
     await app.tap('accounts');
     expect(app.navigator.canPop(), isFalse);
     expect(find.text('沒有換到「個人帳本」，所以沒有打開通知的頁面'), findsOneWidget);
+    expect(api.activeLedgerId, 'family', reason: '畫面還是家裡的，請求也要是');
     SharedPreferencesStorePlatform.instance = store;
   });
 }

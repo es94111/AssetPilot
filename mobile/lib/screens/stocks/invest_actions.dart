@@ -208,8 +208,9 @@ Future<void> openStockMenu(
 Future<bool> setDelisted(
   BuildContext context,
   Holding stock,
-  bool delisted,
-) => _change(
+  bool delisted, {
+  LedgerPin? pin,
+}) => _change(
   context,
   () => ApiClient.instance.batchUpdateStockPrices([
     {
@@ -223,6 +224,7 @@ Future<bool> setDelisted(
     await ApiClient.instance.stocks(),
   ).byId[stock.id]?.delisted == delisted,
   investText(delisted ? 'DelistedDone' : 'RelistedDone', {'name': stock.name}),
+  pin: pin,
 );
 
 Future<void> _deleteStock(
@@ -261,15 +263,16 @@ Future<bool> _change(
   BuildContext context,
   Future<void> Function() send,
   Future<bool> Function() verify,
-  String done,
-) async {
-  final pin = LedgerPin();
-  final saver = RecordSaver(pin);
+  String done, {
+  LedgerPin? pin,
+}) async {
+  final ledger = pin ?? LedgerPin();
+  final saver = RecordSaver(ledger);
   final messenger = Navigator.of(context, rootNavigator: true).context;
   final ok = await saver.change(send, verify);
   final text = ok ? done : saver.notice;
   saver.dispose();
-  pin.close();
+  if (pin == null) ledger.close();
   if (messenger.mounted && text != null) {
     apToast(
       messenger,

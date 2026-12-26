@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../l10n.dart';
+import '../ledger_pages.dart';
 import '../offline/home_cache.dart';
+import '../offline/offline_draft_core.dart' show isSameLedger;
 import '../ui/ui.dart';
 import 'home/home_sheets.dart' show showHomeLedgers;
 import 'ledger_screen.dart' show LedgerOption, LedgerScreen;
@@ -131,6 +133,56 @@ class _LedgerNameState extends State<LedgerName> {
           (_saved?.id == id ? _saved!.name : trKey('uiAppLedgerShared')),
     );
   }
+}
+
+/// 「記到家裡」：表單會存到哪一本帳。
+///
+/// 寫了這個的頁面會存回打開時的那本，所以點通知換帳本時留著（[KeepOpen]）。
+class LedgerNote extends StatelessWidget {
+  const LedgerNote(this.ledgerId, {super.key});
+
+  final String ledgerId;
+
+  @override
+  Widget build(BuildContext context) => KeepOpen(
+    child: LedgerName(
+      ledgerId: ledgerId,
+      builder: (context, name) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
+        child: Text(
+          key: const ValueKey('add-ledger'),
+          trKey('uiAppAddToLedger', {
+            'name': name ?? trKey('uiAppLedgerShared'),
+          }),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: ApType.sub.copyWith(
+            color: context.ap.text2,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// 表單開著時 App 換到別本帳，才寫出它會存到哪一本。和 [LedgerNote] 一樣會留著，
+/// 不要放在會捲出畫面的清單裡。
+class OtherLedgerNote extends StatelessWidget {
+  const OtherLedgerNote(this.ledgerId, {super.key});
+
+  final String ledgerId;
+
+  @override
+  Widget build(BuildContext context) => KeepOpen(
+    child: ValueListenableBuilder<String>(
+      valueListenable: ApiClient.instance.activeLedgerChanges,
+      builder: (context, active, _) => isSameLedger(ledgerId, active)
+          ? const SizedBox.shrink()
+          : LedgerNote(ledgerId),
+    ),
+  );
 }
 
 /// 頁面標題，上面一行小字是帳本名稱，按下去可以換。只有一本帳時只有標題。

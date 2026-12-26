@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../ledger_pages.dart';
 import '../../ui/ui.dart';
 import 'settings_act.dart';
 import 'settings_parts.dart';
@@ -61,7 +62,7 @@ Future<bool> askAndRun(BuildContext context, Confirmation item) async =>
     await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => _ConfirmDialog(item),
+      builder: (_) => KeepOpen(child: _ConfirmDialog(item)),
     ) ??
     false;
 

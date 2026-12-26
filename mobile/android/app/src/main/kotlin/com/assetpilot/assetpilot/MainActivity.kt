@@ -2,6 +2,7 @@ package com.assetpilot.assetpilot
 
 import android.Manifest
 import android.app.LocaleManager
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
@@ -32,6 +33,11 @@ class MainActivity : FlutterFragmentActivity() {
                     localeManager.applicationLocales = LocaleList.forLanguageTags("zh-Hant-TW")
                 }
             }
+        }
+        // 系統收掉 App 後，從圖示再打開時會拿到上次的 intent。那則通知已經看過，換成一般的打開。
+        // 這時才點的新通知走 onNewIntent，不受影響。
+        if (PushNotifications.alreadyOpened(intent?.dataString, restored = savedInstanceState != null)) {
+            intent = Intent(Intent.ACTION_MAIN).setClass(this, MainActivity::class.java)
         }
         super.onCreate(savedInstanceState)
     }

@@ -89,6 +89,7 @@ class _CategoryArrangeScreenState extends State<CategoryArrangeScreen> {
           ),
     ];
     return PlanForm(
+      ledgerId: _ledger.id,
       title: trKey('uiCategoriesSort'),
       saveLabel: trKey(_error == null ? 'uiPlanSave' : 'uiAppRetry'),
       busy: _saving,

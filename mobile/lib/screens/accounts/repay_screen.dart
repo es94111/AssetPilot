@@ -193,8 +193,11 @@ class _RepayScreenState extends State<RepayScreen> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (_) =>
-            AccountFormScreen(existing: card, accounts: _plan.accounts),
+        builder: (_) => AccountFormScreen(
+          existing: card,
+          accounts: _plan.accounts,
+          pin: _pin,
+        ),
       ),
     );
     if (saved != true || !mounted) return;
@@ -317,6 +320,7 @@ class _RepayScreenState extends State<RepayScreen> {
     final locked = _sending || _unsure;
     return AddLayout(
       tone: AddMode.create,
+      ledgerId: _pin.ledgerId,
       topBar: const RepayTopBar(),
       amount: (compact) => AbsorbPointer(
         absorbing: locked,

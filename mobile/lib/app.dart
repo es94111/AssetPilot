@@ -35,6 +35,7 @@ import 'screens/transaction_form_screen.dart';
 import 'screens/transactions_screen.dart';
 import 'l10n.dart';
 import 'ledger_clock.dart';
+import 'ledger_pages.dart';
 import 'theme.dart';
 import 'ui/feedback.dart';
 import 'ui/nav_bar.dart';
@@ -78,6 +79,7 @@ class AssetPilotApp extends StatefulWidget {
 
 class _AssetPilotAppState extends State<AssetPilotApp> {
   final Listenable _appearance = Listenable.merge([themeMode, gainColor]);
+  final _openPages = OpenPages();
 
   @override
   void initState() {
@@ -119,7 +121,7 @@ class _AssetPilotAppState extends State<AssetPilotApp> {
         themeMode: themeMode.value,
         // 監控畫面切換的效能：為每次導覽建立 Sentry 交易，量測畫面顯示耗時與
         // 卡頓／凍結畫格（slow/frozen frames），用於發現效能下降。
-        navigatorObservers: [SentryNavigatorObserver()],
+        navigatorObservers: [SentryNavigatorObserver(), _openPages],
         theme: buildAssetPilotTheme(Brightness.light, gain: gainColor.value),
         darkTheme: buildAssetPilotTheme(Brightness.dark, gain: gainColor.value),
         builder: (context, child) {
@@ -260,12 +262,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// 連結一個一個處理，後按的一定在後面。
   Future<void> _linkQueue = Future.value();
 
-  /// 連結打開的記帳或邀請畫面，以及是哪個連結。
-  Uri? _formUri;
-  Route<Object?>? _formRoute;
+  /// 每個連結打開的記帳或邀請畫面。
+  final Map<Uri, Route<Object?>> _forms = {};
 
   /// 通知打開的頁面。
   Route<Object?>? _noticeRoute;
+
+  /// 正在因為通知換回個人帳本。
+  bool _switchingForNotice = false;
 
   @override
   void initState() {
@@ -478,18 +482,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Future<void> _handleIncomingLink(Uri uri) async {
     if (!mounted) return;
     if (uri.host == 'notification') return _openNotification(uri);
-    // 同一個連結的畫面還開著，裡面可能已經填了東西，留著它。
-    // 被通知的頁面蓋住時例外，不然按了像沒有反應。
-    final open =
-        (_formRoute?.isCurrent ?? false) ||
-        (_formRoute?.isActive ?? false) && !(_noticeRoute?.isActive ?? false);
-    if (open && _formUri == uri) return;
+    // 同一個連結的畫面還開著，裡面可能已經填了東西，回到那一張，不另外開空白的。
+    if (_forms[uri] case final form? when form.isActive) {
+      return OpenPages.of(context)?.reveal(form);
+    }
     if (_isLedgerInviteLink(uri)) {
       final closed = _pushForm<void>(
         uri,
-        LedgerScreen(
-          invitationToken:
-              uri.queryParameters['token'] ?? uri.queryParameters['invite'],
+        KeepOpen(
+          child: LedgerScreen(
+            invitationToken:
+                uri.queryParameters['token'] ?? uri.queryParameters['invite'],
+          ),
         ),
       );
       unawaited(closed.then((_) => _reloadAll()));
@@ -533,8 +537,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// 打開連結的畫面，回傳它關掉時的結果。
   Future<T?> _pushForm<T>(Uri uri, Widget page) {
     final route = MaterialPageRoute<T>(builder: (_) => page);
-    _formUri = uri;
-    _formRoute = route;
+    _forms
+      ..removeWhere((_, form) => !form.isActive)
+      ..[uri] = route;
     return Navigator.of(context).push<T>(route);
   }
 
@@ -570,6 +575,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final name = {'name': trKey('ledgerPersonal')};
     final login = api.loginCount, signedIn = api.isLoggedIn;
     try {
+      _switchingForNotice = true;
       await api.setActiveLedgerId('');
     } catch (_) {
       if (mounted) {
@@ -580,6 +586,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         );
       }
       return false;
+    } finally {
+      _switchingForNotice = false;
     }
     if (!mounted || login != api.loginCount || signedIn != api.isLoggedIn) {
       return false; // 換到一半登出了
@@ -624,7 +632,25 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   /// 帳本不管在哪一頁換的，都從這裡更新，不必靠每個入口自己通知。
   /// 正在看的那一頁留著（換帳本的畫面就在上面），其他分頁回到最上層。
-  void _onLedgerSwitched() => _reloadAll(keepDestination: _section);
+  void _onLedgerSwitched() {
+    if (!_switchingForNotice) return _reloadAll(keepDestination: _section);
+    if (!mounted) return;
+    _closeOldPages();
+    _reload();
+  }
+
+  /// 點通知時可能正開著任何一頁。舊帳本的都關掉，不然按刪除或再記一筆，
+  /// 會改到個人帳本。填到一半的留著，存的時候還是記到原本那本。
+  void _closeOldPages() {
+    final panel = OpenPages.of(context)?.closeOld() ?? false;
+    for (final MapEntry(key: id, value: section)
+        in _sectionNavigators.entries) {
+      if (panel && id == _section) continue;
+      section.currentState?.popUntil(
+        (route) => route.isFirst || keepsOpen(route),
+      );
+    }
+  }
 
   /// 有給它，畫面才會出現換帳本的入口。更新由 [_onLedgerSwitched] 負責。
   static void _canSwitchLedger() {}
@@ -635,6 +661,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     for (final section in _sectionNavigators.keys) {
       if (section != keepDestination) _backToSectionRoot(section);
     }
+    _reload();
+  }
+
+  void _reload() {
     setState(() => _homeEpoch += 1);
     unawaited(LedgerClock.restore());
     unawaited(

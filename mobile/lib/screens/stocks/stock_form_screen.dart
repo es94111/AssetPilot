@@ -7,6 +7,7 @@ import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
 import '../add/ledger_pin.dart';
+import '../ledger_title.dart' show OtherLedgerNote;
 import 'invest_models.dart';
 import 'invest_text.dart';
 import 'record_page.dart';
@@ -248,6 +249,7 @@ class _StockFormScreenState extends State<StockFormScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              OtherLedgerNote(_pin.ledgerId),
               if (_saver.notice != null)
                 InvestNote(_saver.notice!, warn: true),
               ApButton(

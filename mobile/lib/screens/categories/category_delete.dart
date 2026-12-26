@@ -6,6 +6,7 @@ import '../../api_client.dart';
 import '../../format.dart';
 import '../../l10n.dart';
 import '../../ledger_clock.dart';
+import '../../ledger_pages.dart';
 import '../../models.dart';
 import '../../ui/ui.dart';
 import '../add/plain_error.dart' show AddRefusal;
@@ -25,6 +26,7 @@ Future<void> showCategoryDelete(
 }) => openSheet<void>(
   context,
   (_) => _DeleteSheet(page: context, category: category, all: all),
+  keep: false,
 );
 
 class _DeleteSheet extends StatefulWidget {
@@ -136,16 +138,20 @@ class _DeleteSheetState extends State<_DeleteSheet> {
     listenable: _act,
     builder: (context, _) => PopScope(
       canPop: !_act.busy,
-      child: ApSheet(
-        title: trKey('uiCategoriesDelTitle', {'name': widget.category.name}),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: AbsorbPointer(
-            absorbing: _act.busy,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 16,
-              children: _content(context),
+      // 搬到一半時留著，做完或沒做完才看得到。
+      child: KeepOpen(
+        when: () => _act.busy,
+        child: ApSheet(
+          title: trKey('uiCategoriesDelTitle', {'name': widget.category.name}),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: AbsorbPointer(
+              absorbing: _act.busy,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 16,
+                children: _content(context),
+              ),
             ),
           ),
         ),

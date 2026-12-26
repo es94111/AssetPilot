@@ -13,6 +13,16 @@ class PushNotificationsTest {
     }
 
     @Test
+    fun restoredAppDoesNotOpenTheSameNotificationAgain() {
+        val link = PushNotifications.linkOf("budget", 5)
+        assertEquals("從圖示回來", true, PushNotifications.alreadyOpened(link, restored = true))
+        assertEquals("點通知打開", false, PushNotifications.alreadyOpened(link, restored = false))
+        for (other in listOf(null, "", "assetpilot://transaction/new?type=expense", "assetpilot://ledger/invite?token=a")) {
+            assertEquals(false, PushNotifications.alreadyOpened(other, restored = true))
+        }
+    }
+
+    @Test
     fun unknownKindsUseTheOtherChannel() {
         assertEquals("bill_due", PushNotifications.channelOf("bill_due"))
         assertEquals("other", PushNotifications.channelOf("something_new"))

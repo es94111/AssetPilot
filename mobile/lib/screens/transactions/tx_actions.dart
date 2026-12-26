@@ -52,8 +52,11 @@ Future<TxOutcome> txSend(
     if (context.mounted) apToast(context, text, kind: kind);
   }
 
+  // 送到一半 App 換了帳本，後面的請求還是問原本那本。
+  final api = ApiClient.instance;
+  final ledger = api.requestLedgerId;
   try {
-    await request();
+    await api.inLedger(ledger, request);
     say(done, ApToastKind.success);
     return TxOutcome.changed;
   } on ApiException catch (error) {
@@ -76,7 +79,7 @@ Future<TxOutcome> txSend(
   }
   // 整批一起成功或失敗，問其中一筆就知道。
   if (removing.isNotEmpty) {
-    switch (await _exists(removing.first.id)) {
+    switch (await api.inLedger(ledger, () => _exists(removing.first.id))) {
       case false:
         say(done, ApToastKind.success);
         return TxOutcome.changed;

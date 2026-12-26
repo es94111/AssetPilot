@@ -12265,6 +12265,12 @@ abstract class AppLocalizations {
   /// **'信箱綁定的是另一個 Google 帳號'**
   String get uiAdminLoginsReasonGoogleAccountMismatch;
 
+  /// Web path: ui.admin.logins.reason.other_account
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認身分時選了別的 Google 帳號'**
+  String get uiAdminLoginsReasonOtherAccount;
+
   /// Web path: ui.admin.logins.reason.integrity
   ///
   /// In zh_Hant_TW, this message translates to:

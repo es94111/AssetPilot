@@ -7011,6 +7011,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
 
   @override
+  String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
+
+  @override
   String get uiAdminLoginsReasonIntegrity => 'App 沒有通過檢查';
 
   @override
@@ -21841,6 +21844,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminLoginsDeleteOne => '刪除這筆紀錄';
+  @override
+  String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
+
 
   @override
   String uiAdminLoginsDeleteAsk(Object count) {

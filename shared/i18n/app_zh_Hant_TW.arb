@@ -19438,6 +19438,11 @@
     "description": "Web path: ui.admin.logins.reason.google_account_mismatch",
     "x-webPath": "ui.admin.logins.reason.google_account_mismatch"
   },
+  "uiAdminLoginsReasonOtherAccount": "確認身分時選了別的 Google 帳號",
+  "@uiAdminLoginsReasonOtherAccount": {
+    "description": "Web path: ui.admin.logins.reason.other_account",
+    "x-webPath": "ui.admin.logins.reason.other_account"
+  },
   "uiAdminLoginsReasonIntegrity": "App 沒有通過檢查",
   "@uiAdminLoginsReasonIntegrity": {
     "description": "Web path: ui.admin.logins.reason.integrity",

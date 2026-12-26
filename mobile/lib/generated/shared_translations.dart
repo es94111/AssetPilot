@@ -2028,6 +2028,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiAdminLoginsReasonTurnstileFailed': '沒有通過真人驗證',
     'uiAdminLoginsReasonEmailUnverified': '信箱沒有驗證過',
     'uiAdminLoginsReasonGoogleAccountMismatch': '信箱綁定的是另一個 Google 帳號',
+    'uiAdminLoginsReasonOtherAccount': '確認身分時選了別的 Google 帳號',
     'uiAdminLoginsReasonIntegrity': 'App 沒有通過檢查',
     'uiAdminLoginsDeleteOne': '刪除這筆紀錄',
     'uiAdminLoginsDeleteAsk': '刪除 {count} 筆登入紀錄？',

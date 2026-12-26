@@ -200,6 +200,7 @@ String loginReasonWords(String reason) => switch (reason) {
   'google_account_mismatch' => trKey(
     'uiAdminLoginsReasonGoogleAccountMismatch',
   ),
+  'other_account' => trKey('uiAdminLoginsReasonOtherAccount'),
   _ when reason.startsWith('integrity_') => trKey(
     'uiAdminLoginsReasonIntegrity',
   ),

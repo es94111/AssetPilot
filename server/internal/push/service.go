@@ -72,8 +72,8 @@ func New(d *core.Deps) *Service {
 
 // RunAll 對應 runDuePushEventsForAllUsers：掃描一次所有訂閱者並發送到期的通知，回傳掃描的人數。
 //
-// 自己取得、延長並釋放租約，呼叫端不必再上鎖。別的執行個體（包括 Node）正在掃描、
-// 金鑰和資料庫登記的不同，或這項工作不由 Go 執行時，回傳 0。
+// 自己取得、延長並釋放租約，呼叫端不必再上鎖。別的執行個體（包括 Node）正在掃描，
+// 或這項工作不由 Go 執行時，回傳 0。瀏覽器的金鑰和資料庫登記的不同時只送到手機，沒有設定手機推播就回傳 0。
 // ctx 取消後不再開始新的通知，已經開始的會送完。
 func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 	if !config.GoRuns(s.d.Env, config.JobPush) {

@@ -1,6 +1,7 @@
 import 'dart:io' show File;
 
 import '../../api/transfer_api.dart';
+import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../platform/file_exchange.dart';
 import 'tracked_job.dart';
@@ -34,7 +35,7 @@ class BundleJob extends TrackedJob<BundleOrder, BundleReply> {
   int sent = 0, total = 0;
 
   Future<void> restore(PickedFile file, {String? user}) async {
-    if (busy) return;
+    if (busy) return file.discard();
     sent = total = 0;
     try {
       await start(
@@ -87,9 +88,14 @@ class BundleJob extends TrackedJob<BundleOrder, BundleReply> {
   @override
   int get patience => 60;
 
+  /// total 是 0 時連開始傳都還沒有。
   @override
   String? get cutShort =>
-      total > 0 && sent < total ? trKey('uiAppTransferBundleCut') : null;
+      total == 0 || sent < total ? trKey('uiAppTransferBundleCut') : null;
+
+  @override
+  String? refusal(ApiException error) =>
+      error.statusCode == 413 ? trKey('uiAppTransferBundleTooLarge') : null;
 
   @override
   String get failedText => trKey('uiAppTransferBundleNotDone');

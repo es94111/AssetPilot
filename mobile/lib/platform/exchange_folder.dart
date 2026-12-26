@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 
 /// 下載和挑選的檔案暫放的地方。備份檔有全部的帳，用完一定要刪，
-/// 上次 App 中途被關掉而留下的，這次第一次用到時清掉。
+/// 上次 App 中途被關掉而留下的，下次打開 App 時清掉。
 class ExchangeFolder {
   ExchangeFolder._();
 
@@ -35,6 +35,13 @@ class ExchangeFolder {
       _ready = null; // 這次沒開成，下次再試
       rethrow;
     }
+  }
+
+  /// 打開 App 時呼叫，清掉上次留下的。清不掉時不影響打開，第一次用到時會再試。
+  static Future<void> sweep() async {
+    try {
+      await _root();
+    } catch (_) {}
   }
 
   /// 每個檔案自己一個資料夾，同名也不會互相蓋掉。

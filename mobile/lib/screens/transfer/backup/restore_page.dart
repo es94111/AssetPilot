@@ -5,6 +5,7 @@ import '../../../api_client.dart';
 import '../../../l10n.dart';
 import '../../../platform/file_exchange.dart';
 import '../../../ui/ui.dart';
+import '../../add/plain_error.dart' show AddRefusal;
 import '../../settings/settings_parts.dart';
 import 'backup_form.dart';
 import 'backup_watch.dart';
@@ -94,7 +95,12 @@ class _RestorePageState extends State<RestorePage> {
     } catch (error) {
       throw notSent(error);
     }
-    if (mounted) setState(() => _step = _Step.sending);
+    if (mounted) {
+      setState(() {
+        _step = _Step.sending;
+        _sent = null;
+      });
+    }
     try {
       final reply = await ApiClient.instance.restoreSite(
         widget.picked.file,
@@ -108,6 +114,12 @@ class _RestorePageState extends State<RestorePage> {
       await watch.finish(restoreDone(reply['beforeRestorePath'], signIn: true));
     } catch (error) {
       if (backupUnsure(error)) {
+        // 檔案還沒傳完就斷線，伺服器收不到完整的備份，一定沒有還原。
+        final sent = _sent;
+        if (mounted && (sent == null || sent.$1 < sent.$2)) {
+          await watch.finish();
+          throw AddRefusal(trKey('uiAppBackupIncomplete'));
+        }
         watch.lost();
         return true;
       }

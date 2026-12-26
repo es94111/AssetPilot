@@ -99,8 +99,9 @@ extension BackupApi on ApiClient {
   );
 
   /// 伺服器現在幾點。手機的時間可能不準，不能拿來找伺服器的紀錄。
+  /// 管理員可以調伺服器的時間，但操作紀錄寫的是沒有調過的，所以要用 `realNow`。
   Future<DateTime> serverNow() async => DateTime.fromMillisecondsSinceEpoch(
-    ((await adminServerTime())['effectiveNow'] as num).toInt(),
+    ((await adminServerTime())['realNow'] as num).toInt(),
     isUtc: true,
   );
 

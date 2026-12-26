@@ -36,6 +36,9 @@ class TransferServer extends SettingsServer {
   FutureOr<http.Response> Function(Json body, String action)? importAnswer;
   Future<http.Response> Function(List<int> bytes)? bundleAnswer;
 
+  /// 資料包傳到第幾個位元組時斷線。
+  int? bundleCutAt;
+
   /// 每次匯入送出的內容和帳本標頭。
   final imports = <({String path, String ledger, List<Json> rows})>[];
   final downloads = <({Uri url, String ledger})>[];
@@ -50,6 +53,12 @@ class TransferServer extends SettingsServer {
       request,
       body,
     ) async {
+      if (bundleCutAt case final at?
+          when request.method == 'POST' &&
+              request.url.path == '/api/account/data-bundle') {
+        if (at > 0) await body.first;
+        throw http.ClientException('Broken pipe', request.url);
+      }
       final bytes = await body.toBytes();
       final copy = http.Request(request.method, request.url)
         ..headers.addAll(request.headers)

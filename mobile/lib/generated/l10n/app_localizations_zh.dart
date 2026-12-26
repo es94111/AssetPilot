@@ -2204,10 +2204,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiAppTransferBundleCut => '檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。';
+  String get uiAppTransferBundleCut =>
+      '檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。';
 
   @override
-  String get uiAppTransferBundleTooLarge => '這個檔案超過 200 MB，伺服器不收。';
+  String get uiAppTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
 
   @override
   String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
@@ -2446,7 +2447,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppBackupStuck => '中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。';
 
   @override
-  String get uiAppBackupIncomplete => '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。';
+  String get uiAppBackupIncomplete =>
+      '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。';
 
   @override
   String get uiAppBackupWrongPhrase => '密語不對或檔案不完整，所以沒有還原，資料沒有改變。';
@@ -17030,10 +17032,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiAppTransferBundleCut => '檔案還沒傳完就斷線了，什麼都沒有補回。再試一次就好。';
+  String get uiAppTransferBundleCut =>
+      '檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。';
 
   @override
-  String get uiAppTransferBundleTooLarge => '這個檔案超過 200 MB，伺服器不收。';
+  String get uiAppTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
 
   @override
   String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
@@ -17272,7 +17275,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppBackupStuck => '中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。';
 
   @override
-  String get uiAppBackupIncomplete => '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。';
+  String get uiAppBackupIncomplete =>
+      '備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。';
 
   @override
   String get uiAppBackupWrongPhrase => '密語不對或檔案不完整，所以沒有還原，資料沒有改變。';

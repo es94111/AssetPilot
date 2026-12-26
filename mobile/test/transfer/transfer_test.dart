@@ -144,6 +144,30 @@ void main() {
     expect(server.bundles, hasLength(2));
   });
 
+  testWidgets('資料包沒有傳完就斷線：直接說什麼都沒有補回，不用一直查', (tester) async {
+    await open(tester);
+    for (final cutAt in [0, 1]) {
+      server.bundleCutAt = cutAt;
+      // 一次只讀 64 KB，第二份還沒讀就斷線了。
+      server.willPick(List.filled(200 * 1024, 7), name: '備份.zip');
+      await press(tester, '從檔案補回');
+      await pressFiles(tester, '補回資料');
+      expect(has('檔案還沒傳完就斷線了'), findsOneWidget, reason: '$cutAt');
+      await press(tester, find.text('下載我的資料'));
+      await settleFiles(tester);
+      expect(has('檔案還沒傳完就斷線了'), findsNothing);
+    }
+  });
+
+  testWidgets('中間的機器說資料包太大：說的是檔案，不是金額和分類', (tester) async {
+    await open(tester);
+    server.bundleAnswer = (_) async => http.Response('<html>413</html>', 413);
+    server.willPick([1, 2, 3], name: '備份.zip');
+    await press(tester, '從檔案補回');
+    await pressFiles(tester, '補回資料');
+    expect(has('這個檔案太大，伺服器不收'), findsOneWidget);
+  });
+
   testWidgets('資料包補好了但回應不見：從操作紀錄查出筆數', (tester) async {
     await open(tester);
     server.bundleAnswer = (bytes) async {

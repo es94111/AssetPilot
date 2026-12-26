@@ -91,6 +91,9 @@ class BackupServer {
   bool paused = false;
   bool signedOut = false;
 
+  /// 管理員把伺服器時間往後調了多少。操作紀錄不跟著調。
+  Duration shifted = Duration.zero;
+
   /// 身分確認的結果，用完以後都通過。
   final identity = <bool>[];
   int asked = 0;
@@ -191,7 +194,11 @@ class BackupServer {
       case 'GET /api/auth/me':
         return reply({'user': site.user});
       case 'GET /api/admin/server-time':
-        return reply({'effectiveNow': now.millisecondsSinceEpoch});
+        return reply({
+          'realNow': now.millisecondsSinceEpoch,
+          'effectiveNow': now.add(shifted).millisecondsSinceEpoch,
+          'offsetMs': shifted.inMilliseconds,
+        });
       case 'GET /api/admin/data-audit':
         final actions = '${query['action']}'.split(',');
         final rows = [

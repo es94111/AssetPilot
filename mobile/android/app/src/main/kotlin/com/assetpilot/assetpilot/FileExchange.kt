@@ -87,10 +87,9 @@ class FileExchange(private val activity: ComponentActivity) : MethodChannel.Meth
         thread {
             try {
                 // t 是先清空：選了原本就有的檔案時，尾巴不能留下舊的內容。
-                send(now.file) { activity.contentResolver.openOutputStream(uri, "wt") }
+                place(now.file, { activity.contentResolver.openOutputStream(uri, "wt") }, { isEmpty(uri) }, { delete(uri) })
                 answer(now) { it.success(true) }
             } catch (e: Exception) {
-                delete(uri)
                 answer(now) { it.error("failed", e.javaClass.simpleName, null) }
             }
         }
@@ -126,6 +125,21 @@ class FileExchange(private val activity: ComponentActivity) : MethodChannel.Meth
                 (open() ?: throw FileNotFoundException()).use { from -> file.outputStream().use { from.copyTo(it, BUFFER) } }
             } catch (e: Exception) {
                 file.delete()
+                throw e
+            }
+        }
+
+        /**
+         * 把 [file] 存到使用者選的位置，存不成時用 [drop] 拿掉不完整的檔案。
+         *
+         * 選了原本就有的檔案、卻連打開都失敗（例如雲端硬碟離線）時，舊的內容還完整，不能刪掉。
+         */
+        internal fun place(file: File, open: () -> OutputStream?, isEmpty: () -> Boolean, drop: () -> Unit) {
+            var opened = false
+            try {
+                send(file) { open().also { opened = it != null } }
+            } catch (e: Exception) {
+                if (opened || isEmpty()) drop()
                 throw e
             }
         }

@@ -64,6 +64,20 @@ test('記成新的一筆：回應遺失後再按一次，不會記成兩筆', as
   expect(await query('SELECT id FROM transactions WHERE user_id = $1', [testUser.id])).toHaveLength(1);
 });
 
+test('在「全部」記成新的一筆再復原，明細不會還寫著已經綁定', async ({ authedPage: page, testUser }) => {
+  const invoice = await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '全聯', total: 185, items: milk });
+  await page.goto('/finance/invoices');
+  await page.locator('label').filter({ hasText: /^全部/ }).click();
+  await page.getByRole('button', { name: /全聯/ }).click();
+  await panel(page).getByRole('button', { name: '記成新的一筆' }).click();
+  await panel(page).getByRole('button', { name: '存好並綁定' }).click();
+  await expect(page.getByRole('button', { name: '解除綁定' })).toBeVisible();
+  await page.getByRole('button', { name: '復原' }).click();
+  await expect(panel(page).getByRole('button', { name: '記成新的一筆' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '解除綁定' })).toHaveCount(0);
+  expect(await linkOf(invoice)).toBeNull();
+});
+
 test('不處理的可以找回來，重新整理後還在', async ({ authedPage: page, testUser }) => {
   await importInvoice(testUser.id, { number: 'AB12345678', issueDate: day(1), seller: '停車場', total: 40, items: [] });
   await page.goto('/finance/invoices');

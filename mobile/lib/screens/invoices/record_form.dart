@@ -208,18 +208,23 @@ class RecordForm extends ChangeNotifier {
     apToast(
       page,
       trKey('uiInvoicesRecordDone', {'name': name, 'amount': sayAmount(value)}),
-      onAction: () => unawaited(_undo(page, record, invoiceId)),
+      onAction: () => unawaited(_undo(page, store, record, invoiceId)),
     );
   }
 
   static Future<void> _undo(
     BuildContext page,
+    InvoicesStore store,
     PostedRecord record,
     String invoiceId,
   ) async {
     final result = await AddSaver.undo(record);
     final done = result == UndoResult.done || result == UndoResult.gone;
-    if (done) RecordSender.forget(invoiceId);
+    if (done) {
+      RecordSender.forget(invoiceId);
+      // 那一張可能還開著，不能繼續寫已經綁定。
+      unawaited(store.reread(invoiceId));
+    }
     if (!page.mounted) return;
     apToast(
       page,

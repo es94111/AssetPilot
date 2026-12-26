@@ -58,6 +58,22 @@ void main() {
     expect(has('剛記的那一筆刪掉了'), findsOneWidget);
   });
 
+  testWidgets('在「全部」記好再復原，明細不會還寫著已經綁定', (tester) async {
+    await openPage(tester, const InvoicesScreen(), size: const Size(400, 2400));
+    await press(tester, '全部 2');
+    await press(tester, '轉角咖啡');
+    await press(tester, '記成新的一筆');
+    await press(tester, '存好並綁定');
+    expect(find.text('綁到這筆支出'), findsOneWidget);
+
+    await press(tester, '復原');
+    expect(cup().linked, isNull);
+    expect(find.text('解除綁定'), findsNothing);
+    expect(find.text('記成新的一筆'), findsOneWidget);
+    // 明細還開著，換帳本時關頁面會用到已經收掉的畫面，所以先關。
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('回應遺失後再按一次，不會記成兩筆', (tester) async {
     await form(tester);
     server.lost.add(_create);

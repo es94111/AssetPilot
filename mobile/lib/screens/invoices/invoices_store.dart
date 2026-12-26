@@ -219,6 +219,14 @@ class InvoicesStore extends ChangeNotifier {
     await run(() => ApiClient.instance.invoiceDetail(id)),
   );
 
+  /// 別的地方動過這一張，換上現在的內容。讀不到就等清單自己更新。
+  Future<void> reread(String id) async {
+    if (_disposed) return;
+    try {
+      take(await read(id));
+    } catch (_) {}
+  }
+
   Future<InvoiceDetail> write(String id, Map<String, dynamic> change) async {
     final next = InvoiceDetail.fromJson(
       await sendChange(

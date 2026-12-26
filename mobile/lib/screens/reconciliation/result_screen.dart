@@ -60,11 +60,13 @@ class _ResultState extends State<_Result> {
       ..addListener(_checkVisited)
       ..start();
     _refs.start();
+    ReconcileProgressStore.saves.addListener(_restore);
     unawaited(_restore());
   }
 
   @override
   void dispose() {
+    ReconcileProgressStore.saves.removeListener(_restore);
     _source.dispose();
     _refs.dispose();
     super.dispose();

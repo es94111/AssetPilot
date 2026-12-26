@@ -109,14 +109,15 @@ class _FormatFieldsState extends State<FormatFields> {
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     var id = '';
+    final format = _format;
     final done = await _act(() async {
-      id = await ApiClient.instance.saveReconcileFormat(name, _format.toJson());
+      id = await ApiClient.instance.saveReconcileFormat(name, format.toJson());
     });
     if (!mounted) return;
     setState(() => _saving = false);
     if (!done) return;
     _name.clear();
-    _draft.useSaved(id);
+    _draft.useSaved(id, format);
     apToast(context, trKey('uiReconcileFormatSavedAs', {'name': name}));
   }
 
@@ -136,7 +137,7 @@ class _FormatFieldsState extends State<FormatFields> {
     if (!mounted) return;
     setState(() => _deleting = false);
     if (!done) return;
-    _draft.useSaved('');
+    _draft.forgetSaved();
     apToast(context, trKey('uiReconcileFormatDeleted', {'name': saved.name}));
   }
 

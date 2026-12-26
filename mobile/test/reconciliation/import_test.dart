@@ -1,11 +1,14 @@
 // 匯入一份明細：選檔案、選帳戶、看有沒有讀對、送出比對，還有沒收到回應時怎麼辦。
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/offline/connectivity_service.dart';
 import 'package:assetpilot/platform/file_exchange.dart';
+import 'package:assetpilot/screens/reconciliation/reconcile_sources.dart';
 import 'package:assetpilot/screens/reconciliation/reconciliation_screen.dart';
+import 'package:assetpilot/screens/reconciliation/statement_import.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -134,6 +137,19 @@ void main() {
     expect(sent()['sourceKind'], 'credit_card');
   });
 
+  testWidgets('格式存好以後再選信用卡，正負號照存好的，不會自己換', (tester) async {
+    await openPage(tester, const ReconciliationScreen());
+    await choose(tester, '日期,說明,金額\n2026/12/01,超商,65\n2026/12/02,退款,-20\n');
+    await press(tester, '檔案格式');
+    await type(tester, '把這個格式存起來', '我的銀行');
+    await press(tester, '存好格式');
+    expect(has('用了「我的銀行」'), findsWidgets);
+    await select(tester, '是哪個帳戶的明細', '現金回饋卡');
+    expect(find.text('+65'), findsOneWidget);
+    await compare(tester);
+    expect(sent()['profile'], server.formats.single['profile']);
+  });
+
   testWidgets('看不懂的列要先確認才送出，送出的內容沒有那幾列', (tester) async {
     await openPage(tester, _bank);
     await choose(tester, '$statementCsv合計,,"3,320","52,000",\n');
@@ -181,6 +197,31 @@ void main() {
       bytes: [...head, ...ascii.encode('2026/12/01,'), 0xFF, 0x2C, 0x35, 0x0A],
     );
     expect(has('讀不出來'), findsOneWidget);
+  });
+
+  test('大檔案在背景讀，讀的時候畫面沒有停住', () async {
+    final rows = List.filled(60000, '2026/12/01,-1234,便利商店 信義門市\n').join();
+    pickNext('大.csv', '日期,金額,摘要\n$rows');
+    final draft = StatementImport(
+      refs: RefsSource(),
+      formats: FormatsSource(),
+      history: HistorySource(),
+    );
+    addTearDown(draft.dispose);
+    var frames = 0;
+    final clock = Timer.periodic(
+      const Duration(milliseconds: 4),
+      (_) => frames++,
+    );
+    var locked = false;
+    draft.addListener(() => locked |= draft.reading && draft.blocked);
+    await draft.pick();
+    clock.cancel();
+    expect(frames, greaterThan(3));
+    expect(locked, isTrue);
+    expect(draft.reading, isFalse);
+    expect(draft.good, hasLength(60000));
+    expect(draft.blocked, isFalse);
   });
 
   testWidgets('太大、空的、讀不到都說原因，原本選好的檔案留著', (tester) async {

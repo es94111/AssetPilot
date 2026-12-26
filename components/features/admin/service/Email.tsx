@@ -6,7 +6,7 @@ import { useHomeData } from '@/components/features/home/useHomeData';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import type { SectionProps } from '../AdminClient';
-import { send, useAction } from '../api';
+import { sendTest, useAction } from '../api';
 import { API, type EmailProviders } from '../data';
 import { MAIL_NAMES } from '../overview/useValues';
 import { Failure, HowTo, Loaded, Note, Panel, Values } from '../parts';
@@ -21,8 +21,7 @@ export function EmailSection({ canWrite }: SectionProps) {
   const [sent, setSent] = useState('');
   const test = () => run('test', async () => {
     setSent('');
-    // 寄信服務沒有回應時可能等上好幾分鐘，等到有結果為止。
-    const { provider, to } = await send('POST', '/api/admin/test-email', undefined, 0);
+    const { provider, to } = await sendTest('/api/admin/test-email');
     setSent(t('ui.admin.email.sent', { to: to ?? '', provider: MAIL_NAMES[provider] ?? provider }));
   });
   return (

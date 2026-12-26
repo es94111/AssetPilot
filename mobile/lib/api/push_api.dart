@@ -63,5 +63,5 @@ extension PushApi on ApiClient {
   /// 中間的代理也會回 200，要伺服器說做好了才算。
   Map _done(Object? reply) => reply is Map && reply['ok'] == true
       ? reply
-      : throw const FormatException('/api/push');
+      : throw const FormatException('不是伺服器的回應');
 }

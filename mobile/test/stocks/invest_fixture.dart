@@ -187,6 +187,10 @@ class InvestServer {
         ];
       case ('GET', 'home'):
         return {'today': '2026-12-24', 'hour': 14.53};
+      case ('POST', 'stock-transactions') when id == 'batch-delete':
+        final before = trades.length;
+        trades.removeWhere((t) => (body['ids'] as List).contains(t['id']));
+        return {'deleted': before - trades.length};
       case ('POST', 'stock-transactions'):
         return {'id': saveTrade(body)};
       case ('PUT', 'stock-transactions'):

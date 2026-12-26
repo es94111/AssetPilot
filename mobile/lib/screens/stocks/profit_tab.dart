@@ -7,7 +7,7 @@ import 'invest_models.dart';
 import 'invest_store.dart';
 import 'invest_text.dart';
 import 'section_slivers.dart';
-import 'trades_tab.dart';
+import 'trade_filter.dart' show matchesStock;
 
 enum _By { stock, year, sale }
 

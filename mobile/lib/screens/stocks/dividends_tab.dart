@@ -12,6 +12,7 @@ import 'invest_store.dart';
 import 'invest_text.dart';
 import 'record_rows.dart';
 import 'section_slivers.dart';
+import 'trade_filter.dart' show matchesStock;
 import 'trades_tab.dart';
 
 /// 股利：今年已領與預計、12 個月長條、待確認的與每一筆。

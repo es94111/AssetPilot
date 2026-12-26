@@ -20149,6 +20149,12 @@ abstract class AppLocalizations {
   /// **'連不上伺服器，請確認網路後再試一次。'**
   String get uiTxNoConnection;
 
+  /// Web path: ui.tx.del.body
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪掉後救不回來。'**
+  String get uiTxDelBody;
+
   /// Web path: ui.tx.invoice.issued
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -20557,6 +20563,18 @@ abstract class AppLocalizations {
   /// **'類型'**
   String get uiInvestSplitType;
 
+  /// Web path: ui.invest.del.trade
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股數、成本和損益會重新計算。'**
+  String get uiInvestDelTrade;
+
+  /// Web path: ui.invest.save.forbidden
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你只能看這本帳本，不能修改。請擁有者調整權限。'**
+  String get uiInvestSaveForbidden;
+
   /// Web path: ui.invest.list.stock
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -20652,6 +20670,54 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'費用與稅'**
   String get uiInvestTradesCost;
+
+  /// Web path: ui.invest.trades.pickNone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選要刪除的紀錄'**
+  String get uiInvestTradesPickNone;
+
+  /// Web path: ui.invest.trades.pickAll
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選取全部 {count} 筆'**
+  String uiInvestTradesPickAll(Object count);
+
+  /// Web path: ui.invest.trades.picked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已選 {count} 筆'**
+  String uiInvestTradesPicked(Object count);
+
+  /// Web path: ui.invest.trades.stop
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'取消選取'**
+  String get uiInvestTradesStop;
+
+  /// Web path: ui.invest.trades.deleteTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這 {count} 筆買賣？'**
+  String uiInvestTradesDeleteTitle(Object count);
+
+  /// Web path: ui.invest.trades.allOrNone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有一筆不能刪時，全部都不會刪。'**
+  String get uiInvestTradesAllOrNone;
+
+  /// Web path: ui.invest.trades.changed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有幾筆剛才在別的地方改過，所以都沒有刪。請關掉後看過再決定。'**
+  String get uiInvestTradesChanged;
+
+  /// Web path: ui.invest.trades.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除 {count} 筆買賣'**
+  String uiInvestTradesDeleted(Object count);
 
   /// Web path: ui.invest.div.emptyNoStock
   ///
@@ -22025,6 +22091,60 @@ abstract class AppLocalizations {
     Object count,
     Object price,
   );
+
+  /// Web path: ui.app.stock.batchOffline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上網路，還沒有刪。選取都留著，連線後再按一次。'**
+  String get uiAppStockBatchOffline;
+
+  /// Web path: ui.app.stock.batchNotSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器暫時沒有回應，還沒有刪。選取都留著，等一下再試一次。'**
+  String get uiAppStockBatchNotSent;
+
+  /// Web path: ui.app.stock.batchUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有收到回應，還不確定有沒有刪掉。請再按一次，會先查清楚，重複按結果也一樣。'**
+  String get uiAppStockBatchUnsure;
+
+  /// Web path: ui.app.stock.batchStill
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有收到回應。剛查過，還有 {count} 筆在帳上。選取都留著，請再按一次。'**
+  String uiAppStockBatchStill(Object count);
+
+  /// Web path: ui.app.stock.batchLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這些是另一本帳本的紀錄，請先換回那本帳本再刪。'**
+  String get uiAppStockBatchLedger;
+
+  /// Web path: ui.app.stock.batchShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name}：選了 {count} 筆買進，刪掉後 {date} 的股數會不夠賣。'**
+  String uiAppStockBatchShort(Object name, Object count, Object date);
+
+  /// Web path: ui.app.stock.batchDayTrade
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name}：{date} 有現股當沖賣出，選到的 {count} 筆買進要留著。'**
+  String uiAppStockBatchDayTrade(Object name, Object date, Object count);
+
+  /// Web path: ui.app.stock.batchOthers
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 檔也一樣。'**
+  String uiAppStockBatchOthers(Object count);
+
+  /// Web path: ui.app.stock.batchKept
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部都沒有刪，選取都留著。'**
+  String get uiAppStockBatchKept;
 
   /// Web path: ui.app.stock.saveUnsure
   ///

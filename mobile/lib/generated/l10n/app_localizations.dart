@@ -1454,7 +1454,7 @@ abstract class AppLocalizations {
   /// Web path: ui.settings.data.exportHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'下載交易，或把整份資料存成加密檔'**
+  /// **'下載交易，或把整份資料存成一個檔案'**
   String get uiSettingsDataExportHint;
 
   /// Web path: ui.settings.leave.title
@@ -1856,7 +1856,7 @@ abstract class AppLocalizations {
   /// Web path: public.common.dates.apiCredits
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'2026 年 12 月 24 日'**
+  /// **'2026 年 12 月 26 日'**
   String get publicCommonDatesApiCredits;
 
   /// Web path: ui.entry.steps
@@ -2366,7 +2366,7 @@ abstract class AppLocalizations {
   /// Web path: public.apiCreditsPage.description
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。'**
+  /// **'這裡列出 AssetPilot 會用到的外部服務，以及什麼時候會用到。完整的資料用途與其他選用整合，請看隱私權政策。'**
   String get publicApiCreditsPageDescription;
 
   /// Web path: public.apiCreditsPage.serviceKinds.data
@@ -2392,6 +2392,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'雲端備份'**
   String get publicApiCreditsPageServiceKindsBackup;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.push
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手機通知'**
+  String get publicApiCreditsPageServiceKindsPush;
+
+  /// Web path: public.apiCreditsPage.serviceKinds.protect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'安全與診斷'**
+  String get publicApiCreditsPageServiceKindsProtect;
 
   /// Web path: public.apiCreditsPage.transparencyText
   ///
@@ -10708,13 +10720,13 @@ abstract class AppLocalizations {
   /// Web path: ui.appAi.toolGoals
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'查詢儲蓄目標'**
+  /// **'查詢目標'**
   String get uiAppAiToolGoals;
 
   /// Web path: ui.appAi.toolLoans
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'查詢還款計畫'**
+  /// **'查詢貸款'**
   String get uiAppAiToolLoans;
 
   /// Web path: admin.roleChange.title
@@ -13836,13 +13848,13 @@ abstract class AppLocalizations {
   /// Web path: settings.apiIntegration.scope.planningRead
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'查詢預算、儲蓄目標與還款計畫'**
+  /// **'查詢預算、目標與貸款'**
   String get settingsApiIntegrationScopePlanningRead;
 
   /// Web path: settings.apiIntegration.scope.planningWrite
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'新增、修改與刪除預算、儲蓄目標及還款計畫'**
+  /// **'新增、修改與刪除預算、目標與貸款'**
   String get settingsApiIntegrationScopePlanningWrite;
 
   /// Web path: settings.apiIntegration.scope.activityRead

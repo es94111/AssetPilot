@@ -100,6 +100,15 @@ const LegalText legalPrivacy = (
     (title: 'Cookie 與本地儲存', blocks: [
       (type: 'p', text: 'Web 使用 authToken Cookie 登入。舊版客戶端呼叫語系相容 API 時可能收到 locale Cookie，值固定為 zh-TW。', items: []),
       (type: 'p', text: '瀏覽器 localStorage 會儲存部分畫面偏好；使用離線記帳時，也會暫存待同步的交易或轉帳內容，網路恢復後由應用程式送至 AssetPilot 伺服器。', items: []),
+      (type: 'p', text: '手機 App 會在手機裡保存下列資料：', items: []),
+      (type: 'ul', text: '', items: [
+        '登入憑證與上次看到的首頁內容，存在系統的加密儲存空間（iOS 鑰匙圈或 Android Keystore 加密的儲存空間），登出時刪除。',
+        '離線草稿與沒存完的「記一筆」，同樣存在加密儲存空間。草稿送出後刪除，沒存完的「記一筆」最多保留 7 天。登出後兩者都會保留，同一個帳號再登入時可以繼續。',
+        '離線草稿的照片，存在 App 專用的資料夾。iPhone 會先加密再保存；Android 沒有另外加密，由系統隔離，其他 App 讀不到。',
+        '桌面小工具要顯示的內容，登出時刪除。iPhone 只有本月收支，金額預設遮住；Android 另有帳戶與持股總額、最近幾筆交易和近期提醒。',
+        '匯入、匯出與備份用到的檔案只會暫放，用完就刪除。您存到其他地方的檔案由您自行保管。',
+        '外觀、排序等顯示偏好，以及目前選擇的帳本。',
+      ]),
     ]),
     (title: '第三方服務整合', blocks: [
       (type: 'ul', text: '', items: [
@@ -239,4 +248,9 @@ const List<OutsideService> outsideServices = [
   (name: 'SMTP（Nodemailer）', description: '使用部署者設定的 SMTP 伺服器寄送邀請、報表及測試信。', url: 'https://nodemailer.com', attribution: null, category: 'email'),
   (name: 'Resend', description: '透過 Resend 寄送邀請、報表及測試信。', url: 'https://resend.com', attribution: null, category: 'email'),
   (name: 'MEGA S4 Object Storage', description: '管理員可將加密的 .apb PostgreSQL 整庫備份上傳至 MEGA S4。', url: 'https://mega.io/zh-hant/objectstorage', attribution: null, category: 'backup'),
+  (name: 'Firebase Cloud Messaging', description: '傳送 Android App 的提醒通知，內容不含金額、帳戶、分類或股票名稱。', url: 'https://firebase.google.com/docs/cloud-messaging', attribution: null, category: 'push'),
+  (name: 'Apple Push Notification service', description: '傳送 iPhone App 的提醒通知，內容不含金額、帳戶、分類或股票名稱。', url: 'https://developer.apple.com/notifications/', attribution: null, category: 'push'),
+  (name: 'Cloudflare Turnstile', description: '啟用時，在登入和救回帳號前確認是真人操作。', url: 'https://www.cloudflare.com/products/turnstile/', attribution: null, category: 'protect'),
+  (name: 'Google Play Integrity API', description: '確認 Android App 沒有被改過。', url: 'https://developer.android.com/google/play/integrity', attribution: null, category: 'protect'),
+  (name: 'Sentry', description: '收集 App 的當機與效能診斷資料；部署者啟用時，也包含網站與伺服器。', url: 'https://sentry.io', attribution: null, category: 'protect'),
 ];

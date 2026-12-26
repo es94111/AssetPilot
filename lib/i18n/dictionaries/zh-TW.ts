@@ -244,7 +244,7 @@ export const zhTW = {
       data: {
         title: "我的資料",
         export: "匯出與備份",
-        exportHint: "下載交易，或把整份資料存成加密檔",
+        exportHint: "下載交易，或把整份資料存成一個檔案",
       },
       leave: {
         title: "登出與刪除",
@@ -4881,8 +4881,8 @@ export const zhTW = {
         categoriesRead: "讀取分類",
         categoriesWrite: "管理分類",
         webhooksManage: "管理 Webhook",
-        planningRead: "查詢預算、儲蓄目標與還款計畫",
-        planningWrite: "新增、修改與刪除預算、儲蓄目標及還款計畫",
+        planningRead: "查詢預算、目標與貸款",
+        planningWrite: "新增、修改與刪除預算、目標與貸款",
         activityRead: "查詢轉帳、信用卡還款、帳戶活動與標籤統計",
         activityWrite: "維護轉帳、交易、信用卡還款與分類排序",
         recurringWrite: "維護與切換固定收支",
@@ -4925,7 +4925,7 @@ export const zhTW = {
       metadataTitle: "AssetPilot - 個人財務指揮中心",
       metadataDescription: "自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。",
       dates: {
-        apiCredits: "2026 年 12 月 24 日",
+        apiCredits: "2026 年 12 月 26 日",
         privacy: "2026 年 12 月 26 日",
         terms: "2026 年 12 月 24 日",
       },
@@ -4934,7 +4934,7 @@ export const zhTW = {
       title: "API 使用與授權",
       metadataTitle: "API 使用與授權 — AssetPilot",
       badge: "外部 API 透明揭露",
-      description: "這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。",
+      description: "這裡列出 AssetPilot 會用到的外部服務，以及什麼時候會用到。完整的資料用途與其他選用整合，請看隱私權政策。",
       stats: {
         externalServices: "外部服務",
         attributionRequired: "需標示來源",
@@ -4944,6 +4944,8 @@ export const zhTW = {
         auth: "身份驗證",
         email: "Email 通道",
         backup: "雲端備份",
+        push: "手機通知",
+        protect: "安全與診斷",
       },
       transparencyTitle: "資料透明度",
       transparencyText: "不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。",

@@ -9,7 +9,7 @@ export async function generateMetadata() {
 }
 
 const USES = ['fx', 'stock', 'audit', 'login', 'backup', 'email', 'receipt', 'notifications'] as const;
-const KINDS = ['data', 'auth', 'email', 'backup'] as const;
+const KINDS = ['data', 'auth', 'email', 'push', 'backup', 'protect'] as const;
 const of = (kind: string) => externalApisData.filter((api) => api.category === kind);
 
 /** 會連到哪些外部服務、什麼時候連、送出什麼。版面和條款、隱私權相同：上面一條天空，標題在左、內容在右。 */

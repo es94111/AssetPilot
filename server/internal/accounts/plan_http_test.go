@@ -62,7 +62,7 @@ func TestPlanListKeepsInvalidPlan(t *testing.T) {
 		 "elapsedPeriods":2,"remainingPeriods":1,"elapsedPrincipal":666.66,"remainingBalance":333.34,"elapsedInterest":0,"remainingInterest":0,
 		 "nextDueDate":"2026-08-30","nextPaymentAmount":333.34,"finalDueDate":"2026-08-30","scheduleComplete":false,"progressPercent":66.7,"createdAt":2,"updatedAt":2}]`)
 	a.want(409, `{"error":"此計畫目前無法產生有效攤還表，請編輯計畫調整本金、年利率或期數","code":"InvalidRepaymentSchedule"}`, "GET", plansPath+"/legacy", "")
-	a.want(404, `{"error":"還款計畫不存在或無權限","code":"NotFound"}`, "GET", plansPath+"/other", "")
+	a.want(404, `{"error":"貸款不存在或無權限","code":"NotFound"}`, "GET", plansPath+"/other", "")
 }
 
 // 輸入檢查的完整案例由標準答案核對，這裡確認路由有接上、順序正確，而且不寫入。
@@ -78,7 +78,7 @@ func TestPlanRejected(t *testing.T) {
 		t.Error("被拒絕的計畫不能寫入")
 	}
 	id := a.ok(201, "POST", plansPath, valid+`}`)["id"].(string)
-	notFound := `{"error":"還款計畫不存在或無權限","code":"NotFound"}`
+	notFound := `{"error":"貸款不存在或無權限","code":"NotFound"}`
 	a.want(404, notFound, "PUT", plansPath+"/nope", `{}`) // 不存在排在輸入檢查前面
 	a.want(400, validation("name", "計畫名稱為必填"), "PUT", plansPath+"/"+id, `{}`)
 	a.want(400, noAccount, "PUT", plansPath+"/"+id, valid+`,"accountId":"nope"}`)

@@ -1268,7 +1268,7 @@
     "description": "Web path: ui.settings.data.export",
     "x-webPath": "ui.settings.data.export"
   },
-  "uiSettingsDataExportHint": "下載交易，或把整份資料存成加密檔",
+  "uiSettingsDataExportHint": "下載交易，或把整份資料存成一個檔案",
   "@uiSettingsDataExportHint": {
     "description": "Web path: ui.settings.data.exportHint",
     "x-webPath": "ui.settings.data.exportHint"
@@ -1621,7 +1621,7 @@
       "date": {}
     }
   },
-  "publicCommonDatesApiCredits": "2026 年 12 月 24 日",
+  "publicCommonDatesApiCredits": "2026 年 12 月 26 日",
   "@publicCommonDatesApiCredits": {
     "description": "Web path: public.common.dates.apiCredits",
     "x-webPath": "public.common.dates.apiCredits"
@@ -2081,7 +2081,7 @@
     "description": "Web path: public.apiCreditsPage.title",
     "x-webPath": "public.apiCreditsPage.title"
   },
-  "publicApiCreditsPageDescription": "這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。",
+  "publicApiCreditsPageDescription": "這裡列出 AssetPilot 會用到的外部服務，以及什麼時候會用到。完整的資料用途與其他選用整合，請看隱私權政策。",
   "@publicApiCreditsPageDescription": {
     "description": "Web path: public.apiCreditsPage.description",
     "x-webPath": "public.apiCreditsPage.description"
@@ -2105,6 +2105,16 @@
   "@publicApiCreditsPageServiceKindsBackup": {
     "description": "Web path: public.apiCreditsPage.serviceKinds.backup",
     "x-webPath": "public.apiCreditsPage.serviceKinds.backup"
+  },
+  "publicApiCreditsPageServiceKindsPush": "手機通知",
+  "@publicApiCreditsPageServiceKindsPush": {
+    "description": "Web path: public.apiCreditsPage.serviceKinds.push",
+    "x-webPath": "public.apiCreditsPage.serviceKinds.push"
+  },
+  "publicApiCreditsPageServiceKindsProtect": "安全與診斷",
+  "@publicApiCreditsPageServiceKindsProtect": {
+    "description": "Web path: public.apiCreditsPage.serviceKinds.protect",
+    "x-webPath": "public.apiCreditsPage.serviceKinds.protect"
   },
   "publicApiCreditsPageTransparencyText": "不同功能會送出完成該功能所需的資料。以下說明各項傳輸的時機與範圍。",
   "@publicApiCreditsPageTransparencyText": {
@@ -10973,13 +10983,13 @@
     "x-webPath": "ui.appAi.toolTags",
     "x-only": "app"
   },
-  "uiAppAiToolGoals": "查詢儲蓄目標",
+  "uiAppAiToolGoals": "查詢目標",
   "@uiAppAiToolGoals": {
     "description": "Web path: ui.appAi.toolGoals",
     "x-webPath": "ui.appAi.toolGoals",
     "x-only": "app"
   },
-  "uiAppAiToolLoans": "查詢還款計畫",
+  "uiAppAiToolLoans": "查詢貸款",
   "@uiAppAiToolLoans": {
     "description": "Web path: ui.appAi.toolLoans",
     "x-webPath": "ui.appAi.toolLoans",
@@ -13878,12 +13888,12 @@
     "description": "Web path: settings.apiIntegration.scope.webhooksManage",
     "x-webPath": "settings.apiIntegration.scope.webhooksManage"
   },
-  "settingsApiIntegrationScopePlanningRead": "查詢預算、儲蓄目標與還款計畫",
+  "settingsApiIntegrationScopePlanningRead": "查詢預算、目標與貸款",
   "@settingsApiIntegrationScopePlanningRead": {
     "description": "Web path: settings.apiIntegration.scope.planningRead",
     "x-webPath": "settings.apiIntegration.scope.planningRead"
   },
-  "settingsApiIntegrationScopePlanningWrite": "新增、修改與刪除預算、儲蓄目標及還款計畫",
+  "settingsApiIntegrationScopePlanningWrite": "新增、修改與刪除預算、目標與貸款",
   "@settingsApiIntegrationScopePlanningWrite": {
     "description": "Web path: settings.apiIntegration.scope.planningWrite",
     "x-webPath": "settings.apiIntegration.scope.planningWrite"

@@ -52,7 +52,9 @@ class CreditsScreen extends StatelessWidget {
       ('data', trKey('publicApiCreditsPageServiceKindsData')),
       ('auth', trKey('publicApiCreditsPageServiceKindsAuth')),
       ('email', trKey('publicApiCreditsPageServiceKindsEmail')),
+      ('push', trKey('publicApiCreditsPageServiceKindsPush')),
       ('backup', trKey('publicApiCreditsPageServiceKindsBackup')),
+      ('protect', trKey('publicApiCreditsPageServiceKindsProtect')),
     ])
       (name, [...outsideServices.where((api) => api.category == id)]),
   ];

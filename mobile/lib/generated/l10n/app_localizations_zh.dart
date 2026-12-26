@@ -752,7 +752,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiSettingsDataExport => '匯出與備份';
 
   @override
-  String get uiSettingsDataExportHint => '下載交易，或把整份資料存成加密檔';
+  String get uiSettingsDataExportHint => '下載交易，或把整份資料存成一個檔案';
 
   @override
   String get uiSettingsLeaveTitle => '登出與刪除';
@@ -958,7 +958,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 26 日';
 
   @override
   String uiEntrySteps(Object step, Object total) {
@@ -1230,7 +1230,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get publicApiCreditsPageDescription =>
-      '這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。';
+      '這裡列出 AssetPilot 會用到的外部服務，以及什麼時候會用到。完整的資料用途與其他選用整合，請看隱私權政策。';
 
   @override
   String get publicApiCreditsPageServiceKindsData => '資料查詢';
@@ -1243,6 +1243,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get publicApiCreditsPageServiceKindsBackup => '雲端備份';
+
+  @override
+  String get publicApiCreditsPageServiceKindsPush => '手機通知';
+
+  @override
+  String get publicApiCreditsPageServiceKindsProtect => '安全與診斷';
 
   @override
   String get publicApiCreditsPageTransparencyText =>
@@ -6122,10 +6128,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppAiToolTags => '查詢標籤';
 
   @override
-  String get uiAppAiToolGoals => '查詢儲蓄目標';
+  String get uiAppAiToolGoals => '查詢目標';
 
   @override
-  String get uiAppAiToolLoans => '查詢還款計畫';
+  String get uiAppAiToolLoans => '查詢貸款';
 
   @override
   String get adminRoleChangeTitle => '調整使用者角色';
@@ -7888,10 +7894,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';
 
   @override
-  String get settingsApiIntegrationScopePlanningRead => '查詢預算、儲蓄目標與還款計畫';
+  String get settingsApiIntegrationScopePlanningRead => '查詢預算、目標與貸款';
 
   @override
-  String get settingsApiIntegrationScopePlanningWrite => '新增、修改與刪除預算、儲蓄目標及還款計畫';
+  String get settingsApiIntegrationScopePlanningWrite => '新增、修改與刪除預算、目標與貸款';
 
   @override
   String get settingsApiIntegrationScopeActivityRead => '查詢轉帳、信用卡還款、帳戶活動與標籤統計';
@@ -13387,7 +13393,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiSettingsDataExport => '匯出與備份';
 
   @override
-  String get uiSettingsDataExportHint => '下載交易，或把整份資料存成加密檔';
+  String get uiSettingsDataExportHint => '下載交易，或把整份資料存成一個檔案';
 
   @override
   String get uiSettingsLeaveTitle => '登出與刪除';
@@ -13593,7 +13599,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get publicCommonDatesApiCredits => '2026 年 12 月 24 日';
+  String get publicCommonDatesApiCredits => '2026 年 12 月 26 日';
 
   @override
   String uiEntrySteps(Object step, Object total) {
@@ -13865,7 +13871,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get publicApiCreditsPageDescription =>
-      '這裡列出主要的外部資料來源、登入服務、寄信通道與備份服務。完整的資料用途與其他選用整合請參閱隱私權政策。';
+      '這裡列出 AssetPilot 會用到的外部服務，以及什麼時候會用到。完整的資料用途與其他選用整合，請看隱私權政策。';
 
   @override
   String get publicApiCreditsPageServiceKindsData => '資料查詢';
@@ -13878,6 +13884,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get publicApiCreditsPageServiceKindsBackup => '雲端備份';
+
+  @override
+  String get publicApiCreditsPageServiceKindsPush => '手機通知';
+
+  @override
+  String get publicApiCreditsPageServiceKindsProtect => '安全與診斷';
 
   @override
   String get publicApiCreditsPageTransparencyText =>
@@ -18757,10 +18769,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppAiToolTags => '查詢標籤';
 
   @override
-  String get uiAppAiToolGoals => '查詢儲蓄目標';
+  String get uiAppAiToolGoals => '查詢目標';
 
   @override
-  String get uiAppAiToolLoans => '查詢還款計畫';
+  String get uiAppAiToolLoans => '查詢貸款';
 
   @override
   String get adminRoleChangeTitle => '調整使用者角色';
@@ -20523,10 +20535,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get settingsApiIntegrationScopeWebhooksManage => '管理 Webhook';
 
   @override
-  String get settingsApiIntegrationScopePlanningRead => '查詢預算、儲蓄目標與還款計畫';
+  String get settingsApiIntegrationScopePlanningRead => '查詢預算、目標與貸款';
 
   @override
-  String get settingsApiIntegrationScopePlanningWrite => '新增、修改與刪除預算、儲蓄目標及還款計畫';
+  String get settingsApiIntegrationScopePlanningWrite => '新增、修改與刪除預算、目標與貸款';
 
   @override
   String get settingsApiIntegrationScopeActivityRead => '查詢轉帳、信用卡還款、帳戶活動與標籤統計';

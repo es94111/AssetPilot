@@ -102,7 +102,7 @@ void main() {
     await openPage(
       tester,
       const LegalScreen(LegalDocument.terms),
-      size: const Size(400, 3000),
+      size: const Size(400, 5000),
     );
     expect(find.byType(SelectionArea), findsOneWidget);
     await press(tester, 'API 使用與授權');

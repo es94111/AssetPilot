@@ -25,9 +25,10 @@ let shellRevalidationInFlight = false;
 const SHELL_ASSETS = [
   OFFLINE_URL,
   '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/maskable-512.png',
+  '/icons/icon-192-v9.png',
+  '/icons/icon-512-v9.png',
+  '/icons/maskable-512-v9.png',
+  '/icons/badge-96.png',
   '/logo.svg',
   '/favicon.svg',
 ];
@@ -175,7 +176,9 @@ self.addEventListener('message', (event) => {
 // ── Web Push 推播通知（issue #257）──
 // 通知一律由 push service 的 payload 帶來（伺服器以 VAPID 簽章），SW 只負責顯示與導頁。
 // 刻意不快取任何通知內容：財務摘要留在記憶體中，關閉通知即消失。
-const NOTIFICATION_ICON = '/icons/icon-192.png';
+const NOTIFICATION_ICON = '/icons/icon-192-v9.png';
+// Android 的狀態列只看透明度，要用單色的圖，彩色的會變成一塊方形。
+const NOTIFICATION_BADGE = '/icons/badge-96.png';
 
 // 通知可能由舊版留下，送達與點擊時都只接受站內路徑。
 function notificationPath(value) {
@@ -200,7 +203,7 @@ self.addEventListener('push', (event) => {
       body,
       tag,
       icon: NOTIFICATION_ICON,
-      badge: NOTIFICATION_ICON,
+      badge: NOTIFICATION_BADGE,
       // 同一事件（同 tag）再次送達時取代舊通知，不重複堆疊。
       renotify: false,
       data: { url },

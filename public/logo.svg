@@ -1,122 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <defs>
-    <linearGradient id="kawaiiLogoBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffb3c8" />
-      <stop offset="52%" stop-color="#ffc9b5" />
-      <stop offset="100%" stop-color="#ffe1a8" />
-    </linearGradient>
-    <linearGradient id="kawaiiCoinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffe68a" />
-      <stop offset="100%" stop-color="#ffc145" />
-    </linearGradient>
-    <linearGradient id="kawaiiGoggleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#c9f0ff" />
-      <stop offset="100%" stop-color="#7ec8f2" />
-    </linearGradient>
-  </defs>
-
-  <!-- Soft sakura-peach squircle background -->
-  <rect x="0" y="0" width="512" height="512" rx="124" fill="url(#kawaiiLogoBg)" />
-  <rect x="20" y="20" width="472" height="472" rx="108" stroke="#fff8f0" stroke-opacity="0.55" stroke-width="6" />
-
-  <!-- Twinkling kawaii sparkles -->
-  <path d="M92 108L100 84L108 108L132 116L108 124L100 148L92 124L68 116Z" fill="#fffdf8" />
-  <circle cx="422" cy="112" r="10" fill="#fffdf8" fill-opacity="0.9" />
-  <circle cx="94" cy="396" r="8" fill="#fffdf8" fill-opacity="0.8" />
-
-  <!-- Golden pilot wings -->
-  <path
-    d="M114 274C64 258 44 218 62 190C84 204 106 212 126 220C90 232 84 248 114 274Z"
-    fill="url(#kawaiiCoinGrad)"
-    stroke="#4a322c"
-    stroke-width="14"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M398 274C448 258 468 218 450 190C428 204 406 212 386 220C422 232 428 248 398 274Z"
-    fill="url(#kawaiiCoinGrad)"
-    stroke="#4a322c"
-    stroke-width="14"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Left & right Shiba-Neko ears -->
-  <path
-    d="M132 212L108 102C105 88 120 79 132 87L208 140"
-    fill="#fff8ef"
-    stroke="#4a322c"
-    stroke-width="16"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path d="M138 182L125 118L178 152" fill="#ffb8cc" />
-
-  <path
-    d="M380 212L404 102C407 88 392 79 380 87L304 140"
-    fill="#fff8ef"
-    stroke="#4a322c"
-    stroke-width="16"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path d="M374 182L387 118L334 152" fill="#ffb8cc" />
-
-  <!-- Round Shiba-Neko head -->
-  <ellipse
-    cx="256"
-    cy="276"
-    rx="148"
-    ry="132"
-    fill="#fff8ef"
-    stroke="#4a322c"
-    stroke-width="16"
-  />
-
-  <!-- Pilot goggle strap -->
-  <path
-    d="M116 218C172 190 340 190 396 218"
-    stroke="#8d6154"
-    stroke-width="24"
-    stroke-linecap="round"
-  />
-
-  <!-- Pilot goggles -->
-  <circle cx="192" cy="196" r="44" fill="url(#kawaiiGoggleGrad)" stroke="#4a322c" stroke-width="15" />
-  <circle cx="320" cy="196" r="44" fill="url(#kawaiiGoggleGrad)" stroke="#4a322c" stroke-width="15" />
-  <path d="M236 196H276" stroke="#4a322c" stroke-width="15" stroke-linecap="round" />
-  <path d="M174 180L194 166" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
-  <path d="M302 180L322 166" stroke="#ffffff" stroke-width="12" stroke-linecap="round" />
-
-  <!-- Kawaii eyes with catchlights -->
-  <circle cx="188" cy="284" r="18" fill="#4a322c" />
-  <circle cx="324" cy="284" r="18" fill="#4a322c" />
-  <circle cx="182" cy="277" r="6.5" fill="#ffffff" />
-  <circle cx="318" cy="277" r="6.5" fill="#ffffff" />
-
-  <!-- Rosy sakura blush cheeks -->
-  <ellipse cx="150" cy="314" rx="26" ry="15" fill="#ff9ebb" fill-opacity="0.82" />
-  <ellipse cx="362" cy="314" rx="26" ry="15" fill="#ff9ebb" fill-opacity="0.82" />
-
-  <!-- Cute nose & :3 smile -->
-  <ellipse cx="256" cy="296" rx="12" ry="8" fill="#4a322c" />
-  <path
-    d="M226 318C235 334 252 332 256 316C260 332 277 334 286 318"
-    stroke="#4a322c"
-    stroke-width="14"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Golden coin collar charm -->
-  <circle cx="256" cy="414" r="48" fill="url(#kawaiiCoinGrad)" stroke="#4a322c" stroke-width="15" />
-  <circle cx="256" cy="414" r="32" stroke="#fff8dc" stroke-opacity="0.7" stroke-width="5" />
-  <path
-    d="M256 393V435M240 404L256 420L272 404M240 424H272"
-    stroke="#4a322c"
-    stroke-width="11"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<clipPath id="tile"><rect width="1024" height="1024" rx="230.4"/></clipPath>
+<g clip-path="url(#tile)">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1558a6"/><stop offset="0.55" stop-color="#1b5fae"/><stop offset="1" stop-color="#3a86cc"/></linearGradient>
+<clipPath id="root"><path d="M195.9 787.6A25.4 25.4 0 0 0 222.8 811.5L1449.1 733.2L1536 -512L126 -439.2Z"/></clipPath>
+<radialGradient id="f1" gradientUnits="userSpaceOnUse" cx="752.5" cy="755.9" r="557.5"><stop offset="0.55" stop-color="#f2ad2a"/><stop offset="1" stop-color="#ffcb3d"/></radialGradient>
+<radialGradient id="f2" gradientUnits="userSpaceOnUse" cx="614.4" cy="891.1" r="423.7"><stop offset="0.55" stop-color="#f7bf4a"/><stop offset="1" stop-color="#ffdb78"/></radialGradient>
+<radialGradient id="f3" gradientUnits="userSpaceOnUse" cx="484.5" cy="959.8" r="322"><stop offset="0.55" stop-color="#ffd878"/><stop offset="1" stop-color="#ffedba"/></radialGradient>
+</defs>
+<g id="bg"><rect width="1024" height="1024" fill="url(#sky)"/></g>
+<g id="mid" clip-path="url(#root)">
+<path d="M197.9 813A557.5 557.5 0 0 1 837.6 204.9A25.4 25.4 0 0 1 851.8 247.8A5328 5328 0 0 1 748.9 349.6A146.3 146.3 0 0 1 669.2 388.9A584.7 584.7 0 0 0 240.8 691.2L197.9 813Z" fill="url(#f1)"/>
+<path d="M197.9 813A423.7 423.7 0 0 1 795.3 508A19.3 19.3 0 0 1 796.4 542.2A4049.2 4049.2 0 0 1 699.5 594.2A111.2 111.2 0 0 1 632.9 605.7A444.4 444.4 0 0 0 255.5 733.5L197.9 813Z" fill="url(#f2)"/>
+</g>
+<g id="fg" clip-path="url(#root)">
+<path d="M197.9 813A322 322 0 0 1 699.1 719.7A14.6 14.6 0 0 1 692.5 744.9A3077.4 3077.4 0 0 1 197.9 813Z" fill="url(#f3)"/>
+</g>
+</g>
 </svg>

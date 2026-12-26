@@ -1,64 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="kawaiiFavBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffadc4" />
-      <stop offset="55%" stop-color="#ffc8b4" />
-      <stop offset="100%" stop-color="#ffe0a3" />
-    </linearGradient>
-    <linearGradient id="kawaiiFavCoin" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffe78c" />
-      <stop offset="100%" stop-color="#ffc145" />
-    </linearGradient>
-  </defs>
-
-  <!-- Crisp squircle backdrop for 16px/32px clarity -->
-  <rect width="64" height="64" rx="16" fill="url(#kawaiiFavBg)" />
-
-  <!-- Cute ears -->
-  <path
-    d="M15 26L12 11.5C11.7 10 13.4 9 14.7 9.9L24.5 16.5"
-    fill="#fff8ef"
-    stroke="#4a322c"
-    stroke-width="2.6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M49 26L52 11.5C52.3 10 50.6 9 49.3 9.9L39.5 16.5"
-    fill="#fff8ef"
-    stroke="#4a322c"
-    stroke-width="2.6"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Mascot head -->
-  <ellipse cx="32" cy="34.5" rx="20" ry="17.5" fill="#fff8ef" stroke="#4a322c" stroke-width="2.6" />
-
-  <!-- Goggles -->
-  <path d="M13.5 26.5C21 23 43 23 50.5 26.5" stroke="#8d6154" stroke-width="3.4" stroke-linecap="round" />
-  <circle cx="23.5" cy="24" r="5.8" fill="#9bd8ff" stroke="#4a322c" stroke-width="2.4" />
-  <circle cx="40.5" cy="24" r="5.8" fill="#9bd8ff" stroke="#4a322c" stroke-width="2.4" />
-  <path d="M29.3 24H34.7" stroke="#4a322c" stroke-width="2.4" stroke-linecap="round" />
-
-  <!-- Eyes & sakura cheeks -->
-  <circle cx="23" cy="36" r="2.5" fill="#4a322c" />
-  <circle cx="41" cy="36" r="2.5" fill="#4a322c" />
-  <circle cx="22.2" cy="35" r="0.9" fill="#ffffff" />
-  <circle cx="40.2" cy="35" r="0.9" fill="#ffffff" />
-  <ellipse cx="18" cy="39.5" rx="3.4" ry="2" fill="#ff9ebb" fill-opacity="0.88" />
-  <ellipse cx="46" cy="39.5" rx="3.4" ry="2" fill="#ff9ebb" fill-opacity="0.88" />
-
-  <!-- Smile -->
-  <path
-    d="M28.2 40C29.4 42 31.4 41.6 32 39.8C32.6 41.6 34.6 42 35.8 40"
-    stroke="#4a322c"
-    stroke-width="2.2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Golden coin charm -->
-  <circle cx="32" cy="52" r="6.8" fill="url(#kawaiiFavCoin)" stroke="#4a322c" stroke-width="2.3" />
-  <path d="M32 49V55M29.8 50.8L32 52.8L34.2 50.8" stroke="#4a322c" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<clipPath id="tile"><rect width="32" height="32" rx="7.2"/></clipPath>
+<g clip-path="url(#tile)">
+<defs>
+<clipPath id="root"><path d="M2.824 26.987A1.022 1.022 0 0 0 3.916 27.97L42.223 25.295L48 -16L1.444 -11.388Z"/></clipPath>
+</defs>
+<g id="bg"><rect width="32" height="32" fill="#1a5dac"/></g>
+<g id="mid" clip-path="url(#root)">
+<path d="M2.886 28.039A22.808 22.808 0 0 1 28.211 3.507A1.179 1.179 0 0 1 28.898 5.526A306.56 306.56 0 0 1 22.242 11.784A23.575 23.575 0 0 0 5.408 22.102L2.886 28.039Z" fill="#ffbf2e"/>
+<path d="M2.886 28.039A17.334 17.334 0 0 1 26.743 15.837A0.896 0.896 0 0 1 26.793 17.457A232.986 232.986 0 0 1 20.566 20.526A17.917 17.917 0 0 0 6.038 24.285L2.886 28.039Z" fill="#ffd766"/>
+</g>
+<g id="fg" clip-path="url(#root)">
+<path d="M2.886 28.039A13.174 13.174 0 0 1 22.936 24.472A0.681 0.681 0 0 1 22.613 25.66A177.069 177.069 0 0 1 2.886 28.039Z" fill="#fff0c4"/>
+</g>
+</g>
 </svg>

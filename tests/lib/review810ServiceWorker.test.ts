@@ -70,7 +70,7 @@ test('安裝後離線：導覽看到離線說明頁，圖示與靜態檔讀得�
   page.setOnline(false);
   assert.equal(await sw.get('/dashboard', 'navigate'), 'v1 /offline');
   assert.equal(await sw.get('/offline', 'navigate'), 'v1 /offline');
-  for (const url of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/logo.svg', '/favicon.svg', '/manifest.webmanifest', '/_next/static/app.js']) {
+  for (const url of ['/icons/icon-192-v9.png', '/icons/icon-512-v9.png', '/icons/maskable-512-v9.png', '/icons/badge-96.png', '/logo.svg', '/favicon.svg', '/manifest.webmanifest', '/_next/static/app.js']) {
     assert.equal(await sw.get(url), `v1 ${url}`);
   }
   assert.equal(await sw.get('/_next/static/other.js'), '', '沒存過的靜態檔回 504');

@@ -95,6 +95,55 @@ func TestRestore(t *testing.T) {
 	}
 }
 
+// 同一檔股票放在兩家券商，同一天領到一樣多的現金股利、又各配了股：匯出再匯入，筆數、金額與帳戶都要相同。
+func TestSameDividendInTwoAccounts(t *testing.T) {
+	t.Parallel()
+	const saved = `SELECT string_agg(concat_ws(' ', d.date, trim_scale(d.cash_dividend), trim_scale(d.stock_dividend_shares), a.name), ', ' ORDER BY d.date, a.name)
+		FROM stock_dividends d LEFT JOIN accounts a ON a.id = d.account_id`
+	second := func(s *store.Store) {
+		testdb.Exec(t, s, `INSERT INTO accounts (id, user_id, name, category, account_type) VALUES ('u-sec2', 'u', '富邦', 'securities', '證券帳戶')`)
+	}
+	from := testdb.New(t)
+	h := newAPI(t, from)
+	seed(t, from, "u")
+	second(from)
+	for _, body := range []string{
+		`{"stockId":"u-tw","date":"2026-02-02","cashDividend":1000,"accountId":"u-sec"}`, `{"stockId":"u-tw","date":"2026-02-02","cashDividend":1000,"accountId":"u-sec2"}`,
+		`{"stockId":"u-tw","date":"2026-03-02","stockDividendShares":7,"accountId":"u-sec"}`, `{"stockId":"u-tw","date":"2026-03-02","stockDividendShares":7,"accountId":"u-sec2"}`,
+	} {
+		if w := h.Do("u", "POST", dividendsPath, body); w.Code != 201 {
+			t.Fatal(w.Code, w.Body)
+		}
+	}
+	want := testdb.One[string](t, from, saved)
+	file := exportCSV(t, h, "u", dividendsPath)
+
+	// 帳上已經有其中一筆時只補少的，不論是哪一家券商的。再匯入一次都略過。
+	for n := range file[1:] {
+		to := testdb.New(t)
+		h := newAPI(t, to)
+		seed(t, to, "u")
+		second(to)
+		if got := importFile(t, h, "u", dividendsPath, [][]string{file[0], file[n+1]}); got.Imported != 1 {
+			t.Fatalf("先匯入第 %d 筆得到 %+v", n+1, got)
+		}
+		for _, c := range [][2]int{{3, 1}, {0, 4}} {
+			if got := importFile(t, h, "u", dividendsPath, file); got.Imported != c[0] || got.Skipped != c[1] || len(got.Errors) != 0 {
+				t.Errorf("得到 %+v，應新增 %d、略過 %d", got, c[0], c[1])
+			}
+		}
+		if got := testdb.One[string](t, to, saved); got != want {
+			t.Errorf("先有第 %d 筆，還原後不同\n得到 %s\n應為 %s", n+1, got, want)
+		}
+		// 帳戶寫得不一樣的仍然算同一筆，例如自動同步的股利記在別的帳戶，不能再入帳一次。
+		moved := slices.Clone(file[1])
+		moved[slices.Index(file[0], "帳戶")] = "銀行"
+		if got := importFile(t, h, "u", dividendsPath, [][]string{file[0], moved}); got.Imported != 0 || got.Skipped != 1 {
+			t.Errorf("換了帳戶得到 %+v", got)
+		}
+	}
+}
+
 // 第二批才失敗時，已經寫入的第一批和自動建立的股票也要還原，之後可以重新匯入。
 func TestFailureLeavesNothing(t *testing.T) {
 	t.Parallel()

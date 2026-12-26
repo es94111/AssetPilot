@@ -32,14 +32,16 @@ type dividendImport struct {
 	clock    *dividends.Clock
 	stocks   map[security]*dbq.StockFilesStocksRow
 	accounts []dbq.StockFilesAccountsRow
-	brokers  []string // 名稱或類型看起來是證券帳戶的，純股票股利沒寫帳戶時使用
-	seen     map[string]bool
+	brokers  []string          // 名稱或類型看起來是證券帳戶的，純股票股利沒寫帳戶時使用
+	seen     map[string]int    // 內容 → 帳上還沒有對應到檔案的筆數
+	exact    map[[2]string]int // 同上，內容再加上帳戶
+	same     map[int]bool      // 帳上有內容與帳戶都相同的列
 	ids      sourceIDs
 }
 
 // importDividends 對應 POST /api/stock-dividends/import，依檔案的先後處理。
 func importDividends(ctx context.Context, tx pgx.Tx, j *job) error {
-	v := &dividendImport{job: j, ctx: ctx, tx: tx, q: dbq.New(tx), clock: dividends.NewClock(j.d.NowMS), seen: map[string]bool{}}
+	v := &dividendImport{job: j, ctx: ctx, tx: tx, q: dbq.New(tx), clock: dividends.NewClock(j.d.NowMS), seen: map[string]int{}, exact: map[[2]string]int{}, same: map[int]bool{}}
 	if err := v.load(); err != nil {
 		return err
 	}
@@ -47,8 +49,19 @@ func importDividends(ctx context.Context, tx pgx.Tx, j *job) error {
 	if slices.Contains(j.rows, nil) {
 		return errNullRow
 	}
+	// 先配帳戶也相同的，其他的才依筆數比對。否則帳上只有乙券商那一筆時，會略過檔案裡的甲券商，再多出一筆乙券商。
 	for idx, row := range j.rows {
-		reason, err := v.add(row)
+		if g := readGiven(row); g.valid() {
+			hash := g.hash()
+			if k := [2]string{hash, v.account(row)}; v.exact[k] > 0 {
+				v.exact[k]--
+				v.seen[hash]--
+				v.same[idx] = true
+			}
+		}
+	}
+	for idx, row := range j.rows {
+		reason, err := v.add(idx, row)
 		if err != nil {
 			return err
 		}
@@ -65,7 +78,9 @@ func (v *dividendImport) load() error {
 		return err
 	}
 	for _, k := range keys {
-		v.seen[stocks.DividendHash(k.Date, k.Symbol, k.CashDividend, k.StockDividendShares, k.Market)] = true
+		hash := stocks.DividendHash(k.Date, k.Symbol, k.CashDividend, k.StockDividendShares, k.Market)
+		v.seen[hash]++
+		v.exact[[2]string{hash, k.AccountID}]++
 	}
 	if v.stocks, err = loadStocks(v.ctx, v.q, v.ownerID); err != nil {
 		return err
@@ -82,40 +97,69 @@ func (v *dividendImport) load() error {
 	return err
 }
 
+// given 是一列股利的內容。
+type given struct {
+	security
+	day          string // 看不懂時是空字串
+	cash, shares float64
+}
+
+func readGiven(row any) given {
+	return given{readSecurity(row), date(cell(row, "date", "日期")), dividendAmount(row, "cashDividend", "現金股利"), dividendAmount(row, "stockDividend", "股票股利")}
+}
+
+func dividendAmount(row any, keys ...string) float64 {
+	raw := cell(row, keys...)
+	if blank(raw) {
+		return 0
+	}
+	return number(raw)
+}
+
+func (g given) valid() bool {
+	return g.security.valid() && g.day != "" && finite(g.cash, g.shares) && g.cash >= 0 && g.shares >= 0
+}
+
+func (g given) hash() string {
+	return stocks.DividendHash(g.day, g.symbol, g.cash, g.shares, g.market)
+}
+
+// account 是檔案寫的帳戶，沒有寫或找不到時是空字串。
+func (v *dividendImport) account(row any) string {
+	name := cell(row, "accountName", "帳戶")
+	if !jsin.Truthy(name) {
+		return ""
+	}
+	return accountNamed(v.accounts, jsin.Text(name), false)
+}
+
 // add 檢查並寫入一列，不合格時回傳原因。檢查順序和 Node 相同。
-func (v *dividendImport) add(row any) (reason string, err error) {
-	s := readSecurity(row)
-	rawDate := cell(row, "date", "日期")
-	if !jsin.Truthy(rawDate) || !s.valid() {
+func (v *dividendImport) add(idx int, row any) (reason string, err error) {
+	g := readGiven(row)
+	s, day, cash, shares := g.security, g.day, g.cash, g.shares
+	if !jsin.Truthy(cell(row, "date", "日期")) || !s.valid() {
 		return s.incomplete(), nil
 	}
-	day := date(rawDate)
 	if day == "" {
 		return "日期不存在，或格式不是 YYYY-MM-DD", nil
 	}
-	amount := func(keys ...string) float64 {
-		raw := cell(row, keys...)
-		if blank(raw) {
-			return 0
-		}
-		return number(raw)
-	}
-	cash, shares := amount("cashDividend", "現金股利"), amount("stockDividend", "股票股利")
-	accountName := cell(row, "accountName", "帳戶")
 	switch {
 	case !finite(cash, shares) || cash < 0 || shares < 0:
 		return "股利數值必須為有限且不可為負的數值", nil
 	case cash == 0 && shares == 0:
 		return "現金股利與股票股利至少填一項（" + s.symbol + " " + day + "）", nil
 	} // 帳戶留白就照樣留白：帳戶刪除之後，匯出檔裡的股利沒有帳戶，仍然要能還原
-	hash := stocks.DividendHash(day, s.symbol, cash, shares, s.market)
-	if v.seen[hash] {
+	// 依筆數比對，和沒有識別碼的交易相同：放在兩家券商的同一檔股票會有兩筆一樣的股利，不能只還原一筆。
+	if hash := g.hash(); v.same[idx] || v.seen[hash] > 0 {
+		if !v.same[idx] {
+			v.seen[hash]--
+		}
 		v.skipped++ // 重複的資料不算錯誤
 		return "", nil
 	}
 	drip, err := stocks.ValidateDrip(stocks.DripInput{
 		Reinvest: cell(row, "reinvest", "再投資"), CashDividend: cash, Market: s.market,
-		ReinvestShares: amount("reinvestShares", "再投資股數"), ReinvestPrice: amount("reinvestPrice", "再投資價格"),
+		ReinvestShares: dividendAmount(row, "reinvestShares", "再投資股數"), ReinvestPrice: dividendAmount(row, "reinvestPrice", "再投資價格"),
 	})
 	if invalid, ok := errors.AsType[stocks.InputError](err); ok {
 		return string(invalid), nil
@@ -124,10 +168,7 @@ func (v *dividendImport) add(row any) (reason string, err error) {
 		return "", err
 	}
 
-	accountID := ""
-	if jsin.Truthy(accountName) {
-		accountID = accountNamed(v.accounts, jsin.Text(accountName), false)
-	}
+	accountID := v.account(row)
 	stock := v.stocks[s]
 	buyAccount := accountID
 	if shares > 0 && buyAccount == "" {
@@ -148,7 +189,6 @@ func (v *dividendImport) add(row any) (reason string, err error) {
 	if stock, err = v.ensureStock(s, row, stock); err != nil {
 		return "", err
 	}
-	v.seen[hash] = true
 
 	note := text(cell(row, "note", "備註"))
 	record := dividends.Record{StockID: stock.ID, Date: day, Cash: cash, StockShares: shares, Drip: drip, Note: note}

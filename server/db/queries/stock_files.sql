@@ -13,7 +13,7 @@ WHERE st.user_id = $1 AND NOT (st.type = 'buy' AND EXISTS (
 
 -- name: StockFilesDividendKeys :many
 SELECT sd.date, COALESCE(sd.cash_dividend, 0)::numeric AS cash_dividend, COALESCE(sd.stock_dividend_shares, 0)::numeric AS stock_dividend_shares,
-  s.symbol, COALESCE(s.market, '')::text AS market
+  s.symbol, COALESCE(s.market, '')::text AS market, COALESCE(sd.account_id, '')::text AS account_id
 FROM stock_dividends sd JOIN stocks s ON sd.stock_id = s.id AND s.user_id = sd.user_id WHERE sd.user_id = $1;
 
 -- name: StockFilesStocks :many

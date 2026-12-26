@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/noderef"
+	"github.com/es94111/AssetPilot/server/internal/stocks"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapi"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -144,10 +145,10 @@ var fixedImports = []nodeRequest{
 	{"u", "POST", dividendsPath, `{"rows":[
 		{"date":"2026-02-31","symbol":"2330","cashDividend":"100","accountName":"銀行"},{"date":"2026/2/31","symbol":"2330","cashDividend":"100","accountName":"銀行"},{"date":"","symbol":"2330"},{"date":"2026-03-01","symbol":""},{"date":"2026-03-01","symbol":"台"},
 		{"date":"2026-03-01","symbol":"2330","cashDividend":-1},{"date":"2026-03-01","symbol":"2330","cashDividend":"x"},{"date":"2026-03-01","symbol":"2330","stockDividend":"Infinity"},{"date":"2026-03-01","symbol":"2330","cashDividend":" ","stockDividend":0},
-		{"date":"2026-03-01","symbol":"2330","cashDividend":5},{"date":"2026-03-01","symbol":"2330","cashDividend":5,"accountName":"沒有這個帳戶"},{"date":"2026-03-01","symbol":"2330","cashDividend":"5.0","accountName":"銀行"},
+		{"date":"2026-03-01","symbol":"2330","cashDividend":5},{"date":"2026-03-01","symbol":"2330","cashDividend":6,"accountName":"沒有這個帳戶"},{"date":"2026-03-01","symbol":"2330","cashDividend":"7.0","accountName":"銀行"},
 		{"date":"2026-03-02","symbol":"2330","cashDividend":1000,"accountName":"銀行","reinvest":"是"},{"date":"2026-03-02","symbol":"2330","cashDividend":1000,"accountName":"銀行","reinvest":"是","reinvestShares":1.5,"reinvestPrice":10},
 		{"date":"2026-03-02","symbol":"2330","stockDividend":5,"accountName":"銀行","reinvest":"是","reinvestShares":1,"reinvestPrice":10},{"date":"2026-03-02","symbol":"2330","cashDividend":9.99,"accountName":"銀行","reinvest":"是","reinvestShares":1,"reinvestPrice":10},
-		{"date":"2026-03-02","symbol":"8888","cashDividend":9.99,"accountName":"銀行","reinvest":"是","reinvestShares":1,"reinvestPrice":10},{"date":"2026-03-02","symbol":"2330","cashDividend":1000,"accountName":"銀行","reinvest":"否","reinvestShares":1,"reinvestPrice":10},
+		{"date":"2026-03-02","symbol":"8888","cashDividend":9.99,"accountName":"銀行","reinvest":"是","reinvestShares":1,"reinvestPrice":10},{"date":"2026-03-02","symbol":"2330","cashDividend":1001,"accountName":"銀行","reinvest":"否","reinvestShares":1,"reinvestPrice":10},
 		{"date":"2026-03-03","symbol":"AAPL","market":"US","name":"蘋果","cashDividend":100,"stockDividend":0.125,"accountName":"元大","reinvest":true,"reinvestShares":"0.3","reinvestPrice":"250.5","note":"  兩種都有 "},
 		{"date":"2026-03-03","symbol":"2330","stockDividend":7},{"date":"2026-03-03","symbol":"1101","stockDividend":7,"note":"沿用最近一次買進的帳戶"},{"date":"2026-03-03","symbol":"8889","stockDividend":7},{"date":"2026-03-03","symbol":"00888","name":"新ETF","stockDividend":7,"accountName":"元大"},
 		{"date":"2026-03-04","symbol":"TSLA","market":" us ","stockType":"etf","cashDividend":1,"accountName":"元大"},{"date":"2026-03-04","symbol":"TSLA","market":"US","name":"特斯拉","cashDividend":2,"accountName":"元大"}]}`},
@@ -201,6 +202,22 @@ func randomRow(r *rand.Rand, dividend bool) object {
 	return row
 }
 
+// repeatedDividend 找出同一份檔案裡一樣的股利。Node 只匯入第一筆，Go 依筆數匯入，見 PARITY.md 與 TestSameDividendInTwoAccounts。
+func repeatedDividend() func(any) bool {
+	seen := map[string]bool{}
+	return func(row any) bool {
+		s, value := readSecurity(row), func(keys ...string) float64 {
+			if v := cell(row, keys...); !blank(v) {
+				return number(v)
+			}
+			return 0
+		}
+		hash := stocks.DividendHash(date(cell(row, "date", "日期")), s.symbol, value("cashDividend", "現金股利"), value("stockDividend", "股票股利"), s.market)
+		defer func() { seen[hash] = true }()
+		return seen[hash]
+	}
+}
+
 func randomRequests(t *testing.T, r *rand.Rand) (out []nodeRequest) {
 	for n := range 60 {
 		dividend, path := n%2 == 1, tradesPath
@@ -213,6 +230,9 @@ func randomRequests(t *testing.T, r *rand.Rand) (out []nodeRequest) {
 			if i > 0 && r.IntN(10) == 0 {
 				rows[i] = rows[r.IntN(i)] // 檔案裡的重複資料
 			}
+		}
+		if dividend {
+			rows = slices.DeleteFunc(rows, repeatedDividend())
 		}
 		out = append(out, nodeRequest{"u", "POST", path + "/import", rowsBody(t, rows...)})
 		if n%6 > 3 {
@@ -236,6 +256,16 @@ func exportRequests() (out []nodeRequest) {
 
 var hex32 = regexp.MustCompile(`\b[0-9a-f]{32}\b`)
 
+// columnText 是一列裡某一欄的內容，Excel 的數字只看值。沒有這一欄時是空字串。
+func columnText(row, names []string, name string) string {
+	i := slices.Index(names, name)
+	if i < 0 || i >= len(row) {
+		return ""
+	}
+	value, _, _ := strings.Cut(strings.TrimPrefix(row[i], "#"), " ")
+	return value
+}
+
 // masked 把新產生的識別碼與時間換成固定的文字。清單的先後仍然要相同。
 func masked(cells [][]string) [][]string {
 	for i, name := range cells[0] {
@@ -244,6 +274,8 @@ func masked(cells [][]string) [][]string {
 				continue
 			}
 			switch {
+			case name == "帳戶" && columnText(row, cells[0], "現金股利") == "0":
+				row[i] = "" // Go 只有配股時也寫出帳戶，見 PARITY.md
 			case strings.HasSuffix(name, "識別碼") && hex32.MatchString(row[i]) && !strings.HasPrefix(row[i], "5eed5eed"):
 				row[i] = "新"
 			case strings.HasSuffix(name, "時間"):
@@ -256,6 +288,12 @@ func masked(cells [][]string) [][]string {
 		}
 	}
 	settleTies(cells)
+	for n, row := range cells { // 讀 Excel 時最後面的空白格子本來就不在，剛清空的也要拿掉
+		for len(row) > 0 && row[len(row)-1] == "" {
+			row = row[:len(row)-1]
+		}
+		cells[n] = row
+	}
 	return cells
 }
 
@@ -298,7 +336,8 @@ func dump(t *testing.T, s *store.Store) (out []string) {
 			FROM stock_transactions t JOIN stocks s ON s.id = t.stock_id ORDER BY 1`,
 		`SELECT 'dividend ' || (to_jsonb(d) - 'id' - 'stock_id' - 'created_at')::text || CASE WHEN d.created_at > $1 THEN '新' ELSE COALESCE(d.created_at::text, 'NULL') END || concat(s.market, s.symbol)
 			FROM stock_dividends d JOIN stocks s ON s.id = d.stock_id ORDER BY 1`,
-		`SELECT 'audit ' || (to_jsonb(a) - 'id' - 'timestamp' - 'ip_address')::text || ($1::bigint > 0) FROM data_operation_audit_log a ORDER BY 1`,
+		// 股利匯出多了帳戶，檔案大小會不同。
+		`SELECT 'audit ' || regexp_replace((to_jsonb(a) - 'id' - 'timestamp' - 'ip_address')::text, CASE a.action WHEN 'export_stock_dividends' THEN 'byteSize[^0-9]*[0-9]+' ELSE '^$' END, '') || ($1::bigint > 0) FROM data_operation_audit_log a ORDER BY 1`,
 	} {
 		rows, err := s.Pool.Query(t.Context(), sql, fresh)
 		if err != nil {

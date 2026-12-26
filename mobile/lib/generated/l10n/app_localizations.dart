@@ -1355,11 +1355,29 @@ abstract class AppLocalizations {
   /// **'個人帳本的今天、本月和固定收支的日期，都照這個時區算。已經記的帳不會改日期。共用帳本有自己的時區，不受影響。'**
   String get uiSettingsPrefsTimezoneBody;
 
+  /// Web path: ui.settings.prefs.timezoneHere
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這台裝置在 {name}，'**
+  String uiSettingsPrefsTimezoneHere(Object name);
+
+  /// Web path: ui.settings.prefs.timezoneUse
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改成 {name}'**
+  String uiSettingsPrefsTimezoneUse(Object name);
+
   /// Web path: ui.settings.prefs.timezoneSaved
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'時區改好了'**
   String get uiSettingsPrefsTimezoneSaved;
+
+  /// Web path: ui.settings.prefs.timezoneNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name}現在是 {time}'**
+  String uiSettingsPrefsTimezoneNow(Object name, Object time);
 
   /// Web path: ui.settings.prefs.currency
   ///

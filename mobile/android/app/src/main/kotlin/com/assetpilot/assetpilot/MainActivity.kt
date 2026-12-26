@@ -12,6 +12,7 @@ import com.google.android.play.core.integrity.IntegrityTokenRequest
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
 class MainActivity : FlutterFragmentActivity() {
     private val channelName = "assetpilot/play_integrity"
@@ -59,6 +60,17 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 else -> result.notImplemented()
             }
+        }
+        // 這支手機在哪個時區，以及指定的時區現在和 UTC 差幾秒。Dart 端在 lib/platform/device_zone.dart。
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/zone").setMethodCallHandler { call, result ->
+            // 不認得的代號會被當成 GMT，要自己分出來。
+            val asked = (call.arguments as? String)?.takeIf { it in TimeZone.getAvailableIDs() }?.let(TimeZone::getTimeZone)
+            result.success(
+                mapOf(
+                    "local" to TimeZone.getDefault().id,
+                    "seconds" to asked?.let { it.getOffset(System.currentTimeMillis()) / 1000 },
+                ),
+            )
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pushChannelName).setMethodCallHandler { call, result ->
             when (call.method) {

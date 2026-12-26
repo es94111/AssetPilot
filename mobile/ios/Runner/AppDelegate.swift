@@ -48,6 +48,16 @@ import UIKit
     DeepLinkChannel.register(with: registry.registrar(forPlugin: "DeepLinkChannel"))
     PushChannel.register(with: registry.registrar(forPlugin: "PushChannel"))
     FileExchangeChannel.register(with: registry.registrar(forPlugin: "FileExchangeChannel"))
+    if let registrar = registry.registrar(forPlugin: "DeviceZoneChannel") {
+      // 這支手機在哪個時區，以及指定的時區現在和 UTC 差幾秒。Dart 端在 `lib/platform/device_zone.dart`。
+      FlutterMethodChannel(name: "assetpilot/zone", binaryMessenger: registrar.messenger())
+        .setMethodCallHandler { call, result in
+          let asked = (call.arguments as? String).flatMap { TimeZone(identifier: $0) }
+          var reply: [String: Any] = ["local": TimeZone.current.identifier]
+          if let asked { reply["seconds"] = asked.secondsFromGMT() }
+          result(reply)
+        }
+    }
     if let registrar = registry.registrar(forPlugin: "NotificationCaptureChannel") {
       NotificationCaptureChannel.register(with: registrar)
     }

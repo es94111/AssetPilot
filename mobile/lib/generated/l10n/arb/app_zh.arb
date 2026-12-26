@@ -1178,10 +1178,35 @@
     "description": "Web path: ui.settings.prefs.timezoneBody",
     "x-webPath": "ui.settings.prefs.timezoneBody"
   },
+  "uiSettingsPrefsTimezoneHere": "這台裝置在 {name}，",
+  "@uiSettingsPrefsTimezoneHere": {
+    "description": "Web path: ui.settings.prefs.timezoneHere",
+    "x-webPath": "ui.settings.prefs.timezoneHere",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiSettingsPrefsTimezoneUse": "改成 {name}",
+  "@uiSettingsPrefsTimezoneUse": {
+    "description": "Web path: ui.settings.prefs.timezoneUse",
+    "x-webPath": "ui.settings.prefs.timezoneUse",
+    "placeholders": {
+      "name": {}
+    }
+  },
   "uiSettingsPrefsTimezoneSaved": "時區改好了",
   "@uiSettingsPrefsTimezoneSaved": {
     "description": "Web path: ui.settings.prefs.timezoneSaved",
     "x-webPath": "ui.settings.prefs.timezoneSaved"
+  },
+  "uiSettingsPrefsTimezoneNow": "{name}現在是 {time}",
+  "@uiSettingsPrefsTimezoneNow": {
+    "description": "Web path: ui.settings.prefs.timezoneNow",
+    "x-webPath": "ui.settings.prefs.timezoneNow",
+    "placeholders": {
+      "name": {},
+      "time": {}
+    }
   },
   "uiSettingsPrefsCurrency": "預設幣別",
   "@uiSettingsPrefsCurrency": {

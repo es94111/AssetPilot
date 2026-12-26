@@ -7,6 +7,7 @@ import 'package:assetpilot/screens/settings/settings_words.dart';
 import 'package:assetpilot/screens/settings_screen.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:assetpilot/screens/settings/zone_sheet.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -169,6 +170,37 @@ void main() {
     expect(searchZones(zones, 'new york'), ['America/New_York']);
     expect(searchZones(zones, ' '), zones);
     expect(searchZones(zones, 'zzz'), isEmpty);
+  });
+
+  testWidgets('時區說那裡現在幾點，手機在別的時區時可以直接改過去', (tester) async {
+    const channel = MethodChannel('assetpilot/zone');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    final asked = <Object?>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      asked.add(call.arguments);
+      return {
+        'local': 'Asia/Tokyo',
+        if (call.arguments == 'Asia/Tokyo') 'seconds': 9 * 3600,
+        if (call.arguments == 'Asia/Taipei') 'seconds': 8 * 3600,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await account(tester);
+    await press(tester, '時區');
+    expect(
+      find.textContaining(RegExp(r'^台北標準時間現在是 \d\d:\d\d$')),
+      findsOneWidget,
+    );
+    expect(has('這台裝置在 日本標準時間'), findsOneWidget);
+    await press(tester, '改成 日本標準時間');
+    expect(asked, ['Asia/Taipei', 'Asia/Tokyo']);
+    expect(has('日本標準時間現在是'), findsOneWidget);
+    expect(has('這台裝置在'), findsNothing);
+    await press(tester, '存好');
+    expect(server.sent('PATCH /api/users/me/timezone').single, {
+      'timezone': 'Asia/Tokyo',
+      'source': 'manual',
+    });
   });
 
   testWidgets('時區、預設幣別、常用幣別、智慧輔助、名稱', (tester) async {

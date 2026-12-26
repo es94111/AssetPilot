@@ -1385,8 +1385,7 @@
     "x-webPath": "ui.settings.prefs.timezoneHere",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiSettingsPrefsTimezoneUse": "改成 {name}",
   "@uiSettingsPrefsTimezoneUse": {
@@ -1394,8 +1393,7 @@
     "x-webPath": "ui.settings.prefs.timezoneUse",
     "placeholders": {
       "name": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiSettingsPrefsTimezoneSaved": "時區改好了",
   "@uiSettingsPrefsTimezoneSaved": {
@@ -1409,8 +1407,7 @@
     "placeholders": {
       "name": {},
       "time": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiSettingsPrefsCurrency": "預設幣別",
   "@uiSettingsPrefsCurrency": {

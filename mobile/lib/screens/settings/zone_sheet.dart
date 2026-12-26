@@ -7,6 +7,7 @@ import '../../generated/time_zones.dart';
 import '../../l10n.dart';
 import '../../ledger_changes.dart';
 import '../../ledger_clock.dart';
+import '../../platform/device_zone.dart';
 import '../../ui/ui.dart';
 import '../plan/plan_widgets.dart' show PlanPick;
 import 'edit_sheet.dart';
@@ -57,6 +58,25 @@ class ZoneSheet extends StatefulWidget {
 
 class _ZoneSheetState extends State<ZoneSheet> {
   late String _zone = widget.now;
+  DeviceZone? _device;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_look());
+  }
+
+  /// 選的時區現在幾點，和這支手機在哪個時區。問不到就不顯示。
+  Future<void> _look() async {
+    final zone = _zone;
+    final device = await readDeviceZone(zone);
+    if (mounted && zone == _zone) setState(() => _device = device);
+  }
+
+  void _use(String zone) {
+    setState(() => _zone = zone);
+    unawaited(_look());
+  }
 
   Future<void> _pick() async {
     final picked = await apShowSheet<String>(
@@ -65,7 +85,18 @@ class _ZoneSheetState extends State<ZoneSheet> {
       scrollable: false,
       builder: (_) => _ZoneList(now: widget.now, picked: _zone),
     );
-    if (picked != null && mounted) setState(() => _zone = picked);
+    if (picked != null && mounted) _use(picked);
+  }
+
+  /// 例如「台北標準時間現在是 21:30」。
+  String? get _clock {
+    final now = _device?.now;
+    if (now == null) return null;
+    String two(int value) => '$value'.padLeft(2, '0');
+    return trKey('uiSettingsPrefsTimezoneNow', {
+      'name': zoneWords(_zone),
+      'time': '${two(now.hour)}:${two(now.minute)}',
+    });
   }
 
   @override
@@ -93,8 +124,26 @@ class _ZoneSheetState extends State<ZoneSheet> {
       PlanPick(
         label: trKey('uiSettingsPrefsTimezone'),
         value: _zoneLabel(_zone),
+        helper: _clock,
         onTap: () => unawaited(_pick()),
       ),
+      if (_device case (:final local, now: _)
+          when local.isNotEmpty && local != _zone)
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              trKey('uiSettingsPrefsTimezoneHere', {'name': zoneWords(local)}),
+              style: ApType.sub.copyWith(color: context.ap.text2),
+            ),
+            ApButton.text(
+              label: trKey('uiSettingsPrefsTimezoneUse', {
+                'name': zoneWords(local),
+              }),
+              onPressed: () => _use(local),
+            ),
+          ],
+        ),
     ],
   );
 }

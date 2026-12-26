@@ -698,7 +698,22 @@ class AppLocalizationsZh extends AppLocalizations {
       '個人帳本的今天、本月和固定收支的日期，都照這個時區算。已經記的帳不會改日期。共用帳本有自己的時區，不受影響。';
 
   @override
+  String uiSettingsPrefsTimezoneHere(Object name) {
+    return '這台裝置在 $name，';
+  }
+
+  @override
+  String uiSettingsPrefsTimezoneUse(Object name) {
+    return '改成 $name';
+  }
+
+  @override
   String get uiSettingsPrefsTimezoneSaved => '時區改好了';
+
+  @override
+  String uiSettingsPrefsTimezoneNow(Object name, Object time) {
+    return '$name現在是 $time';
+  }
 
   @override
   String get uiSettingsPrefsCurrency => '預設幣別';
@@ -11119,7 +11134,22 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '個人帳本的今天、本月和固定收支的日期，都照這個時區算。已經記的帳不會改日期。共用帳本有自己的時區，不受影響。';
 
   @override
+  String uiSettingsPrefsTimezoneHere(Object name) {
+    return '這台裝置在 $name，';
+  }
+
+  @override
+  String uiSettingsPrefsTimezoneUse(Object name) {
+    return '改成 $name';
+  }
+
+  @override
   String get uiSettingsPrefsTimezoneSaved => '時區改好了';
+
+  @override
+  String uiSettingsPrefsTimezoneNow(Object name, Object time) {
+    return '$name現在是 $time';
+  }
 
   @override
   String get uiSettingsPrefsCurrency => '預設幣別';

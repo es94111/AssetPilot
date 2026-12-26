@@ -73,7 +73,8 @@ const KAWAII_CREAM = '#fff8ef';
 const KAWAII_COCOA = '#4a322c';
 
 /**
- * Brand Mascot: Cute Japanese Shiba-Neko Pilot Coin Mascot
+ * 目標卡片與空白畫面的插圖人物。標誌是 public/logo.svg，兩者不同。
+ * Cute Japanese Shiba-Neko Pilot Coin Mascot
  * Crisp 64x64 vector illustration with cream body, sakura blush, sky pilot goggles, and honey-gold wings.
  */
 export function KawaiiPilotMascot({ size = 48, className, ...props }: KawaiiIconProps) {

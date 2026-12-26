@@ -5,7 +5,7 @@ import 'theme.dart';
 
 /// App glyphs exported from the matching Web components.
 enum ApIconName {
-  /// 連暖色的圓角底一起，和網頁的 `public/logo.svg` 是同一張。
+  /// 三片金色羽翼，連藍天的圓角底一起，和網頁的 `public/logo.svg` 是同一張。
   logo,
   pilot,
   home,

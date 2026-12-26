@@ -127,7 +127,7 @@ class BackupWatch extends ChangeNotifier {
     await (await SharedPreferences.getInstance()).remove(_place);
   }
 
-  /// 還原以前的副本放在哪裡。失敗的回應裡讀不到，從操作紀錄找。
+  /// 還原以前的副本放在哪裡。失敗的回應沒有說時，從操作紀錄找。
   Future<Object?> snapshot() async {
     final pending = _pending;
     if (pending == null) return null;

@@ -245,6 +245,23 @@ void main() {
     expect(has(snapshotPath), findsOneWidget);
   });
 
+  testWidgets('資料庫沒有救回來、操作紀錄也讀不到：照回應說的寫出副本在哪裡', (tester) async {
+    server.onRestore = (_) async {
+      server.site.down = true;
+      throw ApiException(
+        500,
+        '無法自動回復，請使用還原前的加密副本復原。',
+        code: 'RESTORE_FAILED_DB_UNKNOWN',
+        snapshotPath: snapshotPath,
+      );
+    };
+    await choose(tester);
+    await fill(tester);
+    await press(tester, '還原整個網站');
+    expect(has('請使用還原前的加密副本復原'), findsOneWidget);
+    expect(has(snapshotPath), findsOneWidget);
+  });
+
   testWidgets('送出以前就連不上：說還沒有開始', (tester) async {
     await choose(tester);
     await fill(tester);

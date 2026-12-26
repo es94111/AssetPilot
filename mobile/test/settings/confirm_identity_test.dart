@@ -162,6 +162,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(answers, [true]);
     expect(cookie(), 'authToken=new');
+    final sent = server.requests.lastWhere(
+      (r) => r.url.path == '/api/auth/google',
+    );
+    expect((jsonDecode(sent.body) as Map)['sameUser'], 'user-1');
+  });
+
+  testWidgets('選到沒用過的 Google 帳號：伺服器拒絕，不會多一個帳號或登入', (tester) async {
+    await open(tester, need: 'login');
+    server.login = reply({
+      'error': '這個 Google 帳號不是現在登入的帳號',
+      'code': 'other_account',
+    }, 409);
+    await server.press(tester, google);
+    await server.comeBack(tester, googleBack);
+    await tester.pumpAndSettle();
+    expect(find.text('剛才登入的是另一個帳號'), findsOneWidget);
+    expect(answers, isEmpty);
+    expect(revoked(), isEmpty, reason: '沒有登入，就沒有東西要撤銷');
+    expectSameLogin();
   });
 
   testWidgets('沒有綁定 Google 的人看不到 Google', (tester) async {

@@ -47,12 +47,16 @@ class ApiException implements Exception {
   /// 伺服器還沒有這個功能：App 比伺服器新。不是資料不見，也不是沒有權限。
   final bool serverOld;
 
+  /// 還原整站做到一半失敗時，還原以前的副本放在伺服器的哪裡。
+  final String? snapshotPath;
+
   ApiException(
     this.statusCode,
     this.message, {
     this.code = '',
     this.reauthRequired = false,
     this.serverOld = false,
+    this.snapshotPath,
   });
 
   @override
@@ -636,6 +640,10 @@ class ApiClient {
       code: code is String && code.runes.every((c) => c < 0x80) ? code : '',
       reauthRequired: body is Map && body['reauthRequired'] == true,
       serverOld: _missingApi(res.statusCode, body, path),
+      snapshotPath: switch (body) {
+        {'beforeRestorePath': final String at} => at,
+        _ => null,
+      },
     );
   }
 
@@ -746,6 +754,8 @@ class ApiClient {
               'state': state,
               'bindingToken': bindingToken,
               'turnstileToken': ?turnstileToken,
+              // 選到別的 Google 帳號時，伺服器只會拒絕，不會建立新帳號。
+              'sameUser': ?renewal?.userId,
               ...integrity,
             }),
           )
@@ -760,6 +770,9 @@ class ApiClient {
         abandoned: abandoned,
         renewal: renewal,
       );
+    }
+    if (renewal != null && res.body.contains('"other_account"')) {
+      throw const OtherAccount();
     }
     throw ApiException(res.statusCode, _errorMessage(res));
   }

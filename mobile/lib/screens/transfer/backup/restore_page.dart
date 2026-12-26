@@ -116,7 +116,8 @@ class _RestorePageState extends State<RestorePage> {
         rethrow;
       }
       // 已經動手才失敗的，副本在哪裡很重要，離開這一頁也要看得到。
-      final path = await watch.snapshot();
+      // 資料庫沒有救回來時，操作紀錄也讀不到，所以先看回應裡的。
+      final path = error.snapshotPath ?? await watch.snapshot();
       await watch.finish(restoreFailed(error.message, path));
     }
     return true;

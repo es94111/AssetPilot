@@ -193,6 +193,7 @@ void main() {
     answer = (r) => say(r, 422, {
       'error': 'RESTORE_FAILED_ROLLED_BACK',
       'message': '資料維持原狀',
+      'beforeRestorePath': 'backups/before.apb',
     });
     final file = await File('${temp.path}/a.apb').writeAsBytes([1]);
     final refused = await failure(
@@ -200,6 +201,7 @@ void main() {
     ) as ApiException;
     expect(refused.code, 'RESTORE_FAILED_ROLLED_BACK');
     expect(refused.message, '資料維持原狀');
+    expect(refused.snapshotPath, 'backups/before.apb');
     answer = (r) {
       r.response.statusCode = 404;
       return r.response.close();

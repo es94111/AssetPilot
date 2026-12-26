@@ -5,6 +5,7 @@ import 'package:assetpilot/offline/offline_draft_store.dart';
 import 'package:assetpilot/screens/offline_drafts_screen.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
 import 'package:assetpilot/screens/transactions/tx_detail_body.dart';
+import 'package:assetpilot/screens/transactions/tx_filter.dart';
 import 'package:assetpilot/screens/transactions/tx_header.dart';
 import 'package:assetpilot/screens/transactions/tx_photos.dart';
 import 'package:assetpilot/screens/transactions/tx_row.dart';
@@ -246,6 +247,76 @@ void main() {
         categorySourceReport: true,
       ),
     );
+  });
+
+  testWidgets('排序、標籤條件與匯出進度', (tester) async {
+    final server = TxServer();
+    await server.install();
+    Finder inBar(String text) => find.descendant(
+      of: find.byType(TxFilterBar),
+      matching: find.text(text),
+    );
+    await _shots(
+      tester,
+      'sorted',
+      _every,
+      page: const TransactionsScreen(
+        initialFilter: TxFilter(sort: 'amount_desc'),
+      ),
+    );
+    const tags = TransactionsScreen(
+      initialFilter: TxFilter(
+        tagIds: ['t-home', 't-trip'],
+        everyTag: true,
+        sort: 'date_asc',
+      ),
+    );
+    await _shots(
+      tester,
+      'tags',
+      _phones,
+      page: tags,
+      act: () async {
+        await tester.ensureVisible(inBar('家用 和 日本旅行'));
+        await tester.pump();
+      },
+    );
+    await _shots(
+      tester,
+      'filter-more-tags',
+      [..._phones, (Device.tablet, _light, 1.0)],
+      page: tags,
+      act: () async {
+        await tester.ensureVisible(inBar('家用 和 日本旅行'));
+        await tester.pump();
+        await tester.tap(inBar('家用 和 日本旅行'));
+        await _settle(tester);
+        await tester.ensureVisible(find.text('每個都有'));
+      },
+    );
+    server.override = (request) {
+      final query = request.url.queryParameters;
+      if (query['limit'] != '500') return null;
+      // 第二頁停在這裡，畫面留在讀取中。
+      if (query['page'] == '2') return reply({'error': 'x'}, 503);
+      return reply({
+        'data': [
+          for (var i = 0; i < 500; i++)
+            tx('row$i', '2026-12-24', i, 'lunch', 'card', '$i'),
+        ],
+        'total': 1203,
+        'page': 1,
+        'totalPages': 3,
+      });
+    };
+    await _shots(
+      tester,
+      'exporting',
+      _phones,
+      act: () => tester.tap(find.text('匯出')),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('篩選一個帳戶', (tester) async {

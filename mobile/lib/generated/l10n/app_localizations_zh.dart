@@ -3867,6 +3867,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiAppTxExporting => '正在匯出';
+
+  @override
+  String uiAppTxExportRead(Object done, Object total) {
+    return '已讀取 $done 筆，共 $total 筆';
+  }
+
+  @override
+  String get uiAppTxExportMoved => '條件或帳本換了，這次沒有匯出';
+
+  @override
   String get uiAppTxAiMade => '建立了這筆';
 
   @override
@@ -11483,6 +11494,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiTxExport => '匯出';
+
+  @override
+  String get uiTxExportHint => '把目前篩選的結果存成 CSV 檔';
+
+  @override
   String get uiTxSelect => '選取';
 
   @override
@@ -11490,6 +11507,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiTxTypeAll => '全部';
+
+  @override
+  String get uiTxSortLabel => '排序';
+
+  @override
+  String get uiTxSortDate_desc => '日期由新到舊';
+
+  @override
+  String get uiTxSortDate_asc => '日期由舊到新';
+
+  @override
+  String get uiTxSortAmount_desc => '金額由大到小';
+
+  @override
+  String get uiTxSortAmount_asc => '金額由小到大';
+
+  @override
+  String get uiTxTagModeLabel => '標籤的條件';
+
+  @override
+  String get uiTxTagAny => '有其中一個';
+
+  @override
+  String get uiTxTagAll => '每個都有';
+
+  @override
+  String get uiTxTagJoinAny => ' 或 ';
+
+  @override
+  String get uiTxTagJoinAll => ' 和 ';
 
   @override
   String get uiTxPresetMonth => '本月';
@@ -11522,6 +11569,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiTxInvoiceUnbind => '解除綁定';
+
+  @override
+  String uiTxTagCount(Object count) {
+    return '$count 個標籤';
+  }
 
   @override
   String uiTxSeeMonth(Object month) {
@@ -18703,6 +18755,17 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiAppTxExporting => '正在匯出';
+
+  @override
+  String uiAppTxExportRead(Object done, Object total) {
+    return '已讀取 $done 筆，共 $total 筆';
+  }
+
+  @override
+  String get uiAppTxExportMoved => '條件或帳本換了，這次沒有匯出';
+
+  @override
   String get uiAppTxAiMade => '建立了這筆';
 
   @override
@@ -26319,6 +26382,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiTxExport => '匯出';
+
+  @override
+  String get uiTxExportHint => '把目前篩選的結果存成 CSV 檔';
+
+  @override
   String get uiTxSelect => '選取';
 
   @override
@@ -26326,6 +26395,36 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiTxTypeAll => '全部';
+
+  @override
+  String get uiTxSortLabel => '排序';
+
+  @override
+  String get uiTxSortDate_desc => '日期由新到舊';
+
+  @override
+  String get uiTxSortDate_asc => '日期由舊到新';
+
+  @override
+  String get uiTxSortAmount_desc => '金額由大到小';
+
+  @override
+  String get uiTxSortAmount_asc => '金額由小到大';
+
+  @override
+  String get uiTxTagModeLabel => '標籤的條件';
+
+  @override
+  String get uiTxTagAny => '有其中一個';
+
+  @override
+  String get uiTxTagAll => '每個都有';
+
+  @override
+  String get uiTxTagJoinAny => ' 或 ';
+
+  @override
+  String get uiTxTagJoinAll => ' 和 ';
 
   @override
   String get uiTxPresetMonth => '本月';
@@ -26358,6 +26457,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiTxInvoiceUnbind => '解除綁定';
+
+  @override
+  String uiTxTagCount(Object count) {
+    return '$count 個標籤';
+  }
 
   @override
   String uiTxSeeMonth(Object month) {

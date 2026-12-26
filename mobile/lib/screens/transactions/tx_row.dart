@@ -17,6 +17,7 @@ class TxRow extends StatelessWidget {
     this.selected = false,
     this.current = false,
     this.signed = false,
+    this.date,
   });
 
   final Txn tx;
@@ -31,6 +32,9 @@ class TxRow extends StatelessWidget {
 
   /// 只看一個帳戶，轉帳也寫出正負號。
   final bool signed;
+
+  /// 清單沒有依日期分組時，寫在次行最前面。
+  final String? date;
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +62,10 @@ class TxRow extends StatelessWidget {
                   if (tx.tags.isNotEmpty) TxTagLabel(tx.tags.first.name),
                   if (tx.tags.length > 1) TxTagLabel('+${tx.tags.length - 1}'),
                 ],
-                subtitle: refs.subtitle(tx),
+                subtitle: [
+                  ?date,
+                  refs.subtitle(tx),
+                ].where((part) => part.isNotEmpty).join(' · '),
                 amount: large && note != null
                     ? Wrap(
                         alignment: WrapAlignment.end,

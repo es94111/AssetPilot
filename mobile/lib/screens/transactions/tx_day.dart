@@ -145,9 +145,6 @@ class TxDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.ap;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    const corner = Radius.circular(ApCorner.card);
-    const radius = BorderRadius.all(corner);
     final scaler = MediaQuery.textScalerOf(context);
     return SliverMainAxisGroup(
       slivers: [
@@ -170,55 +167,72 @@ class TxDay extends StatelessWidget {
             );
           },
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          sliver: DecoratedSliver(
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: radius,
-              boxShadow: dark ? null : ApShadow.card,
-            ),
-            sliver: DecoratedSliver(
-              // 深色的細邊線要畫在列的上面，才不會被蓋住。
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                border: dark ? Border.all(color: p.line) : null,
-              ),
-              sliver: SliverList.builder(
-                itemCount: count,
-                itemBuilder: (context, index) {
-                  final first = index == 0, last = index == count - 1;
-                  final content = first
-                      ? row(index)
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Divider(
-                              height: 1,
-                              color: p.line,
-                              indent: 68,
-                              endIndent: 16,
-                            ),
-                            row(index),
-                          ],
-                        );
-                  // 左滑時移開的部分不能跑到卡片外面。
-                  if (!first && !last) return ClipRect(child: content);
-                  return ClipRRect(
-                    borderRadius: BorderRadius.vertical(
-                      top: first ? corner : Radius.zero,
-                      bottom: last ? corner : Radius.zero,
-                    ),
-                    child: content,
-                  );
-                },
-              ),
-            ),
+        TxCard(count: count, row: row),
+      ],
+    );
+  }
+}
+
+/// 裝交易的一張卡，列捲到才建立。
+class TxCard extends StatelessWidget {
+  const TxCard({super.key, required this.count, required this.row});
+
+  final int count;
+  final Widget Function(int index) row;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.ap;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    const corner = Radius.circular(ApCorner.card);
+    const radius = BorderRadius.all(corner);
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      sliver: DecoratedSliver(
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: radius,
+          boxShadow: dark ? null : ApShadow.card,
+        ),
+        sliver: DecoratedSliver(
+          // 深色的細邊線要畫在列的上面，才不會被蓋住。
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: dark ? Border.all(color: p.line) : null,
+          ),
+          sliver: SliverList.builder(
+            itemCount: count,
+            itemBuilder: (context, index) {
+              final first = index == 0, last = index == count - 1;
+              final content = first
+                  ? row(index)
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Divider(
+                          height: 1,
+                          color: p.line,
+                          indent: 68,
+                          endIndent: 16,
+                        ),
+                        row(index),
+                      ],
+                    );
+              // 左滑時移開的部分不能跑到卡片外面。
+              if (!first && !last) return ClipRect(child: content);
+              return ClipRRect(
+                borderRadius: BorderRadius.vertical(
+                  top: first ? corner : Radius.zero,
+                  bottom: last ? corner : Radius.zero,
+                ),
+                child: content,
+              );
+            },
           ),
         ),
-      ],
+      ),
     );
   }
 }

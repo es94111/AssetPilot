@@ -1,5 +1,5 @@
 // 預算頁的判斷：主數字、每個分類會不會超出、設定預算時的建議金額。
-import { routeModel } from './chartRoute';
+import { budgetStatus } from './chartRoute';
 
 export type Phase = 'past' | 'current' | 'future';
 
@@ -17,13 +17,13 @@ export type Headline =
   | { kind: 'pastUnder' | 'pastOver'; amount: number }
   | { kind: 'future'; amount: number };
 
-/** 有總預算時的主數字。判斷和首頁共用 routeModel，兩頁才不會寫出不同的數字。 */
+/** 有總預算時的主數字。判斷和首頁共用 budgetStatus，兩頁才不會寫出不同的數字。 */
 export function headline(home: HeadlineInput): Headline | null {
   const { budget, current } = home;
   if (!budget) return null;
   if (!current && home.daysLeft > 0) return budget.left < 0 ? { kind: 'willOver', amount: -budget.left } : { kind: 'future', amount: budget.left };
-  const { status, excess } = routeModel({ days: home.daysInMonth, daily: home.daily, previousDaily: [], budget, current });
-  if (!current) return status === 'over' || status === 'tight' ? { kind: 'pastOver', amount: excess } : { kind: 'pastUnder', amount: budget.total - home.expense };
+  const { status, excess } = budgetStatus(home);
+  if (!current) return status === 'over' ? { kind: 'pastOver', amount: excess } : { kind: 'pastUnder', amount: budget.total - home.expense };
   if (status === 'over') return { kind: 'over', amount: excess };
   if (status === 'tight') return { kind: 'willOver', amount: excess };
   return { kind: 'left', amount: budget.left, perDay: budget.perDay };

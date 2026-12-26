@@ -16,6 +16,13 @@ test('主數字和首頁相同：還能花的要先扣掉固定支出，超出�
   assert.equal(headline(home({ budget: null })), null);
 });
 
+test('先記好的未來支出也算進去，不會寫出「還能花」負數', () => {
+  // 到今天花了 35,000，另外先記了下週的 8,000 或 12,000。
+  assert.deepEqual(headline(home({ expense: 43000, daily: [35000] })), { kind: 'left', amount: 800, perDay: 1100 });
+  assert.deepEqual(headline(home({ expense: 44500, daily: [35000] })), { kind: 'willOver', amount: 700 });
+  assert.deepEqual(headline(home({ expense: 47000, daily: [35000] })), { kind: 'over', amount: 2000 });
+});
+
 test('過去的月份只比預算，還沒到的月份看可以花多少', () => {
   assert.deepEqual(headline(home({ current: false, daysLeft: 0, fixedLeft: 0 })), { kind: 'pastUnder', amount: 10000 });
   assert.deepEqual(headline(home({ current: false, daysLeft: 0, fixedLeft: 0, expense: 46000 })), { kind: 'pastOver', amount: 1000 });

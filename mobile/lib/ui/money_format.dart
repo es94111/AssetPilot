@@ -66,6 +66,14 @@ String formatMoney(
   );
 }
 
+/// 有金額但不到最小單位時寫 `< 1`，不要看起來像 0。換算成大面額的幣別時會遇到，
+/// 和網頁的 `formatTiny` 相同。
+String formatTiny(num value, {String currency = 'TWD'}) {
+  final text = formatMoney(value, currency: currency);
+  if (value <= 0 || text.contains(RegExp('[1-9]'))) return text;
+  return '< ${formatMoney(text.contains('.') ? 0.01 : 1, currency: currency)}';
+}
+
 /// 圖表軸、句子、放不下的地方：`185.9 萬`、`1.23 億`。未滿一萬寫完整。
 String formatShort(num value, {ApSign sign = ApSign.auto, String mark = ''}) {
   final size = value.abs();

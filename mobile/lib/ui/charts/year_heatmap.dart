@@ -126,7 +126,7 @@ class ApYearHeatmap extends StatelessWidget {
   final ApChartState state;
 
   String _money(num v) =>
-      hidden ? hiddenAmount : formatMoney(v, currency: currency);
+      hidden ? hiddenAmount : formatTiny(v, currency: currency);
 
   static String _iso(DateTime d) => d.toIso8601String().substring(0, 10);
 

@@ -41,6 +41,24 @@ export interface RouteModel {
   top: number;
 }
 
+export interface MonthBudget {
+  /** 這個月全部的支出，包含日期在今天之後、已經先記好的。 */
+  expense: number;
+  /** left 是伺服器算好的：預算減全部支出，再減還沒扣的固定支出。 */
+  budget: { total: number; left: number } | null;
+  current: boolean;
+}
+
+/**
+ * 主數字用的判斷，和 App 的 `home/headline.dart` 相同。航線只畫到今天，不能拿來判斷：
+ * 先記了下週的支出而超過預算時，會寫出「還能花」負數。
+ */
+export function budgetStatus({ expense, budget, current }: MonthBudget): Pick<RouteModel, 'status' | 'excess'> {
+  if (!budget) return { status: 'none', excess: 0 };
+  if (expense > budget.total) return { status: 'over', excess: expense - budget.total };
+  return current && budget.left < 0 ? { status: 'tight', excess: -budget.left } : { status: 'ok', excess: 0 };
+}
+
 const running = (daily: readonly number[]): RouteDay[] => {
   let value = 0;
   return [{ day: 0, value: 0 }, ...daily.map((amount, i) => ({ day: i + 1, value: (value += Number.isFinite(amount) ? amount : 0) }))];

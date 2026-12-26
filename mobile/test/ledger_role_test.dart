@@ -75,6 +75,7 @@ void main() {
         '/api/transactions?month=2026-10',
         '/api/accounts/1/x',
         '/api/dashboard?month=2026-10',
+        '/api/stock-performance?market=TW&format=csv',
       ]) {
         expect(ApiClient.isLedgerDataPath(path), isTrue, reason: path);
       }

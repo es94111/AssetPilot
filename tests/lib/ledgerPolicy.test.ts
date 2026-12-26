@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { canManageLedger, canWriteLedger, resolveLedgerAccess, isLedgerDataPath, ledgerFileUrl } from "../../lib/ledgerPolicy.ts";
 import { safeOAuthReturnTo } from "../../lib/loginReturn.ts";
@@ -79,4 +80,19 @@ test("owner and editor mutations are authorized", () => {
       { allowed: true, role },
     );
   }
+});
+
+test("web, server and app scope the same API paths to the selected ledger", () => {
+  // 三邊各有一份清單。少一條時，看共用帳本的人會拿到自己個人帳本的內容，畫面上看不出來。
+  const listIn = (file: string, start: string, end: string) => {
+    const source = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+    const from = source.indexOf(start);
+    assert.notEqual(from, -1, `${file} 找不到清單`);
+    const paths = source.slice(from, source.indexOf(end, from)).match(/(?<=["'])\/api\/[a-z-/]+(?=["'])/g) ?? [];
+    return [...new Set(paths)].sort();
+  };
+  const web = listIn("lib/ledgerPolicy.ts", "const LEDGER_DATA_API_PREFIXES", "];");
+  assert.ok(web.length > 20);
+  assert.deepEqual(listIn("server/internal/ledger/policy.go", "var dataPaths", "\n}"), web);
+  assert.deepEqual(listIn("mobile/lib/api_client.dart", "_ledgerDataPrefixes = <String>[", "];"), web);
 });

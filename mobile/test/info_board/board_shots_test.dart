@@ -122,6 +122,12 @@ void main() {
       ..add({...webBoard(), 'hasRecordedData': false});
     await page(tester, 'empty', Device.iphone);
     server.down = true;
-    await page(tester, 'failed', Device.iphone);
+    await page(
+      tester,
+      'failed',
+      Device.iphone,
+      // 連不上時會先自己再試一次，過了才說讀不到。
+      act: () => tester.pump(const Duration(seconds: 3)),
+    );
   });
 }

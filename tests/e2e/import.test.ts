@@ -148,6 +148,19 @@ test('手機字級兩倍時，預覽表格不會把整頁撐寬', async ({ authe
   expect(await authedPage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 });
 
+test('讀不到現在的帳戶時不會一直停在比對，也不說會新增哪些', async ({ authedPage: page }) => {
+  await page.route((url) => /^\/api\/(accounts|categories|tags)$/.test(url.pathname), (route) => (route.request().method() === 'GET' ? route.fulfill({ status: 503, json: { error: '暫時沒辦法' } }) : route.fallback()));
+  const section = await openTransactions(page);
+  await section.locator('input[type=file]').setInputFiles({ name: '帳戶.csv', mimeType: 'text/csv', buffer: Buffer.from('\uFEFF帳戶名稱,帳戶類型,初始餘額,幣別\r\n旅行基金,現金,100,TWD\r\n') });
+  await expect(section.getByLabel('檔案裡是什麼資料')).toHaveValue('accounts');
+  await expect(section.getByRole('heading', { name: '會新增 1 筆' })).toBeVisible();
+  await expect(section.getByRole('button', { name: '匯入 1 筆' })).toBeEnabled();
+  await section.locator('input[type=file]').setInputFiles({ name: '交易.csv', mimeType: 'text/csv', buffer: Buffer.from('\uFEFF' + HEADER + row('12', '咖啡')) });
+  await expect(section.getByLabel('檔案裡是什麼資料')).toHaveValue('transactions');
+  await expect(section.getByRole('button', { name: '匯入 1 筆' })).toBeEnabled();
+  await expect(section.getByText('錢包', { exact: true })).toHaveCount(1); // 只在前幾筆的表格裡
+});
+
 test('帳本晚一點才讀到時，選好的檔案不會不見', async ({ authedPage: page }) => {
   await page.route('**/api/ledgers', async (route) => { await new Promise((done) => setTimeout(done, 2500)); await route.continue(); });
   await page.goto('/settings/export');

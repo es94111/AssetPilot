@@ -10,11 +10,11 @@ import { Card } from '@/components/ui/Card';
 import Disclosure from '@/components/ui/Disclosure';
 import { SelectField } from '@/components/ui/Field';
 import { announceTransactionsChanged } from '@/hooks/useTransactionsChanged';
-import { useReferenceData } from '@/hooks/useReferenceData';
+import { useReferenceLoad } from '@/hooks/useReferenceData';
 import { notifyDataChanged, REFERENCE_SCOPE } from '@/lib/clientApi';
 import { readCsv, type CsvFile } from '@/lib/csvRows';
 import { useHideAmounts } from '@/lib/displayPreferences';
-import { loadReference, referenceKey } from '@/lib/referenceData';
+import { referenceKey } from '@/lib/referenceData';
 import { readTextFile } from '@/lib/textFile';
 import { Note } from '../Note';
 import { useLeaveWarning } from '../useLeaveWarning';
@@ -39,8 +39,7 @@ export function ImportPanel({ ledgerId }: { ledgerId: string }) {
   const [hidden] = useHideAmounts();
   const ledger = ledgers.find(({ id }) => id === ledgerId);
   const key = referenceKey(useCurrentUser().user?.id, ledgerId);
-  const reference = useReferenceData(key);
-  useEffect(() => { if (key) loadReference(key).catch(() => {}); }, [key]);
+  const { reference, failed } = useReferenceLoad(key);
 
   const [picked, setPicked] = useState<Picked | null>(null);
   const [moduleKey, setModuleKey] = useState<ModuleKey>('transactions');
@@ -69,9 +68,14 @@ export function ImportPanel({ ledgerId }: { ledgerId: string }) {
     readBooked(dates, ledgerId).then((items) => { if (active) setBooked({ of: sent, items }); }, () => { if (active) setBooked({ of: sent, items: null }); });
     return () => { active = false; };
   }, [sent, module, moduleKey, ledgerId]);
-  const counting = moduleKey === 'transactions' ? booked?.of !== sent : !reference && (moduleKey === 'accounts' || moduleKey === 'categories');
+  const counting = moduleKey === 'transactions' ? booked?.of !== sent : !reference && !failed && (moduleKey === 'accounts' || moduleKey === 'categories');
   const known = moduleKey === 'transactions' ? booked?.of === sent && !!booked.items && !!reference : !module.key.startsWith('stock') && !!reference;
-  const checked = useMemo(() => (picked && sent.length ? withFileRows(checkRows(module, sent, { accounts: reference?.accounts ?? [], categories: reference?.categories ?? [], transactions: booked?.of === sent ? booked.items : null }), picked.fileRows, picked.csv.extra) : null), [picked, sent, module, reference, booked]);
+  const checked = useMemo(() => {
+    if (!picked || !sent.length) return null;
+    const found = withFileRows(checkRows(module, sent, { accounts: reference?.accounts ?? [], categories: reference?.categories ?? [], transactions: booked?.of === sent ? booked.items : null }), picked.fileRows, picked.csv.extra);
+    // 不知道現在有哪些帳戶和分類時，每一個都會像是新的，不能說會新增。
+    return reference ? found : { ...found, accounts: [], categories: [] };
+  }, [picked, sent, module, reference, booked]);
   // 不會匯入的欄位要說出來。股票的檔案有些欄位這裡沒列，但伺服器會用（例如交易 ID），不能說不會匯入。
   const unused = useMemo(() => {
     if (!picked) return [];

@@ -12471,12 +12471,6 @@
     "x-webPath": "ui.appTx.readOnly",
     "x-only": "app"
   },
-  "uiAppTxOpenWeb": "到網頁版",
-  "@uiAppTxOpenWeb": {
-    "description": "Web path: ui.appTx.openWeb",
-    "x-webPath": "ui.appTx.openWeb",
-    "x-only": "app"
-  },
   "uiAppTxSearch": "搜尋",
   "@uiAppTxSearch": {
     "description": "Web path: ui.appTx.search",
@@ -15714,18 +15708,6 @@
   "@uiAppMoreReconcile": {
     "description": "Web path: ui.appMore.reconcile",
     "x-webPath": "ui.appMore.reconcile",
-    "x-only": "app"
-  },
-  "uiAppMoreWeb": "在網頁版使用",
-  "@uiAppMoreWeb": {
-    "description": "Web path: ui.appMore.web",
-    "x-webPath": "ui.appMore.web",
-    "x-only": "app"
-  },
-  "uiAppMoreWebHint": "App 還沒有這些頁面，會打開瀏覽器。",
-  "@uiAppMoreWebHint": {
-    "description": "Web path: ui.appMore.webHint",
-    "x-webPath": "ui.appMore.webHint",
     "x-only": "app"
   },
   "uiAppMoreSettings": "帳號與偏好",
@@ -26450,7 +26432,7 @@
     "x-webPath": "ui.appReports.scheduleHint",
     "x-only": "app"
   },
-  "uiAppReportsHeatmap": "在網頁版看熱力圖",
+  "uiAppReportsHeatmap": "熱力圖",
   "@uiAppReportsHeatmap": {
     "description": "Web path: ui.app.reports.heatmap",
     "x-webPath": "ui.app.reports.heatmap",
@@ -26462,7 +26444,7 @@
     "x-webPath": "ui.app.reports.heatmapHint",
     "x-only": "app"
   },
-  "uiAppReportsBoard": "在網頁版看年度月表",
+  "uiAppReportsBoard": "年度月表",
   "@uiAppReportsBoard": {
     "description": "Web path: ui.appReports.board",
     "x-webPath": "ui.appReports.board",
@@ -27266,12 +27248,6 @@
   "@uiAppSettingsLedgerHasMembers": {
     "description": "Web path: ui.appSettings.ledgerHasMembers",
     "x-webPath": "ui.appSettings.ledgerHasMembers",
-    "x-only": "app"
-  },
-  "uiAppAdminWebHint": "有向外箭頭的，會打開瀏覽器到網頁版處理。",
-  "@uiAppAdminWebHint": {
-    "description": "Web path: ui.appAdmin.webHint",
-    "x-webPath": "ui.appAdmin.webHint",
     "x-only": "app"
   },
   "uiAppAdminPhotosHowTo": "要先在主機上設定照片金鑰，網頁版的「照片」有步驟。",
@@ -37178,12 +37154,6 @@
   "@uiAppHomeInvoicesDo": {
     "description": "Web path: ui.appHome.invoicesDo",
     "x-webPath": "ui.appHome.invoicesDo",
-    "x-only": "app"
-  },
-  "uiAppHomeInvoicesWeb": "會打開網頁版",
-  "@uiAppHomeInvoicesWeb": {
-    "description": "Web path: ui.appHome.invoicesWeb",
-    "x-webPath": "ui.appHome.invoicesWeb",
     "x-only": "app"
   },
   "uiAppHomeUncategorized": "{count} 筆還沒分類",

@@ -18,7 +18,7 @@ import 'entry/login_help.dart';
 import 'entry/login_problem.dart';
 import 'entry/problem_note.dart';
 import 'entry/provider_button.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+import 'about/legal_screen.dart';
 
 /// 登入。天空跟著時段變，只有 Google 與 Passkey 兩條路。
 
@@ -393,11 +393,19 @@ class _Footer extends StatelessWidget {
           children: [
             ApButton.text(
               label: trKey('uiShellMorePrivacy'),
-              onPressed: () => txOpenWeb(context, '/privacy'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LegalScreen(LegalDocument.privacy),
+                ),
+              ),
             ),
             ApButton.text(
               label: trKey('uiShellMoreTerms'),
-              onPressed: () => txOpenWeb(context, '/terms'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const LegalScreen(LegalDocument.terms),
+                ),
+              ),
             ),
           ],
         ),

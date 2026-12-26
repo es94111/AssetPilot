@@ -9,7 +9,7 @@ import '../add/plain_error.dart' show AddRefusal;
 import '../settings/confirm_dialog.dart';
 import '../settings/settings_feed.dart';
 import '../settings/settings_parts.dart';
-import '../transactions/tx_tag_sheet.dart' show txOpenWeb;
+import '../transfer/transfer_screen.dart';
 import 'admin_attention.dart' show Json, adminMs, adminRows;
 import 'admin_parts.dart';
 import 'admin_words.dart';
@@ -149,8 +149,9 @@ class _UsersSectionState extends State<UsersSection> {
             Text(trKey('uiAdminUsersBackupFirst'), style: ApType.body),
             ApButton.text(
               label: trKey('uiAdminToTransfer'),
-              icon: ApIcons.externalLink,
-              onPressed: () => txOpenWeb(context, '/settings/export'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const TransferScreen()),
+              ),
             ),
           ],
         ),

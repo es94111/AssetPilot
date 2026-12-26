@@ -10,6 +10,7 @@ import 'package:assetpilot/screens/ledger_title.dart';
 import 'package:assetpilot/screens/transactions/tx_filter.dart';
 import 'package:assetpilot/screens/transactions/tx_row.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
+import 'package:assetpilot/screens/transfer/transfer_screen.dart';
 import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +18,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accounts/fixture.dart' as acc;
 import 'add/add_harness.dart' as add;
-import 'entry/more_fixture.dart' show catchLinks;
 import 'home/fixture.dart' as home;
 import 'ui/tx_fixture.dart';
 
@@ -125,10 +125,9 @@ void main() {
       expect(find.text('我們家'), findsOneWidget);
     });
 
-    testWidgets('新帳號只有一張大卡，匯入會打開網頁版', (tester) async {
+    testWidgets('新帳號只有一張大卡，匯入打開 App 裡的匯入頁', (tester) async {
       tall(tester);
       blank();
-      final opened = catchLinks(tester);
       await show(tester);
       expect(find.byType(ApCard), findsOneWidget);
       expect(find.text('先記一筆今天花的錢'), findsOneWidget);
@@ -137,7 +136,7 @@ void main() {
       expect(words('本月結餘'), findsOneWidget);
       expect(words('收入'), findsWidgets);
       await tap(tester, importButton);
-      expect(opened.last, '${ApiClient.instance.baseUrl}/settings/export');
+      expect(find.byType(TransferScreen), findsOneWidget);
     });
 
     testWidgets('檢視者看新的帳本：只說還沒有，不叫他記帳', (tester) async {

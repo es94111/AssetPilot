@@ -22,7 +22,7 @@ import 'transactions/tx_list.dart';
 import 'transactions/tx_refs.dart';
 import 'transactions/tx_selection_bar.dart';
 import 'transactions/tx_store.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+import 'transfer/transfer_screen.dart';
 
 enum CashFlowType { income, expense }
 
@@ -539,7 +539,13 @@ class _TransactionsScreenState extends State<TransactionsScreen>
           onAdd: readOnly ? null : _add,
           onImport: readOnly
               ? null
-              : () => unawaited(txOpenWeb(context, '/settings/export')),
+              : () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TransferScreen(),
+                    ),
+                  ),
+                ),
         ),
       ],
     ),

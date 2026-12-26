@@ -2495,9 +2495,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppTxReadOnly => '唯讀';
 
   @override
-  String get uiAppTxOpenWeb => '到網頁版';
-
-  @override
   String get uiAppTxSearch => '搜尋';
 
   @override
@@ -4175,12 +4172,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppMoreReconcile => '對帳';
-
-  @override
-  String get uiAppMoreWeb => '在網頁版使用';
-
-  @override
-  String get uiAppMoreWebHint => 'App 還沒有這些頁面，會打開瀏覽器。';
 
   @override
   String get uiAppMoreSettings => '帳號與偏好';
@@ -6745,13 +6736,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppReportsScheduleHint => '每天、每週或每月寄到你的信箱';
 
   @override
-  String get uiAppReportsHeatmap => '在網頁版看熱力圖';
+  String get uiAppReportsHeatmap => '熱力圖';
 
   @override
   String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多，也可以匯出成檔案';
 
   @override
-  String get uiAppReportsBoard => '在網頁版看年度月表';
+  String get uiAppReportsBoard => '年度月表';
 
   @override
   String get uiAppReportsBoardHint => '一整年每個月的收支與資產，放在同一張表';
@@ -7176,9 +7167,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get uiAppSettingsLedgerHasMembers =>
       '這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。';
-
-  @override
-  String get uiAppAdminWebHint => '有向外箭頭的，會打開瀏覽器到網頁版處理。';
 
   @override
   String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
@@ -9247,9 +9235,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppHomeInvoicesDo => '去確認';
-
-  @override
-  String get uiAppHomeInvoicesWeb => '會打開網頁版';
 
   @override
   String uiAppHomeUncategorized(Object count) {
@@ -12066,9 +12051,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppTxReadOnly => '唯讀';
 
   @override
-  String get uiAppTxOpenWeb => '到網頁版';
-
-  @override
   String get uiAppTxSearch => '搜尋';
 
   @override
@@ -13746,12 +13728,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppMoreReconcile => '對帳';
-
-  @override
-  String get uiAppMoreWeb => '在網頁版使用';
-
-  @override
-  String get uiAppMoreWebHint => 'App 還沒有這些頁面，會打開瀏覽器。';
 
   @override
   String get uiAppMoreSettings => '帳號與偏好';
@@ -16316,13 +16292,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppReportsScheduleHint => '每天、每週或每月寄到你的信箱';
 
   @override
-  String get uiAppReportsHeatmap => '在網頁版看熱力圖';
+  String get uiAppReportsHeatmap => '熱力圖';
 
   @override
   String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多，也可以匯出成檔案';
 
   @override
-  String get uiAppReportsBoard => '在網頁版看年度月表';
+  String get uiAppReportsBoard => '年度月表';
 
   @override
   String get uiAppReportsBoardHint => '一整年每個月的收支與資產，放在同一張表';
@@ -16747,9 +16723,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get uiAppSettingsLedgerHasMembers =>
       '這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。';
-
-  @override
-  String get uiAppAdminWebHint => '有向外箭頭的，會打開瀏覽器到網頁版處理。';
 
   @override
   String get uiAppAdminPhotosHowTo => '要先在主機上設定照片金鑰，網頁版的「照片」有步驟。';
@@ -18818,9 +18791,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppHomeInvoicesDo => '去確認';
-
-  @override
-  String get uiAppHomeInvoicesWeb => '會打開網頁版';
 
   @override
   String uiAppHomeUncategorized(Object count) {

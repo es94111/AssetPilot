@@ -33,7 +33,7 @@ abstract interface class HomeActions {
   /// 記錄信用卡還款。檢視者不能記，是 null。
   void Function()? get openRepay;
 
-  /// 匯入以前的紀錄，App 沒有這一頁，會打開網頁版。
+  /// 匯入以前的紀錄。
   void openImport();
   void openStocks();
   void openGoals();

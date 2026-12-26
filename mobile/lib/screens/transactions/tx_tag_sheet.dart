@@ -5,6 +5,7 @@ import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../models.dart';
 import '../../ui/ui.dart';
+import '../tags/tags_screen.dart';
 
 /// 在瀏覽器打開網頁版的一頁。
 Future<void> txOpenWeb(BuildContext context, String path) async {
@@ -85,6 +86,15 @@ class _TagSheetState extends State<_TagSheet> {
     }
   }
 
+  /// 去標籤頁新增，回來時重讀。
+  Future<void> _manage() async {
+    await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(MaterialPageRoute<void>(builder: (_) => const TagsScreen()));
+    if (mounted) await _load();
+  }
+
   /// true 全部都有、false 都沒有、null 一部分有。
   bool? _original(String id) {
     final count = widget.items
@@ -147,8 +157,8 @@ class _TagSheetState extends State<_TagSheet> {
               ApEmptyState(
                 title: trKey('uiAppTxNoTags'),
                 message: trKey('uiAppTxNoTagsHint'),
-                actionLabel: trKey('uiAppTxOpenWeb'),
-                onAction: () => txOpenWeb(context, '/finance/tags'),
+                actionLabel: trKey('uiShellTabsTags'),
+                onAction: _manage,
               )
             else
               Wrap(

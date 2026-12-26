@@ -384,7 +384,9 @@ Future<void> runAppFlow(WidgetTester tester) async {
     await tester.tap(find.byTooltip('返回').last);
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(accountsTool);
+    // 檢視者的提示蓋在底部導覽上面，功能要捲到畫面中間才點得到。
+    await showOnHome(accountsTool);
+    await tester.pumpAndSettle();
     await tester.tap(accountsTool);
     await tester.pumpAndSettle();
     expectTab('mobileLegacyMore');
@@ -415,6 +417,8 @@ Future<void> runAppFlow(WidgetTester tester) async {
 
     final budgetsTool = inMore('uiShellTabsBudget');
     await tester.scrollUntilVisible(budgetsTool, 140, scrollable: moreScroll);
+    await showOnHome(budgetsTool);
+    await tester.pumpAndSettle();
     await tester.tap(budgetsTool);
     await tester.pumpAndSettle();
     // 唯讀的人只看到還沒有預算，看不到設定與新增，也不教他設定。

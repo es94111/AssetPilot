@@ -140,16 +140,6 @@ IconData sectionIcon(AdminSection section) => switch (section) {
   AdminSection.time => ApIcons.clock,
 };
 
-/// App 裡有的區。其他的打開網頁版。
-const nativeSections = {
-  AdminSection.users,
-  AdminSection.signup,
-  AdminSection.logins,
-  AdminSection.stocks,
-  AdminSection.photos,
-  AdminSection.time,
-};
-
 const _people = [AdminSection.users, AdminSection.signup, AdminSection.logins];
 const _service = [
   AdminSection.email,

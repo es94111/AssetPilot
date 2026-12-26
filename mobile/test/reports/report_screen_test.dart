@@ -2,8 +2,10 @@
 // 舊的伺服器、讀不到時的說明。
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/l10n.dart';
+import 'package:assetpilot/screens/info_board/info_board_screen.dart';
 import 'package:assetpilot/screens/report_schedule_screen.dart';
 import 'package:assetpilot/screens/reports/report_categories.dart';
+import 'package:assetpilot/screens/reports/report_heatmap_screen.dart';
 import 'package:assetpilot/screens/reports_screen.dart';
 import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/ui/ui.dart';
@@ -307,10 +309,7 @@ void main() {
       matching: find.textContaining('禮金/紅包', findRichText: true),
     );
     expect(row, findsOneWidget);
-    expect(
-      tester.widget<RichText>(row).text.toPlainText(),
-      startsWith('其他'),
-    );
+    expect(tester.widget<RichText>(row).text.toPlainText(), startsWith('其他'));
     await tap(tester, row);
     expect(
       find.descendant(of: card, matching: find.text('禮金/紅包')),
@@ -318,9 +317,20 @@ void main() {
     );
   });
 
-  testWidgets('頁尾連到網頁的熱力圖與年度月表', (tester) async {
+  testWidgets('頁尾打開 App 裡的熱力圖與年度月表', (tester) async {
     await open(tester);
-    expect(label('uiAppReportsHeatmap'), findsOneWidget);
-    expect(label('uiAppReportsBoard'), findsOneWidget);
+    for (final (key, page) in [
+      ('uiAppReportsHeatmap', ReportHeatmapScreen),
+      ('uiAppReportsBoard', InfoBoardScreen),
+    ]) {
+      await tester.ensureVisible(label(key));
+      await tester.tap(label(key));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(page), findsOneWidget);
+      Navigator.of(tester.element(find.byType(page))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
   });
 }

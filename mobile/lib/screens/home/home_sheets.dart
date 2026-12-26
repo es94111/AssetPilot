@@ -144,10 +144,6 @@ Future<void> showHomeTodos(
             ApRow(
               leading: Icon(item.icon, size: 22, color: context.ap.warn),
               title: item.text,
-              // App 還沒有發票清單，會離開 App 要先講。
-              subtitle: kind == HomeTodoKind.invoices
-                  ? trKey('uiAppHomeInvoicesWeb')
-                  : null,
               trailing: Text(
                 item.action,
                 style: ApType.body.copyWith(

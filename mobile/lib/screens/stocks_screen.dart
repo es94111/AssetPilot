@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
+import '../l10n.dart';
 import '../ui/ui.dart';
 import 'stock_settings_screen.dart';
 import 'stocks/dividends_tab.dart';
@@ -12,15 +13,16 @@ import 'stocks/invest_models.dart';
 import 'stocks/invest_store.dart';
 import 'stocks/invest_text.dart';
 import 'stocks/invest_title.dart';
+import 'stocks/performance_tab.dart';
 import 'stocks/plans_tab.dart';
 import 'stocks/profit_tab.dart';
 import 'stocks/return_sheet.dart';
 import 'stocks/stock_body.dart';
 import 'stocks/trades_tab.dart';
 
-enum StocksTab { holdings, trades, dividends, profit, plans }
+enum StocksTab { holdings, trades, dividends, profit, performance, plans }
 
-/// 投資：持股、交易、股利、損益、定期定額。
+/// 投資：持股、交易、股利、損益、績效、定期定額。
 ///
 /// 寬度夠時，持股分頁左邊是清單、右邊是個股。
 class StocksScreen extends StatefulWidget {
@@ -138,13 +140,14 @@ class _StocksScreenState extends State<StocksScreen> {
               ApTabs(
                 labels: [
                   for (final tab in StocksTab.values)
-                    investText(switch (tab) {
-                      StocksTab.holdings => 'Holdings',
-                      StocksTab.trades => 'Trades',
-                      StocksTab.dividends => 'Dividends',
-                      StocksTab.profit => 'ProfitTab',
-                      StocksTab.plans => 'Plans',
-                    }),
+                    switch (tab) {
+                      StocksTab.holdings => investText('Holdings'),
+                      StocksTab.trades => investText('Trades'),
+                      StocksTab.dividends => investText('Dividends'),
+                      StocksTab.profit => investText('ProfitTab'),
+                      StocksTab.performance => trKey('uiShellTabsPerformance'),
+                      StocksTab.plans => investText('Plans'),
+                    },
                 ],
                 index: _tab.index,
                 onChanged: (index) => _show(StocksTab.values[index]),
@@ -204,6 +207,7 @@ class _StocksScreenState extends State<StocksScreen> {
       query: _search.text,
       onOpen: _open,
     ),
+    StocksTab.performance => PerformanceTab(store: _store),
     StocksTab.plans => PlansTab(store: _store, query: _search.text),
   };
 

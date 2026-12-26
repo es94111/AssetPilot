@@ -18,6 +18,7 @@ import 'settings/safety_card.dart';
 import 'settings/settings_feed.dart';
 import 'settings/settings_parts.dart';
 import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+import 'transfer/transfer_screen.dart';
 
 /// 帳號與安全：先說現在安不安全，再列登入方式、復原碼、裝置與紀錄，
 /// 最後是個人資料、記帳習慣、登出與刪除帳號。順序和網頁相同。
@@ -178,8 +179,11 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen>
                 SettingRow(
                   name: trKey('uiSettingsDataExport'),
                   hint: trKey('uiSettingsDataExportHint'),
-                  web: true,
-                  onTap: () => txOpenWeb(context, '/settings/export'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const TransferScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),

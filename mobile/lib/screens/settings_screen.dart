@@ -10,6 +10,8 @@ import '../platform/platform_info.dart';
 import '../platform/push_service.dart';
 import '../platform/widget_snapshot_service.dart';
 import '../ui/ui.dart';
+import 'about/credits_screen.dart';
+import 'about/legal_screen.dart';
 import 'admin_screen.dart';
 import 'categories_screen.dart';
 import 'changelog_screen.dart';
@@ -18,10 +20,13 @@ import 'notification_capture_screens.dart';
 import 'report_schedule_screen.dart';
 import 'security_screens.dart';
 import 'settings/account_safety.dart';
+import 'settings/ai/ai_tools_screen.dart';
+import 'settings/api/api_screen.dart';
 import 'settings/phone_notifications_screen.dart';
 import 'settings/settings_feed.dart';
 import 'settings/settings_parts.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
+import 'tags/tags_screen.dart';
+import 'transfer/transfer_screen.dart';
 
 /// 設定的首頁：每一項在哪裡、現在是什麼。分組和順序與網頁相同；
 /// 外觀、漲跌顏色、隱藏金額在這裡就能改。
@@ -89,8 +94,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .push(MaterialPageRoute<void>(builder: (_) => page));
     if (mounted) unawaited(_load());
   }
-
-  void _web(String path) => txOpenWeb(context, path);
 
   String _ledgerName() {
     final id = _api.activeLedgerId;
@@ -239,14 +242,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       SettingRow(
         name: trKey('uiShellTabsTags'),
         hint: trKey('uiSettingsHomeTagsHint'),
-        web: true,
-        onTap: () => _web('/finance/tags'),
+        onTap: () => _push(const TagsScreen()),
       ),
       SettingRow(
         name: trKey('uiShellTabsTransfer'),
         hint: trKey('uiSettingsHomeTransferHint'),
-        web: true,
-        onTap: () => _web('/settings/export'),
+        onTap: () => _push(const TransferScreen()),
       ),
     ],
   );
@@ -257,14 +258,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       SettingRow(
         name: trKey('uiShellTabsAi'),
         hint: trKey('uiSettingsHomeAiHint'),
-        web: true,
-        onTap: () => _web('/settings/mcp'),
+        onTap: () => _push(const AiToolsScreen()),
       ),
       SettingRow(
         name: trKey('uiShellTabsApi'),
         hint: trKey('uiSettingsHomeApiHint'),
-        web: true,
-        onTap: () => _web('/settings/api-integration'),
+        onTap: () => _push(const ApiIntegrationScreen()),
       ),
     ],
   );
@@ -290,18 +289,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         SettingRow(
           name: trKey('uiShellMoreCredits'),
-          web: true,
-          onTap: () => _web('/api-credits'),
+          onTap: () => _push(const CreditsScreen()),
         ),
         SettingRow(
           name: trKey('uiShellMorePrivacy'),
-          web: true,
-          onTap: () => _web('/privacy'),
+          onTap: () => _push(const LegalScreen(LegalDocument.privacy)),
         ),
         SettingRow(
           name: trKey('uiShellMoreTerms'),
-          web: true,
-          onTap: () => _web('/terms'),
+          onTap: () => _push(const LegalScreen(LegalDocument.terms)),
         ),
       ],
     );

@@ -4571,12 +4571,6 @@ abstract class AppLocalizations {
   /// **'唯讀'**
   String get uiAppTxReadOnly;
 
-  /// Web path: ui.appTx.openWeb
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'到網頁版'**
-  String get uiAppTxOpenWeb;
-
   /// Web path: ui.appTx.search
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -7322,18 +7316,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'對帳'**
   String get uiAppMoreReconcile;
-
-  /// Web path: ui.appMore.web
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'在網頁版使用'**
-  String get uiAppMoreWeb;
-
-  /// Web path: ui.appMore.webHint
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'App 還沒有這些頁面，會打開瀏覽器。'**
-  String get uiAppMoreWebHint;
 
   /// Web path: ui.appMore.settings
   ///
@@ -11784,7 +11766,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.reports.heatmap
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'在網頁版看熱力圖'**
+  /// **'熱力圖'**
   String get uiAppReportsHeatmap;
 
   /// Web path: ui.app.reports.heatmapHint
@@ -11796,7 +11778,7 @@ abstract class AppLocalizations {
   /// Web path: ui.appReports.board
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'在網頁版看年度月表'**
+  /// **'年度月表'**
   String get uiAppReportsBoard;
 
   /// Web path: ui.appReports.boardHint
@@ -12512,12 +12494,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。'**
   String get uiAppSettingsLedgerHasMembers;
-
-  /// Web path: ui.appAdmin.webHint
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'有向外箭頭的，會打開瀏覽器到網頁版處理。'**
-  String get uiAppAdminWebHint;
 
   /// Web path: ui.appAdmin.photosHowTo
   ///
@@ -16037,12 +16013,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'去確認'**
   String get uiAppHomeInvoicesDo;
-
-  /// Web path: ui.appHome.invoicesWeb
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'會打開網頁版'**
-  String get uiAppHomeInvoicesWeb;
 
   /// Web path: ui.appHome.uncategorized
   ///

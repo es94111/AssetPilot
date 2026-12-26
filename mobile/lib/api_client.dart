@@ -26,6 +26,8 @@ import 'l10n.dart';
 import 'ledger_changes.dart';
 import 'ledger_clock.dart';
 
+part 'api/transport.dart';
+
 /// API 呼叫失敗時拋出，保留伺服器提供的錯誤訊息。
 class ApiException implements Exception {
   final int statusCode;

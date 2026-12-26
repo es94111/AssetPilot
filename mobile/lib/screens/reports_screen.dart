@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import '../api_client.dart';
 import '../l10n.dart';
 import '../ui/ui.dart';
+import 'info_board/info_board_screen.dart';
 import 'ledger_title.dart';
 import 'plan/plan_widgets.dart';
 import 'report_schedule_screen.dart';
 import 'reports/report_categories.dart';
+import 'reports/report_heatmap_screen.dart';
 import 'reports/report_hero.dart';
 import 'reports/report_model.dart';
 import 'reports/report_moves.dart';
@@ -16,7 +18,6 @@ import 'reports/report_source.dart';
 import 'reports/report_toolbar.dart';
 import 'reports/report_trend.dart';
 import 'transaction_form_screen.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
 
 /// 報表：一句話的答案、每天花多少、花在哪裡、和上一段比差在哪裡。
 class ReportsScreen extends StatefulWidget {
@@ -58,6 +59,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
       ]),
       builder: (context, _) => LayoutBuilder(builder: _body),
     ),
+  );
+
+  void _open(Widget page) => unawaited(
+    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page)),
   );
 
   Widget _body(BuildContext context, BoxConstraints box) {
@@ -207,15 +212,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
         leading: Icon(ApIcons.grid3x3, size: 22, color: context.ap.text2),
         title: trKey('uiAppReportsHeatmap'),
         subtitle: trKey('uiAppReportsHeatmapHint'),
-        trailing: Icon(ApIcons.externalLink, size: 18, color: context.ap.text3),
-        onTap: () => unawaited(txOpenWeb(context, '/finance/reports')),
+        chevron: true,
+        onTap: () => _open(const ReportHeatmapScreen()),
       ),
       ApRow(
         leading: Icon(ApIcons.table2, size: 22, color: context.ap.text2),
         title: trKey('uiAppReportsBoard'),
         subtitle: trKey('uiAppReportsBoardHint'),
-        trailing: Icon(ApIcons.externalLink, size: 18, color: context.ap.text3),
-        onTap: () => unawaited(txOpenWeb(context, '/finance/info-board')),
+        chevron: true,
+        onTap: () => _open(const InfoBoardScreen()),
       ),
     ],
   );

@@ -25,6 +25,7 @@ import 'home/home_hero.dart';
 import 'home/home_sheets.dart';
 import 'home/home_transactions.dart';
 import 'home/home_widgets_sync.dart';
+import 'invoices/invoices_screen.dart';
 import 'ledger_title.dart';
 import 'plan/plan_screen.dart';
 import 'recurring_screen.dart';
@@ -33,8 +34,8 @@ import 'stocks_screen.dart';
 import 'transaction_detail_screen.dart';
 import 'transaction_form_screen.dart';
 import 'transactions/tx_drafts.dart';
-import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
 import 'transactions_screen.dart';
+import 'transfer/transfer_screen.dart';
 
 /// 首頁。資料在 `HomeController`，畫面在 `home/`，這裡只負責組合與換頁。
 class DashboardScreen extends StatefulWidget {
@@ -209,8 +210,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (opened && mounted) unawaited(_home.load());
   }
 
-  Future<void> _openWeb(String path) => txOpenWeb(context, path);
-
   @override
   VoidCallback? get openLedgers => widget.onLedgerChanged == null
       ? null
@@ -233,7 +232,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case HomeTodoKind.recurring:
         openRecurring();
       case HomeTodoKind.invoices:
-        unawaited(_openWeb('/finance/invoices'));
+        _push(const InvoicesScreen());
       case HomeTodoKind.uncategorized:
         _openCategoryId('__uncategorized__');
     }
@@ -397,7 +396,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   @override
-  void openImport() => unawaited(_openWeb('/settings/export'));
+  void openImport() => _push(const TransferScreen());
 
   @override
   void openStocks() => _push(const StocksScreen());

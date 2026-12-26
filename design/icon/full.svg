@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1558a6"/><stop offset="0.55" stop-color="#1b5fae"/><stop offset="1" stop-color="#3a86cc"/></linearGradient>
+<clipPath id="root"><path d="M195.9 787.6A25.4 25.4 0 0 0 222.8 811.5L1449.1 733.2L1536 -512L126 -439.2Z"/></clipPath>
+<radialGradient id="f1" gradientUnits="userSpaceOnUse" cx="752.5" cy="755.9" r="557.5"><stop offset="0.55" stop-color="#f2ad2a"/><stop offset="1" stop-color="#ffcb3d"/></radialGradient>
+<radialGradient id="f2" gradientUnits="userSpaceOnUse" cx="614.4" cy="891.1" r="423.7"><stop offset="0.55" stop-color="#f7bf4a"/><stop offset="1" stop-color="#ffdb78"/></radialGradient>
+<radialGradient id="f3" gradientUnits="userSpaceOnUse" cx="484.5" cy="959.8" r="322"><stop offset="0.55" stop-color="#ffd878"/><stop offset="1" stop-color="#ffedba"/></radialGradient>
+</defs>
+<g id="bg"><rect width="1024" height="1024" fill="url(#sky)"/></g>
+<g id="mid" clip-path="url(#root)">
+<path d="M197.9 813A557.5 557.5 0 0 1 837.6 204.9A25.4 25.4 0 0 1 851.8 247.8A5328 5328 0 0 1 748.9 349.6A146.3 146.3 0 0 1 669.2 388.9A584.7 584.7 0 0 0 240.8 691.2L197.9 813Z" fill="url(#f1)"/>
+<path d="M197.9 813A423.7 423.7 0 0 1 795.3 508A19.3 19.3 0 0 1 796.4 542.2A4049.2 4049.2 0 0 1 699.5 594.2A111.2 111.2 0 0 1 632.9 605.7A444.4 444.4 0 0 0 255.5 733.5L197.9 813Z" fill="url(#f2)"/>
+</g>
+<g id="fg" clip-path="url(#root)">
+<path d="M197.9 813A322 322 0 0 1 699.1 719.7A14.6 14.6 0 0 1 692.5 744.9A3077.4 3077.4 0 0 1 197.9 813Z" fill="url(#f3)"/>
+</g>
+</svg>

@@ -178,7 +178,7 @@ class _EntrySkyPainter extends CustomPainter {
       old.sky != sky || old.ground != ground;
 }
 
-/// 標誌：機長放在暖色的圓角方塊裡，和網頁的 `public/logo.svg` 同一個樣子。
+/// 標誌：藍天圓角方塊裡的三片金色羽翼，和網頁的 `public/logo.svg` 是同一張。
 class EntryMark extends StatelessWidget {
   const EntryMark({super.key, this.size = 104});
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<clipPath id="root"><path d="M233.1 755.2A22.4 22.4 0 0 0 256.9 776.3L1483.2 698L1536 -512L163.2 -471.6Z"/></clipPath>
+<radialGradient id="f1" gradientUnits="userSpaceOnUse" cx="724.3" cy="727.2" r="491.9"><stop offset="0.55" stop-color="#f2ad2a"/><stop offset="1" stop-color="#ffcb3d"/></radialGradient>
+<radialGradient id="f2" gradientUnits="userSpaceOnUse" cx="602.4" cy="846.5" r="373.9"><stop offset="0.55" stop-color="#f7bf4a"/><stop offset="1" stop-color="#ffdb78"/></radialGradient>
+<radialGradient id="f3" gradientUnits="userSpaceOnUse" cx="487.8" cy="907.1" r="284.1"><stop offset="0.55" stop-color="#ffd878"/><stop offset="1" stop-color="#ffedba"/></radialGradient>
+</defs>
+<g id="mid" clip-path="url(#root)">
+<path d="M234.9 777.6A491.9 491.9 0 0 1 799.3 241.1A22.4 22.4 0 0 1 811.8 278.8A4701.3 4701.3 0 0 1 721.1 368.7A129.1 129.1 0 0 1 650.8 403.4A515.9 515.9 0 0 0 272.7 670.1L234.9 777.6Z" fill="url(#f1)"/>
+<path d="M234.9 777.6A373.9 373.9 0 0 1 762 508.4A17 17 0 0 1 763 538.7A3573 3573 0 0 1 677.4 584.6A98.1 98.1 0 0 1 618.7 594.7A392.1 392.1 0 0 0 285.7 707.4L234.9 777.6Z" fill="url(#f2)"/>
+</g>
+<g id="fg" clip-path="url(#root)">
+<path d="M234.9 777.6A284.1 284.1 0 0 1 677.1 695.2A12.9 12.9 0 0 1 671.3 717.5A2715.5 2715.5 0 0 1 234.9 777.6Z" fill="url(#f3)"/>
+</g>
+</svg>

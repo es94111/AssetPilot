@@ -40,7 +40,7 @@ function worker() {
 test('安裝、重新驗證與導覽只快取公開且未轉址的資源', async () => {
   const { emit, cached } = worker();
   await emit('install', {});
-  assert.ok(cached.includes('/icons/icon-192.png'));
+  assert.ok(cached.includes('/icons/icon-192-v9.png'));
   for (const url of ['/offline', '/logo.svg', '/favicon.svg', '/api/users/me', '/dashboard', '/_next/static/app.js']) {
     const mode = ['/offline', '/dashboard'].includes(url) ? 'navigate' : 'same-origin';
     await emit('fetch', { request: { method: 'GET', mode, url: origin + url } });

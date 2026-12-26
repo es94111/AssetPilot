@@ -47,6 +47,7 @@ import UIKit
     WidgetReloadChannel.register(with: registry.registrar(forPlugin: "WidgetReloadChannel"))
     DeepLinkChannel.register(with: registry.registrar(forPlugin: "DeepLinkChannel"))
     PushChannel.register(with: registry.registrar(forPlugin: "PushChannel"))
+    FileExchangeChannel.register(with: registry.registrar(forPlugin: "FileExchangeChannel"))
     if let registrar = registry.registrar(forPlugin: "NotificationCaptureChannel") {
       NotificationCaptureChannel.register(with: registrar)
     }

@@ -723,6 +723,16 @@
     "description": "Web path: ui.settings.methods.unlink",
     "x-webPath": "ui.settings.methods.unlink"
   },
+  "uiSettingsMethodsLinked": "Google 帳號已綁定",
+  "@uiSettingsMethodsLinked": {
+    "description": "Web path: ui.settings.methods.linked",
+    "x-webPath": "ui.settings.methods.linked"
+  },
+  "uiSettingsMethodsLinkFailed": "沒有綁定成功，請再試一次。",
+  "@uiSettingsMethodsLinkFailed": {
+    "description": "Web path: ui.settings.methods.linkFailed",
+    "x-webPath": "ui.settings.methods.linkFailed"
+  },
   "uiSettingsMethodsUnlinkTitle": "解除綁定 Google？",
   "@uiSettingsMethodsUnlinkTitle": {
     "description": "Web path: ui.settings.methods.unlinkTitle",
@@ -903,6 +913,59 @@
   "@uiSettingsCodesAgainTitle": {
     "description": "Web path: ui.settings.codes.againTitle",
     "x-webPath": "ui.settings.codes.againTitle"
+  },
+  "uiSettingsCodesAgainOld": "現在這 {count} 組會馬上失效，紙本和檔案都要換掉",
+  "@uiSettingsCodesAgainOld": {
+    "description": "Web path: ui.settings.codes.againOld",
+    "x-webPath": "ui.settings.codes.againOld",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiSettingsCodesAgainNew": "會給你 10 組新的，只顯示一次",
+  "@uiSettingsCodesAgainNew": {
+    "description": "Web path: ui.settings.codes.againNew",
+    "x-webPath": "ui.settings.codes.againNew"
+  },
+  "uiSettingsCodesUnsure": "沒收到回應。新的可能已經產生，舊的也可能失效了，但這裡拿不到內容。請再產生一次，以最後看到的那一批為準。",
+  "@uiSettingsCodesUnsure": {
+    "description": "Web path: ui.settings.codes.unsure",
+    "x-webPath": "ui.settings.codes.unsure"
+  },
+  "uiSettingsCodesShowTitle": "把復原碼存好",
+  "@uiSettingsCodesShowTitle": {
+    "description": "Web path: ui.settings.codes.showTitle",
+    "x-webPath": "ui.settings.codes.showTitle"
+  },
+  "uiSettingsCodesShowHint": "請立即妥善保存，這些復原碼只會顯示這一次。",
+  "@uiSettingsCodesShowHint": {
+    "description": "Web path: ui.settings.codes.showHint",
+    "x-webPath": "ui.settings.codes.showHint"
+  },
+  "uiSettingsCodesWhere": "可以印出來，或放進密碼管理工具。不要只存在這台裝置，也不要傳給別人。",
+  "@uiSettingsCodesWhere": {
+    "description": "Web path: ui.settings.codes.where",
+    "x-webPath": "ui.settings.codes.where"
+  },
+  "uiSettingsCodesCopy": "複製",
+  "@uiSettingsCodesCopy": {
+    "description": "Web path: ui.settings.codes.copy",
+    "x-webPath": "ui.settings.codes.copy"
+  },
+  "uiSettingsCodesCopied": "已複製",
+  "@uiSettingsCodesCopied": {
+    "description": "Web path: ui.settings.codes.copied",
+    "x-webPath": "ui.settings.codes.copied"
+  },
+  "uiSettingsCodesDone": "我存好了",
+  "@uiSettingsCodesDone": {
+    "description": "Web path: ui.settings.codes.done",
+    "x-webPath": "ui.settings.codes.done"
+  },
+  "uiSettingsCodesCloseAnyway": "抄好了，關掉",
+  "@uiSettingsCodesCloseAnyway": {
+    "description": "Web path: ui.settings.codes.closeAnyway",
+    "x-webPath": "ui.settings.codes.closeAnyway"
   },
   "uiSettingsSessionsTitle": "登入中的裝置",
   "@uiSettingsSessionsTitle": {
@@ -1433,6 +1496,16 @@
     "description": "Web path: settings.account.passkeyTitle",
     "x-webPath": "settings.account.passkeyTitle",
     "x-only": "app"
+  },
+  "settingsAccountReauthConfirm": "用 Passkey 確認",
+  "@settingsAccountReauthConfirm": {
+    "description": "Web path: settings.account.reauth.confirm",
+    "x-webPath": "settings.account.reauth.confirm"
+  },
+  "settingsAccountReauthConfirmed": "已確認是你本人，請在五分鐘內按下面的按鈕繼續。",
+  "@settingsAccountReauthConfirmed": {
+    "description": "Web path: settings.account.reauth.confirmed",
+    "x-webPath": "settings.account.reauth.confirmed"
   },
   "settingsAccountReauthRelogin": "重新登入",
   "@settingsAccountReauthRelogin": {
@@ -13285,6 +13358,101 @@
     "x-webPath": "ui.appSettings.reauth",
     "x-only": "app"
   },
+  "uiAppConfirmTitle": "先確認是你本人",
+  "@uiAppConfirmTitle": {
+    "description": "Web path: ui.appConfirm.title",
+    "x-webPath": "ui.appConfirm.title",
+    "x-only": "app"
+  },
+  "uiAppCodesSave": "存成檔案",
+  "@uiAppCodesSave": {
+    "description": "Web path: ui.appCodes.save",
+    "x-webPath": "ui.appCodes.save",
+    "x-only": "app"
+  },
+  "uiAppCodesSaved": "已存成檔案",
+  "@uiAppCodesSaved": {
+    "description": "Web path: ui.appCodes.saved",
+    "x-webPath": "ui.appCodes.saved",
+    "x-only": "app"
+  },
+  "uiAppCodesCopyFailed": "沒有複製成功，請改存成檔案，或自己抄下來。",
+  "@uiAppCodesCopyFailed": {
+    "description": "Web path: ui.appCodes.copyFailed",
+    "x-webPath": "ui.appCodes.copyFailed",
+    "x-only": "app"
+  },
+  "uiAppCodesWait": "還沒複製也沒存成檔案。關掉後就看不到了，已經抄下來了嗎？",
+  "@uiAppCodesWait": {
+    "description": "Web path: ui.appCodes.wait",
+    "x-webPath": "ui.appCodes.wait",
+    "x-only": "app"
+  },
+  "uiAppLinkGoogleWhy": "綁定後可以用這個 Google 帳號登入。會打開 Google 的頁面，選好帳號後回到這裡。",
+  "@uiAppLinkGoogleWhy": {
+    "description": "Web path: ui.appLinkGoogle.why",
+    "x-webPath": "ui.appLinkGoogle.why",
+    "x-only": "app"
+  },
+  "uiAppLinkGoogleGo": "選擇 Google 帳號",
+  "@uiAppLinkGoogleGo": {
+    "description": "Web path: ui.appLinkGoogle.go",
+    "x-webPath": "ui.appLinkGoogle.go",
+    "x-only": "app"
+  },
+  "uiAppLinkGoogleWait": "請在瀏覽器選好 Google 帳號，完成後會回到這裡。瀏覽器已經關掉的話，按「取消」再選一次。",
+  "@uiAppLinkGoogleWait": {
+    "description": "Web path: ui.appLinkGoogle.wait",
+    "x-webPath": "ui.appLinkGoogle.wait",
+    "x-only": "app"
+  },
+  "uiAppConfirmWhy": "這件事很重要，要先確認是你本人。會打開瀏覽器，請登入同一個帳號，完成後回到這裡繼續。這一頁的內容都會留著。",
+  "@uiAppConfirmWhy": {
+    "description": "Web path: ui.appConfirm.why",
+    "x-webPath": "ui.appConfirm.why",
+    "x-only": "app"
+  },
+  "uiAppConfirmGoogle": "用 Google 確認",
+  "@uiAppConfirmGoogle": {
+    "description": "Web path: ui.appConfirm.google",
+    "x-webPath": "ui.appConfirm.google",
+    "x-only": "app"
+  },
+  "uiAppConfirmWaitClosed": "瀏覽器已經關掉的話，按「取消」再確認一次。",
+  "@uiAppConfirmWaitClosed": {
+    "description": "Web path: ui.appConfirm.waitClosed",
+    "x-webPath": "ui.appConfirm.waitClosed",
+    "x-only": "app"
+  },
+  "uiAppConfirmOtherTitle": "剛才登入的是另一個帳號",
+  "@uiAppConfirmOtherTitle": {
+    "description": "Web path: ui.appConfirm.otherTitle",
+    "x-webPath": "ui.appConfirm.otherTitle",
+    "x-only": "app"
+  },
+  "uiAppConfirmOtherHint": "App 裡還是原本的帳號，什麼都沒有改。請改用 {email} 這個帳號再確認一次。",
+  "@uiAppConfirmOtherHint": {
+    "description": "Web path: ui.appConfirm.otherHint",
+    "x-webPath": "ui.appConfirm.otherHint",
+    "x-only": "app",
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
+  "uiAppConfirmPasskeyHint": "可能是取消了，或等超過五分鐘。什麼都沒有改，再確認一次就可以。",
+  "@uiAppConfirmPasskeyHint": {
+    "description": "Web path: ui.appConfirm.passkeyHint",
+    "x-webPath": "ui.appConfirm.passkeyHint",
+    "x-only": "app"
+  },
+  "uiAppConfirmUnread": "還不能確認身分",
+  "@uiAppConfirmUnread": {
+    "description": "Web path: ui.appConfirm.unread",
+    "x-webPath": "ui.appConfirm.unread",
+    "x-only": "app"
+  },
   "uiAppSettingsOpenWeb": "打開瀏覽器",
   "@uiAppSettingsOpenWeb": {
     "description": "Web path: ui.appSettings.openWeb",
@@ -13297,31 +13465,10 @@
     "x-webPath": "ui.appSettings.passkeyWeb",
     "x-only": "app"
   },
-  "uiAppSettingsCodesWeb": "這件事要在瀏覽器裡做，會先離開 App。登入後按「復原碼」那一區的按鈕。內容只會顯示一次，記得先抄下來或下載。",
-  "@uiAppSettingsCodesWeb": {
-    "description": "Web path: ui.appSettings.codesWeb",
-    "x-webPath": "ui.appSettings.codesWeb",
-    "x-only": "app"
-  },
-  "uiAppSettingsCodesOld": "產生新的以後，現在這 {count} 組會馬上失效。",
-  "@uiAppSettingsCodesOld": {
-    "description": "Web path: ui.appSettings.codesOld",
-    "x-webPath": "ui.appSettings.codesOld",
-    "placeholders": {
-      "count": {}
-    },
-    "x-only": "app"
-  },
   "uiAppSettingsCodesUnread": "讀不到復原碼的狀態",
   "@uiAppSettingsCodesUnread": {
     "description": "Web path: ui.appSettings.codesUnread",
     "x-webPath": "ui.appSettings.codesUnread",
-    "x-only": "app"
-  },
-  "uiAppSettingsGoogleWeb": "這件事要在瀏覽器裡做，會先離開 App。登入後按「綁定 Google 帳號」。做完回到 App 就看得到。",
-  "@uiAppSettingsGoogleWeb": {
-    "description": "Web path: ui.appSettings.googleWeb",
-    "x-webPath": "ui.appSettings.googleWeb",
     "x-only": "app"
   },
   "uiAppSettingsCountries": "TW=台灣,JP=日本,US=美國,CN=中國,HK=香港,MO=澳門,KR=南韓,SG=新加坡,MY=馬來西亞,TH=泰國,VN=越南,PH=菲律賓,ID=印尼,IN=印度,AU=澳洲,NZ=紐西蘭,CA=加拿大,GB=英國,DE=德國,FR=法國,NL=荷蘭,IE=愛爾蘭,CH=瑞士,AT=奧地利,BE=比利時,IT=義大利,ES=西班牙,PT=葡萄牙,SE=瑞典,NO=挪威,FI=芬蘭,DK=丹麥,PL=波蘭,CZ=捷克,TR=土耳其,AE=阿拉伯聯合大公國,BR=巴西,MX=墨西哥,RU=俄羅斯,UA=烏克蘭,IL=以色列,ZA=南非",
@@ -18199,6 +18346,30 @@
   "@uiAppOldServerAct": {
     "description": "Web path: ui.app.old.server.act",
     "x-webPath": "ui.app.old.server.act",
+    "x-only": "app"
+  },
+  "uiAppFileUnreadable": "讀不到這個檔案，請重新選一次。",
+  "@uiAppFileUnreadable": {
+    "description": "Web path: ui.appFile.unreadable",
+    "x-webPath": "ui.appFile.unreadable",
+    "x-only": "app"
+  },
+  "uiAppFileNoRoom": "檔案放不進這支手機，可能是空間不夠。清出一些空間後再試一次。",
+  "@uiAppFileNoRoom": {
+    "description": "Web path: ui.appFile.noRoom",
+    "x-webPath": "ui.appFile.noRoom",
+    "x-only": "app"
+  },
+  "uiAppFileNotSaved": "檔案沒有存好。可能是空間不夠，或那個位置不能存。請換個位置再試一次。",
+  "@uiAppFileNotSaved": {
+    "description": "Web path: ui.appFile.notSaved",
+    "x-webPath": "ui.appFile.notSaved",
+    "x-only": "app"
+  },
+  "uiAppFileNoScreen": "這支手機打不開選檔案的畫面。",
+  "@uiAppFileNoScreen": {
+    "description": "Web path: ui.appFile.noScreen",
+    "x-webPath": "ui.appFile.noScreen",
     "x-only": "app"
   },
   "uiAppOldServerHome": "伺服器還是舊的版本，所以讀不到首頁。請稍後再試，或請管理員更新。記帳和其他頁面照常能用。",

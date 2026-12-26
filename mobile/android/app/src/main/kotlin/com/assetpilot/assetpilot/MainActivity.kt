@@ -18,6 +18,9 @@ class MainActivity : FlutterFragmentActivity() {
     private val widgetChannelName = "assetpilot/widgets"
     private val pushChannelName = "assetpilot/push"
 
+    /** 要和 Activity 一起建立，系統才能把選好的檔案送回來。 */
+    private val files = FileExchange(this)
+
     /** 等著使用者回答要不要允許通知。 */
     private var permissionAnswer: MethodChannel.Result? = null
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -79,6 +82,7 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "assetpilot/files").setMethodCallHandler(files)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "updateDashboard" -> {

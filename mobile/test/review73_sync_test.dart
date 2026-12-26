@@ -8,12 +8,13 @@ import 'package:assetpilot/ledger_clock.dart';
 import 'package:assetpilot/screens/accounts/accounts_store.dart';
 import 'package:assetpilot/screens/accounts/repay_result.dart';
 import 'package:assetpilot/screens/accounts_screen.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'accounts/fixture.dart';
+import 'plugin_mocks.dart';
 
 void main() {
   final save = find.byKey(const ValueKey('account-save'));
@@ -131,7 +132,10 @@ void main() {
   // ── 登入 ─────────────────────────────────────────────────────
 
   testWidgets('上一次登入比較慢的 401，不能把剛登入的人登出', (tester) async {
-    SharedPreferences.setMockInitialValues({'authCookie': 'authToken=old'});
+    // 自己準備假的外掛。整套分份執行時，這一題前面可能沒有別的測試先準備好，
+    // 真的外掛在測試裡不會回答，會一直等到逾時。
+    mockPlugins(tester);
+    FlutterSecureStorage.setMockInitialValues({'authCookie': 'authToken=old'});
     final api = ApiClient.instance;
     await tester.runAsync(api.init);
     final late = Completer<void>();

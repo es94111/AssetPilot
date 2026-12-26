@@ -9,6 +9,7 @@ import { Field } from '@/components/ui/Field';
 import { isValidBackupPassphrase } from '@/lib/backupPassphrase';
 import { confirmIdentity, ReauthNeeded } from '@/lib/reauthClient';
 import { isUnsure, readReply } from '../reply';
+import { sendFile, UploadCut } from '../upload';
 import { useLeaveWarning } from '../useLeaveWarning';
 import { RETURN_TO } from './DatabasePanel';
 import { backupError, type BackupReply } from './request';
@@ -59,14 +60,15 @@ export function RestoreDialog({ file, encrypted, onClose, onBackupFirst, onDone 
     const where = (data: BackupReply) => (data.beforeRestorePath ? ` ${t('features.dataTransfer.database.snapshotLocation', { path: data.beforeRestorePath })}` : '');
     let failed: BackupReply = {};
     try {
-      const res = await fetch('/api/database/import', { method: 'POST', credentials: 'include', cache: 'no-store', body: form });
+      const res = await sendFile('/api/database/import', form);
       const data = await readReply<BackupReply>(res, (status, reply) => {
         failed = reply;
         return backupError(status, reply, t('features.dataTransfer.database.uploadTooLarge'), t('features.dataTransfer.messages.dbRestoreFailed')) + where(reply);
       });
       onDone({ tone: 'good', title: t('ui.transfer.restore.done'), text: t('ui.transfer.restore.doneHint') + where(data), login: true });
     } catch (error) {
-      if (isUnsure(error) || !(error instanceof Error)) onDone({ tone: 'warn', title: t('ui.transfer.restore.unsureTitle'), text: t('ui.transfer.restore.unsure') + where(failed) });
+      if (error instanceof UploadCut) { setError(t('ui.transfer.restore.incomplete')); setStep(''); }
+      else if (isUnsure(error) || !(error instanceof Error)) onDone({ tone: 'warn', title: t('ui.transfer.restore.unsureTitle'), text: t('ui.transfer.restore.unsure') + where(failed) });
       // 已經開始還原才失敗的，副本在哪裡很重要，關掉視窗後也要看得到。
       else if (failed.beforeRestorePath) onDone({ tone: 'bad', title: t('ui.transfer.restore.failed'), text: error.message });
       else { setError(error.message); setStep(''); }

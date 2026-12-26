@@ -144,6 +144,17 @@ void main() {
     expect(server.bundles, hasLength(2));
   });
 
+  testWidgets('下載的資料包少了照片：存好了也要說', (tester) async {
+    server.missingPhotos = 3;
+    await open(tester);
+    await pressFiles(tester, '下載我的資料');
+    expect(has('檔案沒有加密'), findsOneWidget);
+    expect(has('有 3 張照片現在讀不到，沒有放進檔案裡'), findsOneWidget);
+    server.missingPhotos = 0;
+    await pressFiles(tester, '下載我的資料');
+    expect(has('張照片現在讀不到'), findsNothing);
+  });
+
   testWidgets('資料包沒有傳完就斷線：直接說什麼都沒有補回，不用一直查', (tester) async {
     await open(tester);
     for (final cutAt in [0, 1]) {

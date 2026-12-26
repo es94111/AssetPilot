@@ -91,16 +91,16 @@ class BundleJob extends TrackedJob<BundleOrder, BundleReply> {
   /// total 是 0 時連開始傳都還沒有。
   @override
   String? get cutShort =>
-      total == 0 || sent < total ? trKey('uiAppTransferBundleCut') : null;
+      total == 0 || sent < total ? trKey('uiTransferBundleCut') : null;
 
   @override
   String? refusal(ApiException error) =>
-      error.statusCode == 413 ? trKey('uiAppTransferBundleTooLarge') : null;
+      error.statusCode == 413 ? trKey('uiTransferBundleTooLarge') : null;
 
   @override
   String get failedText => trKey('uiAppTransferBundleNotDone');
   @override
-  String get missingText => trKey('uiAppTransferBundleCut');
+  String get missingText => trKey('uiTransferBundleCut');
   @override
   String get unsureText => trKey('uiTransferBundleUnsure');
 }

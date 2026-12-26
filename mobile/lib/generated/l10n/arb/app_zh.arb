@@ -3517,6 +3517,19 @@
     "description": "Web path: ui.transfer.bundle.unsure",
     "x-webPath": "ui.transfer.bundle.unsure"
   },
+  "uiTransferBundleNoPhotos": "有 {count} 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。",
+  "@uiTransferBundleNoPhotos": {
+    "description": "Web path: ui.transfer.bundle.noPhotos",
+    "x-webPath": "ui.transfer.bundle.noPhotos",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferBundleOversize": "這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。",
+  "@uiTransferBundleOversize": {
+    "description": "Web path: ui.transfer.bundle.oversize",
+    "x-webPath": "ui.transfer.bundle.oversize"
+  },
   "uiTransferBundleAsk": "用這個檔案補回資料？",
   "@uiTransferBundleAsk": {
     "description": "Web path: ui.transfer.bundle.ask",
@@ -3707,17 +3720,15 @@
     },
     "x-only": "app"
   },
-  "uiAppTransferBundleCut": "檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。",
-  "@uiAppTransferBundleCut": {
-    "description": "Web path: ui.appTransfer.bundleCut",
-    "x-webPath": "ui.appTransfer.bundleCut",
-    "x-only": "app"
+  "uiTransferBundleCut": "檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。",
+  "@uiTransferBundleCut": {
+    "description": "Web path: ui.transfer.bundle.cut",
+    "x-webPath": "ui.transfer.bundle.cut"
   },
-  "uiAppTransferBundleTooLarge": "這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。",
-  "@uiAppTransferBundleTooLarge": {
-    "description": "Web path: ui.appTransfer.bundleTooLarge",
-    "x-webPath": "ui.appTransfer.bundleTooLarge",
-    "x-only": "app"
+  "uiTransferBundleTooLarge": "這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。",
+  "@uiTransferBundleTooLarge": {
+    "description": "Web path: ui.transfer.bundle.tooLarge",
+    "x-webPath": "ui.transfer.bundle.tooLarge"
   },
   "uiAppTransferBundleNotDone": "這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。",
   "@uiAppTransferBundleNotDone": {
@@ -3735,14 +3746,13 @@
     },
     "x-only": "app"
   },
-  "uiAppTransferBundlePhotos": "有 {count} 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。",
-  "@uiAppTransferBundlePhotos": {
-    "description": "Web path: ui.appTransfer.bundlePhotos",
-    "x-webPath": "ui.appTransfer.bundlePhotos",
+  "uiTransferBundlePhotos": "有 {count} 張照片沒有補回。再用同一個檔案補一次；還是一樣的話，是檔案裡沒有這些照片。",
+  "@uiTransferBundlePhotos": {
+    "description": "Web path: ui.transfer.bundle.photos",
+    "x-webPath": "ui.transfer.bundle.photos",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "app"
+    }
   },
   "uiTransferDatabaseTitle": "備份整個網站",
   "@uiTransferDatabaseTitle": {
@@ -4119,11 +4129,10 @@
     "x-webPath": "ui.appBackup.stuck",
     "x-only": "app"
   },
-  "uiAppBackupIncomplete": "備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。",
-  "@uiAppBackupIncomplete": {
-    "description": "Web path: ui.appBackup.incomplete",
-    "x-webPath": "ui.appBackup.incomplete",
-    "x-only": "app"
+  "uiTransferRestoreIncomplete": "備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。",
+  "@uiTransferRestoreIncomplete": {
+    "description": "Web path: ui.transfer.restore.incomplete",
+    "x-webPath": "ui.transfer.restore.incomplete"
   },
   "uiAppBackupWrongPhrase": "密語不對或檔案不完整，所以沒有還原，資料沒有改變。",
   "@uiAppBackupWrongPhrase": {

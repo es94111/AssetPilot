@@ -212,6 +212,45 @@ test('匯入：同名的欄位在預覽看得到，錯開的列與沒關的引�
   expect((await booked(testUser.id)).map(({ note }) => note)).toEqual(['', '發票已兌']);
 });
 
+test('資料包與整站備份：太大的不上傳，傳到一半斷線說沒有做，少了照片要提醒', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'super');
+  let sent = 0;
+  let answer: 'cut' | 'big' = 'cut';
+  for (const url of ['**/api/database/import', '**/api/account/data-bundle']) {
+    await page.route(url, (route) => {
+      if (route.request().method() === 'GET') return route.fulfill({ body: 'PK', contentType: 'application/zip', headers: { 'X-AssetPilot-Missing-Photos': '2' } });
+      sent += 1;
+      return answer === 'cut' ? route.abort('connectionreset') : route.fulfill({ status: 413, contentType: 'text/html', body: '<html>413</html>' });
+    });
+  }
+  await page.goto('/settings/export');
+  const bundle = page.getByRole('region', { name: '換伺服器，或自己留一份' });
+  await bundle.getByRole('button', { name: '下載我的資料' }).click();
+  await expect(bundle.getByText('有 2 張照片現在讀不到，沒有放進檔案裡')).toBeVisible();
+
+  const restore = async () => {
+    await bundle.locator('input[type=file]').setInputFiles({ name: '我的.zip', mimeType: 'application/zip', buffer: Buffer.from('PK') });
+    await page.getByRole('dialog').getByRole('button', { name: '補回資料' }).click();
+  };
+  await restore();
+  await expect(bundle.getByRole('alert')).toContainText('檔案還沒傳完就斷線了，什麼都沒有補回');
+  answer = 'big';
+  await restore();
+  await expect(bundle.getByRole('alert')).toContainText('這個檔案太大，伺服器不收');
+  expect(sent).toBe(2);
+
+  // 填好的密語留著，可以直接再按一次。
+  answer = 'cut';
+  await page.locator('input[accept=".apb,.sql"]').setInputFiles({ name: 'a.apb', mimeType: 'application/octet-stream', buffer: Buffer.from('APB1') });
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('備份密語').fill('correct horse battery staple');
+  await dialog.getByLabel('輸入「還原」才能繼續').fill('還原');
+  await dialog.getByRole('button', { name: '還原整個網站' }).click();
+  await expect(dialog.getByText('備份沒有傳完，所以沒有還原，資料沒有改變')).toBeVisible();
+  await expect(dialog.getByLabel('備份密語')).toHaveValue('correct horse battery staple');
+  await expect(dialog.getByRole('button', { name: '還原整個網站' })).toBeEnabled();
+});
+
 test('還原、Restic 與個人資料包逾時（504）：都說不確定，並告訴人怎麼確認', async ({ authedPage: page, testUser }) => {
   await setAdminRole(testUser.id, 'super');
   const settings = { enabled: false, intervalHours: 6, retentionDays: 14, minimumSnapshots: 8 };

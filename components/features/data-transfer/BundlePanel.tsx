@@ -8,9 +8,10 @@ import { Card } from '@/components/ui/Card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { announceTransactionsChanged } from '@/hooks/useTransactionsChanged';
 import { ApiResponseError, errorText, notifyDataChanged, REFERENCE_SCOPE } from '@/lib/clientApi';
-import { downloadFrom } from './download';
+import { downloadBundle } from './bundle';
 import { Note } from './Note';
 import { isUnsure, readReply } from './reply';
+import { MAX_UPLOAD, sendFile, UploadCut } from './upload';
 import { useLeaveWarning } from './useLeaveWarning';
 
 /** 個人資料包：把自己的資料和照片裝成一個檔案，可以搬到另一台伺服器。還原只補回缺少的。 */
@@ -18,7 +19,7 @@ export function BundlePanel() {
   const { t } = useT();
   const [busy, setBusy] = useState<'' | 'download' | 'restore'>('');
   const [file, setFile] = useState<File | null>(null);
-  const [outcome, setOutcome] = useState<{ good: boolean; text: string } | null>(null);
+  const [outcome, setOutcome] = useState<{ good: boolean; text: string; warn?: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useLeaveWarning(busy === 'restore');
 
@@ -26,8 +27,8 @@ export function BundlePanel() {
     setBusy('download');
     setOutcome(null);
     try {
-      await downloadFrom('/api/account/data-bundle');
-      setOutcome({ good: true, text: t('ui.transfer.bundle.downloaded') });
+      const warn = await downloadBundle(t);
+      setOutcome({ good: true, text: t('ui.transfer.bundle.downloaded'), warn });
     } catch (error) {
       setOutcome({ good: false, text: error instanceof ApiResponseError && error.status < 500 ? error.message : t('ui.transfer.bundle.downloadFailed') });
     } finally { setBusy(''); }
@@ -38,11 +39,11 @@ export function BundlePanel() {
     setBusy('restore');
     setOutcome(null);
     try {
-      const res = await fetch('/api/account/data-bundle', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/octet-stream' }, body: await chosen.arrayBuffer() });
-      const { message } = await readReply<{ message?: string }>(res, (status, data) => errorText(data, status, t('features.dataTransfer.messages.bundleRestoreFailed')));
-      setOutcome({ good: true, text: message || t('features.dataTransfer.messages.restoreDone') });
+      const res = await sendFile('/api/account/data-bundle', chosen, { 'Content-Type': 'application/octet-stream' });
+      const { message, attachmentsFailed = 0 } = await readReply<{ message?: string; attachmentsFailed?: number }>(res, (status, data) => (status === 413 ? t('ui.transfer.bundle.tooLarge') : errorText(data, status, t('features.dataTransfer.messages.bundleRestoreFailed'))));
+      setOutcome({ good: true, text: message || t('features.dataTransfer.messages.restoreDone'), warn: attachmentsFailed > 0 ? t('ui.transfer.bundle.photos', { count: attachmentsFailed }) : '' });
     } catch (error) {
-      setOutcome({ good: false, text: error instanceof ApiResponseError && !isUnsure(error) ? error.message : t('ui.transfer.bundle.unsure') });
+      setOutcome({ good: false, text: error instanceof UploadCut ? t('ui.transfer.bundle.cut') : error instanceof ApiResponseError && !isUnsure(error) ? error.message : t('ui.transfer.bundle.unsure') });
     } finally {
       setBusy('');
       notifyDataChanged(REFERENCE_SCOPE);
@@ -64,10 +65,11 @@ export function BundlePanel() {
       <div className="flex flex-wrap gap-2 max-tablet:*:w-full">
         <Button type="button" variant="outline" loading={busy === 'download'} disabled={!!busy && busy !== 'download'} onClick={() => void download()}><Download aria-hidden="true" strokeWidth={1.75} />{t('ui.transfer.bundle.download')}</Button>
         <Button type="button" variant="outline" loading={busy === 'restore'} disabled={!!busy && busy !== 'restore'} onClick={() => input.current?.click()}><Upload aria-hidden="true" strokeWidth={1.75} />{t('ui.transfer.bundle.restore')}</Button>
-        <input ref={input} type="file" accept=".zip,application/zip,application/octet-stream" hidden aria-label={t('ui.transfer.bundle.restore')} onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; if (chosen) { setOutcome(null); setFile(chosen); } }} />
+        <input ref={input} type="file" accept=".zip,application/zip,application/octet-stream" hidden aria-label={t('ui.transfer.bundle.restore')} onChange={(event) => { const chosen = event.target.files?.[0]; event.target.value = ''; if (!chosen) return; const big = chosen.size > MAX_UPLOAD; setOutcome(big ? { good: false, text: t('ui.transfer.bundle.tooLarge') } : null); if (!big) setFile(chosen); }} />
       </div>
       {busy && <Note role="status">{t(busy === 'restore' ? 'ui.transfer.bundle.restoring' : 'ui.transfer.bundle.packing')}</Note>}
       {outcome && <Note tone={outcome.good ? 'good' : 'bad'} role={outcome.good ? 'status' : 'alert'}>{outcome.text}</Note>}
+      {outcome?.warn && <Note tone="warn" role="status">{outcome.warn}</Note>}
       {file && (
         <Dialog open onOpenChange={(open) => { if (!open) setFile(null); }}>
           <DialogContent initialFocus={() => document.getElementById('bundle-cancel')}>

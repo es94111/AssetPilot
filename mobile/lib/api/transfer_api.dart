@@ -92,15 +92,20 @@ extension TransferApi on ApiClient {
   }
 
   /// 個人資料包。[ledgerId] 有值時是那本共用帳本的，只有擁有者可以下載。
+  /// 有照片讀不到時檔案照樣給，張數由 [onMissingPhotos] 說。
   Future<DownloadedFile> dataBundle({
     String? ledgerId,
     void Function(int received, int? total)? onProgress,
+    void Function(int count)? onMissingPhotos,
   }) => download(
     ledgerId == null
         ? '/api/account/data-bundle'
         : '/api/account/data-bundle?ledgerId=${Uri.encodeQueryComponent(ledgerId)}',
     fallbackName: 'assetpilot-backup.zip',
     onProgress: onProgress,
+    onHeaders: (headers) => onMissingPhotos?.call(
+      int.tryParse(headers['x-assetpilot-missing-photos'] ?? '') ?? 0,
+    ),
   );
 
   Future<dynamic> restoreDataBundle(

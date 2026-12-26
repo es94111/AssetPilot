@@ -3857,6 +3857,18 @@ abstract class AppLocalizations {
   /// **'沒收到完整的回應，不確定有沒有補完。過幾分鐘再用同一個檔案補一次，已經有的會自動略過。'**
   String get uiTransferBundleUnsure;
 
+  /// Web path: ui.transfer.bundle.noPhotos
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。'**
+  String uiTransferBundleNoPhotos(Object count);
+
+  /// Web path: ui.transfer.bundle.oversize
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。'**
+  String get uiTransferBundleOversize;
+
   /// Web path: ui.transfer.bundle.ask
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -4025,17 +4037,17 @@ abstract class AppLocalizations {
   /// **'已經下載 {done} MB'**
   String uiAppTransferBundleGot(Object done);
 
-  /// Web path: ui.appTransfer.bundleCut
+  /// Web path: ui.transfer.bundle.cut
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。'**
-  String get uiAppTransferBundleCut;
+  String get uiTransferBundleCut;
 
-  /// Web path: ui.appTransfer.bundleTooLarge
+  /// Web path: ui.transfer.bundle.tooLarge
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。'**
-  String get uiAppTransferBundleTooLarge;
+  String get uiTransferBundleTooLarge;
 
   /// Web path: ui.appTransfer.bundleNotDone
   ///
@@ -4049,11 +4061,11 @@ abstract class AppLocalizations {
   /// **'補好了：新增 {imported} 筆，略過 {skipped} 筆已經有的。'**
   String uiAppTransferBundleFromLog(Object imported, Object skipped);
 
-  /// Web path: ui.appTransfer.bundlePhotos
+  /// Web path: ui.transfer.bundle.photos
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'有 {count} 張照片沒有補回。再用同一個檔案補一次，就會補上缺少的照片。'**
-  String uiAppTransferBundlePhotos(Object count);
+  /// **'有 {count} 張照片沒有補回。再用同一個檔案補一次；還是一樣的話，是檔案裡沒有這些照片。'**
+  String uiTransferBundlePhotos(Object count);
 
   /// Web path: ui.transfer.database.title
   ///
@@ -4469,11 +4481,11 @@ abstract class AppLocalizations {
   /// **'中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。'**
   String get uiAppBackupStuck;
 
-  /// Web path: ui.appBackup.incomplete
+  /// Web path: ui.transfer.restore.incomplete
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理主機的人。'**
-  String get uiAppBackupIncomplete;
+  String get uiTransferRestoreIncomplete;
 
   /// Web path: ui.appBackup.wrongPhrase
   ///

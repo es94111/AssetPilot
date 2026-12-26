@@ -8,7 +8,8 @@ import { Field } from '@/components/ui/Field';
 import { useToast } from '@/components/ui/Toast';
 import { apiFetch } from '@/lib/clientApi';
 import { withStepUp } from '@/lib/reauthClient';
-import { downloadFrom } from '../../data-transfer/download';
+import { downloadBundle } from '../../data-transfer/bundle';
+import { Note } from '../../data-transfer/Note';
 import { StepUpError } from '../../settings/Reauth';
 import { useAct } from '../../settings/shared/act';
 import { ledgerUrl, type Ledger } from './model';
@@ -25,6 +26,8 @@ export function DeleteLedger({ ledger, active, onDeleted, onUnsure }: { ledger: 
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [count, setCount] = useState<number | null>(null);
+  // 匯出的檔案少了照片，或大到補不回去。刪除以前一定要知道。
+  const [warn, setWarn] = useState('');
   const removing = useAct(onUnsure), saving = useAct();
   const box = useRef<HTMLDivElement>(null);
   const busy = removing.busy || saving.busy;
@@ -32,12 +35,13 @@ export function DeleteLedger({ ledger, active, onDeleted, onUnsure }: { ledger: 
   const show = () => {
     setTyped('');
     setCount(null);
+    setWarn('');
     removing.clear();
     saving.clear();
     setOpen(true);
     void countTransactions(ledger.id).then(setCount);
   };
-  const save = () => saving.run(() => downloadFrom('/api/account/data-bundle', { ledgerId: ledger.id }), tl('exportFailed'));
+  const save = () => { setWarn(''); return saving.run(async () => setWarn(await downloadBundle(t, ledger.id)), tl('exportFailed')); };
   const remove = async () => {
     const done = await removing.run(() => withStepUp((proof) => fetch(ledgerUrl(ledger.id), {
       method: 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmName: typed.trim(), ...proof }),
@@ -67,6 +71,7 @@ export function DeleteLedger({ ledger, active, onDeleted, onUnsure }: { ledger: 
           <div className="grid gap-2">
             <Button type="button" variant="outline" className="justify-self-start" loading={saving.busy} disabled={removing.busy} onClick={save}>{tl('export')}</Button>
             <StepUpError flush error={saving.error} />
+            {warn && <Note tone="warn" role="status">{warn}</Note>}
           </div>
           <form id="delete-ledger" noValidate onSubmit={(event) => { event.preventDefault(); if (!busy && typed.trim() === ledger.name.trim()) void remove(); }}>
             <Field label={<span className="[overflow-wrap:anywhere]">{tl('confirm', { name: ledger.name })}</span>} hint={tl('confirmHint')} value={typed} autoComplete="off" disabled={busy} onChange={(event) => setTyped(event.target.value)} />

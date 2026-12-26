@@ -118,7 +118,7 @@ class _RestorePageState extends State<RestorePage> {
         final sent = _sent;
         if (mounted && (sent == null || sent.$1 < sent.$2)) {
           await watch.finish();
-          throw AddRefusal(trKey('uiAppBackupIncomplete'));
+          throw AddRefusal(trKey('uiTransferRestoreIncomplete'));
         }
         watch.lost();
         return true;

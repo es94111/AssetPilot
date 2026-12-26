@@ -22,6 +22,9 @@ class BundleDownload extends ChangeNotifier {
   /// 已經收到幾 MB。
   int received = 0;
   ({bool good, String text})? outcome;
+
+  /// 存好了，但少了照片，或大到伺服器補回時不收。
+  List<String> warnings = const [];
   bool _disposed = false;
 
   @override
@@ -36,6 +39,7 @@ class BundleDownload extends ChangeNotifier {
 
   void clear() {
     outcome = null;
+    warnings = const [];
     _tell();
   }
 
@@ -44,12 +48,16 @@ class BundleDownload extends ChangeNotifier {
     busy = true;
     received = 0;
     outcome = null;
+    warnings = const [];
+    var missing = 0, size = 0;
     _tell();
     try {
       final saved = await downloadAndSave(
         ApiClient.instance.dataBundle(
           ledgerId: ledgerId,
+          onMissingPhotos: (count) => missing = count,
           onProgress: (bytes, _) {
+            size = bytes;
             if (bytes >> 20 == received) return;
             received = bytes >> 20;
             _tell();
@@ -58,6 +66,11 @@ class BundleDownload extends ChangeNotifier {
       );
       if (saved) {
         outcome = (good: true, text: trKey('uiTransferBundleDownloaded'));
+        warnings = [
+          if (missing > 0)
+            trKey('uiTransferBundleNoPhotos', {'count': missing}),
+          if (size > BundleJob.maxBytes) trKey('uiTransferBundleOversize'),
+        ];
       }
     } catch (error) {
       outcome = (
@@ -88,6 +101,7 @@ List<Widget> bundleNotes(BundleDownload download) => [
       kind: outcome.good ? NoticeKind.good : NoticeKind.bad,
       live: true,
     ),
+  for (final text in download.warnings) SettingNotice(text, live: true),
 ];
 
 /// 個人資料包：把自己的資料和照片裝成一個檔案，可以搬到另一台伺服器。還原只補回缺少的。
@@ -114,7 +128,7 @@ class BundlePanel extends StatelessWidget {
         : file.size == 0
         ? trKey('uiTransferImportUnreadable')
         : file.size > BundleJob.maxBytes
-        ? trKey('uiAppTransferBundleTooLarge')
+        ? trKey('uiTransferBundleTooLarge')
         : null;
     if (problem != null) {
       _refuse(context, problem);
@@ -220,7 +234,7 @@ class BundlePanel extends StatelessWidget {
       SettingNotice(reply.text, kind: NoticeKind.good, live: true),
       if (reply.photosLost > 0)
         SettingNotice(
-          trKey('uiAppTransferBundlePhotos', {'count': reply.photosLost}),
+          trKey('uiTransferBundlePhotos', {'count': reply.photosLost}),
           live: true,
         ),
     ],

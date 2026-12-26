@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/Card';
 import { BACKUP_ARCHIVE_PREFIX } from '@/lib/backupPassphrase';
 import { mustSignInAgain, ReauthNeeded } from '@/lib/reauthClient';
 import { Note } from '../Note';
+import { MAX_UPLOAD } from '../upload';
 import { PassphraseDialog } from './PassphraseDialog';
 import { RestoreDialog, type RestoreOutcome } from './RestoreDialog';
 
@@ -36,6 +37,8 @@ export function DatabasePanel() {
   }
   async function choose(file: File) {
     if (!(await mayStart())) return;
+    // 加密後會比原本的內容多幾個位元組。
+    if (file.size > MAX_UPLOAD + 1024) { setOutcome({ tone: 'bad', text: t('features.dataTransfer.database.uploadTooLarge') }); return; }
     try {
       const prefix = await file.slice(0, BACKUP_ARCHIVE_PREFIX.length).text();
       setAsking({ file, encrypted: prefix === BACKUP_ARCHIVE_PREFIX });

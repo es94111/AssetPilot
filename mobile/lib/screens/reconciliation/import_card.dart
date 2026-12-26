@@ -90,7 +90,7 @@ class _ImportCardState extends State<ImportCard>
             ),
           ),
           AbsorbPointer(
-            absorbing: _draft.busy,
+            absorbing: _draft.busy || _draft.reading,
             child: AnimatedOpacity(
               opacity: _draft.busy ? .6 : 1,
               duration: MediaQuery.disableAnimationsOf(context)
@@ -105,6 +105,7 @@ class _ImportCardState extends State<ImportCard>
                     child: _FileField(
                       name: file?.name,
                       error: _error(ImportSpot.file),
+                      reading: _draft.reading,
                       onPick: _draft.pick,
                     ),
                   ),
@@ -264,10 +265,12 @@ class _FileField extends StatelessWidget {
   const _FileField({
     required this.name,
     required this.error,
+    required this.reading,
     required this.onPick,
   });
 
   final String? name, error;
+  final bool reading;
   final VoidCallback onPick;
 
   @override
@@ -291,6 +294,7 @@ class _FileField extends StatelessWidget {
                   child: ApButton.outline(
                     label: trKey('uiReconcileImportChoose'),
                     icon: ApIcons.upload,
+                    busy: reading,
                     onPressed: onPick,
                   ),
                 ),
@@ -304,6 +308,7 @@ class _FileField extends StatelessWidget {
                     Expanded(child: Text(name, style: ApType.row)),
                     ApButton.text(
                       label: trKey('uiReconcileImportChange'),
+                      busy: reading,
                       onPressed: onPick,
                     ),
                   ],

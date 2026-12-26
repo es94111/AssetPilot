@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
@@ -43,6 +45,9 @@ class StatementImport extends ChangeNotifier {
   /// 伺服器最多收 10 MB。先擋下來，才不會傳了半天才被拒絕。
   static const _maxBytes = 10 * 1024 * 1024;
 
+  /// 超過這個大小就在背景讀。十萬列要好幾秒，畫面會停住不動。
+  static const _slowBytes = 256 * 1024;
+
   /// 全部帳戶一起比。
   static const all = 'all';
 
@@ -68,6 +73,9 @@ class StatementImport extends ChangeNotifier {
   bool adjusting = false;
   bool skipBad = false;
   bool busy = false;
+
+  /// 正在讀剛選的檔案，只有大檔案才會看到。
+  bool reading = false;
   ImportProblem? problem;
 
   List<DelimitedRow> _rows = const [];
@@ -111,11 +119,12 @@ class StatementImport extends ChangeNotifier {
 
   /// 檔案看不懂，還不能送出。
   bool get blocked =>
+      reading ||
       file?.csv == true &&
-      (openQuote > 0 ||
-          formatProblem != null ||
-          good.isEmpty ||
-          bad.isNotEmpty && !skipBad);
+          (openQuote > 0 ||
+              formatProblem != null ||
+              good.isEmpty ||
+              bad.isNotEmpty && !skipBad);
 
   void chooseAccount(String id) {
     _accountId = id;
@@ -170,17 +179,21 @@ class StatementImport extends ChangeNotifier {
     if (next.card != format?.card) _use(next);
   }
 
-  void _use(StatementFormat next) {
-    if (next.delimiter != format?.delimiter || _rows.isEmpty) {
-      _rows = splitRows(file!.text, next.delimiter);
-    }
-    format = next;
-    headers = headersOf(_rows, next);
-    formatProblem = checkFormat(next, headers);
+  void _use(StatementFormat next) => _show(
+    _readAs(
+      file!.text,
+      next,
+      next.delimiter == format?.delimiter && _rows.isNotEmpty ? _rows : null,
+    ),
+  );
+
+  void _show(_Reading now) {
+    format = now.format;
+    _rows = now.rows;
+    headers = now.headers;
+    formatProblem = now.problem;
+    _read = now.read;
     openQuote = _rows.indexWhere((row) => row.broken) + 1;
-    _read = formatProblem == null
-        ? readStatement(_rows, next, headers: headers)
-        : const [];
     good = [
       for (final row in _read)
         if (row.problem == null) row,
@@ -199,7 +212,7 @@ class StatementImport extends ChangeNotifier {
   }
 
   Future<void> pick() async {
-    if (busy) return;
+    if (busy || reading) return;
     final PickedFile? picked;
     try {
       picked = await FileExchange.instance.pick(extensions: extensions);
@@ -214,18 +227,28 @@ class StatementImport extends ChangeNotifier {
       unawaited(picked.discard());
       return _fail(ImportSpot.file, 'uiReconcileImportTooLarge');
     }
-    final String text;
+    final csv = !_isOfx(picked.name);
+    final saved = csv ? formats.data ?? const <SavedFormat>[] : null;
+    final _Opened opened;
     try {
-      text = decodeText(picked.file.readAsBytesSync());
+      if (picked.size > _slowBytes) {
+        reading = true;
+        _changed();
+        opened = await _openAside(picked.file.path, saved, _card);
+      } else {
+        opened = _openFile(picked.file.path, saved, _card);
+      }
     } catch (_) {
+      reading = false;
       return _fail(ImportSpot.file, 'uiReconcileImportUnreadable');
     } finally {
       unawaited(picked.discard());
     }
-    if (text.trim().isEmpty) {
+    reading = false;
+    if (opened.text.trim().isEmpty) {
       return _fail(ImportSpot.file, 'uiReconcileImportEmptyFile');
     }
-    _open((name: picked.name, text: text, csv: !_isOfx(picked.name)));
+    _open((name: picked.name, text: opened.text, csv: csv), opened);
   }
 
   static bool _isOfx(String name) {
@@ -233,24 +256,20 @@ class StatementImport extends ChangeNotifier {
     return lower.endsWith('.ofx') || lower.endsWith('.qfx');
   }
 
-  void _open(PickedStatement next) {
+  void _open(PickedStatement next, _Opened opened) {
     file = next;
-    garbled = unreadable(next.text);
+    garbled = opened.garbled;
     format = null;
-    formatId = '';
+    formatId = opened.formatId;
     skipBad = false;
     adjusting = false;
     _guessed = false;
     _rows = const [];
-    if (next.csv) {
-      final known = knownFormat(formats.data ?? const [], next.text);
-      _use(
-        known == null
-            ? guessFormat(next.text, card: _card)
-            : fitFormat(known.format!, next.text),
-      );
-      formatId = known?.id ?? '';
-      _guessed = known == null;
+    if (opened.reading case final now?) {
+      _show(now);
+      _guessed = formatId.isEmpty;
+      // 讀檔案的時候帳戶可能才剛讀到。
+      if (_guessed) _guess();
       adjusting = formatProblem != null || good.isEmpty;
     }
     _changed();
@@ -258,7 +277,7 @@ class StatementImport extends ChangeNotifier {
 
   /// 送出比對，回傳這一次的識別碼。沒有比對成時是 null，原因在 [problem]。
   Future<String?> compare() async {
-    if (busy) return null;
+    if (busy || reading) return null;
     final file = this.file, chosen = accountId;
     if (file == null) {
       _fail(ImportSpot.file, 'uiReconcileImportNeedFile');
@@ -386,3 +405,65 @@ class _NotFound implements Exception {
 
   final String text;
 }
+
+/// 照一種格式讀出來的樣子。
+typedef _Reading = ({
+  StatementFormat format,
+  List<DelimitedRow> rows,
+  List<String> headers,
+  ({FormatProblem problem, String column})? problem,
+  List<StatementRow> read,
+});
+
+/// [rows] 是已經用同一個分隔符號切好的。
+_Reading _readAs(
+  String text,
+  StatementFormat format, [
+  List<DelimitedRow>? rows,
+]) {
+  final lines = rows ?? splitRows(text, format.delimiter);
+  final headers = headersOf(lines, format);
+  final problem = checkFormat(format, headers);
+  return (
+    format: format,
+    rows: lines,
+    headers: headers,
+    problem: problem,
+    read: problem == null
+        ? readStatement(lines, format, headers: headers)
+        : const [],
+  );
+}
+
+/// 剛打開的檔案。[reading] 是 null 時是 OFX 或空的檔案；[formatId] 是用了哪一個
+/// 存好的格式，空字串是自動猜的。
+typedef _Opened = ({
+  String text,
+  int garbled,
+  String formatId,
+  _Reading? reading,
+});
+
+/// [saved] 是存好的格式，OFX 不用格式時是 null。
+_Opened _openFile(String path, List<SavedFormat>? saved, bool card) {
+  final text = decodeText(File(path).readAsBytesSync());
+  final csv = saved != null && text.trim().isNotEmpty;
+  final known = csv ? knownFormat(saved, text) : null;
+  return (
+    text: text,
+    garbled: unreadable(text),
+    formatId: known?.id ?? '',
+    reading: csv
+        ? _readAs(
+            text,
+            known == null
+                ? guessFormat(text, card: card)
+                : fitFormat(known.format!, text),
+          )
+        : null,
+  );
+}
+
+/// 放在類別外面，才不會把整個畫面一起送過去。
+Future<_Opened> _openAside(String path, List<SavedFormat>? saved, bool card) =>
+    Isolate.run(() => _openFile(path, saved, card));

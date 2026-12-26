@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/ui.dart';
 import 'invest_models.dart';
 import 'invest_text.dart';
+import 'trade_selection.dart' show PickMark;
 
 /// 買賣的一列。買賣不用紅綠，用文字分辨，顏色只留給賺賠。
 class TradeRow extends StatelessWidget {
@@ -13,6 +14,9 @@ class TradeRow extends StatelessWidget {
     this.named = true,
     this.dated = true,
     this.profit,
+    this.picking = false,
+    this.picked = false,
+    this.onLongPress,
     required this.onTap,
   });
 
@@ -27,6 +31,10 @@ class TradeRow extends StatelessWidget {
 
   /// 這次賣出賺賠多少，不知道時不寫。
   final num? profit;
+
+  /// 正在多選，左邊有勾選圓。股利產生的不能選。
+  final bool picking, picked;
+  final VoidCallback? onLongPress;
   final VoidCallback onTap;
 
   @override
@@ -35,7 +43,8 @@ class TradeRow extends StatelessWidget {
     final what = investText(t.sell ? 'SoldShares' : 'BoughtShares', {
       'count': sharesText(t.shares),
     });
-    return ApRow(
+    final row = ApRow(
+      leading: picking ? PickMark(on: picked, able: !t.fromDividend) : null,
       title: named ? (t.name.isEmpty ? t.symbol : t.name) : what,
       titleNote: named && t.name.isNotEmpty && t.name != t.symbol
           ? t.symbol
@@ -69,6 +78,17 @@ class TradeRow extends StatelessWidget {
               ],
             ),
       onTap: onTap,
+      onLongPress: onLongPress,
+    );
+    if (!picking) return row;
+    return MergeSemantics(
+      child: Semantics(
+        selected: picked,
+        child: ColoredBox(
+          color: picked ? context.ap.accentSoft : context.ap.surface,
+          child: row,
+        ),
+      ),
     );
   }
 }

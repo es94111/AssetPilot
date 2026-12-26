@@ -11562,6 +11562,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiTxNoConnection => '連不上伺服器，請確認網路後再試一次。';
 
   @override
+  String get uiTxDelBody => '刪掉後救不回來。';
+
+  @override
   String uiTxInvoiceIssued(Object date) {
     return '$date 開立';
   }
@@ -11791,6 +11794,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiInvestSplitType => '類型';
 
   @override
+  String get uiInvestDelTrade => '股數、成本和損益會重新計算。';
+
+  @override
+  String get uiInvestSaveForbidden => '你只能看這本帳本，不能修改。請擁有者調整權限。';
+
+  @override
   String get uiInvestListStock => '股票';
 
   @override
@@ -11847,6 +11856,38 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiInvestTradesCost => '費用與稅';
+
+  @override
+  String get uiInvestTradesPickNone => '選要刪除的紀錄';
+
+  @override
+  String uiInvestTradesPickAll(Object count) {
+    return '選取全部 $count 筆';
+  }
+
+  @override
+  String uiInvestTradesPicked(Object count) {
+    return '已選 $count 筆';
+  }
+
+  @override
+  String get uiInvestTradesStop => '取消選取';
+
+  @override
+  String uiInvestTradesDeleteTitle(Object count) {
+    return '刪除這 $count 筆買賣？';
+  }
+
+  @override
+  String get uiInvestTradesAllOrNone => '有一筆不能刪時，全部都不會刪。';
+
+  @override
+  String get uiInvestTradesChanged => '有幾筆剛才在別的地方改過，所以都沒有刪。請關掉後看過再決定。';
+
+  @override
+  String uiInvestTradesDeleted(Object count) {
+    return '已刪除 $count 筆買賣';
+  }
 
   @override
   String get uiInvestDivEmptyNoStock => '先加入股票，才能記股利。';
@@ -12638,6 +12679,41 @@ class AppLocalizationsZh extends AppLocalizations {
   ) {
     return '$name，$date，$count 股，每股 $price。股數、成本和損益會重新計算。';
   }
+
+  @override
+  String get uiAppStockBatchOffline => '連不上網路，還沒有刪。選取都留著，連線後再按一次。';
+
+  @override
+  String get uiAppStockBatchNotSent => '伺服器暫時沒有回應，還沒有刪。選取都留著，等一下再試一次。';
+
+  @override
+  String get uiAppStockBatchUnsure => '沒有收到回應，還不確定有沒有刪掉。請再按一次，會先查清楚，重複按結果也一樣。';
+
+  @override
+  String uiAppStockBatchStill(Object count) {
+    return '沒有收到回應。剛查過，還有 $count 筆在帳上。選取都留著，請再按一次。';
+  }
+
+  @override
+  String get uiAppStockBatchLedger => '這些是另一本帳本的紀錄，請先換回那本帳本再刪。';
+
+  @override
+  String uiAppStockBatchShort(Object name, Object count, Object date) {
+    return '$name：選了 $count 筆買進，刪掉後 $date 的股數會不夠賣。';
+  }
+
+  @override
+  String uiAppStockBatchDayTrade(Object name, Object date, Object count) {
+    return '$name：$date 有現股當沖賣出，選到的 $count 筆買進要留著。';
+  }
+
+  @override
+  String uiAppStockBatchOthers(Object count) {
+    return '還有 $count 檔也一樣。';
+  }
+
+  @override
+  String get uiAppStockBatchKept => '全部都沒有刪，選取都留著。';
 
   @override
   String get uiAppStockSaveUnsure =>
@@ -26453,6 +26529,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiTxNoConnection => '連不上伺服器，請確認網路後再試一次。';
 
   @override
+  String get uiTxDelBody => '刪掉後救不回來。';
+
+  @override
   String uiTxInvoiceIssued(Object date) {
     return '$date 開立';
   }
@@ -26682,6 +26761,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiInvestSplitType => '類型';
 
   @override
+  String get uiInvestDelTrade => '股數、成本和損益會重新計算。';
+
+  @override
+  String get uiInvestSaveForbidden => '你只能看這本帳本，不能修改。請擁有者調整權限。';
+
+  @override
   String get uiInvestListStock => '股票';
 
   @override
@@ -26738,6 +26823,38 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiInvestTradesCost => '費用與稅';
+
+  @override
+  String get uiInvestTradesPickNone => '選要刪除的紀錄';
+
+  @override
+  String uiInvestTradesPickAll(Object count) {
+    return '選取全部 $count 筆';
+  }
+
+  @override
+  String uiInvestTradesPicked(Object count) {
+    return '已選 $count 筆';
+  }
+
+  @override
+  String get uiInvestTradesStop => '取消選取';
+
+  @override
+  String uiInvestTradesDeleteTitle(Object count) {
+    return '刪除這 $count 筆買賣？';
+  }
+
+  @override
+  String get uiInvestTradesAllOrNone => '有一筆不能刪時，全部都不會刪。';
+
+  @override
+  String get uiInvestTradesChanged => '有幾筆剛才在別的地方改過，所以都沒有刪。請關掉後看過再決定。';
+
+  @override
+  String uiInvestTradesDeleted(Object count) {
+    return '已刪除 $count 筆買賣';
+  }
 
   @override
   String get uiInvestDivEmptyNoStock => '先加入股票，才能記股利。';
@@ -27529,6 +27646,41 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   ) {
     return '$name，$date，$count 股，每股 $price。股數、成本和損益會重新計算。';
   }
+
+  @override
+  String get uiAppStockBatchOffline => '連不上網路，還沒有刪。選取都留著，連線後再按一次。';
+
+  @override
+  String get uiAppStockBatchNotSent => '伺服器暫時沒有回應，還沒有刪。選取都留著，等一下再試一次。';
+
+  @override
+  String get uiAppStockBatchUnsure => '沒有收到回應，還不確定有沒有刪掉。請再按一次，會先查清楚，重複按結果也一樣。';
+
+  @override
+  String uiAppStockBatchStill(Object count) {
+    return '沒有收到回應。剛查過，還有 $count 筆在帳上。選取都留著，請再按一次。';
+  }
+
+  @override
+  String get uiAppStockBatchLedger => '這些是另一本帳本的紀錄，請先換回那本帳本再刪。';
+
+  @override
+  String uiAppStockBatchShort(Object name, Object count, Object date) {
+    return '$name：選了 $count 筆買進，刪掉後 $date 的股數會不夠賣。';
+  }
+
+  @override
+  String uiAppStockBatchDayTrade(Object name, Object date, Object count) {
+    return '$name：$date 有現股當沖賣出，選到的 $count 筆買進要留著。';
+  }
+
+  @override
+  String uiAppStockBatchOthers(Object count) {
+    return '還有 $count 檔也一樣。';
+  }
+
+  @override
+  String get uiAppStockBatchKept => '全部都沒有刪，選取都留著。';
 
   @override
   String get uiAppStockSaveUnsure =>

@@ -3,24 +3,28 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
 import 'invest_actions.dart';
+import 'invest_models.dart';
 import 'invest_store.dart';
 import 'invest_text.dart';
 import 'record_rows.dart';
 import 'section_slivers.dart';
 import 'trade_filter.dart';
+import 'trade_list.dart';
 
-/// 全部的買賣，依月份分組，新的在前。
+/// 全部的買賣，依月份分組，新的在前。長按一筆或按「選取」可以一次選好幾筆。
 class TradesTab extends StatefulWidget {
   const TradesTab({
     super.key,
     required this.store,
-    required this.query,
+    required this.list,
     required this.search,
     required this.onClear,
   });
 
   final InvestStore store;
-  final String query;
+
+  /// 目前的條件與選取，頁面的標題與底部也要用。
+  final TradeList list;
 
   /// 搜尋框，跟著內容一起捲。
   final Widget search;
@@ -33,11 +37,8 @@ class TradesTab extends StatefulWidget {
 }
 
 class _TradesTabState extends State<TradesTab> {
-  /// null 是全部。
-  bool? _sell;
-  TradeFilter _filter = const TradeFilter();
-
   InvestStore get _store => widget.store;
+  TradeList get _list => widget.list;
 
   @override
   void initState() {
@@ -52,6 +53,14 @@ class _TradesTabState extends State<TradesTab> {
     sections: [_store.trades],
     slivers: _content,
   );
+
+  void _pick(StockTrade trade) => trade.fromDividend
+      ? apToast(
+          context,
+          investText('FromDividendHint'),
+          kind: ApToastKind.plain,
+        )
+      : _list.toggle(trade);
 
   List<Widget> _content(BuildContext context) {
     final all = _store.trades.data!;
@@ -69,16 +78,9 @@ class _TradesTabState extends State<TradesTab> {
         ),
       ];
     }
-    final rows = [
-      for (final t in all)
-        if ((_sell == null || t.sell == _sell) &&
-            _filter.matches(t) &&
-            matchesStock(widget.query, t.name, t.symbol))
-          t,
-    ];
+    final rows = _list.rows;
     final months = groupByMonth(rows, (t) => t.day);
-    final filtered =
-        _sell != null || !_filter.empty || widget.query.trim().isNotEmpty;
+    final canPick = _list.canPick, picking = _list.picking;
     return [
       SliverToBoxAdapter(child: widget.search),
       SliverPadding(
@@ -91,19 +93,29 @@ class _TradesTabState extends State<TradesTab> {
                 (false, investText('Buy')),
                 (true, investText('Sell')),
               ],
-              value: _sell,
-              onChanged: (sell) => setState(() => _sell = sell),
+              value: _list.sell,
+              onChanged: _list.showSide,
             ),
             TradeFilterChips(
-              filter: _filter,
+              filter: _list.filter,
               trades: all,
               today: _store.today,
-              onChanged: (filter) => setState(() => _filter = filter),
+              onChanged: _list.showOnly,
             ),
             if (rows.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                child: TradeSums(trades: rows, filtered: filtered),
+                padding: const EdgeInsets.fromLTRB(4, 8, 0, 0),
+                child: TradeSums(
+                  trades: rows,
+                  filtered: _list.filtered,
+                  // 正在多選時按鈕留在原位但不能按，清單才不會跳動。
+                  action: canPick
+                      ? ApButton.text(
+                          label: trKey('uiTxSelect'),
+                          onPressed: picking ? null : _list.start,
+                        )
+                      : null,
+                ),
               ),
           ],
         ),
@@ -115,10 +127,7 @@ class _TradesTabState extends State<TradesTab> {
             title: trKey('uiInvestListNoMatch'),
             actionLabel: trKey('uiInvestListClear'),
             onAction: () {
-              setState(() {
-                _sell = null;
-                _filter = const TradeFilter();
-              });
+              _list.clear();
               widget.onClear();
             },
           ),
@@ -132,23 +141,23 @@ class _TradesTabState extends State<TradesTab> {
         ),
         CardListSliver(
           count: trades.length,
-          row: (index) => TradeRow(
-            key: ValueKey(trades[index].id),
-            trade: trades[index],
-            today: _store.today,
-            onTap: () => openTrade(context, _store, trades[index]),
-          ),
+          row: (index) {
+            final trade = trades[index];
+            return TradeRow(
+              key: ValueKey(trade.id),
+              trade: trade,
+              today: _store.today,
+              picking: picking,
+              picked: _list.has(trade),
+              onLongPress: canPick ? () => _pick(trade) : null,
+              onTap: () =>
+                  picking ? _pick(trade) : openTrade(context, _store, trade),
+            );
+          },
         ),
       ],
     ];
   }
-}
-
-bool matchesStock(String query, String name, String symbol) {
-  final words = query.trim().toLowerCase();
-  return words.isEmpty ||
-      name.toLowerCase().contains(words) ||
-      symbol.toLowerCase().contains(words);
 }
 
 /// 依月份分組，月份與裡面的先後都照原本的順序。
@@ -165,8 +174,7 @@ List<(DateTime, List<T>)> groupByMonth<T>(
 }
 
 /// `12 月`，不是今年再加年份。
-String monthText(DateTime month, DateTime today) =>
-    month.year == today.year
+String monthText(DateTime month, DateTime today) => month.year == today.year
     ? investText('Month', {'month': month.month})
     : investText('YearMonth', {'year': month.year, 'month': month.month});
 

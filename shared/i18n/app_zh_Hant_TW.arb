@@ -29535,8 +29535,7 @@
   "uiTxDelBody": "刪掉後救不回來。",
   "@uiTxDelBody": {
     "description": "Web path: ui.tx.del.body",
-    "x-webPath": "ui.tx.del.body",
-    "x-only": "web"
+    "x-webPath": "ui.tx.del.body"
   },
   "uiTxDelConfirm": "刪除",
   "@uiTxDelConfirm": {
@@ -31325,8 +31324,7 @@
   "uiInvestDelTrade": "股數、成本和損益會重新計算。",
   "@uiInvestDelTrade": {
     "description": "Web path: ui.invest.del.trade",
-    "x-webPath": "ui.invest.del.trade",
-    "x-only": "web"
+    "x-webPath": "ui.invest.del.trade"
   },
   "uiInvestDelDividendCash": "入款帳戶的餘額會扣回這筆股利。",
   "@uiInvestDelDividendCash": {
@@ -31355,8 +31353,7 @@
   "uiInvestSaveForbidden": "你只能看這本帳本，不能修改。請擁有者調整權限。",
   "@uiInvestSaveForbidden": {
     "description": "Web path: ui.invest.save.forbidden",
-    "x-webPath": "ui.invest.save.forbidden",
-    "x-only": "web"
+    "x-webPath": "ui.invest.save.forbidden"
   },
   "uiInvestSaveOffline": "連不上網路，還沒有存。內容都留著，連線後再按一次。",
   "@uiInvestSaveOffline": {
@@ -32172,8 +32169,7 @@
   "uiInvestTradesPickNone": "選要刪除的紀錄",
   "@uiInvestTradesPickNone": {
     "description": "Web path: ui.invest.trades.pickNone",
-    "x-webPath": "ui.invest.trades.pickNone",
-    "x-only": "web"
+    "x-webPath": "ui.invest.trades.pickNone"
   },
   "uiInvestTradesPickAll": "選取全部 {count} 筆",
   "@uiInvestTradesPickAll": {
@@ -32181,8 +32177,7 @@
     "x-webPath": "ui.invest.trades.pickAll",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestTradesPicked": "已選 {count} 筆",
   "@uiInvestTradesPicked": {
@@ -32190,8 +32185,7 @@
     "x-webPath": "ui.invest.trades.picked",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestTradesSelection": "已選取的紀錄",
   "@uiInvestTradesSelection": {
@@ -32202,8 +32196,7 @@
   "uiInvestTradesStop": "取消選取",
   "@uiInvestTradesStop": {
     "description": "Web path: ui.invest.trades.stop",
-    "x-webPath": "ui.invest.trades.stop",
-    "x-only": "web"
+    "x-webPath": "ui.invest.trades.stop"
   },
   "uiInvestTradesDeleteTitle": "刪除這 {count} 筆買賣？",
   "@uiInvestTradesDeleteTitle": {
@@ -32211,20 +32204,17 @@
     "x-webPath": "ui.invest.trades.deleteTitle",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestTradesAllOrNone": "有一筆不能刪時，全部都不會刪。",
   "@uiInvestTradesAllOrNone": {
     "description": "Web path: ui.invest.trades.allOrNone",
-    "x-webPath": "ui.invest.trades.allOrNone",
-    "x-only": "web"
+    "x-webPath": "ui.invest.trades.allOrNone"
   },
   "uiInvestTradesChanged": "有幾筆剛才在別的地方改過，所以都沒有刪。請關掉後看過再決定。",
   "@uiInvestTradesChanged": {
     "description": "Web path: ui.invest.trades.changed",
-    "x-webPath": "ui.invest.trades.changed",
-    "x-only": "web"
+    "x-webPath": "ui.invest.trades.changed"
   },
   "uiInvestTradesDeleted": "已刪除 {count} 筆買賣",
   "@uiInvestTradesDeleted": {
@@ -32232,8 +32222,7 @@
     "x-webPath": "ui.invest.trades.deleted",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiInvestListAmount": "金額",
   "@uiInvestListAmount": {
@@ -34574,6 +34563,76 @@
       "count": {},
       "price": {}
     },
+    "x-only": "app"
+  },
+  "uiAppStockBatchOffline": "連不上網路，還沒有刪。選取都留著，連線後再按一次。",
+  "@uiAppStockBatchOffline": {
+    "description": "Web path: ui.app.stock.batchOffline",
+    "x-webPath": "ui.app.stock.batchOffline",
+    "x-only": "app"
+  },
+  "uiAppStockBatchNotSent": "伺服器暫時沒有回應，還沒有刪。選取都留著，等一下再試一次。",
+  "@uiAppStockBatchNotSent": {
+    "description": "Web path: ui.app.stock.batchNotSent",
+    "x-webPath": "ui.app.stock.batchNotSent",
+    "x-only": "app"
+  },
+  "uiAppStockBatchUnsure": "沒有收到回應，還不確定有沒有刪掉。請再按一次，會先查清楚，重複按結果也一樣。",
+  "@uiAppStockBatchUnsure": {
+    "description": "Web path: ui.app.stock.batchUnsure",
+    "x-webPath": "ui.app.stock.batchUnsure",
+    "x-only": "app"
+  },
+  "uiAppStockBatchStill": "沒有收到回應。剛查過，還有 {count} 筆在帳上。選取都留著，請再按一次。",
+  "@uiAppStockBatchStill": {
+    "description": "Web path: ui.app.stock.batchStill",
+    "x-webPath": "ui.app.stock.batchStill",
+    "placeholders": {
+      "count": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppStockBatchLedger": "這些是另一本帳本的紀錄，請先換回那本帳本再刪。",
+  "@uiAppStockBatchLedger": {
+    "description": "Web path: ui.app.stock.batchLedger",
+    "x-webPath": "ui.app.stock.batchLedger",
+    "x-only": "app"
+  },
+  "uiAppStockBatchShort": "{name}：選了 {count} 筆買進，刪掉後 {date} 的股數會不夠賣。",
+  "@uiAppStockBatchShort": {
+    "description": "Web path: ui.app.stock.batchShort",
+    "x-webPath": "ui.app.stock.batchShort",
+    "placeholders": {
+      "name": {},
+      "count": {},
+      "date": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppStockBatchDayTrade": "{name}：{date} 有現股當沖賣出，選到的 {count} 筆買進要留著。",
+  "@uiAppStockBatchDayTrade": {
+    "description": "Web path: ui.app.stock.batchDayTrade",
+    "x-webPath": "ui.app.stock.batchDayTrade",
+    "placeholders": {
+      "name": {},
+      "date": {},
+      "count": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppStockBatchOthers": "還有 {count} 檔也一樣。",
+  "@uiAppStockBatchOthers": {
+    "description": "Web path: ui.app.stock.batchOthers",
+    "x-webPath": "ui.app.stock.batchOthers",
+    "placeholders": {
+      "count": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppStockBatchKept": "全部都沒有刪，選取都留著。",
+  "@uiAppStockBatchKept": {
+    "description": "Web path: ui.app.stock.batchKept",
+    "x-webPath": "ui.app.stock.batchKept",
     "x-only": "app"
   },
   "uiAppStockSaveUnsure": "已經送出，但還不確定有沒有存好。先不要重新輸入，連線後按「查一下有沒有存好」，不會變成兩筆。",

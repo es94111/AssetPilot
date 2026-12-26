@@ -56,8 +56,8 @@
 | 發票 | `screens/invoices/` | 共碼 | 共碼 | 回應遺失時不會記成兩筆 |
 | 對帳 | `screens/reconciliation/` | 共碼 | 共碼 | Big5 檔案、民國年、信用卡正負號 |
 | 年度月表 | `screens/info_board/` | 共碼 | 共碼 | 只看個人帳本、數字和網頁相同、隱藏金額 |
-| 報表月表、投資績效 | `screens/reports/`、`screens/stocks/performance/` | 共碼 | 共碼 | 幣別換算、沒有匯率時的說明 |
-| 匯出匯入、備份與還原 | `screens/transfer/` | 系統的「檔案」畫面，`FileExchangeChannel.swift` | 等效 | 用真手機選檔與存檔、空間不足時的說明 |
+| 報表匯出、熱力圖、投資績效 | `screens/reports/`、`screens/stocks/performance/` | 共碼 | 共碼 | 幣別換算、沒有匯率時的說明 |
+| 匯入匯出、備份與還原 | `screens/transfer/` | 系統的「檔案」畫面，`FileExchangeChannel.swift` | 等效 | 用真手機選檔與存檔、空間不足時的說明 |
 | 公開 API、Webhook、AI 工具 | `screens/settings/{api,ai,connect}/` | iPhone 沒有擋截圖的設定，離開 App 時蓋住密鑰 | 等效 | Android 顯示密鑰時擋截圖，iPhone 離開 App 時蓋住 |
 | 管理後台全部分區 | `screens/admin/` | 共碼 | 共碼 | 唯讀管理員沒有會被拒絕的按鈕 |
 | 確認是本人 | `screens/settings/confirm_identity.dart` | 共碼（系統瀏覽器） | 共碼 | 換了帳號時不建立新帳號 |

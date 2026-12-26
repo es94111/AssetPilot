@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/accounts"
 	"github.com/es94111/AssetPilot/server/internal/apitoken"
 	"github.com/es94111/AssetPilot/server/internal/auth"
@@ -46,7 +47,8 @@ func Register(rt *httpapi.Router, d *core.Deps, suggestion SuggestionActive) {
 	rt.API(group, "DELETE "+one, d.Access.LedgerWrite(h.remove))
 	rt.API(group, "PATCH "+one+"/toggle", d.Access.LedgerWrite(h.toggle))
 	rt.API(group, "POST "+one+"/toggle", d.Access.LedgerWrite(h.toggle)) // 已經上架的 App 用 POST 切換
-	rt.API(group, "POST /api/recurring/process", d.Access.LedgerWrite(h.process))
+	// 先自動補記的話，這裡只剩 0 筆，畫面會說「沒有需要補記的」。
+	rt.API(group, "POST /api/recurring/process", d.Access.LedgerWrite(h.process, access.SkipAutomatic()))
 	if d.Access != nil { // 只核對路由清單的測試沒有權限入口
 		// 是否由 Go 執行由 ledger 用 config.GoRuns 判斷。
 		jobs := d.Ledger.Recurring(h.forUser, h.inTx)

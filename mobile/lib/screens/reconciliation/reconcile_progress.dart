@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../offline/offline_draft_core.dart' show isPersonalLedgerId;
@@ -103,6 +104,9 @@ class ReconcileProgressStore {
   /// 比歷次對帳列得出來的多，再舊的就清掉。
   static const _keep = 60;
 
+  /// 每存一次加一。打開中的結果要跟著換，例如離開再打開後才按「復原」。
+  static final saves = ValueNotifier<int>(0);
+
   static String _keyOf(String ledgerId) =>
       'assetpilot.reconcile-progress:'
       '${isPersonalLedgerId(ledgerId) ? 'personal' : ledgerId}';
@@ -155,6 +159,7 @@ class ReconcileProgressStore {
         _keyOf(ledgerId),
         jsonEncode({...Map.fromEntries(others), id: next._toJson()}),
       );
+      saves.value++;
     } catch (_) {
       // 手機存不下來時，只在這次打開的畫面有效。
     }

@@ -2,12 +2,15 @@ package push
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
+	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/ids"
@@ -27,8 +30,6 @@ const (
 const (
 	nativeTTL     = 12 * time.Hour // 手機離線超過這麼久就不用再送，和瀏覽器推播相同
 	nativeTimeout = 15 * time.Second
-	longestWait   = 30 * time.Second // 對方要求等更久時，這一則就放棄
-	defaultWait   = 10 * time.Second // Google 與 Apple 都要求暫時失敗後至少等這麼久
 )
 
 // alert 是送到手機 App 的內容。
@@ -63,11 +64,8 @@ func testAlert() alert {
 type (
 	goneError      struct{ reason string } // 這台裝置不會再收到，要刪除
 	setupError     struct{ reason string } // 憑證或專案設定有問題，和裝置無關
-	temporaryError struct {                // 對方忙碌，等一下再送
-		reason string
-		wait   time.Duration
-	}
-	rejectedError struct{ reason string } // 其他拒絕，多半是裝置的權杖不對
+	temporaryError struct{ reason string } // 對方明確說現在收不下，下次掃描再送
+	rejectedError  struct{ reason string } // 裝置的權杖不對
 )
 
 func (e goneError) Error() string      { return "裝置已經不能接收：" + e.reason }
@@ -112,30 +110,35 @@ func (s *Service) devicesOf(ctx context.Context, userID string) ([]dbq.PushDevic
 }
 
 // deliverNative 逐一送到每支手機，並更新裝置的狀態。開始後不隨請求或關機取消，和 deliver 相同。
+// 一支手機出錯不影響其他支，資料庫的錯誤最後一起回傳。
 func (s *Service) deliverNative(ctx context.Context, out *result, devices []dbq.PushDevice, a alert) error {
 	ctx = context.WithoutCancel(ctx)
 	phones := s.phones()
+	var errs []error
 	for _, d := range devices {
-		sandbox, err := s.sendNative(ctx, phones[d.Platform], d, a)
-		if err := s.recordNative(ctx, out, d, sandbox, err); err != nil {
-			return err
+		d, err := s.current(ctx, d)
+		if errors.Is(err, pgx.ErrNoRows) { // 等前面的裝置時已經登出或換人登入
+			continue
 		}
+		if err != nil { // 不能確認是誰的手機就不送，留到下次掃描
+			out.failed++
+			out.postponed++
+			errs = append(errs, err)
+			continue
+		}
+		attempt, cancel := context.WithTimeout(ctx, nativeTimeout)
+		sandbox, sent := phones[d.Platform].send(attempt, d, a)
+		cancel()
+		errs = append(errs, s.recordNative(ctx, out, d, sandbox, sent))
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
-// sendNative 送出一則。對方明確說暫時收不下時再試一次；沒有收到回應的不重送，免得變成兩則。
-func (s *Service) sendNative(ctx context.Context, to native, d dbq.PushDevice, a alert) (int64, error) {
-	for retried := false; ; retried = true {
-		attempt, cancel := context.WithTimeout(ctx, nativeTimeout)
-		sandbox, err := to.send(attempt, d, a)
-		cancel()
-		var busy temporaryError
-		if retried || !errors.As(err, &busy) || busy.wait > longestWait {
-			return sandbox, err
-		}
-		s.pause(ctx, busy.wait)
-	}
+// current 重新讀取裝置。已經登出、換人登入或刪除時回傳 pgx.ErrNoRows。
+func (s *Service) current(ctx context.Context, d dbq.PushDevice) (dbq.PushDevice, error) {
+	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+	defer cancel()
+	return dbq.New(s.d.Store.Pool).PushDeviceCurrent(ctx, dbq.PushDeviceCurrentParams{ID: d.ID, Token: d.Token, UserID: d.UserID, Since: s.staleBefore()})
 }
 
 func (s *Service) recordNative(ctx context.Context, out *result, d dbq.PushDevice, sandbox int64, sent error) error {
@@ -154,6 +157,10 @@ func (s *Service) recordNative(ctx context.Context, out *result, d dbq.PushDevic
 	out.failed++
 	if len(out.reasons) < 3 {
 		out.reasons = append(out.reasons, textx.Storable(sent.Error(), 200))
+	}
+	var busy temporaryError
+	if errors.As(sent, &busy) {
+		out.postponed++
 	}
 	var rejected rejectedError
 	if !errors.As(sent, &rejected) { // 設定錯誤、對方忙碌或斷線，不能算在裝置頭上
@@ -187,20 +194,17 @@ func exchange(client *http.Client, req *http.Request) (reply, error) {
 	return reply{res.StatusCode, res.Header, body}, nil
 }
 
-// retryAfter 是對方要求等多久，沒有說就用 defaultWait。
-func retryAfter(h http.Header) time.Duration {
-	if seconds, err := strconv.Atoi(h.Get("Retry-After")); err == nil && seconds > 0 {
-		return max(time.Duration(min(seconds, 3600))*time.Second, defaultWait)
+// credential 整理環境變數裡的憑證檔。部署平台常多留引號，或不能放多行與引號，
+// 所以接受檔案原本的內容或它的 Base64。start 是檔案開頭的文字，看不懂時回傳空字串。
+func credential(raw, start string) string {
+	raw = textx.Trim(strings.Trim(textx.Trim(raw), `"'`))
+	if strings.HasPrefix(raw, start) {
+		return raw
 	}
-	return defaultWait
-}
-
-// pause 等待一段時間，測試會換掉。
-func pause(ctx context.Context, d time.Duration) {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-	case <-timer.C:
+	packed := strings.Join(strings.Fields(strings.NewReplacer(`\r`, "", `\n`, "").Replace(raw)), "") // 有些工具每 76 字換一行
+	decoded, err := base64.RawStdEncoding.DecodeString(strings.TrimRight(packed, "="))
+	if text := textx.Trim(string(decoded)); err == nil && strings.HasPrefix(text, start) {
+		return text
 	}
+	return ""
 }

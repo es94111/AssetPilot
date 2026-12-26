@@ -164,7 +164,7 @@ func TestRestoreQuotedIdentifiers(t *testing.T) {
 	if err := newService(t, db, nil).RestoreSQL(t.Context(), SQLText(text.String()), RestoreOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	diff(t, "還原後", contents(t, db), before)
+	diff(t, "還原後", contents(t, db), forgotten(before))
 	if structure(t, db) != shape {
 		t.Error("還原後結構不同")
 	}

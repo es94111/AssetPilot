@@ -129,7 +129,7 @@ func TestExtremeValuesRoundTrip(t *testing.T) {
 	after := contents(t, db)
 	delete(before, "data_operation_audit_log") // 匯出與還原各留下一筆稽核
 	delete(after, "data_operation_audit_log")
-	diff(t, "還原後", after, before)
+	diff(t, "還原後", after, forgotten(before))
 	if structure(t, db) != shape {
 		t.Error("結構改變")
 	}

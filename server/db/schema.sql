@@ -3028,14 +3028,6 @@ ALTER TABLE ONLY public.notification_capture_grants
 
 
 --
--- Name: push_devices push_devices_user_fk; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.push_devices
-    ADD CONSTRAINT push_devices_user_fk FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
 -- Name: reconciliation_items reconciliation_items_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 

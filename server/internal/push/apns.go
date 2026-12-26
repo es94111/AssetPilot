@@ -62,9 +62,10 @@ func newAPNs(env config.Env, client *http.Client, now func() time.Time) (*apns, 
 		return nil, errors.New("APNS_TOPIC 要填 App 的 Bundle ID")
 	}
 	// 部署平台常把多行的值存成一行，換行寫成 \n。
-	key, err := jwt.ParseECPrivateKeyFromPEM([]byte(strings.ReplaceAll(raw, `\n`, "\n")))
-	if err != nil {
-		return nil, errors.New("APNS_KEY 要填 .p8 檔案的完整內容") // 不帶出原本的錯誤，免得露出金鑰
+	pem := strings.NewReplacer(`\r`, "", `\n`, "\n").Replace(credential(raw, "-----BEGIN"))
+	key, err := jwt.ParseECPrivateKeyFromPEM([]byte(pem))
+	if err != nil { // 不帶出原本的錯誤，免得露出金鑰
+		return nil, errors.New("APNS_KEY 要填 .p8 檔案的完整內容（換行可以寫成 \\n），或整個檔案的 Base64")
 	}
 	return &apns{keyID: keyID, teamID: teamID, topic: topic, key: key, http: client, now: now}, nil
 }
@@ -96,8 +97,13 @@ func (a *apns) send(ctx context.Context, d dbq.PushDevice, m alert) (int64, erro
 		return d.Sandbox, err
 	}
 	other := 1 - d.Sandbox
-	if a.push(ctx, d, other, m) == nil {
+	again := a.push(ctx, d, other, m)
+	if again == nil {
 		return other, nil
+	}
+	var busy temporaryError
+	if errors.As(again, &busy) { // 還不知道是不是屬於這個環境，不能怪裝置
+		return d.Sandbox, again
 	}
 	return d.Sandbox, err
 }
@@ -165,12 +171,12 @@ func apnsFailure(res reply, registered int64) error {
 		return goneError{reason}
 	case failure.Reason == "ExpiredProviderToken":
 		return errTokenExpired
-	case failure.Reason == badDeviceToken, failure.Reason == "DeviceTokenNotForTopic":
+	case failure.Reason == badDeviceToken:
 		return rejectedError{reason}
 	case failure.Reason == "TooManyProviderTokenUpdates":
 		return setupError{reason}
 	case res.status == http.StatusTooManyRequests, res.status >= 500:
-		return temporaryError{reason, retryAfter(res.header)}
+		return temporaryError{reason}
 	}
-	return setupError{reason}
+	return setupError{reason} // 包括 DeviceTokenNotForTopic：多半是 APNS_TOPIC 填錯，不是裝置的問題
 }

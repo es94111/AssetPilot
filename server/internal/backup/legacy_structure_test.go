@@ -76,7 +76,7 @@ func TestLegacyStructureRoundTrip(t *testing.T) {
 				if err := newService(t, target, nil).RestoreSQL(t.Context(), openFile(t, file), RestoreOptions{}); err != nil {
 					t.Fatal(err)
 				}
-				diff(t, from, contents(t, target), want)
+				diff(t, from, contents(t, target), forgotten(want))
 				if structure(t, target) != structure(t, source) {
 					t.Error("還原後的結構和原本不同")
 				}

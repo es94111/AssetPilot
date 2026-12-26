@@ -214,5 +214,5 @@ func TestMigrationRestores(t *testing.T) {
 	if err := newService(t, target, nil).RestoreSQL(t.Context(), payload.SQL, RestoreOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	diff(t, "搬遷", contents(t, target), contents(t, source))
+	diff(t, "搬遷", contents(t, target), forgotten(contents(t, source)))
 }

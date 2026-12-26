@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,11 +38,13 @@ const (
 	statusNoSubscription = "skipped_no_subscription"
 	statusCompleted      = "completed"
 	statusFailed         = "failed"
+	statusPostponed      = "postponed" // 手機的推播服務暫時收不下，下次掃描再送
 )
 
 type result struct {
 	status                     string
 	delivered, expired, failed int
+	postponed                  int      // failed 裡確定沒有送出、可以再送的手機
 	reasons                    []string // 最多三個
 }
 
@@ -54,7 +57,8 @@ func (r result) reason() string {
 
 // dispatch 對應 dispatchPushEvent：依序檢查種類開關、訂閱、是否送過，再發送。
 //
-// 沒有訂閱時不留紀錄，之後訂閱仍收得到。送過就算失敗也不重試。
+// 沒有訂閱時不留紀錄，之後訂閱仍收得到。送過就算失敗也不重試，只有一個例外：
+// 只送手機，而且推播服務明確說暫時收不下時取消紀錄，下次掃描再送。
 func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event Event) (result, error) {
 	q := dbq.New(s.d.Store.Pool)
 	allowed, err := preferences(ctx, q, userID)
@@ -101,20 +105,28 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 	out.settle()
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	if err != nil {
-		return out, joinFinish(err, q.PushFinish(ctx, dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(err.Error(), 500)}))
+	if len(subscriptions) == 0 && out.delivered == 0 && out.postponed > 0 && out.postponed == out.failed {
+		out.status = statusPostponed
+		return out, joinFinish(err, q.PushUnclaim(ctx, id))
 	}
-	if out.status == statusNoSubscription { // 登記之後訂閱剛好換人或刪除，讓這則以後還能送
+	if err == nil && out.status == statusNoSubscription { // 登記之後訂閱剛好換人或刪除，讓這則以後還能送
 		return out, q.PushUnclaim(ctx, id)
 	}
-	record := dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(strings.Join(out.reasons, "；"), 500)}
-	if out.delivered > 0 {
+	reasons := out.reasons
+	if err != nil {
+		reasons = append(slices.Clip(reasons), err.Error())
+	}
+	record := dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(strings.Join(reasons, "；"), 500)}
+	if out.delivered > 0 { // 有裝置收到就算送達，狀態寫不進資料庫也一樣
 		record.SendStatus, record.Delivered = "success", 1
 	}
-	return out, q.PushFinish(ctx, record)
+	return out, joinFinish(err, q.PushFinish(ctx, record))
 }
 
 func joinFinish(err, finish error) error {
+	if err == nil {
+		return finish
+	}
 	if finish != nil {
 		return fmt.Errorf("%w（發送紀錄也無法更新：%w）", err, finish)
 	}

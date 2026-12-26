@@ -98,7 +98,7 @@ func TestDeleteLeavesNothingBehind(t *testing.T) {
 	}
 }
 
-// ADM-06：每張表留下與刪除的資料和 Node 相同，只差 Node 漏刪的三張表。
+// ADM-06：每張表留下與刪除的資料和 Node 相同，只差 Node 漏刪的三張表，以及它不認得的手機通知。
 func TestDeleteMatchesNode(t *testing.T) {
 	t.Parallel()
 	byNode, byGo := people(t), people(t)
@@ -117,7 +117,7 @@ func TestDeleteMatchesNode(t *testing.T) {
 		table, _, _ := strings.Cut(row, " ")
 		missed[table]++
 	}
-	if len(onlyGo) > 0 || len(missed) != 3 || missed["api_tokens"] != 1 || missed["webhook_subscriptions"] != 1 || missed["webhook_deliveries"] != 1 {
+	if len(onlyGo) > 0 || len(missed) != 4 || missed["push_devices"] != 1 || missed["api_tokens"] != 1 || missed["webhook_subscriptions"] != 1 || missed["webhook_deliveries"] != 1 {
 		t.Errorf("只在 Node：%v\n只在 Go：%v", onlyNode, onlyGo)
 	}
 }

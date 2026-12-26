@@ -35,6 +35,17 @@ func EnsureInvoiceSchema(ctx context.Context, tx pgx.Tx) error {
 	return err
 }
 
+// ForgetPhones 清空手機通知的登記。備份裡已經登出的登入會變回有效，手機也可能換了人用，
+// 照著備份送會通知到別人。App 下次打開就會重新登記。
+func ForgetPhones(ctx context.Context, tx pgx.Tx) error {
+	var exists bool
+	if err := tx.QueryRow(ctx, "SELECT to_regclass('public.push_devices') IS NOT NULL").Scan(&exists); err != nil || !exists {
+		return err
+	}
+	_, err := tx.Exec(ctx, "DELETE FROM public.push_devices")
+	return err
+}
+
 // ApplyUpgrades 補上備份建立之後才新增的欄位與資料表。備份連要修改的資料表都沒有時略過那一版，
 // 留給 VerifySchemaIn 列出缺少什麼。
 func ApplyUpgrades(ctx context.Context, tx pgx.Tx) error {

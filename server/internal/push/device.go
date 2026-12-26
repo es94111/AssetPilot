@@ -130,8 +130,8 @@ func (h handlers) testDevice(r *http.Request, id auth.Identity) (*httpapi.Respon
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), nativeTimeout)
 	defer cancel()
 	var out result
-	sandbox, sent := to.send(ctx, d, testAlert()) // 有人在等，對方忙碌時不重試
-	if err := h.s.recordNative(r.Context(), &out, d, sandbox, sent); err != nil {
+	sandbox, sent := to.send(ctx, d, testAlert()) // 使用者可以再按一次
+	if err := h.s.recordNative(context.WithoutCancel(r.Context()), &out, d, sandbox, sent); err != nil {
 		return nil, err
 	}
 	if sent != nil {

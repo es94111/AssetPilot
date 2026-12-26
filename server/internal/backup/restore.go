@@ -326,13 +326,15 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 			return err
 		}
 	}
-	if !bookkeeping {
-		return nil
+	if bookkeeping {
+		if err := store.EnsureInvoiceSchema(ctx, tx); err != nil {
+			return err
+		}
+		if err := store.ApplyUpgrades(ctx, tx); err != nil {
+			return err
+		}
 	}
-	if err := store.EnsureInvoiceSchema(ctx, tx); err != nil {
-		return err
-	}
-	return store.ApplyUpgrades(ctx, tx)
+	return store.ForgetPhones(ctx, tx)
 }
 
 // errLockLost 是 WithRestoreLock 取消 ctx 的原因。

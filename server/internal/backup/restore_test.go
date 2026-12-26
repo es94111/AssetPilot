@@ -116,6 +116,8 @@ func TestRoundTripWithNode(t *testing.T) {
 				node(t, target, "import", file)
 			} else if err := newService(t, target, nil).RestoreSQL(t.Context(), openFile(t, file), RestoreOptions{}); err != nil {
 				t.Fatal(err)
+			} else {
+				want = forgotten(want)
 			}
 			diff(t, c.name, contents(t, target), want)
 			if structure(t, target) != structure(t, source) {
@@ -257,7 +259,30 @@ func TestFailedRestoreChangesNothing(t *testing.T) {
 	if err := service.RestoreSQL(t.Context(), SQLText(sql), RestoreOptions{DropIntroducedTables: []string{"local_only"}}); err != nil {
 		t.Fatal("同一份備份最後要能還原：", err)
 	}
-	diff(t, "還原成功", contents(t, s), contents(t, origin))
+	diff(t, "還原成功", contents(t, s), forgotten(contents(t, origin)))
+}
+
+// 備份裡的登入可能之後才登出，手機也可能換了人用。還原後不能照著備份通知，要等 App 重新登記。
+func TestRestoreForgetsPhones(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	testdb.User(t, s, "before")
+	testdb.User(t, s, "after")
+	testdb.Exec(t, s, "INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, login_at) VALUES ('a', 'before', '', '', '', 1), ('b', 'after', '', '', '', 1)")
+	testdb.Exec(t, s, "INSERT INTO push_devices (id, user_id, session_id, platform, token, created_at, updated_at) VALUES ('d', 'before', 'a', 'android', 'same-phone', 1, 1)")
+	service := newService(t, s, nil)
+	sql := dumpText(t, service, SQLOptions{})
+	testdb.Exec(t, s, "UPDATE login_sessions SET revoked_at = 5 WHERE id = 'a'")
+	testdb.Exec(t, s, "UPDATE push_devices SET user_id = 'after', session_id = 'b'")
+	if err := service.RestoreSQL(t.Context(), SQLText(sql), RestoreOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM login_sessions WHERE id = 'a' AND revoked_at = 0"); n != 1 {
+		t.Fatal("測試的前提不成立")
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM push_devices"); n != 0 {
+		t.Errorf("還原後留下 %d 支手機", n)
+	}
 }
 
 // 舊版備份沒有發票、手機通知和 AI 工具的逐項權限：還原後要補齊結構，也不能留下目前的內容。

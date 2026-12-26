@@ -113,6 +113,12 @@ WHERE d.user_id = @user_id AND d.updated_at >= @since
   AND EXISTS (SELECT FROM login_sessions s WHERE s.id = d.session_id AND s.user_id = d.user_id AND s.revoked_at = 0)
 ORDER BY d.created_at, d.id;
 
+-- name: PushDeviceCurrent :one
+-- 送出之前再確認一次。等別的裝置時，這支手機可能已經登出或換人登入。
+SELECT d.* FROM push_devices d
+WHERE d.id = @id AND d.token = @token AND d.user_id = @user_id AND d.updated_at >= @since
+  AND EXISTS (SELECT FROM login_sessions s WHERE s.id = d.session_id AND s.user_id = d.user_id AND s.revoked_at = 0);
+
 -- name: PushDeviceOfSession :one
 SELECT * FROM push_devices WHERE user_id = @user_id AND session_id = @session_id ORDER BY updated_at DESC, id LIMIT 1;
 

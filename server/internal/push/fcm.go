@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"crypto/rsa"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -59,7 +58,7 @@ var (
 	projectID    = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
 	firebaseApp  = regexp.MustCompile(`^1:([0-9]+):android:[0-9a-f]+$`)
 	firebaseKey  = regexp.MustCompile(`^[A-Za-z0-9_-]{20,100}$`)
-	errFCMConfig = errors.New("FCM_SERVICE_ACCOUNT 不是有效的服務帳戶金鑰（JSON 或它的 Base64）")
+	errFCMConfig = errors.New("FCM_SERVICE_ACCOUNT 要填服務帳戶金鑰 JSON 檔的完整內容，或整個檔案的 Base64")
 )
 
 // newFCM 讀取 FCM_SERVICE_ACCOUNT、FCM_APP_ID 與 FCM_API_KEY。都沒有設定時回傳 nil。
@@ -68,19 +67,12 @@ func newFCM(env config.Env, client *http.Client, now func() time.Time) (*fcm, er
 	if raw == "" && app == "" && key == "" {
 		return nil, nil
 	}
-	if !strings.HasPrefix(raw, "{") { // 有些部署平台不能放多行或含引號的值，所以也接受 Base64
-		decoded, err := base64.StdEncoding.DecodeString(raw)
-		if err != nil {
-			return nil, errFCMConfig
-		}
-		raw = string(decoded)
-	}
 	var account struct {
 		ProjectID   string `json:"project_id"`
 		ClientEmail string `json:"client_email"`
 		PrivateKey  string `json:"private_key"`
 	}
-	if json.Unmarshal([]byte(raw), &account) != nil || account.ClientEmail == "" || !projectID.MatchString(account.ProjectID) {
+	if json.Unmarshal([]byte(credential(raw, "{")), &account) != nil || account.ClientEmail == "" || !projectID.MatchString(account.ProjectID) {
 		return nil, errFCMConfig
 	}
 	private, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(account.PrivateKey))
@@ -129,7 +121,7 @@ func (f *fcm) access(ctx context.Context, renew string) (string, error) {
 	_ = json.Unmarshal(res.body, &login)
 	switch {
 	case res.status == http.StatusTooManyRequests || res.status >= 500:
-		return "", temporaryError{"Google 登入服務回應 " + strconv.Itoa(res.status), retryAfter(res.header)}
+		return "", temporaryError{"Google 登入服務回應 " + strconv.Itoa(res.status)}
 	case res.status != http.StatusOK || login.AccessToken == "":
 		return "", setupError{"Google 不接受服務帳戶（" + cmp.Or(textx.Slice(login.Error, 60), strconv.Itoa(res.status)) + "）"}
 	}
@@ -180,24 +172,28 @@ func fcmFailure(res reply) error {
 		Error struct {
 			Status  string `json:"status"`
 			Details []struct {
-				ErrorCode string `json:"errorCode"`
+				ErrorCode  string `json:"errorCode"`
+				Violations []struct {
+					Field string `json:"field"`
+				} `json:"fieldViolations"`
 			} `json:"details"`
 		} `json:"error"`
 	}
 	_ = json.Unmarshal(res.body, &failure)
-	code := ""
+	code, device := "", false
 	for _, detail := range failure.Error.Details {
 		code = cmp.Or(code, detail.ErrorCode)
+		for _, v := range detail.Violations {
+			device = device || v.Field == "message.fid" || v.Field == "message.token"
+		}
 	}
 	reason := "FCM " + textx.Slice(cmp.Or(code, failure.Error.Status, strconv.Itoa(res.status)), 60)
 	switch {
 	case code == "UNREGISTERED": // 光是 404 也可能是專案不存在，不能刪掉所有人的裝置
 		return goneError{reason}
-	case res.status == http.StatusTooManyRequests:
-		return temporaryError{reason, max(retryAfter(res.header), time.Minute)} // 超過用量時官方要求至少等一分鐘
-	case res.status >= 500:
-		return temporaryError{reason, retryAfter(res.header)}
-	case code == "INVALID_ARGUMENT":
+	case res.status == http.StatusTooManyRequests, res.status >= 500:
+		return temporaryError{reason}
+	case res.status == http.StatusBadRequest && device: // 沒有指出是識別碼時，可能是套件名稱或內容不對，和裝置無關
 		return rejectedError{reason}
 	}
 	return setupError{reason}

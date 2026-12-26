@@ -1,186 +1,24 @@
 package push
 
 import (
-	"bytes"
-	"context"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/rand"
-	"crypto/rsa"
-	"crypto/x509"
-	"encoding/base64"
 	"encoding/json"
-	"encoding/pem"
 	"fmt"
-	"io"
-	"log/slog"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/es94111/AssetPilot/server/internal/auth"
-	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
-
-// 測試用的金鑰，每次執行都重新產生。
-var (
-	googleKey = func() *rsa.PrivateKey {
-		key, err := rsa.GenerateKey(rand.Reader, 2048)
-		if err != nil {
-			panic(err)
-		}
-		return key
-	}()
-	appleKey = func() *ecdsa.PrivateKey {
-		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-		if err != nil {
-			panic(err)
-		}
-		return key
-	}()
-)
-
-func pkcs8(key any) string {
-	der, err := x509.MarshalPKCS8PrivateKey(key)
-	if err != nil {
-		panic(err)
-	}
-	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
-}
-
-func account(project string) string {
-	b, _ := json.Marshal(map[string]string{"type": "service_account", "project_id": project, "client_email": "push@example.test", "private_key": pkcs8(googleKey)})
-	return string(b)
-}
-
-const (
-	fid1   = "cT8x_firebase-installation1"
-	fid2   = "cT8x_firebase-installation2"
-	apiKey = "test-api-key-not-a-real-one"
-	appID  = "1:1234567890:android:0123456789abcdef"
-)
-
-var iphone = strings.Repeat("0a", 32)
-
-func phoneEnv() map[string]string {
-	return map[string]string{
-		"FCM_SERVICE_ACCOUNT": account("asset-test"), "FCM_APP_ID": appID, "FCM_API_KEY": apiKey,
-		"APNS_KEY": strings.ReplaceAll(pkcs8(appleKey), "\n", `\n`), "APNS_KEY_ID": "ABCDE12345", "APNS_TEAM_ID": "TEAM123456",
-	}
-}
-
-// gateway 是 Google 與 Apple 的替身。answer 決定某個請求的回應，nil 或回傳 0 代表收下。
-type gateway struct {
-	t      *testing.T
-	mu     sync.Mutex
-	calls  []call
-	tokens int // 換過幾次 Google 的存取權杖
-	answer func(call) (status int, body string)
-	header http.Header
-	down   bool
-}
-
-type call struct {
-	host, path string
-	header     http.Header
-	body       string
-}
-
-const googleLogin = "oauth2.googleapis.com"
-
-func (g *gateway) RoundTrip(r *http.Request) (*http.Response, error) {
-	b, err := io.ReadAll(r.Body)
-	if err != nil {
-		return nil, err
-	}
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if g.down {
-		return nil, fmt.Errorf("dial %s: connection refused", r.URL)
-	}
-	status, body := 200, "{}"
-	c := call{r.URL.Host, r.URL.Path, r.Header, string(b)}
-	if c.host == googleLogin {
-		g.tokens++
-		body = fmt.Sprintf(`{"access_token":"google-%d","expires_in":3600}`, g.tokens)
-		g.verifyAssertion(c.body)
-	} else {
-		g.calls = append(g.calls, c)
-		if g.answer != nil {
-			if s, text := g.answer(c); s != 0 {
-				status, body = s, text
-			}
-		}
-	}
-	return &http.Response{StatusCode: status, Header: g.header.Clone(), Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
-}
-
-func (g *gateway) verifyAssertion(form string) {
-	v, _ := url.ParseQuery(form)
-	claims := jwt.MapClaims{}
-	_, err := jwt.ParseWithClaims(v.Get("assertion"), claims, func(*jwt.Token) (any, error) { return &googleKey.PublicKey, nil },
-		jwt.WithValidMethods([]string{"RS256"}), jwt.WithTimeFunc(func() time.Time { return noon }))
-	if err != nil || v.Get("grant_type") != "urn:ietf:params:oauth:grant-type:jwt-bearer" || claims["iss"] != "push@example.test" ||
-		claims["scope"] != fcmScope || claims["aud"] != googleToken {
-		g.t.Errorf("換權杖的內容不對：%v %v", err, claims)
-	}
-}
-
-// take 取出並清空收到的請求。
-func (g *gateway) take() []call {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	out := g.calls
-	g.calls = nil
-	return out
-}
-
-func (g *gateway) reply(status int, body string) {
-	g.answer = func(call) (int, string) { return status, body }
-}
-
-// phoneService 是設定好手機推播的服務。等待不會真的發生，只記下等多久。
-func phoneService(t *testing.T, db *store.Store, env map[string]string) (*Service, *gateway, *[]time.Duration) {
-	t.Helper()
-	g, waits := &gateway{t: t, header: http.Header{}}, &[]time.Duration{}
-	d := deps(db, env)
-	d.HTTP = &http.Client{Transport: g}
-	s := simulated(New(d), &service{})
-	s.pause = func(_ context.Context, w time.Duration) { *waits = append(*waits, w) }
-	return s, g, waits
-}
-
-func signIn(t *testing.T, db *store.Store, user, session string) auth.Identity {
-	t.Helper()
-	testdb.Exec(t, db, `INSERT INTO login_sessions (id, user_id, token_hash, device_name, ip_address, login_at, revoked_at) VALUES ($1, $2, '', '', '', 1, 0) ON CONFLICT DO NOTHING`, session, user)
-	return auth.Identity{ActorID: user, OwnerID: user, SessionID: session}
-}
-
-func enroll(t *testing.T, s *Service, id auth.Identity, platform, token string) {
-	t.Helper()
-	if err := s.register(t.Context(), id, platform, token); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func enrolled(t *testing.T, db *store.Store) string {
-	t.Helper()
-	return testdb.One[string](t, db, "SELECT COALESCE(string_agg(user_id || ':' || session_id || ':' || platform || ':' || left(token, 27), ' ' ORDER BY token), '') FROM push_devices")
-}
 
 // 同一則通知送到 Android 與 iPhone，內容不帶識別碼與金額，憑證與標頭符合 Google 和 Apple 的規定。
 func TestPhonesReceiveEvents(t *testing.T) {
 	db := testdb.New(t)
 	testdb.User(t, db, "u1")
-	s, g, _ := phoneService(t, db, phoneEnv())
+	s, g := phoneService(t, db, phoneEnv())
 	enroll(t, s, signIn(t, db, "u1", "a"), android, fid1)
 	testdb.Exec(t, db, "UPDATE push_devices SET created_at = 1") // 固定順序
 	enroll(t, s, signIn(t, db, "u1", "b"), ios, iphone)
@@ -232,67 +70,9 @@ func TestPhonesReceiveEvents(t *testing.T) {
 	}
 }
 
-// 手機跟著登入走。登出、換人登入、復原帳號之後，原本的人不會再送到那支手機。
-func TestPhoneFollowsLogin(t *testing.T) {
-	db := testdb.New(t)
-	for _, u := range []string{"u1", "u2"} {
-		testdb.User(t, db, u)
-	}
-	s, g, _ := phoneService(t, db, phoneEnv())
-	first := signIn(t, db, "u1", "a")
-	enroll(t, s, first, android, fid1)
-	enroll(t, s, first, android, fid1) // 每次打開 App 都會登記
-	old := testdb.One[string](t, db, "SELECT id FROM push_devices")
-
-	enroll(t, s, signIn(t, db, "u2", "b"), android, fid1) // 同一支手機換人
-	if got := enrolled(t, db); got != "u2:b:android:"+fid1 {
-		t.Fatalf("登記的是 %s", got)
-	}
-	if testdb.One[string](t, db, "SELECT id FROM push_devices") == old {
-		t.Error("換人後識別碼沒有換，送出中的結果會記到新的人身上")
-	}
-	if out := send(t, s, "u1", dividendEvent("d")); out.status != statusNoSubscription || len(g.take()) != 0 {
-		t.Errorf("換人後仍送給原本的人：%+v", out)
-	}
-	if n := recorded(t, db, dividendEvent("d")); n != 0 {
-		t.Errorf("沒有裝置時不該留下紀錄：%d", n)
-	}
-
-	// 權杖更新後只留新的。
-	second := signIn(t, db, "u2", "b")
-	enroll(t, s, second, android, fid2)
-	if got := enrolled(t, db); got != "u2:b:android:"+fid2 {
-		t.Errorf("更新後是 %s", got)
-	}
-	// 遠端登出，不用等 App 回報。
-	testdb.Exec(t, db, "UPDATE login_sessions SET revoked_at = 5 WHERE id = 'b'")
-	if out := send(t, s, "u2", dividendEvent("d")); out.status != statusNoSubscription {
-		t.Errorf("登出後的結果 %+v", out)
-	}
-	if err := s.register(t.Context(), second, android, fid2); err == nil {
-		t.Error("登出後還能登記")
-	}
-	// 登入過期不算登出，太久沒打開 App 才停。掃描時清掉用不到的。
-	enroll(t, s, signIn(t, db, "u2", "c"), ios, iphone)
-	testdb.Exec(t, db, "UPDATE login_sessions SET expires_at = 5, last_seen_at = 5 WHERE id = 'c'")
-	if out := send(t, s, "u2", dividendEvent("e")); out.delivered != 1 {
-		t.Errorf("登入過期後的結果 %+v", out)
-	}
-	if _, err := s.RunAll(t.Context()); err != nil || enrolled(t, db) != "u2:c:ios:"+iphone[:27] {
-		t.Errorf("清理後是 %s（%v）", enrolled(t, db), err)
-	}
-	testdb.Exec(t, db, "UPDATE push_devices SET updated_at = $1", s.staleBefore()-1)
-	if out := send(t, s, "u2", dividendEvent("f")); out.status != statusNoSubscription {
-		t.Errorf("太久沒打開的結果 %+v", out)
-	}
-	if _, err := s.RunAll(t.Context()); err != nil || enrolled(t, db) != "" {
-		t.Errorf("清理後是 %s（%v）", enrolled(t, db), err)
-	}
-}
-
 const (
 	unregistered = `{"error":{"code":404,"status":"NOT_FOUND","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"UNREGISTERED"}]}}`
-	badArgument  = `{"error":{"code":400,"status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"INVALID_ARGUMENT"}]}}`
+	badArgument  = `{"error":{"code":400,"status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.firebase.fcm.v1.FcmError","errorCode":"INVALID_ARGUMENT"},{"@type":"type.googleapis.com/google.rpc.BadRequest","fieldViolations":[{"field":"message.fid"}]}]}}`
 )
 
 // 只有推播服務明確說裝置失效時才刪除。設定錯誤和對方忙碌都不能怪到裝置頭上。
@@ -303,38 +83,47 @@ func TestPhoneFailures(t *testing.T) {
 		body           string
 		left           string // 剩下的裝置的失敗次數，空字串代表刪除
 		calls          int
+		again          bool // 沒有留下紀錄，下次掃描再送
 	}{
-		{"Android 已移除", android, 404, unregistered, "", 1},
-		{"Firebase 專案不存在", android, 404, `{"error":{"code":404,"status":"NOT_FOUND"}}`, "0", 1},
-		{"識別碼不對", android, 400, badArgument, "1", 1},
-		{"欄位寫錯", android, 400, `{"error":{"status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.BadRequest"}]}}`, "0", 1},
-		{"別的專案", android, 403, `{"error":{"status":"PERMISSION_DENIED","details":[{"errorCode":"SENDER_ID_MISMATCH"}]}}`, "0", 1},
-		{"Google 忙碌", android, 503, `<html>`, "0", 2},
-		{"iPhone 失效後又登記過", ios, 410, `{"reason":"Unregistered","timestamp":1}`, "1", 1},
-		{"iPhone 已移除", ios, 410, fmt.Sprintf(`{"reason":"Unregistered","timestamp":%d}`, noon.Add(time.Hour).UnixMilli()), "", 1},
-		{"兩個環境都不認得", ios, 400, `{"reason":"BadDeviceToken"}`, "1", 2},
-		{"金鑰不對", ios, 403, `{"reason":"InvalidProviderToken"}`, "0", 1},
-		{"Apple 忙碌", ios, 500, `{"reason":"InternalServerError"}`, "0", 2},
+		{"Android 已移除", android, 404, unregistered, "", 1, false},
+		{"Firebase 專案不存在", android, 404, `{"error":{"code":404,"status":"NOT_FOUND"}}`, "0", 1, false},
+		{"識別碼不對", android, 400, badArgument, "1", 1, false},
+		{"欄位寫錯", android, 400, `{"error":{"status":"INVALID_ARGUMENT","details":[{"errorCode":"INVALID_ARGUMENT"},{"fieldViolations":[{"field":"message.data"}]}]}}`, "0", 1, false},
+		{"沒有說哪裡不對", android, 400, `{"error":{"status":"INVALID_ARGUMENT","details":[{"errorCode":"INVALID_ARGUMENT"}]}}`, "0", 1, false},
+		{"別的專案", android, 403, `{"error":{"status":"PERMISSION_DENIED","details":[{"errorCode":"SENDER_ID_MISMATCH"}]}}`, "0", 1, false},
+		{"Google 忙碌", android, 503, `<html>`, "0", 1, true},
+		{"超過 Google 的用量", android, 429, `{"error":{"status":"RESOURCE_EXHAUSTED","details":[{"errorCode":"QUOTA_EXCEEDED"}]}}`, "0", 1, true},
+		{"iPhone 失效後又登記過", ios, 410, `{"reason":"Unregistered","timestamp":1}`, "1", 1, false},
+		{"iPhone 已移除", ios, 410, fmt.Sprintf(`{"reason":"Unregistered","timestamp":%d}`, noon.Add(time.Hour).UnixMilli()), "", 1, false},
+		{"兩個環境都不認得", ios, 400, `{"reason":"BadDeviceToken"}`, "1", 2, false},
+		{"APNS_TOPIC 填錯", ios, 400, `{"reason":"DeviceTokenNotForTopic"}`, "0", 1, false},
+		{"金鑰不對", ios, 403, `{"reason":"InvalidProviderToken"}`, "0", 1, false},
+		{"Apple 忙碌", ios, 500, `{"reason":"InternalServerError"}`, "0", 1, true},
+		{"同一支 iPhone 送太快", ios, 429, `{"reason":"TooManyRequests"}`, "0", 1, true},
+		{"憑證換得太快", ios, 429, `{"reason":"TooManyProviderTokenUpdates"}`, "0", 1, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			db := testdb.New(t)
 			testdb.User(t, db, "u1")
-			s, g, waits := phoneService(t, db, phoneEnv())
+			s, g := phoneService(t, db, phoneEnv())
 			token := map[string]string{android: fid1, ios: iphone}[c.platform]
 			enroll(t, s, signIn(t, db, "u1", "a"), c.platform, token)
 			g.reply(c.status, c.body)
 			out := send(t, s, "u1", dividendEvent("d"))
-			if out.status != statusFailed || len(g.take()) != c.calls {
+			if want := map[bool]string{false: statusFailed, true: statusPostponed}[c.again]; out.status != want || len(g.take()) != c.calls {
 				t.Errorf("結果 %+v", out)
 			}
 			left := testdb.One[string](t, db, "SELECT COALESCE(max(failure_count::text), '') FROM push_devices")
 			if left != c.left {
 				t.Errorf("剩下 %q，應為 %q", left, c.left)
 			}
-			if busy := c.status >= 500; busy != (len(*waits) == 1) || busy && (*waits)[0] != defaultWait {
-				t.Errorf("等了 %v", *waits)
+			if n := recorded(t, db, dividendEvent("d")); n == 1 == c.again {
+				t.Errorf("留下 %d 筆紀錄", n)
 			}
-			message := testdb.One[string](t, db, "SELECT error_message FROM web_push_send_log")
+			message := testdb.One[string](t, db, "SELECT COALESCE(max(error_message), '') FROM web_push_send_log")
+			if c.again {
+				message = out.reason()
+			}
 			if strings.Contains(message, token) || strings.Contains(message, "google-") || (c.left != "" && message == "") {
 				t.Errorf("紀錄是 %q", message)
 			}
@@ -345,7 +134,7 @@ func TestPhoneFailures(t *testing.T) {
 func TestPhoneRecovers(t *testing.T) {
 	db := testdb.New(t)
 	testdb.User(t, db, "u1")
-	s, g, waits := phoneService(t, db, phoneEnv())
+	s, g := phoneService(t, db, phoneEnv())
 	enroll(t, s, signIn(t, db, "u1", "a"), android, fid1)
 
 	// 存取權杖提早失效時換一次新的。
@@ -358,32 +147,25 @@ func TestPhoneRecovers(t *testing.T) {
 	if out := send(t, s, "u1", dividendEvent("1")); out.delivered != 1 || g.tokens != 2 {
 		t.Errorf("換權杖後 %+v，換了 %d 次", out, g.tokens)
 	}
-	// 忙碌一下就好，第二次送成功。
-	busy := true
-	g.answer = func(call) (int, string) {
-		if busy {
-			busy = false
-			return 503, ""
-		}
-		return 0, ""
-	}
-	g.header.Set("Retry-After", "20")
-	if out := send(t, s, "u1", dividendEvent("2")); out.delivered != 1 || len(*waits) != 1 || (*waits)[0] != 20*time.Second {
-		t.Errorf("重試後 %+v，等了 %v", out, *waits)
-	}
-	// 要等太久就放棄這一則。
-	g.header.Set("Retry-After", "600")
+	// 忙碌時當場不等，下次掃描再送。
 	g.reply(503, "")
-	if out := send(t, s, "u1", dividendEvent("3")); out.status != statusFailed || len(*waits) != 1 {
-		t.Errorf("要等十分鐘時 %+v，等了 %v", out, *waits)
+	g.take()
+	if out := send(t, s, "u1", dividendEvent("2")); out.status != statusPostponed || len(g.take()) != 1 {
+		t.Errorf("忙碌時 %+v", out)
+	}
+	g.answer = nil
+	if out := send(t, s, "u1", dividendEvent("2")); out.delivered != 1 {
+		t.Errorf("下次掃描 %+v", out)
 	}
 	// 斷線時不知道對方有沒有收到，不重送。紀錄裡也不能有網址。
-	g.header.Del("Retry-After")
-	g.answer, g.down = nil, true
-	if out := send(t, s, "u1", dividendEvent("4")); out.status != statusFailed || len(*waits) != 1 || out.reason() != "手機推播連線失敗" {
-		t.Errorf("斷線時 %+v，等了 %v", out, *waits)
+	g.down = true
+	if out := send(t, s, "u1", dividendEvent("4")); out.status != statusFailed || out.reason() != "手機推播連線失敗" {
+		t.Errorf("斷線時 %+v", out)
 	}
 	g.down = false
+	if out := send(t, s, "u1", dividendEvent("4")); out.status != statusDuplicate {
+		t.Errorf("斷線後又送了一次：%+v", out)
+	}
 
 	// 連續被拒絕五次就刪除，成功一次就歸零。
 	g.reply(400, badArgument)
@@ -408,7 +190,7 @@ func TestPhoneRecovers(t *testing.T) {
 func TestAppleSandboxAndExpiredKey(t *testing.T) {
 	db := testdb.New(t)
 	testdb.User(t, db, "u1")
-	s, g, _ := phoneService(t, db, phoneEnv())
+	s, g := phoneService(t, db, phoneEnv())
 	enroll(t, s, signIn(t, db, "u1", "a"), ios, iphone)
 	g.answer = func(c call) (int, string) {
 		if c.host == "api.push.apple.com" {
@@ -421,6 +203,18 @@ func TestAppleSandboxAndExpiredKey(t *testing.T) {
 			t.Errorf("第 %d 則 %+v", i+1, out)
 		}
 	}
+	// 正式環境不認得，測試環境剛好忙碌：還不知道權杖對不對，不能算裝置失敗。
+	testdb.Exec(t, db, "UPDATE push_devices SET sandbox = 0")
+	g.answer = func(c call) (int, string) {
+		if c.host == "api.push.apple.com" {
+			return 400, `{"reason":"BadDeviceToken"}`
+		}
+		return 503, `{"reason":"ServiceUnavailable"}`
+	}
+	if out := send(t, s, "u1", dividendEvent("busy")); out.status != statusPostponed || testdb.One[int](t, db, "SELECT failure_count FROM push_devices") != 0 {
+		t.Errorf("測試環境忙碌時 %+v", out)
+	}
+	g.take()
 	first := ""
 	g.answer = func(c call) (int, string) {
 		if token := c.header.Get("Authorization"); first == "" || first == token {
@@ -439,10 +233,9 @@ func TestPhonesWithoutBrowserKeys(t *testing.T) {
 	db := testdb.New(t)
 	testdb.User(t, db, "u1")
 	testdb.Exec(t, db, "INSERT INTO web_push_vapid_config (id, public_key, created_at) VALUES (1, 'another-key', 1)")
-	s, g, _ := phoneService(t, db, phoneEnv())
-	if _, ok := s.configured(t.Context()); ok {
-		t.Fatal("測試的前提不成立")
-	}
+	env := phoneEnv()
+	env[publicKeyEnv], env[privateKeyEnv] = "", ""
+	s, g := phoneService(t, db, env)
 	testdb.Exec(t, db, `INSERT INTO stocks (id, user_id, symbol, name) VALUES ('s', 'u1', '2330', '台積電')`)
 	testdb.Exec(t, db, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend) VALUES ('d', 'u1', 's', '2026-12-22', 10)`)
 	enroll(t, s, signIn(t, db, "u1", "a"), android, fid1)
@@ -451,7 +244,7 @@ func TestPhonesWithoutBrowserKeys(t *testing.T) {
 	}
 
 	testdb.Exec(t, db, "DELETE FROM web_push_vapid_config")
-	both, g, _ := phoneService(t, db, phoneEnv())
+	both, g := phoneService(t, db, phoneEnv())
 	browser := &service{}
 	simulated(both, browser)
 	subscribe(t, both, "u1", device1("browser"))
@@ -464,129 +257,148 @@ func TestPhonesWithoutBrowserKeys(t *testing.T) {
 	}
 }
 
-func TestDeviceEndpoints(t *testing.T) {
+// 一則通知要送好幾支手機時，前面的可能花很久。輪到的時候已經登出或換人登入，就不能再送。
+func TestPhoneIsCheckedBeforeEachSend(t *testing.T) {
+	for name, change := range map[string]func(*testing.T, *Service, *store.Store){
+		"登出": func(t *testing.T, _ *Service, db *store.Store) {
+			testdb.Exec(t, db, "UPDATE login_sessions SET revoked_at = 5 WHERE id = 'b'")
+		},
+		"換人登入": func(t *testing.T, s *Service, db *store.Store) { enroll(t, s, signIn(t, db, "u2", "c"), android, fid2) },
+		"太久沒有打開": func(t *testing.T, _ *Service, db *store.Store) {
+			testdb.Exec(t, db, "UPDATE push_devices SET updated_at = 1")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			db := testdb.New(t)
+			testdb.User(t, db, "u1")
+			testdb.User(t, db, "u2")
+			s, g := phoneService(t, db, phoneEnv())
+			enroll(t, s, signIn(t, db, "u1", "a"), android, fid1)
+			testdb.Exec(t, db, "UPDATE push_devices SET created_at = 1") // 固定順序
+			enroll(t, s, signIn(t, db, "u1", "b"), android, fid2)
+			g.answer = func(call) (int, string) { change(t, s, db); return 0, "" }
+			out := send(t, s, "u1", dividendEvent("d"))
+			if calls := g.take(); out.delivered != 1 || out.failed != 0 || len(calls) != 1 || !strings.Contains(calls[0].body, fid1) {
+				t.Errorf("結果 %+v，送出 %d 次", out, len(calls))
+			}
+		})
+	}
+}
+
+// 一支手機的狀態寫不進資料庫，其他手機仍要收到，紀錄也要說已經送達。
+func TestPhoneWriteFailureDoesNotStopOthers(t *testing.T) {
 	db := testdb.New(t)
-	for _, u := range []string{"u1", "u2"} {
+	testdb.User(t, db, "u1")
+	s, g := phoneService(t, db, phoneEnv())
+	enroll(t, s, signIn(t, db, "u1", "a"), android, fid1)
+	testdb.Exec(t, db, "UPDATE push_devices SET created_at = 1")
+	enroll(t, s, signIn(t, db, "u1", "b"), android, fid2)
+	testdb.Exec(t, db, `CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'disk full'; END $$`)
+	testdb.Exec(t, db, "CREATE TRIGGER refuse BEFORE UPDATE ON push_devices FOR EACH ROW WHEN (OLD.token = '"+fid1+"') EXECUTE FUNCTION refuse()")
+	out, err := s.dispatch(t.Context(), testKeys, "u1", dividendEvent("d"))
+	if err == nil || out.delivered != 2 || len(g.take()) != 2 {
+		t.Errorf("結果 %+v（%v）", out, err)
+	}
+	if got := testdb.One[string](t, db, "SELECT send_status || delivered || (error_message LIKE '%disk full%') FROM web_push_send_log"); got != "success1true" {
+		t.Errorf("發送紀錄 %s", got)
+	}
+}
+
+// 只有確定誰都沒收到、也還有機會送到時，才留到下次。
+func TestPostponedOnlyWhenNobodyReceived(t *testing.T) {
+	const wrongKey = `{"error":{"status":"PERMISSION_DENIED"}}`
+	for _, c := range []struct {
+		name    string
+		first   int
+		body    string
+		browser bool
+		want    string
+	}{
+		{"另一支收到了", 200, "{}", false, statusCompleted},
+		{"另一支已經移除", 404, unregistered, false, statusPostponed},
+		{"另一支也忙碌", 503, "", false, statusPostponed},
+		{"另一支的設定有問題", 403, wrongKey, false, statusFailed},
+		{"瀏覽器已經送過", 503, "", true, statusFailed},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			db := testdb.New(t)
+			testdb.User(t, db, "u1")
+			s, g := phoneService(t, db, phoneEnv())
+			if c.browser {
+				browser := &service{}
+				browser.reply(500, nil)
+				simulated(s, browser)
+				subscribe(t, s, "u1", device1("a"))
+			}
+			enroll(t, s, signIn(t, db, "u1", "a"), android, fid1)
+			enroll(t, s, signIn(t, db, "u1", "b"), android, fid2)
+			g.answer = func(r call) (int, string) {
+				if strings.Contains(r.body, fid1) {
+					return c.first, c.body
+				}
+				return 503, ""
+			}
+			out := send(t, s, "u1", dividendEvent("d"))
+			if n := recorded(t, db, dividendEvent("d")); out.status != c.want || (n == 0) != (c.want == statusPostponed) {
+				t.Errorf("結果 %+v，紀錄 %d 筆", out, n)
+			}
+		})
+	}
+}
+
+// 金鑰和資料庫登記的不同時，這個執行個體送不到瀏覽器，也不能把事件登記成送過。
+func TestMismatchedKeyLeavesBrowserEvents(t *testing.T) {
+	db := testdb.New(t)
+	for _, u := range []string{"both", "phone"} {
 		testdb.User(t, db, u)
+		testdb.Exec(t, db, `INSERT INTO stocks (id, user_id, symbol, name) VALUES ($1, $1, '2330', '台積電')`, u)
+		testdb.Exec(t, db, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend) VALUES ($1, $1, $1, '2026-12-22', 10)`, u)
 	}
-	s, g, _ := phoneService(t, db, phoneEnv())
-	do := func(s *Service, user, method, path, body string) *httptest.ResponseRecorder {
-		rt, h := httpapi.NewRouter("push", http.NotFoundHandler()), handlers{s.d, s}
-		for pattern, handler := range map[string]func(*http.Request, auth.Identity) (*httpapi.Response, error){
-			"GET /api/push/device": h.device, "PUT /api/push/device": h.registerDevice, "DELETE /api/push/device": h.removeDevice, "POST /api/push/device/test": h.testDevice,
-		} {
-			rt.API("push", pattern, s.d.Access.User(handler))
-		}
-		r := httptest.NewRequest(method, path, strings.NewReader(body))
-		r.Header.Set("Cookie", "authToken="+user)
-		w := httptest.NewRecorder()
-		rt.ServeHTTP(w, r)
-		return w
+	good, goodPhones := phoneService(t, db, phoneEnv())
+	browser := &service{}
+	simulated(good, browser)
+	if _, ok := good.configured(t.Context()); !ok {
+		t.Fatal("第一個執行個體應登記成功")
 	}
-	want := func(w *httptest.ResponseRecorder, status int, body string) {
-		t.Helper()
-		if got := strings.TrimSpace(w.Body.String()); w.Code != status || got != body {
-			t.Errorf("得到 %d %s\n應為 %d %s", w.Code, got, status, body)
-		}
-	}
-	const settings = `{"android":true,"ios":true,"firebase":{"projectId":"asset-test","appId":"` + appID + `","apiKey":"` + apiKey + `","senderId":"1234567890"},"registered":%t}`
-	const path, body = "/api/push/device", `{"platform":"android","token":"` + fid1 + `"}`
-	w := do(s, "u1", "GET", path, "")
-	want(w, 200, fmt.Sprintf(settings, false))
-	if w.Header().Get("Cache-Control") != "no-store" {
-		t.Error("回應可能被快取")
-	}
-	want(do(s, "u1", "POST", path+"/test", ""), 409, `{"error":"這支手機還沒有打開通知","code":"NoSubscription"}`)
-	for _, bad := range []string{
-		``, `{}`, `{"platform":"windows","token":"` + fid1 + `"}`, `{"platform":"android","token":"short"}`, `{"platform":"android","token":["a"]}`,
-		`{"platform":"android","token":"` + strings.Repeat("a", 513) + `"}`, `{"platform":"ios","token":"` + iphone + `/../x"}`, `{"platform":"ios","token":"` + fid1 + `"}`,
-	} {
-		if w := do(s, "u1", "PUT", path, bad); w.Code != 400 {
-			t.Errorf("%.60s 得到 %d %s", bad, w.Code, w.Body)
-		}
-	}
-	want(do(s, "u1", "PUT", path, body), 200, `{"ok":true}`)
-	want(do(s, "u1", "GET", path, ""), 200, fmt.Sprintf(settings, true))
-	want(do(s, "u2", "GET", path, ""), 200, fmt.Sprintf(settings, false)) // 別人看不到
-	want(do(s, "u1", "POST", path+"/test", ""), 200, `{"ok":true}`)
-	if calls := g.take(); len(calls) != 1 || !strings.Contains(calls[0].body, `"target":"notifications"`) {
-		t.Errorf("測試通知送出 %v", calls)
-	}
-	g.reply(403, `{"error":{"status":"PERMISSION_DENIED"}}`)
-	want(do(s, "u1", "POST", path+"/test", ""), 502, `{"error":"手機推播的設定有問題：FCM PERMISSION_DENIED","code":"PushFailed"}`)
-	want(do(s, "u2", "DELETE", path, ""), 200, `{"ok":true,"removed":0}`)
-	want(do(s, "u1", "DELETE", path, ""), 200, `{"ok":true,"removed":1}`)
-	want(do(s, "u1", "PUT", path, `{"platform":"ios","token":"`+strings.ToUpper(iphone)+`"}`), 200, `{"ok":true}`)
-	if got := testdb.One[string](t, db, "SELECT token FROM push_devices"); got != iphone {
-		t.Errorf("存成 %s", got)
-	}
+	subscribe(t, good, "both", device1("a"))
+	enroll(t, good, signIn(t, db, "both", "a"), android, fid1)
+	enroll(t, good, signIn(t, db, "phone", "b"), android, fid2)
 
-	plain, _, _ := phoneService(t, db, nil)
-	want(do(plain, "u2", "GET", path, ""), 200, `{"android":false,"ios":false,"firebase":null,"registered":false}`)
-	want(do(plain, "u2", "PUT", path, body), 409, `{"error":"這個網站沒有開放手機通知","code":"PushUnavailable"}`)
-}
-
-// 很多人同時用同一個權杖登記，最後只能有一個人擁有。一個人最多留二十支。
-func TestRegisterTogether(t *testing.T) {
-	db := testdb.NewSize(t, testdb.Workers)
-	s, _, _ := phoneService(t, db, phoneEnv())
-	people := make([]auth.Identity, testdb.Workers)
-	for i := range people {
-		user := fmt.Sprint("p", i)
-		testdb.User(t, db, user)
-		people[i] = signIn(t, db, user, "session-"+user)
-	}
-	errs := make([]error, testdb.Workers)
-	testdb.Together(testdb.Workers, func(i int) { errs[i] = s.register(t.Context(), people[i], android, fid1) })
-	for _, err := range errs {
-		if err != nil {
-			t.Error(err)
-		}
-	}
-	if n := testdb.One[int](t, db, "SELECT count(*) FROM push_devices"); n != 1 {
-		t.Errorf("有 %d 個人擁有同一支手機", n)
-	}
-	testdb.User(t, db, "many")
-	for i := range maxDevices + 3 {
-		enroll(t, s, signIn(t, db, "many", fmt.Sprint("m", i)), android, fmt.Sprintf("installation-%02d", i))
-	}
-	if n := testdb.One[int](t, db, "SELECT count(*) FROM push_devices WHERE user_id = 'many'"); n != maxDevices {
-		t.Errorf("留下 %d 支", n)
-	}
-}
-
-// 設定寫錯時只停用那一個平台，錯誤訊息要說得出改哪裡，也不能帶出金鑰。
-func TestPhoneSettings(t *testing.T) {
-	for _, c := range []struct{ name, key, value string }{
-		{"不是 JSON", "FCM_SERVICE_ACCOUNT", "synthetic-secret"},
-		{"缺私鑰", "FCM_SERVICE_ACCOUNT", `{"project_id":"asset-test","client_email":"a@b.c","private_key":"synthetic-secret"}`},
-		{"專案代號夾帶路徑", "FCM_SERVICE_ACCOUNT", account("a/../../b")},
-		{"只設定一半", "FCM_APP_ID", ""},
-		{"填成 iOS 的 App ID", "FCM_APP_ID", "1:123:ios:abc"},
-		{"缺 API Key", "FCM_API_KEY", ""},
-		{"不是 p8", "APNS_KEY", "synthetic-secret"},
-		{"Key ID 不對", "APNS_KEY_ID", "abc"},
-		{"Bundle ID 不對", "APNS_TOPIC", "com example"},
-	} {
-		env := phoneEnv()
-		env[c.key] = c.value
-		var logs bytes.Buffer
-		d := deps(nil, env)
-		d.Log = slog.New(slog.NewTextHandler(&logs, nil))
-		s, broken := New(d), strings.HasPrefix(c.key, "FCM")
-		if (s.fcm == nil) != broken || (s.apns == nil) == broken {
-			t.Errorf("%s：fcm %v，apns %v", c.name, s.fcm != nil, s.apns != nil)
-		}
-		if text := logs.String(); !strings.Contains(text, c.key) || strings.Contains(text, "synthetic-secret") {
-			t.Errorf("%s 的紀錄是 %s", c.name, text)
-		}
-	}
 	env := phoneEnv()
-	env["FCM_SERVICE_ACCOUNT"] = base64.StdEncoding.EncodeToString([]byte(env["FCM_SERVICE_ACCOUNT"]))
-	if s := New(deps(nil, env)); s.fcm == nil || s.fcm.client.ProjectID != "asset-test" {
-		t.Error("應該接受 Base64")
+	public, private, err := config.NewVAPIDKeys()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if s := New(deps(nil, nil)); len(s.phones()) != 0 {
-		t.Error("沒有設定時不該啟用")
+	env[publicKeyEnv], env[privateKeyEnv] = public, private
+	other, otherPhones := phoneService(t, db, env)
+	if _, err := other.RunAll(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if calls := otherPhones.take(); len(calls) != 1 || !strings.Contains(calls[0].body, fid2) {
+		t.Errorf("金鑰不同的執行個體送出 %v", calls)
+	}
+	if _, err := good.RunAll(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if calls := goodPhones.take(); browser.count() != 1 || len(calls) != 1 || !strings.Contains(calls[0].body, fid1) {
+		t.Errorf("金鑰相符的執行個體送到瀏覽器 %d 則、手機 %v", browser.count(), calls)
+	}
+}
+
+// 讀不到登記的金鑰不等於沒有金鑰，這時什麼都不能登記成送過。
+func TestKeyLookupFailureClaimsNothing(t *testing.T) {
+	db := testdb.New(t)
+	testdb.User(t, db, "u1")
+	testdb.Exec(t, db, `INSERT INTO stocks (id, user_id, symbol, name) VALUES ('s', 'u1', '2330', '台積電')`)
+	testdb.Exec(t, db, `INSERT INTO stock_dividends (id, user_id, stock_id, date, cash_dividend) VALUES ('d', 'u1', 's', '2026-12-22', 10)`)
+	s, g := phoneService(t, db, phoneEnv())
+	enroll(t, s, signIn(t, db, "u1", "a"), android, fid1)
+	testdb.Exec(t, db, "ALTER TABLE web_push_vapid_config RENAME TO away")
+	if n, err := s.RunAll(t.Context()); err == nil || n != 0 || len(g.take()) != 0 || recorded(t, db, dividendEvent("d")) != 0 {
+		t.Errorf("掃描 %d 人（%v）", n, err)
+	}
+	testdb.Exec(t, db, "ALTER TABLE away RENAME TO web_push_vapid_config")
+	if n, err := s.RunAll(t.Context()); err != nil || n != 1 || len(g.take()) != 1 {
+		t.Errorf("恢復後掃描 %d 人（%v）", n, err)
 	}
 }

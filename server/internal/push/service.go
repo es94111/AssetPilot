@@ -47,14 +47,13 @@ type Service struct {
 	heartbeat time.Duration
 	fcm       *fcm  // Android，沒有設定憑證時是 nil
 	apns      *apns // iPhone，沒有設定憑證時是 nil
-	pause     func(context.Context, time.Duration)
 }
 
 func From(d *core.Deps) *Service { return core.Shared(d, New) }
 
 func New(d *core.Deps) *Service {
 	s := &Service{
-		d: d, cooldown: httpapi.NewCooldown(time.Minute, 10_000), heartbeat: heartbeat, pause: pause,
+		d: d, cooldown: httpapi.NewCooldown(time.Minute, 10_000), heartbeat: heartbeat,
 		resolve: webhooks.ResolveTargetAddresses,
 		connect: func(addr netip.Addr) http.RoundTripper { return webhooks.PinnedTransport(d, addr) },
 	}
@@ -78,10 +77,14 @@ func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 	if !config.GoRuns(s.d.Env, config.JobPush) {
 		return 0, nil
 	}
-	// 金鑰不同的執行個體搶到租約也送不出去，所以先檢查。手機推播不用瀏覽器的金鑰。
-	keys, ok := s.configured(ctx)
-	if !ok && len(s.phones()) == 0 {
-		return 0, nil
+	// 每次都清理，不用等租約：停用手機推播之後，留下的識別碼也要刪除。
+	if _, err := dbq.New(s.d.Store.Pool).PushDeviceClean(ctx, s.staleBefore()); err != nil {
+		return 0, err
+	}
+	// 沒有管道的執行個體搶到租約也送不出去，所以先檢查。
+	to, ok, err := s.channels(ctx)
+	if err != nil || !ok {
+		return 0, err
 	}
 	owner, now := ids.New(), s.d.Now()
 	if ok, err := s.AcquireLease(ctx, owner); err != nil || !ok {
@@ -97,9 +100,6 @@ func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 	stopped := func() bool { return lost.Load() || ctx.Err() != nil }
 
 	q, after := dbq.New(s.d.Store.Pool), ""
-	if _, err := q.PushDeviceClean(ctx, s.staleBefore()); err != nil {
-		return 0, err
-	}
 	for !stopped() {
 		users, err := q.PushSubscribers(ctx, dbq.PushSubscribersParams{After: after, PageSize: pageSize})
 		if err != nil {
@@ -114,7 +114,7 @@ func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 			if user.Timezone != nil {
 				timezone = *user.Timezone
 			}
-			if err := s.runUser(ctx, keys, user.ID, timezone, now, stopped); err != nil {
+			if err := s.runUser(ctx, to, user.ID, timezone, now, stopped); err != nil {
 				s.d.Log.Error("推播掃描失敗", "user_id", user.ID, "err", err)
 				continue
 			}
@@ -167,18 +167,23 @@ func (s *Service) RunDue(userID, timezone string) {
 	}
 	now := s.d.Now()
 	s.d.Tasks.Go("push", func(ctx context.Context) error {
-		keys, ok := s.configured(ctx)
-		if !ok && len(s.phones()) == 0 {
-			return nil
+		to, ok, err := s.channels(ctx)
+		if err != nil || !ok {
+			return err
 		}
-		return s.runUser(ctx, keys, userID, timezone, now, func() bool { return ctx.Err() != nil })
+		return s.runUser(ctx, to, userID, timezone, now, func() bool { return ctx.Err() != nil })
 	})
 }
 
 // runUser 掃描並發送一位使用者的通知。一則失敗不影響其他則。
-func (s *Service) runUser(ctx context.Context, keys vapid, userID, timezone string, now time.Time, stopped func() bool) error {
+func (s *Service) runUser(ctx context.Context, to browser, userID, timezone string, now time.Time, stopped func() bool) error {
 	if !s.cooldown.TryAcquire(userID, now) {
 		return nil
+	}
+	if to.foreign { // 一則只送一次。他也用瀏覽器時，留給金鑰相符的執行個體一起送
+		if n, err := dbq.New(s.d.Store.Pool).PushCountActive(ctx, userID); err != nil || n > 0 {
+			return err
+		}
 	}
 	events, err := scan(ctx, s.d.Store.Pool, userID, timezone, now)
 	if err != nil {
@@ -188,7 +193,7 @@ func (s *Service) runUser(ctx context.Context, keys vapid, userID, timezone stri
 		if stopped() {
 			return nil
 		}
-		if _, err := s.dispatch(ctx, keys, userID, event); err != nil {
+		if _, err := s.dispatch(ctx, to.keys, userID, event); err != nil {
 			s.d.Log.Error("推播發送失敗", "user_id", userID, "category", event.Category, "err", err)
 		}
 	}

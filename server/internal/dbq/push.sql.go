@@ -158,6 +158,43 @@ func (q *Queries) PushDeviceClean(ctx context.Context, since int64) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const pushDeviceCurrent = `-- name: PushDeviceCurrent :one
+SELECT d.id, d.user_id, d.session_id, d.platform, d.token, d.sandbox, d.created_at, d.updated_at, d.last_success_at, d.failure_count FROM push_devices d
+WHERE d.id = $1 AND d.token = $2 AND d.user_id = $3 AND d.updated_at >= $4
+  AND EXISTS (SELECT FROM login_sessions s WHERE s.id = d.session_id AND s.user_id = d.user_id AND s.revoked_at = 0)
+`
+
+type PushDeviceCurrentParams struct {
+	ID     string
+	Token  string
+	UserID string
+	Since  int64
+}
+
+// 送出之前再確認一次。等別的裝置時，這支手機可能已經登出或換人登入。
+func (q *Queries) PushDeviceCurrent(ctx context.Context, arg PushDeviceCurrentParams) (PushDevice, error) {
+	row := q.db.QueryRow(ctx, pushDeviceCurrent,
+		arg.ID,
+		arg.Token,
+		arg.UserID,
+		arg.Since,
+	)
+	var i PushDevice
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SessionID,
+		&i.Platform,
+		&i.Token,
+		&i.Sandbox,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.LastSuccessAt,
+		&i.FailureCount,
+	)
+	return i, err
+}
+
 const pushDeviceDelivered = `-- name: PushDeviceDelivered :exec
 UPDATE push_devices SET last_success_at = $1, failure_count = 0, sandbox = $2 WHERE id = $3 AND token = $4
 `

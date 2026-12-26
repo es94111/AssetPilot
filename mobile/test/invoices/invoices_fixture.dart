@@ -109,6 +109,9 @@ class InvoicesServer {
 
   /// 等到放行才回答。
   final held = <String, Completer<void>>{};
+
+  /// 已經做好，回應等到放行才到。
+  final slow = <String, Completer<void>>{};
   final _refs = <String, String>{};
 
   Iterable<http.Request> to(String step) =>
@@ -152,6 +155,7 @@ class InvoicesServer {
       return reply(body, status);
     }
     final answer = _answer(request, step);
+    await slow.remove(step)?.future;
     if (lost.remove(step)) throw const SocketException('lost');
     return answer;
   }

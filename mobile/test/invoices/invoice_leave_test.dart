@@ -86,4 +86,25 @@ void main() {
     // 讀取失敗會隔兩秒自己再試一次。
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('看完支出回來重讀得慢，這時解除綁定：舊的內容不會蓋回來', (tester) async {
+    await openPage(
+      tester,
+      const InvoicesScreen(),
+      size: const Size(1000, 2400),
+    );
+    await press(tester, find.text('已綁定 1').last);
+    await press(tester, find.text('和風拉麵').first);
+    await press(tester, find.text('和風拉麵').last);
+    server.slow['GET /api/invoices/old$run'] = Completer();
+    final late = server.slow['GET /api/invoices/old$run']!;
+    await press(tester, find.byTooltip('返回').last);
+    await press(tester, '解除綁定');
+    expect(server.slip('old$run').linked, isNull);
+    expect(find.text('是哪一筆支出？'), findsOneWidget);
+    late.complete();
+    await settle(tester);
+    expect(find.text('是哪一筆支出？'), findsOneWidget);
+    expect(find.text('解除綁定'), findsNothing);
+  });
 }

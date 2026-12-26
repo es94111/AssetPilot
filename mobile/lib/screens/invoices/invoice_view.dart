@@ -49,6 +49,9 @@ class _InvoiceViewState extends State<InvoiceView> {
   String _busy = '';
   String? _problem;
 
+  /// 第幾次換內容。比較慢的舊回應不能蓋掉剛改好的。
+  int _reads = 0;
+
   InvoicesStore get _store => widget.store;
 
   @override
@@ -67,16 +70,19 @@ class _InvoiceViewState extends State<InvoiceView> {
 
   void _follow() {
     final next = _store.updated.value;
-    if (next?.id == widget.id) setState(() => _invoice = next);
+    if (next?.id != widget.id) return;
+    _reads++;
+    setState(() => _invoice = next);
   }
 
   Future<void> _load() async {
+    final read = ++_reads;
     setState(() => _failure = null);
     try {
       final next = await _store.read(widget.id);
-      if (mounted) setState(() => _invoice = next);
+      if (mounted && read == _reads) setState(() => _invoice = next);
     } catch (error) {
-      if (mounted) setState(() => _failure = error);
+      if (mounted && read == _reads) setState(() => _failure = error);
     }
   }
 

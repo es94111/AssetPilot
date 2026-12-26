@@ -125,6 +125,7 @@ class ReportTrend extends StatelessWidget {
                             color: color,
                           ),
                         ],
+                        style: ApNumberStyle.money(currency: view.currency),
                         fromZero: true,
                         height: 190,
                         hidden: hidden,
@@ -146,6 +147,7 @@ class ReportTrend extends StatelessWidget {
                             color: color,
                           ),
                         ],
+                        style: ApNumberStyle.money(currency: view.currency),
                         summary: trKey(
                           monthly
                               ? 'uiAppReportsTapMonth'
@@ -177,7 +179,11 @@ class ReportTrend extends StatelessWidget {
                           '${trKey('uiReportsMost')} ${_title(most.id)}',
                           style: ApType.body.copyWith(color: p.text2),
                         ),
-                        ApMoney(most.amount, style: ApType.amountRow),
+                        ApMoney(
+                          most.amount,
+                          currency: view.currency,
+                          style: ApType.amountRow,
+                        ),
                       ],
                     ),
                   ),

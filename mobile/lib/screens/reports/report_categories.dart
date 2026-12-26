@@ -87,6 +87,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
       final open = _open.contains(_other);
       rows.add(
         _CategoryRow(
+          currency: view.currency,
           name: segment.name,
           detail: _inside(rest, reason),
           amount: segment.value,
@@ -153,6 +154,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
                   ApMoney(
                     total,
                     key: const ValueKey('report-categories-total'),
+                    currency: view.currency,
                     style: ApType.amountRow,
                   ),
                 ],
@@ -201,7 +203,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
             for (final group in groups)
               [
                 groupName(group.name),
-                planMoney(group.total),
+                planMoney(group.total, currency: widget.view.currency),
                 shareText(group.total / total),
               ],
           ],
@@ -240,6 +242,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
     );
     return [
       _CategoryRow(
+        currency: view.currency,
         name: name,
         detail: only != null
             ? (only.direct || only.name == name ? null : only.name)
@@ -258,6 +261,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
       if (open) ...[
         for (final child in group.children)
           _ChildRow(
+            currency: view.currency,
             name: child.direct
                 ? trKey('uiReportsDirect', {'name': name})
                 : groupName(child.name),
@@ -281,6 +285,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
 
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
+    required this.currency,
     required this.name,
     this.detail,
     required this.amount,
@@ -293,7 +298,7 @@ class _CategoryRow extends StatelessWidget {
     required this.onTap,
   });
 
-  final String name;
+  final String currency, name;
 
   /// 唯一的子分類，或「其他」裡面有什麼，寫在名稱旁邊。
   final String? detail;
@@ -332,10 +337,13 @@ class _CategoryRow extends StatelessWidget {
         if (before != null)
           before == 0
               ? Text(trKey('uiReportsNew', {'than': than}), style: small)
-              : PlanText(() => deltaText(amount - before), style: small),
+              : PlanText(
+                  () => deltaText(amount - before, currency),
+                  style: small,
+                ),
       ],
     );
-    final money = ApMoney(amount, style: ApType.amountRow);
+    final money = ApMoney(amount, currency: currency, style: ApType.amountRow);
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -385,12 +393,13 @@ class _CategoryRow extends StatelessWidget {
 
 class _ChildRow extends StatelessWidget {
   const _ChildRow({
+    required this.currency,
     required this.name,
     required this.amount,
     required this.onTap,
   });
 
-  final String name;
+  final String currency, name;
   final num amount;
   final VoidCallback onTap;
 
@@ -413,6 +422,7 @@ class _ChildRow extends StatelessWidget {
                     Text(name, style: ApType.body),
                     ApMoney(
                       amount,
+                      currency: currency,
                       style: ApType.body.copyWith(fontWeight: FontWeight.w600),
                     ),
                   ],

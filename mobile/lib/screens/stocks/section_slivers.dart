@@ -16,6 +16,7 @@ class InvestTabView extends StatelessWidget {
     required this.sections,
     required this.slivers,
     this.top = const [],
+    this.onRefresh,
   });
 
   final InvestStore store;
@@ -25,12 +26,15 @@ class InvestTabView extends StatelessWidget {
   /// 固定在內容上面、讀取中也看得到的東西。
   final List<Widget> top;
 
+  /// 下拉更新時要做的事，沒給就重讀 [store]。
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final ready = sections.every((s) => s.data != null);
     final failed = sections.where((s) => s.error != null && !s.loading);
     return ApRefresh(
-      onRefresh: store.refresh,
+      onRefresh: onRefresh ?? store.refresh,
       child: CustomScrollView(
         key: PageStorageKey(key),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,

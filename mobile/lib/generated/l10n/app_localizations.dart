@@ -7725,6 +7725,18 @@ abstract class AppLocalizations {
   /// **'查詢中...'**
   String get featuresStocksCommonSearching;
 
+  /// Web path: features.stocks.common.buy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'買進'**
+  String get featuresStocksCommonBuy;
+
+  /// Web path: features.stocks.common.sell
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'賣出'**
+  String get featuresStocksCommonSell;
+
   /// Web path: ui.appChart.today
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12279,6 +12291,72 @@ abstract class AppLocalizations {
   /// **'找不到可存取的帳本。'**
   String get ledgerNoLedger;
 
+  /// Web path: features.reports.baseCurrencyLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'基準幣別'**
+  String get featuresReportsBaseCurrencyLabel;
+
+  /// Web path: features.reports.rateSource
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯率來源：{source}（{time}）'**
+  String featuresReportsRateSource(Object source, Object time);
+
+  /// Web path: features.reports.rateSourceIdentity
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'基準幣別為 TWD，無須換算'**
+  String get featuresReportsRateSourceIdentity;
+
+  /// Web path: features.reports.rateSourceManual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'手動輸入匯率'**
+  String get featuresReportsRateSourceManual;
+
+  /// Web path: features.reports.rateSourceApi
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全球即時匯率 API（沿用既有快取）'**
+  String get featuresReportsRateSourceApi;
+
+  /// Web path: features.reports.rateSourceDefault
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'系統預設匯率（尚未設定該幣別）'**
+  String get featuresReportsRateSourceDefault;
+
+  /// Web path: features.reports.exportCsv
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 CSV'**
+  String get featuresReportsExportCsv;
+
+  /// Web path: features.reports.rateTimestampUnavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'未提供時間戳（系統預設匯率）'**
+  String get featuresReportsRateTimestampUnavailable;
+
+  /// Web path: features.reports.heatmap.rangeLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'顯示範圍'**
+  String get featuresReportsHeatmapRangeLabel;
+
+  /// Web path: features.reports.heatmap.rollingYear
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近一年'**
+  String get featuresReportsHeatmapRollingYear;
+
+  /// Web path: features.reports.heatmap.yearOption
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年'**
+  String featuresReportsHeatmapYearOption(Object year);
+
   /// Web path: ui.reports.view.heatmap
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -12663,11 +12741,65 @@ abstract class AppLocalizations {
   /// **'和{than}比，差在哪裡'**
   String uiReportsMovesTitleIncome(Object than);
 
+  /// Web path: ui.reports.currencyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額用帳本的匯率換算，只影響這一頁。'**
+  String get uiReportsCurrencyHint;
+
+  /// Web path: ui.reports.inCurrency
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'以 {currency} 計算。'**
+  String uiReportsInCurrency(Object currency);
+
   /// Web path: ui.reports.schedule
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'定期寄送報表'**
   String get uiReportsSchedule;
+
+  /// Web path: ui.reports.noRate.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有 {currency} 的匯率'**
+  String uiReportsNoRateTitle(Object currency);
+
+  /// Web path: ui.reports.noRate.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你的資料都還在，只是算不出這種幣別的金額。到帳戶頁設定匯率，或先用台幣看。'**
+  String get uiReportsNoRateHint;
+
+  /// Web path: ui.reports.noRate.viewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你的資料都還在，只是算不出這種幣別的金額。先用台幣看，或請帳本的擁有者設定匯率。'**
+  String get uiReportsNoRateViewer;
+
+  /// Web path: ui.reports.noRate.useTwd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用台幣看'**
+  String get uiReportsNoRateUseTwd;
+
+  /// Web path: ui.reports.noRate.setRate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去設定匯率'**
+  String get uiReportsNoRateSetRate;
+
+  /// Web path: ui.reports.heatmap.expense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天花多少'**
+  String get uiReportsHeatmapExpense;
+
+  /// Web path: ui.reports.heatmap.income
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每天收入多少'**
+  String get uiReportsHeatmapIncome;
 
   /// Web path: ui.appReports.customHint
   ///
@@ -12708,7 +12840,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.reports.heatmapHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'用深淺看一整年哪幾天花得多，也可以匯出成檔案'**
+  /// **'用深淺看一整年哪幾天花得多、哪幾天有收入'**
   String get uiAppReportsHeatmapHint;
 
   /// Web path: ui.appReports.board
@@ -12720,7 +12852,7 @@ abstract class AppLocalizations {
   /// Web path: ui.appReports.boardHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'一整年每個月的收支與資產，放在同一張表'**
+  /// **'今年每個月的收支、資產與負債'**
   String get uiAppReportsBoardHint;
 
   /// Web path: ui.appSend.to
@@ -13581,6 +13713,168 @@ abstract class AppLocalizations {
   /// **'依日期和人篩選、匯出或刪除紀錄'**
   String get uiAppAdminLoginsWebHint;
 
+  /// Web path: ui.board.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年到現在存下'**
+  String uiBoardSaved(Object year);
+
+  /// Web path: ui.board.overspent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年到現在多花了'**
+  String uiBoardOverspent(Object year);
+
+  /// Web path: ui.board.rate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存下收入的 {rate}'**
+  String uiBoardRate(Object rate);
+
+  /// Web path: ui.board.incomeWithDividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入（含現金股利）'**
+  String get uiBoardIncomeWithDividends;
+
+  /// Web path: ui.board.dividendNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收入含現金股利。報表和首頁的收入只算記帳的，不含股利。'**
+  String get uiBoardDividendNote;
+
+  /// Web path: ui.board.spentMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出比收入多'**
+  String get uiBoardSpentMore;
+
+  /// Web path: ui.board.noIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年還沒有收入的紀錄'**
+  String get uiBoardNoIncome;
+
+  /// Web path: ui.board.personal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只看你自己的個人帳本，切換帳本也不會變。'**
+  String get uiBoardPersonal;
+
+  /// Web path: ui.board.chart
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月的收入與支出'**
+  String get uiBoardChart;
+
+  /// Web path: ui.board.flow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月收支'**
+  String get uiBoardFlow;
+
+  /// Web path: ui.board.flowLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年每月收支'**
+  String uiBoardFlowLabel(Object year);
+
+  /// Web path: ui.board.savingRate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲蓄率'**
+  String get uiBoardSavingRate;
+
+  /// Web path: ui.board.stock
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月資產與負債'**
+  String get uiBoardStock;
+
+  /// Web path: ui.board.stockNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個月底的金額，最近一個月是現在。'**
+  String get uiBoardStockNote;
+
+  /// Web path: ui.board.stockLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年每月資產與負債'**
+  String uiBoardStockLabel(Object year);
+
+  /// Web path: ui.board.yearChange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年增減'**
+  String get uiBoardYearChange;
+
+  /// Web path: ui.board.yearRatio
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'增減比例'**
+  String get uiBoardYearRatio;
+
+  /// Web path: ui.board.asset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資產，還沒扣欠款'**
+  String get uiBoardAsset;
+
+  /// Web path: ui.board.debt
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'負債'**
+  String get uiBoardDebt;
+
+  /// Web path: ui.board.otherAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'證券與其他帳戶'**
+  String get uiBoardOtherAccounts;
+
+  /// Web path: ui.board.growth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總資產月成長'**
+  String get uiBoardGrowth;
+
+  /// Web path: ui.board.expand
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部展開'**
+  String get uiBoardExpand;
+
+  /// Web path: ui.board.collapse
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部收合'**
+  String get uiBoardCollapse;
+
+  /// Web path: ui.board.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年還沒有紀錄'**
+  String get uiBoardEmpty;
+
+  /// Web path: ui.board.emptyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記了收支或新增帳戶，就會看到每個月的變化。'**
+  String get uiBoardEmptyHint;
+
+  /// Web path: ui.board.pricesPending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'＊正在查月底的收盤價，{months}先用現在的股價算，查好會自動更新。'**
+  String uiBoardPricesPending(Object months);
+
+  /// Web path: ui.board.pricesMissing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'＊{months}有股票沒有月底的收盤價，用現在的股價算。'**
+  String uiBoardPricesMissing(Object months);
+
   /// Web path: ui.chart.showTable
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13592,6 +13886,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'看圖'**
   String get uiChartShowChart;
+
+  /// Web path: ui.chart.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有資料'**
+  String get uiChartEmpty;
 
   /// Web path: ui.chart.date
   ///
@@ -13635,11 +13935,28 @@ abstract class AppLocalizations {
   /// **'支出'**
   String get uiChartExpense;
 
+  /// Web path: ui.chart.net
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結餘'**
+  String get uiChartNet;
+
   /// Web path: ui.chart.month
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'{month}月'**
   String uiChartMonth(Object month);
+
+  /// Web path: ui.chart.heatSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有花錢的日子 {count} 天，合計 {total}。最多的是 {day}，{most}'**
+  String uiChartHeatSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  );
 
   /// Web path: ui.chart.spentDays
   ///
@@ -13664,6 +13981,47 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'還沒到'**
   String get uiChartNotYet;
+
+  /// Web path: ui.chart.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'少'**
+  String get uiChartLess;
+
+  /// Web path: ui.chart.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多'**
+  String get uiChartMore;
+
+  /// Web path: ui.chart.noIncome
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有收入'**
+  String get uiChartNoIncome;
+
+  /// Web path: ui.chart.noIncomeYet
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有收入'**
+  String get uiChartNoIncomeYet;
+
+  /// Web path: ui.chart.incomeDays
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 天有收入'**
+  String uiChartIncomeDays(Object count);
+
+  /// Web path: ui.chart.heatIncomeSummary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有收入的日子 {count} 天，合計 {total}。最多的是 {day}，{most}'**
+  String uiChartHeatIncomeSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  );
 
   /// Web path: ui.chart.now
   ///
@@ -13928,6 +14286,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'相同'**
   String get uiHomeSpendingSame;
+
+  /// Web path: ui.home.netWorth.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總資產'**
+  String get uiHomeNetWorthTitle;
+
+  /// Web path: ui.home.netWorth.stocks
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投資'**
+  String get uiHomeNetWorthStocks;
 
   /// Web path: ui.home.netWorth.debt
   ///
@@ -14715,6 +15085,48 @@ abstract class AppLocalizations {
   /// **'沒收到回應，不確定刪除了沒有。再試一次會先核對。'**
   String get uiAppTagsDelUnsure;
 
+  /// Web path: features.stocks.performance.filterMarket
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'市場'**
+  String get featuresStocksPerformanceFilterMarket;
+
+  /// Web path: ui.invest.realized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已賣出損益'**
+  String get uiInvestRealized;
+
+  /// Web path: ui.invest.marketValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'市值'**
+  String get uiInvestMarketValue;
+
+  /// Web path: ui.invest.record.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆'**
+  String uiInvestRecordCount(Object count);
+
+  /// Web path: ui.invest.record.dividend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利'**
+  String get uiInvestRecordDividend;
+
+  /// Web path: ui.invest.record.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看全部 {count} 筆'**
+  String uiInvestRecordAll(Object count);
+
+  /// Web path: ui.invest.record.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收起'**
+  String get uiInvestRecordLess;
+
   /// Web path: ui.invest.split.others
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14811,6 +15223,30 @@ abstract class AppLocalizations {
   /// **'一共 {count} 筆'**
   String uiInvestListTotal(Object count);
 
+  /// Web path: ui.invest.list.export
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 CSV'**
+  String get uiInvestListExport;
+
+  /// Web path: ui.invest.list.exported
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出好了'**
+  String get uiInvestListExported;
+
+  /// Web path: ui.invest.list.exportFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時不能匯出，等一下再試一次。紀錄都還在。'**
+  String get uiInvestListExportFailed;
+
+  /// Web path: ui.invest.list.exportOffline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上網路，沒有匯出'**
+  String get uiInvestListExportOffline;
+
   /// Web path: ui.invest.trades.cost
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14823,6 +15259,12 @@ abstract class AppLocalizations {
   /// **'先加入股票，才能記股利。'**
   String get uiInvestDivEmptyNoStock;
 
+  /// Web path: ui.invest.div.toHoldings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'到持股加入股票'**
+  String get uiInvestDivToHoldings;
+
   /// Web path: ui.invest.sold.thisYear
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14834,6 +15276,390 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'賣出'**
   String get uiInvestSoldCount;
+
+  /// Web path: ui.invest.perf.period.1m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'1月'**
+  String get uiInvestPerfPeriod1m;
+
+  /// Web path: ui.invest.perf.period.3m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'3月'**
+  String get uiInvestPerfPeriod3m;
+
+  /// Web path: ui.invest.perf.period.6m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'6月'**
+  String get uiInvestPerfPeriod6m;
+
+  /// Web path: ui.invest.perf.period.ytd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年'**
+  String get uiInvestPerfPeriodYtd;
+
+  /// Web path: ui.invest.perf.period.1y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'1年'**
+  String get uiInvestPerfPeriod1y;
+
+  /// Web path: ui.invest.perf.period.3y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'3年'**
+  String get uiInvestPerfPeriod3y;
+
+  /// Web path: ui.invest.perf.long.1m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 1 個月'**
+  String get uiInvestPerfLong1m;
+
+  /// Web path: ui.invest.perf.long.3m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 3 個月'**
+  String get uiInvestPerfLong3m;
+
+  /// Web path: ui.invest.perf.long.6m
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 6 個月'**
+  String get uiInvestPerfLong6m;
+
+  /// Web path: ui.invest.perf.long.ytd
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今年到現在'**
+  String get uiInvestPerfLongYtd;
+
+  /// Web path: ui.invest.perf.long.1y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 1 年'**
+  String get uiInvestPerfLong1y;
+
+  /// Web path: ui.invest.perf.long.3y
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'近 3 年'**
+  String get uiInvestPerfLong3y;
+
+  /// Web path: ui.invest.perf.custom
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自訂'**
+  String get uiInvestPerfCustom;
+
+  /// Web path: ui.invest.perf.customTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自訂期間'**
+  String get uiInvestPerfCustomTitle;
+
+  /// Web path: ui.invest.perf.customHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一次最多看 3 年'**
+  String get uiInvestPerfCustomHint;
+
+  /// Web path: ui.invest.perf.apply
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看這段期間'**
+  String get uiInvestPerfApply;
+
+  /// Web path: ui.invest.perf.error.reversed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束要在開始之後'**
+  String get uiInvestPerfErrorReversed;
+
+  /// Web path: ui.invest.perf.error.long
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'一次最多看 3 年，請縮短一點'**
+  String get uiInvestPerfErrorLong;
+
+  /// Web path: ui.invest.perf.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比 {symbol} 多賺'**
+  String uiInvestPerfMore(Object symbol);
+
+  /// Web path: ui.invest.perf.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比 {symbol} 少賺'**
+  String uiInvestPerfLess(Object symbol);
+
+  /// Web path: ui.invest.perf.points
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{points} 個百分點'**
+  String uiInvestPerfPoints(Object points);
+
+  /// Web path: ui.invest.perf.same
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'和 {symbol} 差不多'**
+  String uiInvestPerfSame(Object symbol);
+
+  /// Web path: ui.invest.perf.earned
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總共賺了'**
+  String get uiInvestPerfEarned;
+
+  /// Web path: ui.invest.perf.lost
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總共賠了'**
+  String get uiInvestPerfLost;
+
+  /// Web path: ui.invest.perf.unknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料還不夠，算不出這段期間的績效'**
+  String get uiInvestPerfUnknown;
+
+  /// Web path: ui.invest.perf.compare
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你 {mine}，{symbol} {theirs}'**
+  String uiInvestPerfCompare(Object mine, Object symbol, Object theirs);
+
+  /// Web path: ui.invest.perf.benchmarkFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時查不到 {symbol} 的股價，所以沒有比較。'**
+  String uiInvestPerfBenchmarkFailed(Object symbol);
+
+  /// Web path: ui.invest.perf.benchmarkMissing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有 {symbol} 的股價，所以沒有比較。'**
+  String uiInvestPerfBenchmarkMissing(Object symbol);
+
+  /// Web path: ui.invest.perf.rates
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'報酬率'**
+  String get uiInvestPerfRates;
+
+  /// Web path: ui.invest.perf.twr
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選股成績'**
+  String get uiInvestPerfTwr;
+
+  /// Web path: ui.invest.perf.twrHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'時間加權報酬率：不管你什麼時候加碼、加了多少，只看選的股票漲多少。和大盤比就是用這個。'**
+  String get uiInvestPerfTwrHint;
+
+  /// Web path: ui.invest.perf.incomplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'少了幾天的收盤價，只算得出一部分'**
+  String get uiInvestPerfIncomplete;
+
+  /// Web path: ui.invest.perf.xirr
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我的錢每年平均賺'**
+  String get uiInvestPerfXirr;
+
+  /// Web path: ui.invest.perf.xirrHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'年化報酬率（XIRR）：把每次投入的時間和金額都算進去，換成一年賺幾 %。期間不到一年時會放大，看看就好。'**
+  String get uiInvestPerfXirrHint;
+
+  /// Web path: ui.invest.perf.xirrMissing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間的買賣算不出來'**
+  String get uiInvestPerfXirrMissing;
+
+  /// Web path: ui.invest.perf.benchmark
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'大盤 {symbol}'**
+  String uiInvestPerfBenchmark(Object symbol);
+
+  /// Web path: ui.invest.perf.benchmarkHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同一段期間拿著不動的漲跌。只算股價，沒有加股利，也沒有扣手續費。'**
+  String get uiInvestPerfBenchmarkHint;
+
+  /// Web path: ui.invest.perf.trend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'市值和投入的錢'**
+  String get uiInvestPerfTrend;
+
+  /// Web path: ui.invest.perf.trendHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投入的錢從開始那天的市值算起，兩條線的差距就是這段期間的賺賠。'**
+  String get uiInvestPerfTrendHint;
+
+  /// Web path: ui.invest.perf.paidIn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投入的錢'**
+  String get uiInvestPerfPaidIn;
+
+  /// Web path: ui.invest.perf.noTrend
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間還沒有足夠的資料'**
+  String get uiInvestPerfNoTrend;
+
+  /// Web path: ui.invest.perf.breakdown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間賺賠'**
+  String get uiInvestPerfBreakdown;
+
+  /// Web path: ui.invest.perf.about
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'約當 {currency}'**
+  String uiInvestPerfAbout(Object currency);
+
+  /// Web path: ui.invest.perf.noFx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有 {currency} 的匯率，沒有換算'**
+  String uiInvestPerfNoFx(Object currency);
+
+  /// Web path: ui.invest.perf.bookChange
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳面損益的變化'**
+  String get uiInvestPerfBookChange;
+
+  /// Web path: ui.invest.perf.dividends
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'股利'**
+  String get uiInvestPerfDividends;
+
+  /// Web path: ui.invest.perf.feesIncluded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經扣掉手續費與稅'**
+  String get uiInvestPerfFeesIncluded;
+
+  /// Web path: ui.invest.perf.startValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始時的市值'**
+  String get uiInvestPerfStartValue;
+
+  /// Web path: ui.invest.perf.putIn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'買進投入'**
+  String get uiInvestPerfPutIn;
+
+  /// Web path: ui.invest.perf.tookOut
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'賣出與股利拿回'**
+  String get uiInvestPerfTookOut;
+
+  /// Web path: ui.invest.perf.netFlow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'淨投入'**
+  String get uiInvestPerfNetFlow;
+
+  /// Web path: ui.invest.perf.endValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'結束時的市值'**
+  String get uiInvestPerfEndValue;
+
+  /// Web path: ui.invest.perf.flows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'錢的進出'**
+  String get uiInvestPerfFlows;
+
+  /// Web path: ui.invest.perf.noFlows
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這段期間沒有買賣或股利'**
+  String get uiInvestPerfNoFlows;
+
+  /// Web path: ui.invest.perf.in
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投入'**
+  String get uiInvestPerfIn;
+
+  /// Web path: ui.invest.perf.out
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿回'**
+  String get uiInvestPerfOut;
+
+  /// Web path: ui.invest.perf.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有些日子缺收盤價，選股成績和那幾天的市值可能不準。'**
+  String get uiInvestPerfMissing;
+
+  /// Web path: ui.invest.perf.missingMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等 {count} 筆'**
+  String uiInvestPerfMissingMore(Object count);
+
+  /// Web path: ui.invest.perf.convert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換算成'**
+  String get uiInvestPerfConvert;
+
+  /// Web path: ui.invest.perf.convertHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只換算賺賠的合計，匯出的檔案也會一起換算'**
+  String get uiInvestPerfConvertHint;
+
+  /// Web path: ui.invest.perf.noConvert
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不換算'**
+  String get uiInvestPerfNoConvert;
+
+  /// Web path: ui.invest.perf.exportXlsx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯出 Excel'**
+  String get uiInvestPerfExportXlsx;
+
+  /// Web path: ui.invest.perf.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有股票可以看績效'**
+  String get uiInvestPerfEmpty;
+
+  /// Web path: ui.invest.perf.emptyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記下買進之後，就能和大盤比一比。'**
+  String get uiInvestPerfEmptyHint;
 
   /// Web path: ui.app.stock.noData
   ///
@@ -16811,6 +17637,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'記帳'**
   String get uxBookkeeping;
+
+  /// Web path: ux.reportOptions
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'報表選項'**
+  String get uxReportOptions;
 
   /// Web path: ui.app.invest
   ///

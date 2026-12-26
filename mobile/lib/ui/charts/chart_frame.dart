@@ -48,6 +48,7 @@ class ApChartFrame extends StatefulWidget {
     this.initial,
     this.onActivate,
     this.onPick,
+    this.onSelected,
     this.exposePoints = true,
     this.skeleton,
   });
@@ -90,6 +91,9 @@ class ApChartFrame extends StatefulWidget {
 
   /// 點了哪一點，見 [ApChartScrub.onPick]。
   final ValueChanged<int>? onPick;
+
+  /// 選到某一點時通知外面，拖曳經過的也算。放手後圖上的讀數會消失，外面可以把那一點留著。
+  final ValueChanged<int>? onSelected;
   final bool exposePoints;
   final Widget? skeleton;
 
@@ -233,7 +237,9 @@ class _ApChartFrameState extends State<ApChartFrame> {
             indexAt: w.indexAt,
             selected: _selected,
             onSelected: (i) {
-              if (i != _selected) setState(() => _selected = i);
+              if (i == _selected) return;
+              setState(() => _selected = i);
+              if (i != null) w.onSelected?.call(i);
             },
             initial: w.initial,
             onActivate: w.onActivate,

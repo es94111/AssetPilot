@@ -4402,6 +4402,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresStocksCommonSearching => '查詢中...';
 
   @override
+  String get featuresStocksCommonBuy => '買進';
+
+  @override
+  String get featuresStocksCommonSell => '賣出';
+
+  @override
   String get uiAppChartToday => '今天';
 
   @override
@@ -6994,6 +7000,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ledgerNoLedger => '找不到可存取的帳本。';
 
   @override
+  String get featuresReportsBaseCurrencyLabel => '基準幣別';
+
+  @override
+  String featuresReportsRateSource(Object source, Object time) {
+    return '匯率來源：$source（$time）';
+  }
+
+  @override
+  String get featuresReportsRateSourceIdentity => '基準幣別為 TWD，無須換算';
+
+  @override
+  String get featuresReportsRateSourceManual => '手動輸入匯率';
+
+  @override
+  String get featuresReportsRateSourceApi => '全球即時匯率 API（沿用既有快取）';
+
+  @override
+  String get featuresReportsRateSourceDefault => '系統預設匯率（尚未設定該幣別）';
+
+  @override
+  String get featuresReportsExportCsv => '匯出 CSV';
+
+  @override
+  String get featuresReportsRateTimestampUnavailable => '未提供時間戳（系統預設匯率）';
+
+  @override
+  String get featuresReportsHeatmapRangeLabel => '顯示範圍';
+
+  @override
+  String get featuresReportsHeatmapRollingYear => '最近一年';
+
+  @override
+  String featuresReportsHeatmapYearOption(Object year) {
+    return '$year 年';
+  }
+
+  @override
   String get uiReportsViewHeatmap => '熱力圖';
 
   @override
@@ -7244,7 +7287,39 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiReportsCurrencyHint => '金額用帳本的匯率換算，只影響這一頁。';
+
+  @override
+  String uiReportsInCurrency(Object currency) {
+    return '以 $currency 計算。';
+  }
+
+  @override
   String get uiReportsSchedule => '定期寄送報表';
+
+  @override
+  String uiReportsNoRateTitle(Object currency) {
+    return '還沒有 $currency 的匯率';
+  }
+
+  @override
+  String get uiReportsNoRateHint => '你的資料都還在，只是算不出這種幣別的金額。到帳戶頁設定匯率，或先用台幣看。';
+
+  @override
+  String get uiReportsNoRateViewer =>
+      '你的資料都還在，只是算不出這種幣別的金額。先用台幣看，或請帳本的擁有者設定匯率。';
+
+  @override
+  String get uiReportsNoRateUseTwd => '用台幣看';
+
+  @override
+  String get uiReportsNoRateSetRate => '去設定匯率';
+
+  @override
+  String get uiReportsHeatmapExpense => '每天花多少';
+
+  @override
+  String get uiReportsHeatmapIncome => '每天收入多少';
 
   @override
   String get uiAppReportsCustomHint => '自己選開始和結束的日子';
@@ -7265,13 +7340,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppReportsHeatmap => '熱力圖';
 
   @override
-  String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多，也可以匯出成檔案';
+  String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多、哪幾天有收入';
 
   @override
   String get uiAppReportsBoard => '年度月表';
 
   @override
-  String get uiAppReportsBoardHint => '一整年每個月的收支與資產，放在同一張表';
+  String get uiAppReportsBoardHint => '今年每個月的收支、資產與負債';
 
   @override
   String uiAppSendTo(Object email) {
@@ -7773,10 +7848,108 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppAdminLoginsWebHint => '依日期和人篩選、匯出或刪除紀錄';
 
   @override
+  String uiBoardSaved(Object year) {
+    return '$year 年到現在存下';
+  }
+
+  @override
+  String uiBoardOverspent(Object year) {
+    return '$year 年到現在多花了';
+  }
+
+  @override
+  String uiBoardRate(Object rate) {
+    return '存下收入的 $rate';
+  }
+
+  @override
+  String get uiBoardIncomeWithDividends => '收入（含現金股利）';
+
+  @override
+  String get uiBoardDividendNote => '收入含現金股利。報表和首頁的收入只算記帳的，不含股利。';
+
+  @override
+  String get uiBoardSpentMore => '支出比收入多';
+
+  @override
+  String get uiBoardNoIncome => '今年還沒有收入的紀錄';
+
+  @override
+  String get uiBoardPersonal => '只看你自己的個人帳本，切換帳本也不會變。';
+
+  @override
+  String get uiBoardChart => '每月的收入與支出';
+
+  @override
+  String get uiBoardFlow => '每月收支';
+
+  @override
+  String uiBoardFlowLabel(Object year) {
+    return '$year 年每月收支';
+  }
+
+  @override
+  String get uiBoardSavingRate => '儲蓄率';
+
+  @override
+  String get uiBoardStock => '每月資產與負債';
+
+  @override
+  String get uiBoardStockNote => '每個月底的金額，最近一個月是現在。';
+
+  @override
+  String uiBoardStockLabel(Object year) {
+    return '$year 年每月資產與負債';
+  }
+
+  @override
+  String get uiBoardYearChange => '今年增減';
+
+  @override
+  String get uiBoardYearRatio => '增減比例';
+
+  @override
+  String get uiBoardAsset => '資產，還沒扣欠款';
+
+  @override
+  String get uiBoardDebt => '負債';
+
+  @override
+  String get uiBoardOtherAccounts => '證券與其他帳戶';
+
+  @override
+  String get uiBoardGrowth => '總資產月成長';
+
+  @override
+  String get uiBoardExpand => '全部展開';
+
+  @override
+  String get uiBoardCollapse => '全部收合';
+
+  @override
+  String get uiBoardEmpty => '今年還沒有紀錄';
+
+  @override
+  String get uiBoardEmptyHint => '記了收支或新增帳戶，就會看到每個月的變化。';
+
+  @override
+  String uiBoardPricesPending(Object months) {
+    return '＊正在查月底的收盤價，$months先用現在的股價算，查好會自動更新。';
+  }
+
+  @override
+  String uiBoardPricesMissing(Object months) {
+    return '＊$months有股票沒有月底的收盤價，用現在的股價算。';
+  }
+
+  @override
   String get uiChartShowTable => '看表格';
 
   @override
   String get uiChartShowChart => '看圖';
+
+  @override
+  String get uiChartEmpty => '這段期間沒有資料';
 
   @override
   String get uiChartDate => '日期';
@@ -7800,8 +7973,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiChartExpense => '支出';
 
   @override
+  String get uiChartNet => '結餘';
+
+  @override
   String uiChartMonth(Object month) {
     return '$month月';
+  }
+
+  @override
+  String uiChartHeatSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  ) {
+    return '有花錢的日子 $count 天，合計 $total。最多的是 $day，$most';
   }
 
   @override
@@ -7817,6 +8003,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiChartNotYet => '還沒到';
+
+  @override
+  String get uiChartLess => '少';
+
+  @override
+  String get uiChartMore => '多';
+
+  @override
+  String get uiChartNoIncome => '沒有收入';
+
+  @override
+  String get uiChartNoIncomeYet => '還沒有收入';
+
+  @override
+  String uiChartIncomeDays(Object count) {
+    return '$count 天有收入';
+  }
+
+  @override
+  String uiChartHeatIncomeSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  ) {
+    return '有收入的日子 $count 天，合計 $total。最多的是 $day，$most';
+  }
 
   @override
   String get uiChartNow => '這段期間';
@@ -7981,6 +8194,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiHomeSpendingSame => '相同';
+
+  @override
+  String get uiHomeNetWorthTitle => '總資產';
+
+  @override
+  String get uiHomeNetWorthStocks => '投資';
 
   @override
   String get uiHomeNetWorthDebt => '信用卡欠款';
@@ -8431,6 +8650,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppTagsDelUnsure => '沒收到回應，不確定刪除了沒有。再試一次會先核對。';
 
   @override
+  String get featuresStocksPerformanceFilterMarket => '市場';
+
+  @override
+  String get uiInvestRealized => '已賣出損益';
+
+  @override
+  String get uiInvestMarketValue => '市值';
+
+  @override
+  String uiInvestRecordCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiInvestRecordDividend => '股利';
+
+  @override
+  String uiInvestRecordAll(Object count) {
+    return '看全部 $count 筆';
+  }
+
+  @override
+  String get uiInvestRecordLess => '收起';
+
+  @override
   String uiInvestSplitOthers(Object count) {
     return '其他 $count 檔';
   }
@@ -8491,16 +8735,247 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get uiInvestListExport => '匯出 CSV';
+
+  @override
+  String get uiInvestListExported => '匯出好了';
+
+  @override
+  String get uiInvestListExportFailed => '暫時不能匯出，等一下再試一次。紀錄都還在。';
+
+  @override
+  String get uiInvestListExportOffline => '連不上網路，沒有匯出';
+
+  @override
   String get uiInvestTradesCost => '費用與稅';
 
   @override
   String get uiInvestDivEmptyNoStock => '先加入股票，才能記股利。';
 
   @override
+  String get uiInvestDivToHoldings => '到持股加入股票';
+
+  @override
   String get uiInvestSoldThisYear => '今年';
 
   @override
   String get uiInvestSoldCount => '賣出';
+
+  @override
+  String get uiInvestPerfPeriod1m => '1月';
+
+  @override
+  String get uiInvestPerfPeriod3m => '3月';
+
+  @override
+  String get uiInvestPerfPeriod6m => '6月';
+
+  @override
+  String get uiInvestPerfPeriodYtd => '今年';
+
+  @override
+  String get uiInvestPerfPeriod1y => '1年';
+
+  @override
+  String get uiInvestPerfPeriod3y => '3年';
+
+  @override
+  String get uiInvestPerfLong1m => '近 1 個月';
+
+  @override
+  String get uiInvestPerfLong3m => '近 3 個月';
+
+  @override
+  String get uiInvestPerfLong6m => '近 6 個月';
+
+  @override
+  String get uiInvestPerfLongYtd => '今年到現在';
+
+  @override
+  String get uiInvestPerfLong1y => '近 1 年';
+
+  @override
+  String get uiInvestPerfLong3y => '近 3 年';
+
+  @override
+  String get uiInvestPerfCustom => '自訂';
+
+  @override
+  String get uiInvestPerfCustomTitle => '自訂期間';
+
+  @override
+  String get uiInvestPerfCustomHint => '一次最多看 3 年';
+
+  @override
+  String get uiInvestPerfApply => '看這段期間';
+
+  @override
+  String get uiInvestPerfErrorReversed => '結束要在開始之後';
+
+  @override
+  String get uiInvestPerfErrorLong => '一次最多看 3 年，請縮短一點';
+
+  @override
+  String uiInvestPerfMore(Object symbol) {
+    return '比 $symbol 多賺';
+  }
+
+  @override
+  String uiInvestPerfLess(Object symbol) {
+    return '比 $symbol 少賺';
+  }
+
+  @override
+  String uiInvestPerfPoints(Object points) {
+    return '$points 個百分點';
+  }
+
+  @override
+  String uiInvestPerfSame(Object symbol) {
+    return '和 $symbol 差不多';
+  }
+
+  @override
+  String get uiInvestPerfEarned => '總共賺了';
+
+  @override
+  String get uiInvestPerfLost => '總共賠了';
+
+  @override
+  String get uiInvestPerfUnknown => '資料還不夠，算不出這段期間的績效';
+
+  @override
+  String uiInvestPerfCompare(Object mine, Object symbol, Object theirs) {
+    return '你 $mine，$symbol $theirs';
+  }
+
+  @override
+  String uiInvestPerfBenchmarkFailed(Object symbol) {
+    return '暫時查不到 $symbol 的股價，所以沒有比較。';
+  }
+
+  @override
+  String uiInvestPerfBenchmarkMissing(Object symbol) {
+    return '這段期間沒有 $symbol 的股價，所以沒有比較。';
+  }
+
+  @override
+  String get uiInvestPerfRates => '報酬率';
+
+  @override
+  String get uiInvestPerfTwr => '選股成績';
+
+  @override
+  String get uiInvestPerfTwrHint =>
+      '時間加權報酬率：不管你什麼時候加碼、加了多少，只看選的股票漲多少。和大盤比就是用這個。';
+
+  @override
+  String get uiInvestPerfIncomplete => '少了幾天的收盤價，只算得出一部分';
+
+  @override
+  String get uiInvestPerfXirr => '我的錢每年平均賺';
+
+  @override
+  String get uiInvestPerfXirrHint =>
+      '年化報酬率（XIRR）：把每次投入的時間和金額都算進去，換成一年賺幾 %。期間不到一年時會放大，看看就好。';
+
+  @override
+  String get uiInvestPerfXirrMissing => '這段期間的買賣算不出來';
+
+  @override
+  String uiInvestPerfBenchmark(Object symbol) {
+    return '大盤 $symbol';
+  }
+
+  @override
+  String get uiInvestPerfBenchmarkHint => '同一段期間拿著不動的漲跌。只算股價，沒有加股利，也沒有扣手續費。';
+
+  @override
+  String get uiInvestPerfTrend => '市值和投入的錢';
+
+  @override
+  String get uiInvestPerfTrendHint => '投入的錢從開始那天的市值算起，兩條線的差距就是這段期間的賺賠。';
+
+  @override
+  String get uiInvestPerfPaidIn => '投入的錢';
+
+  @override
+  String get uiInvestPerfNoTrend => '這段期間還沒有足夠的資料';
+
+  @override
+  String get uiInvestPerfBreakdown => '這段期間賺賠';
+
+  @override
+  String uiInvestPerfAbout(Object currency) {
+    return '約當 $currency';
+  }
+
+  @override
+  String uiInvestPerfNoFx(Object currency) {
+    return '還沒有 $currency 的匯率，沒有換算';
+  }
+
+  @override
+  String get uiInvestPerfBookChange => '帳面損益的變化';
+
+  @override
+  String get uiInvestPerfDividends => '股利';
+
+  @override
+  String get uiInvestPerfFeesIncluded => '已經扣掉手續費與稅';
+
+  @override
+  String get uiInvestPerfStartValue => '開始時的市值';
+
+  @override
+  String get uiInvestPerfPutIn => '買進投入';
+
+  @override
+  String get uiInvestPerfTookOut => '賣出與股利拿回';
+
+  @override
+  String get uiInvestPerfNetFlow => '淨投入';
+
+  @override
+  String get uiInvestPerfEndValue => '結束時的市值';
+
+  @override
+  String get uiInvestPerfFlows => '錢的進出';
+
+  @override
+  String get uiInvestPerfNoFlows => '這段期間沒有買賣或股利';
+
+  @override
+  String get uiInvestPerfIn => '投入';
+
+  @override
+  String get uiInvestPerfOut => '拿回';
+
+  @override
+  String get uiInvestPerfMissing => '有些日子缺收盤價，選股成績和那幾天的市值可能不準。';
+
+  @override
+  String uiInvestPerfMissingMore(Object count) {
+    return '等 $count 筆';
+  }
+
+  @override
+  String get uiInvestPerfConvert => '換算成';
+
+  @override
+  String get uiInvestPerfConvertHint => '只換算賺賠的合計，匯出的檔案也會一起換算';
+
+  @override
+  String get uiInvestPerfNoConvert => '不換算';
+
+  @override
+  String get uiInvestPerfExportXlsx => '匯出 Excel';
+
+  @override
+  String get uiInvestPerfEmpty => '還沒有股票可以看績效';
+
+  @override
+  String get uiInvestPerfEmptyHint => '記下買進之後，就能和大盤比一比。';
 
   @override
   String get uiAppStockNoData => '沒有資料';
@@ -9665,6 +10140,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uxBookkeeping => '記帳';
+
+  @override
+  String get uxReportOptions => '報表選項';
 
   @override
   String get uiAppInvest => '投資';
@@ -14838,6 +15316,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresStocksCommonSearching => '查詢中...';
 
   @override
+  String get featuresStocksCommonBuy => '買進';
+
+  @override
+  String get featuresStocksCommonSell => '賣出';
+
+  @override
   String get uiAppChartToday => '今天';
 
   @override
@@ -17430,6 +17914,43 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get ledgerNoLedger => '找不到可存取的帳本。';
 
   @override
+  String get featuresReportsBaseCurrencyLabel => '基準幣別';
+
+  @override
+  String featuresReportsRateSource(Object source, Object time) {
+    return '匯率來源：$source（$time）';
+  }
+
+  @override
+  String get featuresReportsRateSourceIdentity => '基準幣別為 TWD，無須換算';
+
+  @override
+  String get featuresReportsRateSourceManual => '手動輸入匯率';
+
+  @override
+  String get featuresReportsRateSourceApi => '全球即時匯率 API（沿用既有快取）';
+
+  @override
+  String get featuresReportsRateSourceDefault => '系統預設匯率（尚未設定該幣別）';
+
+  @override
+  String get featuresReportsExportCsv => '匯出 CSV';
+
+  @override
+  String get featuresReportsRateTimestampUnavailable => '未提供時間戳（系統預設匯率）';
+
+  @override
+  String get featuresReportsHeatmapRangeLabel => '顯示範圍';
+
+  @override
+  String get featuresReportsHeatmapRollingYear => '最近一年';
+
+  @override
+  String featuresReportsHeatmapYearOption(Object year) {
+    return '$year 年';
+  }
+
+  @override
   String get uiReportsViewHeatmap => '熱力圖';
 
   @override
@@ -17680,7 +18201,39 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiReportsCurrencyHint => '金額用帳本的匯率換算，只影響這一頁。';
+
+  @override
+  String uiReportsInCurrency(Object currency) {
+    return '以 $currency 計算。';
+  }
+
+  @override
   String get uiReportsSchedule => '定期寄送報表';
+
+  @override
+  String uiReportsNoRateTitle(Object currency) {
+    return '還沒有 $currency 的匯率';
+  }
+
+  @override
+  String get uiReportsNoRateHint => '你的資料都還在，只是算不出這種幣別的金額。到帳戶頁設定匯率，或先用台幣看。';
+
+  @override
+  String get uiReportsNoRateViewer =>
+      '你的資料都還在，只是算不出這種幣別的金額。先用台幣看，或請帳本的擁有者設定匯率。';
+
+  @override
+  String get uiReportsNoRateUseTwd => '用台幣看';
+
+  @override
+  String get uiReportsNoRateSetRate => '去設定匯率';
+
+  @override
+  String get uiReportsHeatmapExpense => '每天花多少';
+
+  @override
+  String get uiReportsHeatmapIncome => '每天收入多少';
 
   @override
   String get uiAppReportsCustomHint => '自己選開始和結束的日子';
@@ -17701,13 +18254,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppReportsHeatmap => '熱力圖';
 
   @override
-  String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多，也可以匯出成檔案';
+  String get uiAppReportsHeatmapHint => '用深淺看一整年哪幾天花得多、哪幾天有收入';
 
   @override
   String get uiAppReportsBoard => '年度月表';
 
   @override
-  String get uiAppReportsBoardHint => '一整年每個月的收支與資產，放在同一張表';
+  String get uiAppReportsBoardHint => '今年每個月的收支、資產與負債';
 
   @override
   String uiAppSendTo(Object email) {
@@ -18209,10 +18762,108 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppAdminLoginsWebHint => '依日期和人篩選、匯出或刪除紀錄';
 
   @override
+  String uiBoardSaved(Object year) {
+    return '$year 年到現在存下';
+  }
+
+  @override
+  String uiBoardOverspent(Object year) {
+    return '$year 年到現在多花了';
+  }
+
+  @override
+  String uiBoardRate(Object rate) {
+    return '存下收入的 $rate';
+  }
+
+  @override
+  String get uiBoardIncomeWithDividends => '收入（含現金股利）';
+
+  @override
+  String get uiBoardDividendNote => '收入含現金股利。報表和首頁的收入只算記帳的，不含股利。';
+
+  @override
+  String get uiBoardSpentMore => '支出比收入多';
+
+  @override
+  String get uiBoardNoIncome => '今年還沒有收入的紀錄';
+
+  @override
+  String get uiBoardPersonal => '只看你自己的個人帳本，切換帳本也不會變。';
+
+  @override
+  String get uiBoardChart => '每月的收入與支出';
+
+  @override
+  String get uiBoardFlow => '每月收支';
+
+  @override
+  String uiBoardFlowLabel(Object year) {
+    return '$year 年每月收支';
+  }
+
+  @override
+  String get uiBoardSavingRate => '儲蓄率';
+
+  @override
+  String get uiBoardStock => '每月資產與負債';
+
+  @override
+  String get uiBoardStockNote => '每個月底的金額，最近一個月是現在。';
+
+  @override
+  String uiBoardStockLabel(Object year) {
+    return '$year 年每月資產與負債';
+  }
+
+  @override
+  String get uiBoardYearChange => '今年增減';
+
+  @override
+  String get uiBoardYearRatio => '增減比例';
+
+  @override
+  String get uiBoardAsset => '資產，還沒扣欠款';
+
+  @override
+  String get uiBoardDebt => '負債';
+
+  @override
+  String get uiBoardOtherAccounts => '證券與其他帳戶';
+
+  @override
+  String get uiBoardGrowth => '總資產月成長';
+
+  @override
+  String get uiBoardExpand => '全部展開';
+
+  @override
+  String get uiBoardCollapse => '全部收合';
+
+  @override
+  String get uiBoardEmpty => '今年還沒有紀錄';
+
+  @override
+  String get uiBoardEmptyHint => '記了收支或新增帳戶，就會看到每個月的變化。';
+
+  @override
+  String uiBoardPricesPending(Object months) {
+    return '＊正在查月底的收盤價，$months先用現在的股價算，查好會自動更新。';
+  }
+
+  @override
+  String uiBoardPricesMissing(Object months) {
+    return '＊$months有股票沒有月底的收盤價，用現在的股價算。';
+  }
+
+  @override
   String get uiChartShowTable => '看表格';
 
   @override
   String get uiChartShowChart => '看圖';
+
+  @override
+  String get uiChartEmpty => '這段期間沒有資料';
 
   @override
   String get uiChartDate => '日期';
@@ -18236,8 +18887,21 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiChartExpense => '支出';
 
   @override
+  String get uiChartNet => '結餘';
+
+  @override
   String uiChartMonth(Object month) {
     return '$month月';
+  }
+
+  @override
+  String uiChartHeatSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  ) {
+    return '有花錢的日子 $count 天，合計 $total。最多的是 $day，$most';
   }
 
   @override
@@ -18253,6 +18917,33 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiChartNotYet => '還沒到';
+
+  @override
+  String get uiChartLess => '少';
+
+  @override
+  String get uiChartMore => '多';
+
+  @override
+  String get uiChartNoIncome => '沒有收入';
+
+  @override
+  String get uiChartNoIncomeYet => '還沒有收入';
+
+  @override
+  String uiChartIncomeDays(Object count) {
+    return '$count 天有收入';
+  }
+
+  @override
+  String uiChartHeatIncomeSummary(
+    Object count,
+    Object total,
+    Object day,
+    Object most,
+  ) {
+    return '有收入的日子 $count 天，合計 $total。最多的是 $day，$most';
+  }
 
   @override
   String get uiChartNow => '這段期間';
@@ -18417,6 +19108,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiHomeSpendingSame => '相同';
+
+  @override
+  String get uiHomeNetWorthTitle => '總資產';
+
+  @override
+  String get uiHomeNetWorthStocks => '投資';
 
   @override
   String get uiHomeNetWorthDebt => '信用卡欠款';
@@ -18867,6 +19564,31 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppTagsDelUnsure => '沒收到回應，不確定刪除了沒有。再試一次會先核對。';
 
   @override
+  String get featuresStocksPerformanceFilterMarket => '市場';
+
+  @override
+  String get uiInvestRealized => '已賣出損益';
+
+  @override
+  String get uiInvestMarketValue => '市值';
+
+  @override
+  String uiInvestRecordCount(Object count) {
+    return '$count 筆';
+  }
+
+  @override
+  String get uiInvestRecordDividend => '股利';
+
+  @override
+  String uiInvestRecordAll(Object count) {
+    return '看全部 $count 筆';
+  }
+
+  @override
+  String get uiInvestRecordLess => '收起';
+
+  @override
   String uiInvestSplitOthers(Object count) {
     return '其他 $count 檔';
   }
@@ -18927,16 +19649,247 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get uiInvestListExport => '匯出 CSV';
+
+  @override
+  String get uiInvestListExported => '匯出好了';
+
+  @override
+  String get uiInvestListExportFailed => '暫時不能匯出，等一下再試一次。紀錄都還在。';
+
+  @override
+  String get uiInvestListExportOffline => '連不上網路，沒有匯出';
+
+  @override
   String get uiInvestTradesCost => '費用與稅';
 
   @override
   String get uiInvestDivEmptyNoStock => '先加入股票，才能記股利。';
 
   @override
+  String get uiInvestDivToHoldings => '到持股加入股票';
+
+  @override
   String get uiInvestSoldThisYear => '今年';
 
   @override
   String get uiInvestSoldCount => '賣出';
+
+  @override
+  String get uiInvestPerfPeriod1m => '1月';
+
+  @override
+  String get uiInvestPerfPeriod3m => '3月';
+
+  @override
+  String get uiInvestPerfPeriod6m => '6月';
+
+  @override
+  String get uiInvestPerfPeriodYtd => '今年';
+
+  @override
+  String get uiInvestPerfPeriod1y => '1年';
+
+  @override
+  String get uiInvestPerfPeriod3y => '3年';
+
+  @override
+  String get uiInvestPerfLong1m => '近 1 個月';
+
+  @override
+  String get uiInvestPerfLong3m => '近 3 個月';
+
+  @override
+  String get uiInvestPerfLong6m => '近 6 個月';
+
+  @override
+  String get uiInvestPerfLongYtd => '今年到現在';
+
+  @override
+  String get uiInvestPerfLong1y => '近 1 年';
+
+  @override
+  String get uiInvestPerfLong3y => '近 3 年';
+
+  @override
+  String get uiInvestPerfCustom => '自訂';
+
+  @override
+  String get uiInvestPerfCustomTitle => '自訂期間';
+
+  @override
+  String get uiInvestPerfCustomHint => '一次最多看 3 年';
+
+  @override
+  String get uiInvestPerfApply => '看這段期間';
+
+  @override
+  String get uiInvestPerfErrorReversed => '結束要在開始之後';
+
+  @override
+  String get uiInvestPerfErrorLong => '一次最多看 3 年，請縮短一點';
+
+  @override
+  String uiInvestPerfMore(Object symbol) {
+    return '比 $symbol 多賺';
+  }
+
+  @override
+  String uiInvestPerfLess(Object symbol) {
+    return '比 $symbol 少賺';
+  }
+
+  @override
+  String uiInvestPerfPoints(Object points) {
+    return '$points 個百分點';
+  }
+
+  @override
+  String uiInvestPerfSame(Object symbol) {
+    return '和 $symbol 差不多';
+  }
+
+  @override
+  String get uiInvestPerfEarned => '總共賺了';
+
+  @override
+  String get uiInvestPerfLost => '總共賠了';
+
+  @override
+  String get uiInvestPerfUnknown => '資料還不夠，算不出這段期間的績效';
+
+  @override
+  String uiInvestPerfCompare(Object mine, Object symbol, Object theirs) {
+    return '你 $mine，$symbol $theirs';
+  }
+
+  @override
+  String uiInvestPerfBenchmarkFailed(Object symbol) {
+    return '暫時查不到 $symbol 的股價，所以沒有比較。';
+  }
+
+  @override
+  String uiInvestPerfBenchmarkMissing(Object symbol) {
+    return '這段期間沒有 $symbol 的股價，所以沒有比較。';
+  }
+
+  @override
+  String get uiInvestPerfRates => '報酬率';
+
+  @override
+  String get uiInvestPerfTwr => '選股成績';
+
+  @override
+  String get uiInvestPerfTwrHint =>
+      '時間加權報酬率：不管你什麼時候加碼、加了多少，只看選的股票漲多少。和大盤比就是用這個。';
+
+  @override
+  String get uiInvestPerfIncomplete => '少了幾天的收盤價，只算得出一部分';
+
+  @override
+  String get uiInvestPerfXirr => '我的錢每年平均賺';
+
+  @override
+  String get uiInvestPerfXirrHint =>
+      '年化報酬率（XIRR）：把每次投入的時間和金額都算進去，換成一年賺幾 %。期間不到一年時會放大，看看就好。';
+
+  @override
+  String get uiInvestPerfXirrMissing => '這段期間的買賣算不出來';
+
+  @override
+  String uiInvestPerfBenchmark(Object symbol) {
+    return '大盤 $symbol';
+  }
+
+  @override
+  String get uiInvestPerfBenchmarkHint => '同一段期間拿著不動的漲跌。只算股價，沒有加股利，也沒有扣手續費。';
+
+  @override
+  String get uiInvestPerfTrend => '市值和投入的錢';
+
+  @override
+  String get uiInvestPerfTrendHint => '投入的錢從開始那天的市值算起，兩條線的差距就是這段期間的賺賠。';
+
+  @override
+  String get uiInvestPerfPaidIn => '投入的錢';
+
+  @override
+  String get uiInvestPerfNoTrend => '這段期間還沒有足夠的資料';
+
+  @override
+  String get uiInvestPerfBreakdown => '這段期間賺賠';
+
+  @override
+  String uiInvestPerfAbout(Object currency) {
+    return '約當 $currency';
+  }
+
+  @override
+  String uiInvestPerfNoFx(Object currency) {
+    return '還沒有 $currency 的匯率，沒有換算';
+  }
+
+  @override
+  String get uiInvestPerfBookChange => '帳面損益的變化';
+
+  @override
+  String get uiInvestPerfDividends => '股利';
+
+  @override
+  String get uiInvestPerfFeesIncluded => '已經扣掉手續費與稅';
+
+  @override
+  String get uiInvestPerfStartValue => '開始時的市值';
+
+  @override
+  String get uiInvestPerfPutIn => '買進投入';
+
+  @override
+  String get uiInvestPerfTookOut => '賣出與股利拿回';
+
+  @override
+  String get uiInvestPerfNetFlow => '淨投入';
+
+  @override
+  String get uiInvestPerfEndValue => '結束時的市值';
+
+  @override
+  String get uiInvestPerfFlows => '錢的進出';
+
+  @override
+  String get uiInvestPerfNoFlows => '這段期間沒有買賣或股利';
+
+  @override
+  String get uiInvestPerfIn => '投入';
+
+  @override
+  String get uiInvestPerfOut => '拿回';
+
+  @override
+  String get uiInvestPerfMissing => '有些日子缺收盤價，選股成績和那幾天的市值可能不準。';
+
+  @override
+  String uiInvestPerfMissingMore(Object count) {
+    return '等 $count 筆';
+  }
+
+  @override
+  String get uiInvestPerfConvert => '換算成';
+
+  @override
+  String get uiInvestPerfConvertHint => '只換算賺賠的合計，匯出的檔案也會一起換算';
+
+  @override
+  String get uiInvestPerfNoConvert => '不換算';
+
+  @override
+  String get uiInvestPerfExportXlsx => '匯出 Excel';
+
+  @override
+  String get uiInvestPerfEmpty => '還沒有股票可以看績效';
+
+  @override
+  String get uiInvestPerfEmptyHint => '記下買進之後，就能和大盤比一比。';
 
   @override
   String get uiAppStockNoData => '沒有資料';
@@ -20101,6 +21054,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uxBookkeeping => '記帳';
+
+  @override
+  String get uxReportOptions => '報表選項';
 
   @override
   String get uiAppInvest => '投資';

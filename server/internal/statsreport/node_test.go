@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/noderef"
-	"github.com/es94111/AssetPilot/server/internal/statsreport"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -68,7 +67,7 @@ type order struct {
 	Timezone string `json:"timezone"`
 }
 
-// Node 和 Go 讀同一個資料庫，同一位使用者的信必須逐字相同。
+// Node 和 Go 讀同一個資料庫，同一位使用者排成舊版面的信必須逐字相同，查詢到的數字才會一樣。
 func TestQueriesMatchNode(t *testing.T) {
 	db := testdb.New(t)
 	users(t, db)
@@ -108,11 +107,11 @@ func TestQueriesMatchNode(t *testing.T) {
 	}
 	different := map[string]bool{}
 	for i, o := range orders {
-		got, err := s.service().Build(t.Context(), o.Owner, o.Freq, o.Timezone, "王小明", "a@example.test", time.UnixMilli(start))
+		got, err := s.service().BuildNode(t.Context(), o.Owner, o.Freq, o.Timezone, "王小明", "a@example.test", time.UnixMilli(start))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got != (statsreport.Email{Subject: want[i].Subject, HTML: want[i].HTML}) {
+		if got.Subject != want[i].Subject || got.HTML != want[i].HTML {
 			at := 0
 			for at < min(len(got.HTML), len(want[i].HTML)) && got.HTML[at] == want[i].HTML[at] {
 				at++

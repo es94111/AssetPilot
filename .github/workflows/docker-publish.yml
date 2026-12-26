@@ -11,9 +11,10 @@ permissions:
 
 concurrency:
   group: docker-publish-${{ github.ref }}
-  # 發布流程不可中途取消，否則可能只推了一半的標籤。同一 ref 若有多個在排隊，
-  # GitHub 只保留最新的一個（最新 commit 會發布，含它的版本 tag）。
+  # 發布流程不可中途取消，否則可能只推了一半的標籤。等待 CI 的時間較長，
+  # 後來的推送要排隊，不能取代前一個，否則前一個版本不會有映像和 Release。
   cancel-in-progress: false
+  queue: max
 
 env:
   IMAGE_NAME: assetpilot
@@ -89,9 +90,42 @@ jobs:
     secrets:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
+  # CI 和這個流程同時開始。先把映像建好，等同一個提交的 CI 全部通過才發布，
+  # 沒通過的版本就不會變成 latest，也不會有 Release。
+  # CI 因為網路等原因失敗時，先重跑 CI，再對這個流程按「Re-run failed jobs」。
+  ci:
+    name: CI passed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the CI run of this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          missing=0
+          while true; do
+            # API 偶爾沒有回應時，下一次再問。
+            run="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=20" --jq '
+              [.workflow_runs[] | select(.event != "pull_request")][0] // empty | "\(.status) \(.conclusion) \(.html_url)"')" || run='unknown'
+            case "$run" in
+              'completed success '*) echo "CI passed: ${run##* }"; exit 0 ;;
+              'completed '*) echo "::error::CI 沒有通過，不發布：${run##* }"; exit 1 ;;
+              '')
+                missing=$((missing + 1))
+                if [[ "$missing" -ge 20 ]]; then
+                  echo '::error::這個提交沒有執行過 CI。請先手動執行 CI，再重跑這個流程'
+                  exit 1
+                fi
+                ;;
+            esac
+            sleep 15
+          done
+
   publish:
     name: Publish
-    needs: [version, candidate]
+    needs: [version, candidate, ci]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -111,6 +145,8 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
+          # 補打舊版的 tag 時不要自動更新 latest，只有下面那一行可以。
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable=${{ needs.version.outputs.latest == 'true' }}
             type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.publish_version == 'true' }}
@@ -126,6 +162,7 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+          flavor: latest=false
           tags: |
             type=raw,value=latest,enable=${{ needs.version.outputs.latest == 'true' }}
             type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.publish_version == 'true' }}
@@ -190,6 +227,19 @@ jobs:
             echo "ghcr.io 登入第 $i 次失敗，$((i * 5))s 後重試..."; sleep $((i * 5))
           done
           [ "$ok" = 1 ] || { echo "::warning::ghcr.io 登入連續 3 次失敗，將略過 ghcr 推送"; exit 1; }
+
+      # 重跑較舊的流程時，不能把 latest 換回舊版。重跑沿用當時的判斷，所以在這裡重新查一次。
+      - name: Refuse to replace a newer version
+        if: needs.version.outputs.latest == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          tags="$(git ls-remote --tags --refs origin 'v*')"
+          newest="$({ sed -nE 's|.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<< "$tags"; echo "$VERSION"; } | sort -V | tail -n 1)"
+          if [[ "$newest" != "$VERSION" ]]; then
+            echo "::error::已經發布較新的 v$newest，不再發布 v$VERSION"
+            exit 1
+          fi
 
       - name: Confirm the version tag points to the verified commit
         if: needs.version.outputs.publish_version == 'true'

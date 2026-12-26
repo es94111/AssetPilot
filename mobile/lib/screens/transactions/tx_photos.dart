@@ -272,7 +272,7 @@ class _PhotoViewerState extends State<_PhotoViewer> {
         widget.ids[_index],
       );
       await widget.onDeleted();
-      if (mounted) Navigator.pop(context);
+      if (mounted) apClose(context);
     } catch (error) {
       if (!mounted) return;
       setState(() => _deleting = false);

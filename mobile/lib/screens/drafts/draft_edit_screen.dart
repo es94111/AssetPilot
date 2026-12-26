@@ -253,7 +253,7 @@ class _DraftEditScreenState extends State<DraftEditScreen> with AddFields {
   void _leave(String message, {required ApToastKind kind}) {
     if (!mounted) return;
     final navigator = Navigator.of(context);
-    navigator.pop();
+    apClose(context);
     apToast(navigator.context, message, kind: kind);
   }
 
@@ -282,6 +282,7 @@ class _DraftEditScreenState extends State<DraftEditScreen> with AddFields {
       valueListenable: ConnectivityService.instance.isOnline,
       builder: (context, online, _) => AddLayout(
         tone: AddMode.edit,
+        ledgerId: form.pin.ledgerId,
         onKey: (event) => handleAmountKey(form, event),
         onEnter: _save,
         topBar: _TopBar(onClose: _saving ? null : _close),

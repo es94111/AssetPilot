@@ -458,7 +458,7 @@ class _TradeFormScreenState extends State<TradeFormScreen> {
 /// 存好或刪掉之後回到原本的畫面，再說結果。
 void leaveRecord(BuildContext context, LedgerPin pin, String message) {
   final navigator = Navigator.of(context);
-  navigator.pop(true);
+  apClose(context, true);
   apToast(
     navigator.context,
     [message, if (!pin.current) trKey('uiAddOtherLedger')].join('\n'),

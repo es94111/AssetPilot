@@ -881,6 +881,25 @@ CREATE TABLE public.passkey_credentials (
 
 
 --
+-- Name: push_devices; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.push_devices (
+    id text NOT NULL,
+    user_id text NOT NULL,
+    session_id text NOT NULL,
+    platform text NOT NULL,
+    token text NOT NULL,
+    sandbox bigint DEFAULT 0 NOT NULL,
+    created_at bigint NOT NULL,
+    updated_at bigint NOT NULL,
+    last_success_at bigint DEFAULT 0 NOT NULL,
+    failure_count bigint DEFAULT 0 NOT NULL,
+    CONSTRAINT push_devices_platform_check CHECK ((platform = ANY (ARRAY['android'::text, 'ios'::text])))
+);
+
+
+--
 -- Name: reconciliation_import_profiles; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1930,6 +1949,14 @@ ALTER TABLE ONLY public.passkey_credentials
 
 
 --
+-- Name: push_devices push_devices_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.push_devices
+    ADD CONSTRAINT push_devices_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: reconciliation_import_profiles reconciliation_import_profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2627,6 +2654,20 @@ CREATE UNIQUE INDEX idx_monthly_report_send_log_user_ledger_month ON public.mont
 --
 
 CREATE INDEX idx_passkey_credentials_user ON public.passkey_credentials USING btree (user_id);
+
+
+--
+-- Name: idx_push_devices_token; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_push_devices_token ON public.push_devices USING btree (platform, token);
+
+
+--
+-- Name: idx_push_devices_user; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_push_devices_user ON public.push_devices USING btree (user_id);
 
 
 --

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../api_client.dart';
 import '../home_preferences.dart';
 import '../l10n.dart';
+import '../ledger_changes.dart';
+import '../ledger_pages.dart';
 import '../offline/connectivity_service.dart';
 import '../ui/charts/charts.dart';
 import '../ui/ui.dart';
@@ -406,14 +408,25 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   Future<void> editHome() async {
     final before = _home.layout;
+    final userId = widget.preferenceUserId;
     final next = await Navigator.of(context, rootNavigator: true)
         .push<HomeLayoutPreference>(
           MaterialPageRoute(
             fullscreenDialog: true,
-            builder: (_) => HomeEditor(initial: before),
+            builder: (_) => KeepOpen(child: HomeEditor(initial: before)),
           ),
         );
-    if (next == null || !mounted) return;
+    if (next == null) return;
+    if (!mounted) {
+      // 編輯時點通知換了帳本，首頁已經換成新的。先存在手機裡，再請它來讀。
+      await const HomePreferenceStore().saveHomeLayout(
+        next,
+        pending: true,
+        userId: userId,
+      );
+      ledgerChanges.value++;
+      return;
+    }
     final synced = await _home.saveLayout(next);
     if (!mounted) return;
     apToast(

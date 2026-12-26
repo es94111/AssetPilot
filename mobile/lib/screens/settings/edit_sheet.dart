@@ -1,27 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../ledger_pages.dart';
 import '../../ui/ui.dart';
 import 'settings_act.dart';
 import 'settings_parts.dart';
 
 /// 打開改一個值的面板，內容是 [EditSheet]。外觀和動作與 `apShowSheet` 相同。
-Future<T?> openSheet<T>(BuildContext context, WidgetBuilder builder) =>
-    showModalBottomSheet<T>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: false,
-      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : const AnimationStyle(
-              duration: ApTime.sheet,
-              reverseDuration: ApTime.exit,
-              curve: ApTime.ease,
-            ),
-      builder: builder,
-    );
+/// 設定和現在用哪本帳無關，點通知換帳本時留著；內容屬於某一本帳的，[keep] 給 false。
+Future<T?> openSheet<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  bool keep = true,
+}) => showModalBottomSheet<T>(
+  context: context,
+  useRootNavigator: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: false,
+  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: ApTime.sheet,
+          reverseDuration: ApTime.exit,
+          curve: ApTime.ease,
+        ),
+  builder: keep
+      ? (context) => KeepOpen(child: Builder(builder: builder))
+      : builder,
+);
 
 /// 改一個值的面板：說明、欄位、失敗的原因、底部一顆按鈕。存的時候欄位鎖住，
 /// 失敗時填的內容都留著。
@@ -83,9 +90,7 @@ class _EditSheetState extends State<EditSheet> {
       onUnsure: widget.onUnsure,
     );
     if (done) {
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) {
-        Navigator.pop(context);
-      }
+      if (mounted) apClose(context);
       onSaved();
     } else if (!mounted && page.mounted && _act.problem != null) {
       apToast(page, _act.problem!.text, kind: ApToastKind.error);

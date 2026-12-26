@@ -68,8 +68,10 @@ func drift(ctx context.Context, base *url.URL, out io.Writer) error {
 			return err
 		}
 		// 舊版建立的資料庫也必須能透過正式升級腳本得到全新安裝的結構。
-		if _, err := node.Exec(ctx, db.Grants); err != nil {
-			return err
+		for _, sql := range db.Upgrades {
+			if _, err := node.Exec(ctx, sql); err != nil {
+				return err
+			}
 		}
 		return withDatabase(ctx, base, func(file *pgx.Conn, _ string) error {
 			if err := loadSchema(ctx, file); err != nil {

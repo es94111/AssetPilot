@@ -71,7 +71,7 @@ class _PlanDetailState<T> extends State<PlanDetail<T>> {
       await _ledger.run(() => widget.onDelete(item));
       if (!mounted) return;
       _leaving = true;
-      return Navigator.pop(context, trKey('uiAppPlanDeleted', {'name': name}));
+      return apClose(context, trKey('uiAppPlanDeleted', {'name': name}));
     } catch (error) {
       if (!mounted) return;
       setState(() => _busy = false);

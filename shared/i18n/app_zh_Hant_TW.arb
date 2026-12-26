@@ -1718,8 +1718,7 @@
   "uiSettingsNotifyUnread": "讀不到通知的狀態",
   "@uiSettingsNotifyUnread": {
     "description": "Web path: ui.settings.notify.unread",
-    "x-webPath": "ui.settings.notify.unread",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.unread"
   },
   "uiSettingsNotifyUnreadHint": "你的設定沒有改變。",
   "@uiSettingsNotifyUnreadHint": {
@@ -1826,8 +1825,7 @@
   "uiSettingsNotifyKinds": "要通知哪些",
   "@uiSettingsNotifyKinds": {
     "description": "Web path: ui.settings.notify.kinds",
-    "x-webPath": "ui.settings.notify.kinds",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.kinds"
   },
   "uiSettingsNotifyKindsHint": "每一台打開通知的裝置都會收到。",
   "@uiSettingsNotifyKindsHint": {
@@ -1838,8 +1836,7 @@
   "uiSettingsNotifyKindsUnread": "讀不到通知的種類",
   "@uiSettingsNotifyKindsUnread": {
     "description": "Web path: ui.settings.notify.kindsUnread",
-    "x-webPath": "ui.settings.notify.kindsUnread",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.kindsUnread"
   },
   "uiSettingsNotifyKindOn": "「{name}」會通知你",
   "@uiSettingsNotifyKindOn": {
@@ -1862,38 +1859,32 @@
   "uiSettingsNotifyBill": "帳單到期",
   "@uiSettingsNotifyBill": {
     "description": "Web path: ui.settings.notify.bill",
-    "x-webPath": "ui.settings.notify.bill",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.bill"
   },
   "uiSettingsNotifyBillHint": "信用卡結帳日當天，這一期有刷卡才通知",
   "@uiSettingsNotifyBillHint": {
     "description": "Web path: ui.settings.notify.billHint",
-    "x-webPath": "ui.settings.notify.billHint",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.billHint"
   },
   "uiSettingsNotifyBudget": "預算超標",
   "@uiSettingsNotifyBudget": {
     "description": "Web path: ui.settings.notify.budget",
-    "x-webPath": "ui.settings.notify.budget",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.budget"
   },
   "uiSettingsNotifyBudgetHint": "花費超過預算時，每項預算每個月一次",
   "@uiSettingsNotifyBudgetHint": {
     "description": "Web path: ui.settings.notify.budgetHint",
-    "x-webPath": "ui.settings.notify.budgetHint",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.budgetHint"
   },
   "uiSettingsNotifyDividend": "股利發放",
   "@uiSettingsNotifyDividend": {
     "description": "Web path: ui.settings.notify.dividend",
-    "x-webPath": "ui.settings.notify.dividend",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.dividend"
   },
   "uiSettingsNotifyDividendHint": "股利發放日當天",
   "@uiSettingsNotifyDividendHint": {
     "description": "Web path: ui.settings.notify.dividendHint",
-    "x-webPath": "ui.settings.notify.dividendHint",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.dividendHint"
   },
   "uiSettingsNotifyDevices": "收通知的裝置",
   "@uiSettingsNotifyDevices": {
@@ -2006,8 +1997,7 @@
   "uiSettingsNotifyTest": "傳送測試通知",
   "@uiSettingsNotifyTest": {
     "description": "Web path: ui.settings.notify.test",
-    "x-webPath": "ui.settings.notify.test",
-    "x-only": "web"
+    "x-webPath": "ui.settings.notify.test"
   },
   "uiSettingsNotifyTestHint": "會傳到上面每一台裝置。",
   "@uiSettingsNotifyTestHint": {
@@ -2658,7 +2648,7 @@
     "x-webPath": "public.common.dates.apiCredits",
     "x-only": "web"
   },
-  "publicCommonDatesPrivacy": "2026 年 12 月 24 日",
+  "publicCommonDatesPrivacy": "2026 年 12 月 26 日",
   "@publicCommonDatesPrivacy": {
     "description": "Web path: public.common.dates.privacy",
     "x-webPath": "public.common.dates.privacy",
@@ -26846,22 +26836,118 @@
     },
     "x-only": "app"
   },
-  "uiAppSettingsPush": "推播通知",
+  "uiAppSettingsPush": "手機通知",
   "@uiAppSettingsPush": {
     "description": "Web path: ui.app.settings.push",
     "x-webPath": "ui.app.settings.push",
     "x-only": "app"
   },
-  "uiAppSettingsPushHint": "用這支手機的瀏覽器打開網頁版，在「設定 → 通知」打開",
+  "uiAppSettingsPushHint": "帳單、預算和股利有消息時，通知這支手機",
   "@uiAppSettingsPushHint": {
     "description": "Web path: ui.app.settings.pushHint",
     "x-webPath": "ui.app.settings.pushHint",
     "x-only": "app"
   },
-  "uiAppSettingsPushHintIos": "先把網頁版加到主畫面，再從那裡的「設定 → 通知」打開",
-  "@uiAppSettingsPushHintIos": {
-    "description": "Web path: ui.app.settings.pushHintIos",
-    "x-webPath": "ui.app.settings.pushHintIos",
+  "uiAppPushPhone": "這支手機",
+  "@uiAppPushPhone": {
+    "description": "Web path: ui.app.push.phone",
+    "x-webPath": "ui.app.push.phone",
+    "x-only": "app"
+  },
+  "uiAppPushSwitch": "在這支手機通知我",
+  "@uiAppPushSwitch": {
+    "description": "Web path: ui.app.push.switch",
+    "x-webPath": "ui.app.push.switch",
+    "x-only": "app"
+  },
+  "uiAppPushSwitchHint": "帳單、預算和股利有消息時會跳出來，不會寫出金額。",
+  "@uiAppPushSwitchHint": {
+    "description": "Web path: ui.app.push.switchHint",
+    "x-webPath": "ui.app.push.switchHint",
+    "x-only": "app"
+  },
+  "uiAppPushNotAsked": "還沒有按「允許」，所以沒有打開。",
+  "@uiAppPushNotAsked": {
+    "description": "Web path: ui.app.push.notAsked",
+    "x-webPath": "ui.app.push.notAsked",
+    "x-only": "app"
+  },
+  "uiAppPushFailed": "還沒有打開：{reason}",
+  "@uiAppPushFailed": {
+    "description": "Web path: ui.app.push.failed",
+    "x-webPath": "ui.app.push.failed",
+    "x-only": "app",
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "uiAppPushTurnedOn": "這支手機會通知你",
+  "@uiAppPushTurnedOn": {
+    "description": "Web path: ui.app.push.turnedOn",
+    "x-webPath": "ui.app.push.turnedOn",
+    "x-only": "app"
+  },
+  "uiAppPushTurnedOff": "這支手機不再通知",
+  "@uiAppPushTurnedOff": {
+    "description": "Web path: ui.app.push.turnedOff",
+    "x-webPath": "ui.app.push.turnedOff",
+    "x-only": "app"
+  },
+  "uiAppPushTestSent": "傳出去了，看看有沒有跳出來",
+  "@uiAppPushTestSent": {
+    "description": "Web path: ui.app.push.testSent",
+    "x-webPath": "ui.app.push.testSent",
+    "x-only": "app"
+  },
+  "uiAppPushTestUnsure": "沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。",
+  "@uiAppPushTestUnsure": {
+    "description": "Web path: ui.app.push.testUnsure",
+    "x-webPath": "ui.app.push.testUnsure",
+    "x-only": "app"
+  },
+  "uiAppPushClosed": "這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。",
+  "@uiAppPushClosed": {
+    "description": "Web path: ui.app.push.closed",
+    "x-webPath": "ui.app.push.closed",
+    "x-only": "app"
+  },
+  "uiAppPushClosedShort": "沒有開放",
+  "@uiAppPushClosedShort": {
+    "description": "Web path: ui.app.push.closedShort",
+    "x-webPath": "ui.app.push.closedShort",
+    "x-only": "app"
+  },
+  "uiAppPushBlocked": "手機擋住了 AssetPilot 的通知。到系統設定打開「允許通知」，再回到這裡。",
+  "@uiAppPushBlocked": {
+    "description": "Web path: ui.app.push.blocked",
+    "x-webPath": "ui.app.push.blocked",
+    "x-only": "app"
+  },
+  "uiAppPushBlockedShort": "被手機擋住",
+  "@uiAppPushBlockedShort": {
+    "description": "Web path: ui.app.push.blockedShort",
+    "x-webPath": "ui.app.push.blockedShort",
+    "x-only": "app"
+  },
+  "uiAppPushOpenSettings": "打開系統設定",
+  "@uiAppPushOpenSettings": {
+    "description": "Web path: ui.app.push.openSettings",
+    "x-webPath": "ui.app.push.openSettings",
+    "x-only": "app"
+  },
+  "uiAppPushLedgerStuck": "沒有換到「{name}」，所以沒有打開通知的頁面",
+  "@uiAppPushLedgerStuck": {
+    "description": "Web path: ui.app.push.ledgerStuck",
+    "x-webPath": "ui.app.push.ledgerStuck",
+    "placeholders": {
+      "name": {}
+    },
+    "x-only": "app"
+  },
+  "uiAppPushKindsHint": "和網頁版共用，每一台打開通知的裝置都會收到。",
+  "@uiAppPushKindsHint": {
+    "description": "Web path: ui.app.push.kindsHint",
+    "x-webPath": "ui.app.push.kindsHint",
     "x-only": "app"
   },
   "uiAppSettingsCaptureHint": "把刷卡通知變成等你確認的草稿",

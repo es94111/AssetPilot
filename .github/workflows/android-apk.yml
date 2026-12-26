@@ -90,7 +90,8 @@ jobs:
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
+          # 不快取 SDK，原因見 ci.yml。
+          pub-cache: true
 
       - name: Generate Google Play release notes
         env:

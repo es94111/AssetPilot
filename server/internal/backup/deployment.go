@@ -23,7 +23,7 @@ import (
 
 var (
 	deploymentPrefixes = []string{
-		"APP_", "APPLE_", "JWT_", "KEYRING_", "OPENBAO_", "VAPID_", "PHOTO_MASTER_KEY",
+		"APP_", "APPLE_", "JWT_", "KEYRING_", "OPENBAO_", "VAPID_", "FCM_", "APNS_", "PHOTO_MASTER_KEY",
 		"TRANSACTION_PHOTO_", "MEGA_S4_", "S3_", "GOOGLE_", "CLOUDFLARE_TURNSTILE_",
 		"PLAY_INTEGRITY_", "RECEIPT_OCR_", "SMTP_", "RESEND_", "EMAIL_", "POSTGRES_", "DATABASE_", "PGSSL",
 	}

@@ -7,6 +7,7 @@ import '../../api_client.dart';
 import '../../format.dart';
 import '../../l10n.dart';
 import '../../models.dart';
+import '../../offline/offline_draft_core.dart' show isSameLedger;
 import '../../ui/ui.dart';
 import '../plan/plan_save.dart';
 import '../plan/plan_widgets.dart';
@@ -167,7 +168,8 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
     });
     if (error != null) return;
     apHaptic(ApHaptic.saved);
-    Navigator.of(context).pop(
+    apClose(
+      context,
       CategorySaved(
         trKey(
           _item == null ? 'uiCategoriesFormCreated' : 'uiCategoriesFormUpdated',
@@ -190,11 +192,21 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: ApiClient.instance.activeLedgerReadOnlyChanges,
-    builder: (context, readOnly, _) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      ApiClient.instance.activeLedgerReadOnlyChanges,
+      ApiClient.instance.activeLedgerChanges,
+    ]),
+    builder: (context, _) {
+      final readOnly = ApiClient.instance.activeLedgerReadOnly;
       final item = _item;
+      // App 換到別本帳以後只能存這一個分類，不能再從這裡去看或改別的。
+      final elsewhere = !isSameLedger(
+        _saver.ledger.id,
+        ApiClient.instance.activeLedgerId,
+      );
       return PlanForm(
+        ledgerId: _saver.ledger.id,
         title: trKey(item == null ? 'uiCategoriesAdd' : 'uiCategoriesEdit'),
         saveLabel: trKey(
           _error != null
@@ -207,11 +219,12 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
         dirty: () => _state() != _opened,
         error: readOnly ? trKey('ledgerReadOnlyNotice') : _error,
         onSave: readOnly ? null : _save,
-        onDelete: item == null || readOnly
+        onDelete: item == null || readOnly || elsewhere
             ? null
             : () => _leaveFor(CategoryDelete(item)),
         children: [
-          if (item != null && _total != null) _usage(context, item),
+          if (item != null && _total != null)
+            _usage(context, item, link: !elsewhere),
           if (_kindFree) _kinds(),
           _nameField(),
           ApSelect<String>(
@@ -247,7 +260,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
             value: _color,
             onChanged: (color) => setState(() => _color = color),
           ),
-          if (item != null && item.isParent && !readOnly)
+          if (item != null && item.isParent && !readOnly && !elsewhere)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: ApButton.outline(
@@ -304,7 +317,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
     ],
   );
 
-  Widget _usage(BuildContext context, Category item) {
+  Widget _usage(BuildContext context, Category item, {required bool link}) {
     final total = _total!;
     final year = usedThisYear(widget.all, item);
     return Wrap(
@@ -322,7 +335,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
                 }),
           style: ApType.body.copyWith(color: context.ap.text2),
         ),
-        if (total > 0)
+        if (total > 0 && link)
           ApLink(
             label: trKey('uiCategoriesFormSee'),
             onTap: () => _seeTransactions(item),

@@ -180,7 +180,11 @@ void main() {
     });
 
     test('記帳入口的 host 清單固定', () {
-      expect(DeepLinkService.entryHosts, ['transaction', 'ledger']);
+      expect(DeepLinkService.entryHosts, [
+        'transaction',
+        'ledger',
+        'notification',
+      ]);
     });
 
     test('登出時清除待處理的捷徑輸入（計畫書 5.2 步驟 7）', () {

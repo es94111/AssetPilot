@@ -109,6 +109,9 @@ dependencies {
     // 桌面小工具需在 App 關閉後仍定期抓取最新金額；WorkManager 由 Android
     // 依電量與網路狀態批次執行，避免自建常駐服務。
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+    // 手機通知。只用 FCM，不裝 google-services 外掛：Firebase 的設定由網站提供，
+    // 見 PushNotifications.kt。
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")

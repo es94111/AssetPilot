@@ -120,6 +120,16 @@ func ViewGoal(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.Savings
 	return view, err
 }
 
+// GoalSaved 是到 date 為止存了多少，和 ViewGoal 的 ContributedAmount 相同，不必算出其他進度。
+func GoalSaved(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.SavingsGoal, date string) (float64, error) {
+	saved, err := contributed(ctx, db, ownerID, goal, date)
+	if err != nil {
+		return 0, err
+	}
+	n, err := saved.Float64()
+	return max(0, n), err
+}
+
 func savedAtStart(ctx context.Context, db dbq.DBTX, ownerID string, goal dbq.SavingsGoal, today string) (*float64, error) {
 	if id := deref(goal.AccountID); id != "" {
 		saved, err := accountSavings(ctx, db, ownerID, id, min(goal.StartDate, today)) // 換時區後，起算日可能是明天

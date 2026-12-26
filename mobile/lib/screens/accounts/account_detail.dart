@@ -202,7 +202,7 @@ class _AccountDetailViewState extends State<AccountDetailView> {
       if (mounted) setState(() => _busy = false);
     }
     if (!deleted || !mounted) return;
-    _pane ? widget.onClose!() : Navigator.pop(context);
+    _pane ? widget.onClose!() : apClose(context);
   }
 
   @override

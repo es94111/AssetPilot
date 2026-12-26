@@ -2,11 +2,14 @@ package store_test
 
 import (
 	"context"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/db"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -22,17 +25,26 @@ func TestRestoreHelpers(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	testdb.Exec(t, s, "DROP TABLE "+strings.Join(store.InvoiceTables, ", ")+" CASCADE")
+	testdb.Exec(t, s, "DROP TABLE "+strings.Join(store.LaterTables, ", ")+" CASCADE")
 	testdb.Exec(t, s, "ALTER TABLE user_settings DROP COLUMN invoice_allocation_method")
+	testdb.Exec(t, s, "ALTER TABLE mcp_credentials DROP COLUMN read_tools")
 	testdb.Exec(t, s, `DROP FUNCTION protect_shared_ledger_owner, match_expense_invoices, match_expense_invoice_after_transaction,
 		lock_invoice_before_transaction_delete CASCADE`)
 	for range 2 { // 可以重複執行
 		run(store.EnsureSharedLedgerOwnerProtection)
 		run(store.EnsureInvoiceSchema)
+		run(store.ApplyUpgrades)
 	}
 	if fingerprint(t, s) != before {
 		extra, err := s.VerifySchema(t.Context())
 		t.Error("補齊後的結構和 schema.sql 不同：", extra, err)
+	}
+
+	// 之後的升級再加資料表時，要一併加進 LaterTables，否則還原舊備份會被拒絕。
+	for _, table := range regexp.MustCompile(`CREATE TABLE IF NOT EXISTS public\.(\w+)`).FindAllStringSubmatch(strings.Join(db.Upgrades, "\n"), -1) {
+		if !slices.Contains(store.LaterTables, table[1]) {
+			t.Errorf("LaterTables 少了 %s", table[1])
+		}
 	}
 
 	for _, id := range []string{"mail", "none"} {

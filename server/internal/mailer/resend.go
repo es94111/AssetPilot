@@ -13,7 +13,10 @@ import (
 	"github.com/resend/resend-go/v3"
 )
 
-const maxReply = 1 << 20
+const (
+	maxReply = 1 << 20
+	pngType  = "image/png"
+)
 
 // 這兩句是 Node 的 resend 套件回傳的文字，管理員寄測試信失敗時會看到。
 var (
@@ -37,8 +40,12 @@ func (s *Service) sendResend(ctx context.Context, m Message) (string, error) {
 	direct.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	client := resend.NewCustomClient(&direct, s.resendKey)
 	client.BaseURL = base
+	var images []*resend.Attachment
+	for _, image := range m.Images {
+		images = append(images, &resend.Attachment{Content: image.PNG, Filename: image.Name, ContentType: pngType, ContentId: image.ID})
+	}
 	req, err := client.NewRequest(ctx, http.MethodPost, "emails", resend.SendEmailRequest{
-		From: s.FormatFromAddress(s.resendFrom), To: []string{m.To}, Subject: m.Subject, Html: m.HTML,
+		From: s.FormatFromAddress(s.resendFrom), To: []string{m.To}, Subject: newlines.Replace(m.Subject), Html: m.HTML, Text: m.Text, Attachments: images,
 	})
 	if err != nil {
 		return "", err

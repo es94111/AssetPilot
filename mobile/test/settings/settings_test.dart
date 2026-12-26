@@ -43,7 +43,7 @@ void main() {
       await setAmountsHidden(false);
     });
     await home(tester);
-    for (final text in ['安全', '3 台裝置登入中', '1 份寄送中', '推播通知', '個人帳本', '紅漲綠跌']) {
+    for (final text in ['安全', '3 台裝置登入中', '1 份寄送中', '手機通知', '個人帳本', '紅漲綠跌']) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
     expect(find.text('管理後台'), findsNothing, reason: '一般使用者看不到');

@@ -225,6 +225,7 @@ class _LoanFormScreenState extends State<LoanFormScreen>
     final today = LedgerClock.today();
     final schedule = _schedule;
     return PlanForm(
+      ledgerId: ledger.id,
       title: trKey(_isNew ? 'uiAppPlanAddLoan' : 'uiAppPlanEditLoan'),
       saveLabel: saveLabel(_isNew),
       onSave: _save,

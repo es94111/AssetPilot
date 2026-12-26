@@ -36,6 +36,11 @@ type letter struct {
 	To      []string `json:"to"`
 	Subject string   `json:"subject"`
 	HTML    string   `json:"html"`
+	Text    string   `json:"text"`
+
+	Attachments []struct {
+		ContentID string `json:"content_id"`
+	} `json:"attachments"`
 }
 
 // site 是一個和正式環境相同組裝的伺服器程序。同一個資料庫可以開好幾個。

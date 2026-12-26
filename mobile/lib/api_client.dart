@@ -15,6 +15,7 @@ import 'platform/app_link_service.dart' show SignInCancelled;
 import 'platform/platform_info.dart';
 import 'platform/deep_link_service.dart';
 import 'platform/notification_capture.dart';
+import 'platform/push_service.dart';
 import 'platform/secure_store.dart';
 import 'platform/widget_snapshot_service.dart';
 import 'offline/form_draft_store.dart';
@@ -222,14 +223,24 @@ class ApiClient {
     String ledgerId, {
     bool readOnly = false,
   }) async {
-    final changed = _activeLedgerId != ledgerId;
+    final (before, beforeReadOnly) = (_activeLedgerId, activeLedgerReadOnly);
+    final changed = before != ledgerId;
     _activeLedgerId = ledgerId;
     _activeLedgerReadOnly.value = readOnly;
-    final p = await SharedPreferences.getInstance();
-    if (ledgerId.isEmpty) {
-      await p.remove(_kActiveLedger);
-    } else {
-      await p.setString(_kActiveLedger, ledgerId);
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (ledgerId.isEmpty) {
+        await p.remove(_kActiveLedger);
+      } else {
+        await p.setString(_kActiveLedger, ledgerId);
+      }
+    } catch (_) {
+      // 沒換成。畫面都還是原本那本帳，之後的請求也要留在那本。
+      if (_activeLedgerId == ledgerId) {
+        _activeLedgerId = before;
+        _activeLedgerReadOnly.value = beforeReadOnly;
+      }
+      rethrow;
     }
     if (changed) {
       // 切換帳本時清除 iOS Widget 快照：快照只反映個人帳本，切到共享帳本
@@ -320,6 +331,8 @@ class ApiClient {
     _cookie = null;
     await NotificationCapturePlatform.endSession();
     await _persistCookie();
+    // 不等 Google 或 Apple 回應，登出不能因此變慢。
+    unawaited(PushService.instance.silence());
     authState.value = isLoggedIn;
     _knownLedgers.value = null;
     await clearActiveLedger();
@@ -1812,6 +1825,39 @@ class ApiClient {
     '/api/admin/report-schedules/$id/run-now',
     timeout: const Duration(seconds: 60),
   );
+
+  // ── 手機通知 ────────────────────────────────────────────────
+  /// 這個網站能不能通知這支手機：`{ android, ios, firebase, registered }`。
+  Future<Map<String, dynamic>> pushDevice() => _getMap('/api/push/device');
+
+  Future<void> registerPushDevice(String platform, String token) => _send(
+    'PUT',
+    '/api/push/device',
+    body: {'platform': platform, 'token': token},
+  );
+
+  Future<void> removePushDevice() => _send('DELETE', '/api/push/device');
+
+  /// 傳一則測試通知到這支手機。
+  Future<void> testPushDevice() => _send(
+    'POST',
+    '/api/push/device/test',
+    timeout: const Duration(seconds: 30),
+  );
+
+  /// 要通知哪些：`bill_due`、`budget_exceeded`、`dividend`。和網頁共用。
+  Future<Map<String, bool>> pushPreferences() async =>
+      _pushKinds(await _getMap('/api/push/preferences'));
+
+  Future<Map<String, bool>> setPushPreference(String kind, bool on) async =>
+      _pushKinds(
+        await _getMapFromSend('PUT', '/api/push/preferences', body: {kind: on}),
+      );
+
+  static Map<String, bool> _pushKinds(Map<String, dynamic> body) => {
+    for (final entry in (body['preferences'] as Map? ?? const {}).entries)
+      '${entry.key}': entry.value == true,
+  };
 
   // ── 管理員：系統設定 ────────────────────────────────────────
   /// 取得系統設定（僅管理員）。回傳 `{ publicRegistration,

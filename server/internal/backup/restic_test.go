@@ -172,7 +172,7 @@ func TestResticBackupContents(t *testing.T) {
 	// 只換掉備份讀到的設定。金鑰環沿用原本的設定，測試不必模擬 OpenBao。
 	env := map[string]string{
 		"KEYRING_ROOT_KEK_PROVIDER": "openbao", "KEYRING_ROOT_KEK": "synthetic-root", "OPENBAO_TOKEN": "synthetic-bao-token", "OPENBAO_ADDR": "https://bao.example.test",
-		"APPLE_PRIVATE_KEY": "synthetic-apple", "NODE_EXTRA_CA_CERTS": outside, "UNRELATED": "synthetic-unrelated",
+		"APPLE_PRIVATE_KEY": "synthetic-apple", "FCM_SERVICE_ACCOUNT": "synthetic-fcm", "APNS_KEY": "synthetic-apns", "NODE_EXTRA_CA_CERTS": outside, "UNRELATED": "synthetic-unrelated",
 	}
 	for _, name := range r.s.d.Env.Names() {
 		env[name] = r.s.d.Env.Get(name)
@@ -237,6 +237,9 @@ func TestResticBackupContents(t *testing.T) {
 	}
 	if d.FileEnvironment["SMTP_HOST"] != "mail.example" || d.RuntimeEnvironment["APPLE_PRIVATE_KEY"] != "synthetic-apple" || d.RuntimeEnvironment["OPENBAO_ADDR"] == "" {
 		t.Errorf("部署設定不完整：%s", text)
+	}
+	if d.RuntimeEnvironment["FCM_SERVICE_ACCOUNT"] != "synthetic-fcm" || d.RuntimeEnvironment["APNS_KEY"] != "synthetic-apns" {
+		t.Errorf("少了手機通知的金鑰：%s", text)
 	}
 	if len(d.ExternalTLSFiles) != 1 || d.ExternalTLSFiles[0].OriginalPath != outside || string(read(d.ExternalTLSFiles[0].File)) != "synthetic CA" {
 		t.Error("少了資料目錄以外的憑證：", d.ExternalTLSFiles)

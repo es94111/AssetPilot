@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "8.1.1"
+  version: "8.2.0"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -12859,6 +12859,148 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/push/device:
+    get:
+      operationId: getPushDevice
+      tags:
+      - Push
+      summary: 查詢這個網站能不能通知手機 App
+      description: 給 Android 與 iPhone App 使用。firebase 是 Android App 初始化 Firebase 的設定，沒有開放時是 null。
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [android, ios, firebase, registered]
+                properties:
+                  android:
+                    type: boolean
+                  ios:
+                    type: boolean
+                  firebase:
+                    type: [object, "null"]
+                    required: [projectId, appId, apiKey, senderId]
+                    properties:
+                      projectId:
+                        type: string
+                      appId:
+                        type: string
+                      apiKey:
+                        type: string
+                      senderId:
+                        type: string
+                  registered:
+                    type: boolean
+                    description: 這次登入的手機有沒有登記
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: updatePushDevice
+      tags:
+      - Push
+      summary: 登記這次登入的手機
+      description: App 每次打開都會重新登記。同一支手機換人登入時，原本的人不再收到通知。登出或登入被撤銷後就不再發送。
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, token]
+              properties:
+                platform:
+                  type: string
+                  enum: [android, ios]
+                token:
+                  type: string
+                  minLength: 10
+                  maxLength: 512
+                  description: Android 是 Firebase 安裝識別碼（FID），iPhone 是 APNs 裝置權杖的十六進位文字
+            example:
+              platform: android
+              token: cT8xExampleInstallationId
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deletePushDevice
+      tags:
+      - Push
+      summary: 關掉這次登入的手機的通知
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, removed]
+                properties:
+                  ok:
+                    type: boolean
+                  removed:
+                    type: number
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/push/device/test:
+    post:
+      operationId: createPushDeviceTest
+      tags:
+      - Push
+      summary: 傳一則測試通知到這次登入的手機
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok:
+                    type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '502':
+          description: 上游服務錯誤
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/push/preferences:
     get:

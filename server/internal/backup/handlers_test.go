@@ -344,7 +344,7 @@ COMMIT;`
 	after := contents(t, real)
 	delete(before, "data_operation_audit_log")
 	delete(after, "data_operation_audit_log")
-	diff(t, "重播副本", after, before)
+	diff(t, "重播副本", after, forgotten(before))
 	if structure(t, real) != shape {
 		t.Error("重播副本後的結構和原本不同")
 	}

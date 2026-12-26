@@ -72,7 +72,7 @@ class _CategoryArrangeScreenState extends State<CategoryArrangeScreen> {
     });
     if (error != null) return;
     apHaptic(ApHaptic.saved);
-    Navigator.of(context).pop(true);
+    apClose(context, true);
   }
 
   @override
@@ -89,6 +89,7 @@ class _CategoryArrangeScreenState extends State<CategoryArrangeScreen> {
           ),
     ];
     return PlanForm(
+      ledgerId: _ledger.id,
       title: trKey('uiCategoriesSort'),
       saveLabel: trKey(_error == null ? 'uiPlanSave' : 'uiAppRetry'),
       busy: _saving,

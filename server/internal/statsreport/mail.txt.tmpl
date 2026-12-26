@@ -1,0 +1,51 @@
+{{.Greeting}}
+{{.Lead}}
+{{.Mood}}
+
+{{.Title}}　{{.Report}}{{if .Ledger}} · {{.Ledger}}{{end}}
+{{if .Amount}}
+{{.Caption}} NT${{.Amount}}{{if .Change}}
+{{.Change}}{{end}}{{range .Flows}}
+{{.Name}} {{.Amount}}{{end}}
+{{else if .Below}}
+{{.Below}}
+{{end}}{{if .Finds}}
+【{{.FindsTitle}}】{{range .Finds}}
+・{{.Big}}：{{.Text}}{{end}}
+{{end}}{{if .Week}}
+【這 7 天的節奏】{{range .Week}}
+週{{.Weekday}} {{.Date}} 日：{{.Amount}}{{end}}
+{{end}}{{with .Calendar}}
+【每天花了多少】
+{{.Busiest}}
+{{end}}{{if .Spending}}
+【{{.SpendingTitle}}】{{range .Spending}}
+・{{.Name}} {{.Amount}}（{{.Note}}）{{end}}{{if .Rest}}
+{{.Rest}}{{end}}
+{{end}}{{if .Months}}
+【最近幾個月的結餘】{{range .Months}}
+{{.Name}} {{.Net}}{{end}}
+{{end}}{{if .Entries}}
+【{{.EntriesTitle}}】{{range .Entries}}
+・{{.Name}} {{.Amount}}{{if .Note}}（{{.Note}}）{{end}}{{end}}{{if .More}}
+{{.More}}{{end}}
+{{end}}{{with .Month}}
+【{{.Title}}】{{range .Flows}}
+{{.Name}} {{.Amount}}{{end}}{{with .Budget}}
+總預算 {{.Total}}，{{.Note}}{{end}}{{if .Top}}
+花最多的是{{.Top}}。{{end}}
+{{end}}{{if .Goals}}
+【存錢目標】{{range .Goals}}
+・{{.Name}} {{.Percent}}：{{.Note}}{{end}}
+{{end}}{{if or .Assets .Unpriced}}
+【現在的資產】{{range .Assets}}
+{{.Name}} {{.Amount}}{{if .Tag}}（{{.Tag}}）{{end}}{{end}}{{if .Unpriced}}
+{{.Unpriced}}{{end}}
+{{end}}
+{{.Closing}}
+{{if .Link}}
+{{.Button}}：{{.Link}}
+{{end}}
+這是定期寄送的{{.Report}}。{{.Range}}{{if .Stock}}
+{{.Stock}}{{end}}{{if .Settings}}
+更改寄送時間，或停止寄送：{{.Settings}}{{end}}

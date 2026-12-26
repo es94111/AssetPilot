@@ -153,6 +153,8 @@ class HomeController extends ChangeNotifier {
 
   /// 帳目變了：重讀這個月。正在看過去的月份時，待處理與小工具也要新的。
   void _onLedgerChanged() {
+    // 版面可能是換帳本以前打開的編輯畫面存的。
+    _layoutRead = _loadSavedLayout();
     unawaited(load());
     if (!isCurrent) unawaited(_loadCurrentQuietly());
   }

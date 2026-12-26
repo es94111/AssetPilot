@@ -173,7 +173,7 @@ func TestConcurrentStartupLeavesSchemaAlone(t *testing.T) {
 	testdb.Exec(t, s, "CREATE SCHEMA public")
 	testdb.Together(2, func(i int) {
 		var schema *store.SchemaError
-		if err := start(i); !errors.As(err, &schema) || !slices.Contains(schema.Missing, "資料表 users") || len(schema.Missing) != 72+4+83 { // 有一個索引允許缺少，見 db/schema.legacy
+		if err := start(i); !errors.As(err, &schema) || !slices.Contains(schema.Missing, "資料表 users") || len(schema.Missing) != 73+4+85 { // 有一個索引允許缺少，見 db/schema.legacy
 			t.Errorf("空的資料庫應列出缺少的資料表，得到 %v", err)
 		}
 	})

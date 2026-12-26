@@ -209,10 +209,21 @@ func (r *copyRun) openSnapshot() string {
 	return dump
 }
 
+// quietRule 把符合 where 的資料列改成 set，set 是空的就刪除。
+type quietRule struct{ table, set, where string }
+
+func (q quietRule) sql() string {
+	if q.set == "" {
+		return "DELETE FROM " + q.table + " WHERE " + q.where
+	}
+	return "UPDATE " + q.table + " SET " + q.set + " WHERE " + q.where
+}
+
 // quiet 關掉每一種自動工作。網路本來就連不出去，這一步讓兩邊的資料在比較期間不會自己改變。
-var quiet = []struct{ table, set, where string }{
+var quiet = []quietRule{
 	{"webhook_deliveries", "next_retry_at = 9007199254740991", "status = 'pending'"},
 	{"web_push_subscriptions", "disabled_at = 1", "coalesce(disabled_at, 0) = 0"},
+	{"push_devices", "", "true"}, // 停用的手機會在啟動時被清掉，看起來像資料自己改變，所以直接刪除
 	{"report_schedules", "enabled = 0", "enabled <> 0"},
 	{"line_expense_reminders", "enabled = 0", "enabled <> 0"},
 	{"system_settings", "report_schedule_freq = 'off'", "report_schedule_freq <> 'off'"},
@@ -229,13 +240,15 @@ var quiet = []struct{ table, set, where string }{
 func (r *copyRun) quieten() {
 	changed := 0
 	for _, q := range quiet {
-		columns := regexp.MustCompile(`(\w+) = `).FindAllStringSubmatch(q.set, -1)
-		has := fmt.Sprintf("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '%s' AND column_name = '%s'", q.table, columns[0][1])
+		has := fmt.Sprintf("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = '%s'", q.table)
+		if column, _, ok := strings.Cut(q.set, " = "); ok {
+			has += fmt.Sprintf(" AND column_name = '%s'", column)
+		}
 		if r.pg.query(dbOld, has) == "0" {
 			continue // 較舊的結構還沒有這個功能，v6 升級之後會再做一次
 		}
 		var n int
-		_, _ = fmt.Sscan(r.pg.query(dbOld, "WITH x AS (UPDATE "+q.table+" SET "+q.set+" WHERE "+q.where+" RETURNING 1) SELECT count(*) FROM x"), &n)
+		_, _ = fmt.Sscan(r.pg.query(dbOld, "WITH x AS ("+q.sql()+" RETURNING 1) SELECT count(*) FROM x"), &n)
 		changed += n
 	}
 	for _, table := range []string{"recurring", "stock_recurring"} {

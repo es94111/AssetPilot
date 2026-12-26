@@ -56,7 +56,7 @@ var isoFixed = map[string]string{
 	"reconciliation_sessions.period_start": "2026-12-01", "reconciliation_sessions.period_end": "2026-12-31", "reconciliation_sessions.currency": "TWD",
 	"reconciliation_sessions.skipped_types": "{}",
 	"report_schedules.freq":                 "monthly", "line_expense_reminders.freq": "monthly",
-	"monthly_report_send_log.send_status": "success", "web_push_send_log.send_status": "success", "web_push_send_log.category": "dividend",
+	"monthly_report_send_log.send_status": "success", "web_push_send_log.send_status": "success", "web_push_send_log.category": "dividend", "push_devices.platform": "android",
 	"webhook_subscriptions.events": "transaction.created", "webhook_deliveries.status": "success", "webhook_deliveries.event_type": "transaction.created",
 	"transaction_attachments.storage": "local", "transaction_attachments.mime_type": "image/png", "transaction_attachments.object_key": "",
 	"data_operation_audit_log.metadata": "{}", "data_operation_audit_log.result": "success", "data_operation_audit_log.timestamp": "2026-12-10T00:00:00Z",

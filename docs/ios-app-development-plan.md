@@ -460,7 +460,8 @@ Apple 支援個人申請，商店賣家名稱會顯示個人法定姓名。官�
 | Widget 實際出現在主畫面 | ⚠️ 受環境限制 | 擴充已正確嵌入（`Runner.app/PlugIns/AssetPilotWidget.appex`），但 Widget 的呈現、尺寸與互動需在有 GUI 的環境確認 |
 | Siri／語音捷徑 | ⚠️ 受環境限制 | App Intents metadata 已產出（可被索引），但實際叫喚 Siri 需實機 |
 | Apple 登入 | ⚠️ 受環境限制 | 需要真實的 Apple 帳號與有效的 App ID；模擬器上的 ASAuthorization 流程不完整 |
-| 推播通知、遠端設定 | ⚠️ 未實作 | 本計畫範圍外 |
+| 推播通知 | 已實作 | 見 README「手機 App 通知」 |
+| 遠端設定 | ⚠️ 未實作 | 本計畫範圍外 |
 
 > **建議的實機驗收順序**：先在有 `Simulator.app` 的 macOS 上跑
 > `flutter test integration_test -d <udid>`，再用實機確認

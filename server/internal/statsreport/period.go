@@ -17,11 +17,12 @@ const (
 // period 是報表涵蓋的日期，包含頭尾兩天。
 type period struct{ start, end string }
 
-// calendar 是一份報表用到的所有日期，都以帳本時區計算。
+// calendar 是一份報表用到的所有日期，都以收件人的時區計算。
 type calendar struct {
 	kind    string
-	month   string // 寄送當天的月份，用於本月累計
-	today   string // 寄送日
+	month   string  // 寄送當天的月份，用於本月累計
+	today   string  // 寄送日
+	hour    float64 // 寄送時是幾點，14.5 是下午兩點半
 	period  period
 	compare period // 前一期
 }
@@ -42,7 +43,12 @@ func newCalendar(freq, timezone string, now time.Time) (calendar, error) {
 	if err != nil {
 		return calendar{}, err
 	}
-	c := calendar{kind: daily, month: today[:7], today: today}
+	loc, err := usertime.Location(timezone)
+	if err != nil {
+		return calendar{}, err
+	}
+	at := now.In(loc)
+	c := calendar{kind: daily, month: today[:7], today: today, hour: float64(at.Hour()) + float64(at.Minute())/60}
 	switch freq {
 	case weekly:
 		c.kind = weekly
@@ -80,3 +86,14 @@ func weekdayName(date string) string {
 }
 
 func zoneOr(names ...string) string { return cmp.Or(append(names, usertime.Taipei)...) }
+
+// comparable 判斷前一期是不是另一段日期。UTC+12 以東的日報沒有，見 newCalendar。
+func (c calendar) comparable() bool { return c.compare != c.period }
+
+// days 列出這一期的每一天。
+func (c calendar) days() (out []string) {
+	for d := c.period.start; d <= c.period.end; d = addDays(d, 1) {
+		out = append(out, d)
+	}
+	return out
+}

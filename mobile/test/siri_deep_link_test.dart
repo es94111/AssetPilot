@@ -151,8 +151,7 @@ void main() {
       final file = File('lib/platform/deep_link_service.dart');
       final source = file.readAsStringSync();
       expect(source, contains("uri.scheme == 'assetpilot'"));
-      expect(source, contains("uri.host == 'transaction'"));
-      expect(source, contains("uri.host == 'ledger'"));
+      expect(source, contains('entryHosts.contains(uri.host)'));
     });
 
     test('主畫面在未登入狀態就開始監聽深層連結', () {

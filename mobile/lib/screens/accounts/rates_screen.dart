@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../ledger_clock.dart';
+import '../../ledger_pages.dart';
 import '../../models.dart';
 import '../../offline/connectivity_service.dart';
 import '../../ui/ui.dart';
 import '../add/ledger_pin.dart';
 import '../add/plain_error.dart';
+import '../ledger_title.dart' show OtherLedgerNote;
 import 'account_fields.dart';
 import 'account_rules.dart';
 import 'account_saver.dart';
@@ -37,6 +39,9 @@ class _RatesScreenState extends State<RatesScreen> {
   DateTime? _synced;
   Object? _error;
   bool _busy = false;
+
+  /// 正在打一種幣別的匯率。打完是這一頁存的，所以不能先關掉。
+  bool _typing = false;
   int _request = 0;
 
   Set<String> get _used => {
@@ -133,12 +138,14 @@ class _RatesScreenState extends State<RatesScreen> {
   }, null);
 
   Future<void> _edit([String? currency]) async {
+    _typing = true;
     final change = await showRateSheet(
       context,
       currency: currency,
       rate: _rates?[currency],
       taken: {...?_rates?.keys},
     );
+    _typing = false;
     if (change == null || !mounted) return;
     final (code, rate) = change;
     if (rate == null) return _delete(code);
@@ -169,30 +176,36 @@ class _RatesScreenState extends State<RatesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => ApScaffold(
-    title: trKey('uiAppAccRates'),
-    body: Builder(
-      builder: (context) => ApRefresh(
-        onRefresh: _load,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            4,
-            16,
-            ApScaffold.bottomPadding(context),
-          ),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _content(context),
+  Widget build(BuildContext context) => KeepOpen(
+    when: () => _typing || _busy,
+    child: ApScaffold(
+      title: trKey('uiAppAccRates'),
+      body: Builder(
+        builder: (context) => ApRefresh(
+          onRefresh: _load,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              4,
+              16,
+              ApScaffold.bottomPadding(context),
+            ),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OtherLedgerNote(_pin.ledgerId),
+                      ..._content(context),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

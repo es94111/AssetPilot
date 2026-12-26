@@ -89,9 +89,10 @@ Future<List<Map<String, dynamic>>> _save(
   final save = find.text(trKey('uiAddSave'));
   await tester.ensureVisible(save.last);
   await tester.tap(save.last);
-  // 讀取照片是真的檔案，要離開模擬的時間才會完成。
+  // 讀取照片是真的檔案，要離開模擬的時間才會完成。電腦很忙時會比較久，等到關掉為止。
   bool open() => find.byType(TransactionFormScreen).evaluate().isNotEmpty;
-  for (var i = 0; photo && open() && i < 40; i++) {
+  final waited = Stopwatch()..start();
+  while (photo && open() && waited.elapsed < const Duration(seconds: 30)) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );

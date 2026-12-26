@@ -8,6 +8,7 @@ import '../../l10n.dart';
 import '../../models.dart';
 import '../../ui/ui.dart';
 import '../add/ledger_pin.dart';
+import '../ledger_title.dart' show OtherLedgerNote;
 import 'account_conflict.dart';
 import 'account_fields.dart';
 import 'account_rules.dart';
@@ -15,9 +16,17 @@ import 'account_saver.dart';
 
 /// 新增或編輯帳戶。有存好時回傳 true。
 class AccountFormScreen extends StatefulWidget {
-  const AccountFormScreen({super.key, this.existing, required this.accounts});
+  const AccountFormScreen({
+    super.key,
+    this.existing,
+    required this.accounts,
+    this.pin,
+  });
 
   final Account? existing;
+
+  /// 從還款打開時，存到還款的那本帳。
+  final LedgerPin? pin;
 
   /// 目前的帳戶，用來選扣款帳戶。
   final List<Account> accounts;
@@ -27,7 +36,7 @@ class AccountFormScreen extends StatefulWidget {
 }
 
 class _AccountFormScreenState extends State<AccountFormScreen> {
-  final _pin = LedgerPin();
+  late final _pin = widget.pin ?? LedgerPin();
   late final _saver = AccountSaver(_pin.run);
   late Account? _existing = widget.existing;
   late var _fields = AccountFields(_existing);
@@ -55,7 +64,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
 
   @override
   void dispose() {
-    _pin.close();
+    if (widget.pin == null) _pin.close();
     _fields.dispose();
     super.dispose();
   }
@@ -162,7 +171,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
   void _leave(bool saved) {
     setState(() => _leaving = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) Navigator.pop(context, saved);
+      if (mounted) apClose(context, saved);
     });
   }
 
@@ -194,6 +203,7 @@ class _AccountFormScreenState extends State<AccountFormScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              OtherLedgerNote(_pin.ledgerId),
               if (_failure case final text?) FormFailure(text),
               ApButton(
                 key: const ValueKey('account-save'),

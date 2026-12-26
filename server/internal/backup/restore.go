@@ -286,8 +286,8 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 		bookkeeping = bookkeeping && slices.Contains(created, name)
 	}
 	if bookkeeping {
-		// 舊備份沒有發票。目前的發票屬於要被換掉的資料，不能留下來。
-		for _, name := range store.InvoiceTables {
+		// 舊備份沒有這些資料表。目前的內容屬於要被換掉的資料，不能留下來。
+		for _, name := range store.LaterTables {
 			if !slices.Contains(created, name) && !slices.Contains(introduced, name) {
 				introduced = append(introduced[:len(introduced):len(introduced)], name)
 			}
@@ -327,9 +327,14 @@ func apply(ctx context.Context, tx pgx.Tx, src SQLSource, created, introduced []
 		}
 	}
 	if bookkeeping {
-		return store.EnsureInvoiceSchema(ctx, tx)
+		if err := store.EnsureInvoiceSchema(ctx, tx); err != nil {
+			return err
+		}
+		if err := store.ApplyUpgrades(ctx, tx); err != nil {
+			return err
+		}
 	}
-	return nil
+	return store.ForgetPhones(ctx, tx)
 }
 
 // errLockLost 是 WithRestoreLock 取消 ctx 的原因。

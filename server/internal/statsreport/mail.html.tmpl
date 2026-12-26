@@ -1,0 +1,222 @@
+{{- define "flows"}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range .}}
+<tr>
+<td width="44" style="width:44px;padding:5px 0;font-size:14px;line-height:22px;color:{{color "text2"}}">{{.Name}}</td>
+<td style="padding:5px 12px 5px 0">{{if .Bar}}<table role="presentation" aria-hidden="true" width="{{.Width}}%" cellpadding="0" cellspacing="0" border="0" style="width:{{.Width}}%"><tr><td height="10" bgcolor="{{.Bar}}" style="height:10px;font-size:1px;line-height:10px;mso-line-height-rule:exactly;background-color:{{.Bar}};border-radius:5px">&nbsp;</td></tr></table>{{end}}</td>
+<td width="1" align="right" style="padding:5px 0;font-size:16px;line-height:22px;font-weight:600;color:{{.Tone}};white-space:nowrap">{{.Amount}}</td>
+</tr>
+{{- end}}
+</table>
+{{- end}}
+
+{{- define "bar"}}<table role="presentation" aria-hidden="true" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:8px"><tr><td bgcolor="{{color "surface2"}}" style="background-color:{{color "surface2"}};border-radius:4px;font-size:1px;line-height:8px">{{if .Width}}<table role="presentation" width="{{.Width}}%" cellpadding="0" cellspacing="0" border="0" style="width:{{.Width}}%"><tr><td height="8" bgcolor="{{.Tone}}" style="height:8px;font-size:1px;line-height:8px;mso-line-height-rule:exactly;background-color:{{.Tone}};border-radius:4px">&nbsp;</td></tr></table>{{else}}&nbsp;{{end}}</td></tr></table>{{end}}
+
+{{- define "stick"}}{{if .Height}}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="12" height="{{.Height}}" bgcolor="{{.Tone}}" style="width:12px;height:{{.Height}}px;font-size:1px;line-height:{{.Height}}px;mso-line-height-rule:exactly;background-color:{{.Tone}};border-radius:4px 4px 0 0">&nbsp;</td></tr></table>{{else}}<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="12" height="2" bgcolor="{{color "lineStrong"}}" style="width:12px;height:2px;font-size:1px;line-height:2px;mso-line-height-rule:exactly;background-color:{{color "lineStrong"}}">&nbsp;</td></tr></table>{{end}}{{end}}
+
+{{- define "open"}}
+<tr><td height="12" style="height:12px;font-size:1px;line-height:12px">&nbsp;</td></tr>
+<tr><td class="pad" bgcolor="{{color "surface"}}" style="background-color:{{color "surface"}};border-radius:18px;padding:22px 24px 24px">
+<h2 style="margin:0 0 12px;font-size:17px;line-height:24px;font-weight:700;color:{{color "text"}}">{{.}}</h2>
+{{- end}}
+
+{{- define "close"}}
+</td></tr>
+{{- end -}}
+
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<title>{{.Title}} {{.Report}}</title>
+{{mso "font"}}
+<style>
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
+@media (max-width:480px){
+.pad{padding-left:20px!important;padding-right:20px!important}
+.big{font-size:40px!important;line-height:48px!important}
+.hello{font-size:26px!important;line-height:34px!important}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:{{color "bg"}};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{{.Preheader}}{{range padding}}&#8199;&#847; {{end}}</div>
+<table role="presentation" lang="zh-Hant-TW" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{color "bg"}}" style="background-color:{{color "bg"}};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang TC','Noto Sans TC','Microsoft JhengHei',Arial,sans-serif;color:{{color "text"}}">
+<tr><td align="center" style="padding:16px 10px 40px">
+{{mso "open"}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;text-align:left">
+
+<tr><td class="pad" bgcolor="{{.Sky.Top}}" style="background-color:{{.Sky.Top}};border-radius:18px 18px 0 0;padding:22px 24px 0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font-size:14px;line-height:20px;font-weight:700;color:{{.Sky.Text}}">AssetPilot</td>
+<td align="right" style="font-size:14px;line-height:20px;color:{{.Sky.Text2}}">{{.Report}}</td>
+</tr></table>
+<p style="margin:28px 0 0;font-size:15px;line-height:22px;font-weight:600;color:{{.Sky.Text2}};word-break:break-word">{{.Title}}{{if .Ledger}} · {{.Ledger}}{{end}}</p>
+<h1 class="hello" style="margin:2px 0 0;font-size:30px;line-height:40px;font-weight:700;color:{{.Sky.Text}};word-break:break-word">{{.Greeting}}</h1>
+<p style="margin:12px 0 0;font-size:19px;line-height:28px;font-weight:600;color:{{.Sky.Text}};word-break:break-word">{{.Lead}}</p>
+{{if .Mood}}<p style="margin:4px 0 0;font-size:16px;line-height:26px;color:{{.Sky.Text}}">{{.Mood}}</p>{{end}}
+</td></tr>
+<tr><td bgcolor="{{.Sky.Top}}" style="background-color:{{.Sky.Top}};font-size:0;line-height:0"><img src="cid:sky@assetpilot" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
+
+<tr><td class="pad" bgcolor="{{color "surface"}}" style="background-color:{{color "surface"}};border-radius:0 0 18px 18px;padding:2px 24px 24px">
+{{- if .Amount}}
+<p style="margin:0;font-size:15px;line-height:22px;color:{{color "text2"}}">{{.Caption}}</p>
+<p{{if not .Long}} class="big"{{end}} style="margin:0;font-size:{{if .Long}}30px;line-height:42px{{else}}48px;line-height:58px{{end}};font-weight:700;letter-spacing:-.5px;color:{{color "text"}};white-space:nowrap"><span style="font-size:.5em;font-weight:600;letter-spacing:0;color:{{color "text2"}}">NT$</span>&#8202;{{.Amount}}</p>
+{{- if .Change}}
+<p style="margin:8px 0 0;font-size:14px;line-height:20px"><span style="display:inline-block;padding:5px 12px;border-radius:14px;background-color:{{color "surface2"}};color:{{color "text2"}};font-weight:600">{{.Change}}</span></p>
+{{- end}}
+{{- if .Flows}}<div style="font-size:1px;line-height:14px;height:14px">&nbsp;</div>{{template "flows" .Flows}}{{end}}
+{{- else if .Below}}
+<p style="margin:0;font-size:15px;line-height:24px;color:{{color "text2"}}">{{.Below}}</p>
+{{- end}}
+</td></tr>
+
+{{- if .Finds}}
+{{template "open" .FindsTitle}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range $i, $f := .Finds}}
+<tr>
+<td width="96" valign="top" style="width:96px;padding:{{if $i}}14px{{else}}2px{{end}} 14px {{if last $i (len $.Finds)}}0{{else}}14px{{end}} 0;{{if $i}}border-top:1px solid {{color "line"}};{{end}}font-size:22px;line-height:28px;font-weight:700;color:{{color "text"}};word-break:break-word">{{$f.Big}}</td>
+<td valign="middle" style="padding:{{if $i}}14px{{else}}2px{{end}} 0 {{if last $i (len $.Finds)}}0{{else}}14px{{end}};{{if $i}}border-top:1px solid {{color "line"}};{{end}}font-size:15px;line-height:24px;color:{{color "text2"}}">{{$f.Text}}</td>
+</tr>
+{{- end}}
+</table>
+{{template "close"}}
+{{- end}}
+
+{{- if .Week}}
+{{template "open" "這 7 天的節奏"}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed"><tr>
+{{- range .Week}}
+<td align="center" valign="bottom" style="vertical-align:bottom">
+<div style="font-size:12px;line-height:18px;color:{{color "text2"}};white-space:nowrap">{{.Amount}}</div>
+<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr>
+{{- if .Height}}<td width="24" height="{{.Height}}" bgcolor="{{.Tone}}" style="width:24px;height:{{.Height}}px;font-size:1px;line-height:{{.Height}}px;mso-line-height-rule:exactly;background-color:{{.Tone}};border-radius:6px 6px 0 0">&nbsp;</td>
+{{- else}}<td width="24" height="2" bgcolor="{{color "lineStrong"}}" style="width:24px;height:2px;font-size:1px;line-height:2px;mso-line-height-rule:exactly;background-color:{{color "lineStrong"}}">&nbsp;</td>{{end -}}
+</tr></table>
+<div style="padding-top:6px;border-top:1px solid {{color "line"}};font-size:14px;line-height:20px;font-weight:600;color:{{color "text"}}">{{.Weekday}}</div>
+<div style="font-size:12px;line-height:16px;color:{{color "text3"}}">{{.Date}}</div>
+</td>
+{{- end}}
+</tr></table>
+{{template "close"}}
+{{- end}}
+
+{{- with .Calendar}}
+{{template "open" "每天花了多少"}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="4" border="0" style="table-layout:fixed;border-collapse:separate">
+<tr>{{range $d := weekdays}}<td align="center" style="font-size:12px;line-height:18px;color:{{color "text3"}}">{{$d}}</td>{{end}}</tr>
+{{- range .Weeks}}
+<tr>{{range .}}{{if .Day}}<td height="36" align="center" bgcolor="{{.Tone}}" style="height:36px;background-color:{{.Tone}};border-radius:8px;font-size:13px;line-height:18px;font-weight:500;color:{{color "text"}}">{{.Day}}</td>{{else}}<td height="36" style="height:36px;font-size:1px;line-height:1px">&nbsp;</td>{{end}}{{end}}</tr>
+{{- end}}
+</table>
+<p style="margin:10px 0 0;font-size:14px;line-height:22px;color:{{color "text2"}}">{{.Note}}</p>
+{{template "close"}}
+{{- end}}
+
+{{- if .Spending}}
+{{template "open" .SpendingTitle}}
+{{- range $i, $c := .Spending}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"{{if $i}} style="margin-top:16px"{{end}}>
+<tr><td style="font-size:16px;line-height:24px;font-weight:600;color:{{color "text"}};word-break:break-word">{{$c.Name}}</td>
+<td align="right" width="1" valign="top" style="padding-left:12px;font-size:16px;line-height:24px;font-weight:600;color:{{color "text"}};white-space:nowrap">{{$c.Amount}}</td></tr>
+<tr><td colspan="2">{{template "bar" $c}}</td></tr>
+<tr><td colspan="2" style="padding-top:5px;font-size:13px;line-height:18px;color:{{color "text2"}}">{{$c.Note}}</td></tr>
+</table>
+{{- end}}
+{{- if .Rest}}<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:{{color "text2"}}">{{.Rest}}</p>{{end}}
+{{template "close"}}
+{{- end}}
+
+{{- if .Months}}
+{{template "open" "最近幾個月"}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed"><tr>
+{{- range .Months}}
+<td align="center" valign="bottom" style="vertical-align:bottom">
+<table role="presentation" aria-hidden="true" align="center" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="bottom" style="vertical-align:bottom">{{template "stick" (stick .Income "income")}}</td>
+<td width="3" style="width:3px;font-size:1px;line-height:1px">&nbsp;</td>
+<td valign="bottom" style="vertical-align:bottom">{{template "stick" (stick .Expense "expenseChart")}}</td>
+</tr></table>
+<div style="padding-top:6px;border-top:1px solid {{color "line"}};font-size:14px;line-height:20px;{{if .Current}}font-weight:700;color:{{color "text"}}{{else}}color:{{color "text2"}}{{end}}">{{.Name}}</div>
+<div style="font-size:12px;line-height:18px;{{if .Current}}font-weight:700;color:{{color "text"}}{{else}}color:{{color "text2"}}{{end}};white-space:nowrap">{{.Net}}</div>
+</td>
+{{- end}}
+</tr></table>
+<p style="margin:12px 0 0;font-size:13px;line-height:20px;color:{{color "text2"}}"><span style="color:{{color "income"}}">■</span> 收入　<span style="color:{{color "expenseChart"}}">■</span> 支出　月份下面是結餘</p>
+{{template "close"}}
+{{- end}}
+
+{{- if .Entries}}
+{{template "open" .EntriesTitle}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range $i, $e := .Entries}}
+<tr><td style="padding:{{if $i}}12px{{else}}0{{end}} 12px {{if last $i (len $.Entries)}}0{{else}}12px{{end}} 0;{{if $i}}border-top:1px solid {{color "line"}};{{end}}font-size:16px;line-height:24px;color:{{color "text"}};word-break:break-word">{{$e.Name}}{{if $e.Note}}<br><span style="font-size:13px;line-height:18px;color:{{color "text2"}}">{{$e.Note}}</span>{{end}}</td>
+<td align="right" width="1" valign="top" style="padding:{{if $i}}12px{{else}}0{{end}} 0 0;{{if $i}}border-top:1px solid {{color "line"}};{{end}}font-size:16px;line-height:24px;font-weight:600;color:{{$e.Tone}};white-space:nowrap">{{$e.Amount}}</td></tr>
+{{- end}}
+</table>
+{{- if .More}}<p style="margin:10px 0 0;font-size:14px;line-height:22px;color:{{color "text2"}}">{{.More}}</p>{{end}}
+{{template "close"}}
+{{- end}}
+
+{{- with .Month}}
+{{template "open" .Title}}
+{{template "flows" .Flows}}
+{{- with .Budget}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;border-top:1px solid {{color "line"}}">
+<tr><td style="padding-top:14px;font-size:14px;line-height:20px;color:{{color "text2"}}">總預算 {{.Total}}</td>
+<td align="right" style="padding-top:14px;font-size:14px;line-height:20px;font-weight:600;color:{{.Tone}}">{{.Note}}</td></tr>
+<tr><td colspan="2">{{template "bar" .}}</td></tr></table>
+{{- end}}
+{{- if .Top}}<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:{{color "text2"}}">花最多的是{{.Top}}。</p>{{end}}
+{{template "close"}}
+{{- end}}
+
+{{- if .Goals}}
+{{template "open" "存錢目標"}}
+{{- range $i, $g := .Goals}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"{{if $i}} style="margin-top:18px"{{end}}>
+<tr><td style="font-size:16px;line-height:24px;font-weight:600;color:{{color "text"}};word-break:break-word">{{$g.Name}}</td>
+<td align="right" width="1" valign="top" style="padding-left:12px;font-size:16px;line-height:24px;font-weight:700;color:{{color "text"}};white-space:nowrap">{{$g.Percent}}</td></tr>
+<tr><td colspan="2">{{template "bar" $g}}</td></tr>
+<tr><td colspan="2" style="padding-top:6px;font-size:14px;line-height:20px;{{if $g.Reached}}font-weight:600;color:{{color "text"}}{{else}}color:{{color "text2"}}{{end}}">{{$g.Note}}</td></tr>
+</table>
+{{- end}}
+{{template "close"}}
+{{- end}}
+
+{{- if or .Assets .Unpriced}}
+{{template "open" "現在的資產"}}
+{{- if .Assets}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range .Assets}}
+<tr><td style="padding:6px 12px 6px 0;font-size:15px;line-height:24px;color:{{color "text2"}}">{{.Name}}</td>
+<td align="right" style="padding:6px 0;font-size:16px;line-height:24px;font-weight:600;color:{{.Tone}}">{{if .Tag}}<span style="display:inline-block;padding:2px 8px;border-radius:8px;background-color:{{.Soft}};color:{{.Tone}};font-size:13px;line-height:18px;white-space:nowrap">{{.Tag}}</span> {{end}}<span style="white-space:nowrap">{{.Amount}}</span></td></tr>
+{{- end}}
+</table>
+{{- end}}
+{{- if .Unpriced}}<p style="margin:10px 0 0;font-size:14px;line-height:22px;color:{{color "text2"}}">{{.Unpriced}}</p>{{end}}
+{{template "close"}}
+{{- end}}
+
+<tr><td align="center" style="padding:34px 24px 0;text-align:center">
+<p style="margin:0;font-size:18px;line-height:30px;font-weight:600;color:{{color "text"}}">{{.Closing}}</p>
+{{- if .Link}}
+<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:22px auto 0"><tr><td align="center" bgcolor="{{color "accent"}}" style="background-color:{{color "accent"}};border-radius:12px"><a href="{{.Link}}" style="display:inline-block;padding:13px 28px;font-size:16px;line-height:24px;font-weight:600;color:{{color "onAccent"}};text-decoration:none">{{.Button}}</a></td></tr></table>
+{{- end}}
+</td></tr>
+<tr><td align="center" style="padding:32px 20px 0;text-align:center;font-size:13px;line-height:22px;color:{{color "text3"}}">
+這是定期寄送的{{.Report}}。{{.Range}}
+{{- if .Stock}}<br>{{.Stock}}{{end}}
+{{- if .Settings}}<br><a href="{{.Settings}}" style="color:{{color "accentText"}};text-decoration:underline">更改寄送時間，或停止寄送</a>{{end}}
+</td></tr>
+</table>
+{{mso "close"}}
+</td></tr>
+</table>
+</body>
+</html>

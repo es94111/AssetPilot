@@ -14,7 +14,27 @@ import UIKit
       }
       defaults.removeObject(forKey: "assetpilot.appLanguage")
     }
+    PushChannel.install()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// Apple 給了這支手機的權杖。
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    PushChannel.shared.registered(token: deviceToken)
+    super.application(
+      application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    PushChannel.shared.failed(error)
+    super.application(
+      application, didFailToRegisterForRemoteNotificationsWithError: error)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -26,6 +46,7 @@ import UIKit
     OfflineFileCryptoChannel.register(with: registry.registrar(forPlugin: "OfflineFileCryptoChannel"))
     WidgetReloadChannel.register(with: registry.registrar(forPlugin: "WidgetReloadChannel"))
     DeepLinkChannel.register(with: registry.registrar(forPlugin: "DeepLinkChannel"))
+    PushChannel.register(with: registry.registrar(forPlugin: "PushChannel"))
     if let registrar = registry.registrar(forPlugin: "NotificationCaptureChannel") {
       NotificationCaptureChannel.register(with: registrar)
     }

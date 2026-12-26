@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
+import '../../ledger_pages.dart';
 import '../../ui/ui.dart';
 import '../plan/plan_save.dart' show planUncertain;
 import '../plan/plan_widgets.dart'
@@ -40,22 +41,27 @@ class SectionPage extends StatelessWidget {
         Navigator.of(context).pop();
       }
     },
-    child: ApScaffold(
-      title: title,
-      body: SettingsBody(
-        onRefresh: onRefresh,
-        first: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              about,
-              style: ApType.body.copyWith(color: context.ap.text2),
+    child: KeepOpen(
+      child: ApScaffold(
+        title: title,
+        body: SettingsBody(
+          onRefresh: onRefresh,
+          first: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                about,
+                style: ApType.body.copyWith(color: context.ap.text2),
+              ),
             ),
-          ),
-          if (!canWrite)
-            SettingNotice(trKey('uiAdminReadOnlyHere'), kind: NoticeKind.info),
-          ...children,
-        ],
+            if (!canWrite)
+              SettingNotice(
+                trKey('uiAdminReadOnlyHere'),
+                kind: NoticeKind.info,
+              ),
+            ...children,
+          ],
+        ),
       ),
     ),
   );

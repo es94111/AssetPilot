@@ -45,6 +45,7 @@ import UIKit
 ///
 /// - `assetpilot://transaction/new?…` — 開啟記帳表單（Widget 與 Siri 共用）。
 /// - `assetpilot://ledger/invite?token=…` — 共享帳本邀請。
+/// - `assetpilot://notification/…` — 點了手機通知。
 /// - `assetpilot://google-callback?…` — Google 登入回呼。
 /// - `assetpilot://auth-ticket?ticket=…` — Passkey 登入回呼。
 ///

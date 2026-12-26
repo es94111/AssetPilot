@@ -7,6 +7,7 @@ import '../app.dart';
 import '../l10n.dart';
 import '../platform/notification_capture.dart';
 import '../platform/platform_info.dart';
+import '../platform/push_service.dart';
 import '../platform/widget_snapshot_service.dart';
 import '../ui/ui.dart';
 import 'admin_screen.dart';
@@ -17,6 +18,7 @@ import 'notification_capture_screens.dart';
 import 'report_schedule_screen.dart';
 import 'security_screens.dart';
 import 'settings/account_safety.dart';
+import 'settings/phone_notifications_screen.dart';
 import 'settings/settings_feed.dart';
 import 'settings/settings_parts.dart';
 import 'transactions/tx_tag_sheet.dart' show txOpenWeb;
@@ -56,6 +58,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .length,
   );
 
+  /// 這支手機收不收得到通知。
+  late final _phone = Feed(readPhonePush);
+
   /// 桌面小工具要不要隱藏金額，只有 iPhone 有。
   late final _widgetHidden = Feed(WidgetSnapshotService.readHideAmounts);
 
@@ -71,11 +76,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _account.dispose();
     _ledgers.dispose();
     _mails.dispose();
+    _phone.dispose();
     _widgetHidden.dispose();
     super.dispose();
   }
 
-  Future<void> _load() => loadAll([..._account.all, _ledgers, _mails]);
+  Future<void> _load() => loadAll([..._account.all, _ledgers, _mails, _phone]);
 
   /// 打開下一頁，回來時重讀，右邊的值才會是新的。
   Future<void> _push(Widget page) async {
@@ -104,6 +110,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ..._account.all,
         _ledgers,
         _mails,
+        _phone,
         NotificationCapturePlatform.supported,
         NotificationCapturePlatform.snapshot,
         _api.activeLedgerReadOnlyChanges,
@@ -149,16 +156,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
               : trKey('uiAppSettingsMailCount', {'count': mails}),
           onTap: () => _push(const ReportScheduleScreen()),
         ),
-        // App 沒有自己的推播，寫清楚這支手機的提醒要到哪裡開。
         SettingRow(
           name: trKey('uiAppSettingsPush'),
-          hint: trKey(
-            PlatformInfo.isIOS
-                ? 'uiAppSettingsPushHintIos'
-                : 'uiAppSettingsPushHint',
-          ),
-          web: true,
-          onTap: () => _web('/settings/notifications'),
+          hint: trKey('uiAppSettingsPushHint'),
+          value: switch (_phone.data?.state) {
+            PushState.on => trKey('uiSettingsHomePushOn'),
+            PushState.off => trKey('uiSettingsHomePushOff'),
+            PushState.blocked => trKey('uiAppPushBlockedShort'),
+            PushState.siteClosed => trKey('uiAppPushClosedShort'),
+            null => null,
+          },
+          warn: _phone.data?.state == PushState.blocked,
+          onTap: () => _push(const PhoneNotificationsScreen()),
         ),
         if (NotificationCapturePlatform.supported.value && owner != null)
           SettingRow(

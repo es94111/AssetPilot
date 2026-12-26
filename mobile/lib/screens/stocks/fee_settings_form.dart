@@ -50,10 +50,13 @@ class _Entry {
 class FeeSettingsForm extends StatefulWidget {
   const FeeSettingsForm({
     super.key,
+    required this.pin,
     required this.initial,
     required this.readOnly,
   });
 
+  /// 設定頁打開時的帳本。
+  final LedgerPin pin;
   final Json initial;
   final bool readOnly;
 
@@ -62,8 +65,7 @@ class FeeSettingsForm extends StatefulWidget {
 }
 
 class FeeSettingsFormState extends State<FeeSettingsForm> {
-  final _pin = LedgerPin();
-  late final _saver = RecordSaver(_pin);
+  late final _saver = RecordSaver(widget.pin);
   final _fees = [
     _Entry('feeRate', 'FeeRate', scale: 100, most: 2, unit: '%'),
     _Entry('feeDiscount', 'FeeDiscount', scale: 10, most: 10, unit: 'ZheUnit'),
@@ -83,6 +85,9 @@ class FeeSettingsFormState extends State<FeeSettingsForm> {
 
   /// 改過還沒存。
   bool get dirty => _content != _saved;
+
+  /// 改過，或正在存。
+  bool get working => dirty || _saver.locked;
 
   @override
   void initState() {
@@ -112,7 +117,6 @@ class FeeSettingsFormState extends State<FeeSettingsForm> {
       e.text.dispose();
     }
     _saver.dispose();
-    _pin.close();
     super.dispose();
   }
 

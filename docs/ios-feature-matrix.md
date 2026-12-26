@@ -116,6 +116,7 @@
 | 幣別 | 預設顯示幣別 | `settings_screen.dart` | 共碼 | 共碼 | — |
 | 安全設定 | Passkey／登入紀錄 | `security_screens.dart` | 共碼 | 共碼 | — |
 | 既有整合入口 | 通知／API Token 等 | `security_screens.dart` | 共碼 | 共碼 | — |
+| 手機通知 | 帳單、預算、股利，見 README | `settings/phone_notifications_screen.dart` | FCM，`PushNotifications.kt` | APNs，`PushChannel.swift` | iPhone 需先在 App ID 開啟 Push Notifications |
 | 帳號刪除 | 有 | `settings_screen.dart` | 共碼 | 共碼 | 需處理 Apple 授權撤銷 |
 | 版本資訊 | 有 | `changelog_screen.dart` | 共碼 | 共碼 | — |
 | **離線草稿** | 無 | `lib/offline/` | 草稿 + 確認送出 | 等效 | 見第 11 節 |

@@ -5,7 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../api_client.dart';
 import '../l10n.dart';
 import '../ledger_changes.dart';
+import '../ledger_pages.dart';
 import '../ui/ui.dart';
+import 'add/ledger_pin.dart';
+import 'ledger_title.dart' show OtherLedgerNote;
 import 'stocks/fee_settings_form.dart';
 import 'stocks/invest_actions.dart';
 import 'stocks/invest_models.dart';
@@ -20,6 +23,7 @@ class StockSettingsScreen extends StatefulWidget {
 }
 
 class _StockSettingsScreenState extends State<StockSettingsScreen> {
+  final _pin = LedgerPin();
   final _form = GlobalKey<FeeSettingsFormState>();
   Json? _settings;
   List<Holding>? _stocks;
@@ -38,6 +42,7 @@ class _StockSettingsScreenState extends State<StockSettingsScreen> {
   @override
   void dispose() {
     ledgerRevision.removeListener(_load);
+    _pin.close();
     super.dispose();
   }
 
@@ -45,10 +50,12 @@ class _StockSettingsScreenState extends State<StockSettingsScreen> {
     final request = ++_request;
     if (_error != null) setState(() => _error = null);
     try {
-      final (settings, stocks) = await (
-        ApiClient.instance.stockSettings(),
-        ApiClient.instance.stocks(),
-      ).wait;
+      final (settings, stocks) = await _pin.run(
+        () => (
+          ApiClient.instance.stockSettings(),
+          ApiClient.instance.stocks(),
+        ).wait,
+      );
       if (!mounted || request != _request) return;
       setState(() {
         _settings = settings;
@@ -65,7 +72,7 @@ class _StockSettingsScreenState extends State<StockSettingsScreen> {
   Future<void> _toggle(Holding stock) async {
     if (!_busy.add(stock.id)) return;
     setState(() {});
-    await setDelisted(context, stock, !stock.delisted);
+    await setDelisted(context, stock, !stock.delisted, pin: _pin);
     if (mounted) setState(() => _busy.remove(stock.id));
   }
 
@@ -87,11 +94,14 @@ class _StockSettingsScreenState extends State<StockSettingsScreen> {
     onPopInvokedWithResult: (popped, _) {
       if (!popped) unawaited(_leave());
     },
-    child: ApScaffold(
-      title: investText('Settings'),
-      body: ValueListenableBuilder(
-        valueListenable: ApiClient.instance.activeLedgerReadOnlyChanges,
-        builder: (context, readOnly, _) => _body(context, readOnly),
+    child: KeepOpen(
+      when: () => _form.currentState?.working ?? false,
+      child: ApScaffold(
+        title: investText('Settings'),
+        body: ValueListenableBuilder(
+          valueListenable: ApiClient.instance.activeLedgerReadOnlyChanges,
+          builder: (context, _, _) => _body(context, _pin.readOnly),
+        ),
       ),
     ),
   );
@@ -119,11 +129,17 @@ class _StockSettingsScreenState extends State<StockSettingsScreen> {
                 MediaQuery.viewInsetsOf(context).bottom,
           ),
           children: [
+            OtherLedgerNote(_pin.ledgerId),
             if (readOnly) InvestNote(trKey('ledgerReadOnlyNotice')),
             // 顏色只存在這支手機，唯讀帳本也可以改。
             ApCard.rows(rows: const [ApGainColorSetting()]),
             const SizedBox(height: 12),
-            FeeSettingsForm(key: _form, initial: settings, readOnly: readOnly),
+            FeeSettingsForm(
+              key: _form,
+              pin: _pin,
+              initial: settings,
+              readOnly: readOnly,
+            ),
             const SizedBox(height: 12),
             ApCard.rows(
               dividerInset: 16,

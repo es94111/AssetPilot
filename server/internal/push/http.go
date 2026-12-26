@@ -21,7 +21,7 @@ import (
 
 const maxBody = 10 << 20
 
-// Register 登記 app/api/push/** 的操作。推播跟著登入的人，不跟著帳本，所以都用 ActorID。
+// Register 登記推播的操作。推播跟著登入的人，不跟著帳本，所以都用 ActorID。
 func Register(rt *httpapi.Router, d *core.Deps) {
 	h := handlers{d, From(d)}
 	rt.API("push", "GET /api/push/public-key", d.Access.User(h.publicKey))
@@ -32,6 +32,11 @@ func Register(rt *httpapi.Router, d *core.Deps) {
 	rt.API("push", "DELETE /api/push/subscriptions/{id}", d.Access.User(h.remove))
 	rt.API("push", "POST /api/push/unsubscribe", d.Access.User(h.unsubscribe))
 	rt.API("push", "POST /api/push/test", d.Access.User(h.test))
+	// 手機 App。Node 沒有這些。
+	rt.API("push", "GET /api/push/device", d.Access.User(h.device))
+	rt.API("push", "PUT /api/push/device", d.Access.User(h.registerDevice))
+	rt.API("push", "DELETE /api/push/device", d.Access.User(h.removeDevice))
+	rt.API("push", "POST /api/push/device/test", d.Access.User(h.testDevice))
 }
 
 type handlers struct {

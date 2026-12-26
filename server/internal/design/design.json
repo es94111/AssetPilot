@@ -1,0 +1,270 @@
+{
+ "comment": "由 tools/generate-design-tokens.mjs 從 shared/design/tokens.json 產生，不要手改。",
+ "color": {
+  "bg": "#f0f5f9",
+  "surface": "#ffffff",
+  "surface2": "#e8eff5",
+  "raised": "#ffffff",
+  "line": "#dce5ed",
+  "lineStrong": "#71859a",
+  "text": "#11263b",
+  "text2": "#3d5469",
+  "text3": "#54697d",
+  "accent": "#6a3a92",
+  "accentText": "#6a3a92",
+  "onAccent": "#ffffff",
+  "accentSoft": "#efe9f7",
+  "income": "#0a6690",
+  "expenseChart": "#a8581c",
+  "up": "#c3281e",
+  "upSoft": "#fcebe8",
+  "down": "#12704a",
+  "downSoft": "#e3f3eb",
+  "warn": "#735400",
+  "warnSoft": "#fbf0cf",
+  "danger": "#a31c3a",
+  "dangerSoft": "#fbe9ec",
+  "dangerSolid": "#a31c3a",
+  "focus": "#6a3a92",
+  "cat1": "#b86713",
+  "cat2": "#279584",
+  "cat3": "#8b3368",
+  "cat4": "#6b7bd4",
+  "cat5": "#5e5307",
+  "cat6": "#794e9a",
+  "cat7": "#718a43",
+  "cat8": "#885036",
+  "cat9": "#26567f",
+  "cat10": "#ab73a7",
+  "catOther": "#7e8fa0"
+ },
+ "skies": [
+  {
+   "name": "dawn",
+   "from": 5,
+   "top": "#f9c6d3",
+   "text": "#3b1c33",
+   "text2": "#653f56"
+  },
+  {
+   "name": "day",
+   "from": 8,
+   "top": "#9ccdf1",
+   "text": "#0d2740",
+   "text2": "#2b4a67"
+  },
+  {
+   "name": "dusk",
+   "from": 16.5,
+   "top": "#c3b3dc",
+   "text": "#2f1739",
+   "text2": "#4f3154"
+  },
+  {
+   "name": "night",
+   "from": 18.5,
+   "top": "#090f2b",
+   "text": "#f4f8ff",
+   "text2": "#c8d6ec"
+  }
+ ],
+ "tones": [
+  {
+   "tone": 1,
+   "words": [
+    "餐飲",
+    "飲食",
+    "食",
+    "吃",
+    "外食",
+    "早餐",
+    "午餐",
+    "晚餐",
+    "飲料",
+    "咖啡",
+    "點心",
+    "food",
+    "meal",
+    "restaurant"
+   ]
+  },
+  {
+   "tone": 2,
+   "words": [
+    "交通",
+    "車",
+    "通勤",
+    "捷運",
+    "加油",
+    "停車",
+    "transport"
+   ]
+  },
+  {
+   "tone": 4,
+   "words": [
+    "居住",
+    "住",
+    "房",
+    "水電",
+    "瓦斯",
+    "網路",
+    "電信",
+    "管理費",
+    "家",
+    "housing",
+    "rent",
+    "utility"
+   ]
+  },
+  {
+   "tone": 10,
+   "words": [
+    "醫療",
+    "健康",
+    "藥",
+    "牙",
+    "保健",
+    "health",
+    "medical"
+   ]
+  },
+  {
+   "tone": 6,
+   "words": [
+    "教育",
+    "學",
+    "書",
+    "課程",
+    "education"
+   ]
+  },
+  {
+   "tone": 9,
+   "words": [
+    "旅遊",
+    "旅行",
+    "出國",
+    "travel"
+   ]
+  },
+  {
+   "tone": 5,
+   "words": [
+    "娛樂",
+    "休閒",
+    "遊戲",
+    "訂閱",
+    "運動",
+    "興趣",
+    "entertain",
+    "fun"
+   ]
+  },
+  {
+   "tone": 3,
+   "words": [
+    "購物",
+    "服飾",
+    "美妝",
+    "網購",
+    "日用",
+    "生活",
+    "shop"
+   ]
+  },
+  {
+   "tone": 8,
+   "words": [
+    "寵物",
+    "小孩",
+    "孩子",
+    "家人",
+    "孝親",
+    "pet",
+    "kid"
+   ]
+  },
+  {
+   "tone": 7,
+   "words": [
+    "薪",
+    "工資",
+    "獎金",
+    "兼職",
+    "接案",
+    "投資",
+    "股利",
+    "利息",
+    "收入",
+    "保險",
+    "稅",
+    "salary",
+    "bonus",
+    "income",
+    "invest"
+   ]
+  },
+  {
+   "tone": 0,
+   "words": [
+    "其他",
+    "雜",
+    "other"
+   ]
+  }
+ ],
+ "oldDefaults": [
+  "#06b6d4",
+  "#0891b2",
+  "#0e7490",
+  "#10b981",
+  "#14b8a6",
+  "#155e75",
+  "#22d3ee",
+  "#2563eb",
+  "#2dd4bf",
+  "#334155",
+  "#34d399",
+  "#3b82f6",
+  "#475569",
+  "#52525b",
+  "#5b21b6",
+  "#5eead4",
+  "#60a5fa",
+  "#6366f1",
+  "#64748b",
+  "#6d28d9",
+  "#71717a",
+  "#7c3aed",
+  "#818cf8",
+  "#8b5cf6",
+  "#93c5fd",
+  "#94a3b8",
+  "#a16207",
+  "#a1a1aa",
+  "#a5b4fc",
+  "#a78bfa",
+  "#be185d",
+  "#c2410c",
+  "#ca8a04",
+  "#d97706",
+  "#db2777",
+  "#dc2626",
+  "#ea580c",
+  "#eab308",
+  "#ec4899",
+  "#ef4444",
+  "#f472b6",
+  "#f59e0b",
+  "#f87171",
+  "#f97316",
+  "#f9a8d4",
+  "#facc15",
+  "#fb923c",
+  "#fbbf24",
+  "#fca5a5",
+  "#fdba74",
+  "#fde047"
+ ]
+}

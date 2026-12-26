@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
+import '../../ledger_pages.dart';
 import '../../ui/ui.dart';
 import '../home/home_cards.dart' show HomeStaleNotice;
+import '../ledger_title.dart' show OtherLedgerNote;
 import 'plan_source.dart';
 
 /// 清單的寬度。內容多時平板分兩欄，否則置中，字才不會拉得太開。
@@ -248,6 +250,7 @@ class PlanForm extends StatelessWidget {
     required this.busy,
     required this.dirty,
     required this.children,
+    this.ledgerId,
     this.error,
     this.onDelete,
     this.scroll,
@@ -261,6 +264,9 @@ class PlanForm extends StatelessWidget {
   /// 改過還沒存，離開前要問。
   final bool Function() dirty;
   final List<Widget> children;
+
+  /// 會存到哪一本帳。和帳本無關的表單不用給。
+  final String? ledgerId;
 
   /// 沒存成的原因。
   final String? error;
@@ -303,6 +309,11 @@ class PlanForm extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              KeepOpen(
+                child: ledgerId == null
+                    ? const SizedBox.shrink()
+                    : OtherLedgerNote(ledgerId!),
+              ),
               if (error != null) PlanError(error!),
               ApButton(
                 key: const ValueKey('plan-save'),

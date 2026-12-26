@@ -19,10 +19,15 @@ const (
 	red    = "#dc2626"
 )
 
-// words 是三種報表各自的文字，取自 lib/i18n/dictionaries/zh-TW.ts 的 notifications。
-type words struct{ title, subject, heading, meta, banner, lead, compare, empty, recent string }
+// 這個檔案是 Node 的 renderStatsEmailHtml，只用來核對數字。
+//
+// 現在寄出的信換了版面，不再和 Node 逐字相同。但是日期範圍、金額、增減、分類、餘額與持股損益仍然要一樣，
+// 所以保留舊版面，把 assemble 算好的內容排成舊的樣子，再和 Node 逐字比對。
 
-var texts = map[string]words{
+// nodeWords 是三種報表各自的文字，取自 lib/i18n/dictionaries/zh-TW.ts 的 notifications。
+type nodeWords struct{ title, subject, heading, meta, banner, lead, compare, empty, recent string }
+
+var nodeTexts = map[string]nodeWords{
 	daily: {
 		title: "每日收支報表", subject: "每日收支報表｜{date}（週{weekday}）",
 		heading: "{name}，{date}（週{weekday}）的收支", meta: "📅 報表日 {date}　·　寄送日 {sendDate}",
@@ -58,7 +63,7 @@ func (r report) fill(template, name string) string {
 	return text
 }
 
-func (r report) subject() string { return r.fill(texts[r.kind].subject, "") }
+func (r report) nodeSubject() string { return r.fill(nodeTexts[r.kind].subject, "") }
 
 var escape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;").Replace
 
@@ -131,15 +136,15 @@ func heading(text string) string {
 
 const tableOpen = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ` + border + `;border-radius:12px;overflow:hidden">`
 
-// html 對應 renderStatsEmailHtml。版面改動時要和 Node 一起改，標準答案會逐字核對。
-func (r report) html(name, address string) string {
+// nodeHTML 對應 renderStatsEmailHtml。
+func (r report) nodeHTML(name, address string) string {
 	if name == "" {
 		name, _, _ = strings.Cut(address, "@")
 	}
 	if name == "" {
 		name = "使用者"
 	}
-	w, t := texts[r.kind], r.totals
+	w, t := nodeTexts[r.kind], r.totals
 	var b strings.Builder
 	b.WriteString(`<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:` + ink +
 		`"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:680px;background:#ffffff;border-radius:18px;overflow:hidden"><tr>`)
@@ -153,10 +158,10 @@ func (r report) html(name, address string) string {
 		kpi(w.lead+"支出", twd(t.PeriodExpense), red, pill(r.expenseChange, true, w.compare)) +
 		kpi(w.lead+"淨額", twd(r.periodNet), inkOrRed(r.periodNet), pill(r.netDiff, false, w.compare)) + `</tr></table>`)
 	if r.kind == weekly {
-		b.WriteString(r.dayTable())
+		b.WriteString(r.nodeDayTable())
 	}
 	if r.kind != monthly {
-		b.WriteString(r.monthTable())
+		b.WriteString(r.nodeMonthTable())
 	}
 	b.WriteString(heading("帳戶餘額") + tableOpen + r.balanceRows() + `</table>`)
 	top := "本月支出 Top 5"
@@ -170,10 +175,10 @@ func (r report) html(name, address string) string {
 	return b.String()
 }
 
-// dayTable 是週報的每日明細，固定 7 列，沒有交易的日期補 0。
-func (r report) dayTable() string {
+// nodeDayTable 是週報的每日明細，固定 7 列，沒有交易的日期補 0。
+func (r report) nodeDayTable() string {
 	byDate := map[string]dbq.StatsReportDailyRow{}
-	for _, d := range r.days {
+	for _, d := range r.daily {
 		byDate[d.Date] = d
 	}
 	const head = `<td style="padding:9px 14px;border-bottom:1px solid ` + border + `;background:#f8fafc;`
@@ -198,8 +203,8 @@ func (r report) dayTable() string {
 	return b.String()
 }
 
-// monthTable 是日報與週報附上的本月累計。
-func (r report) monthTable() string {
+// nodeMonthTable 是日報與週報附上的本月累計。
+func (r report) nodeMonthTable() string {
 	const line = `border-bottom:1px solid ` + border + `;`
 	row := func(name, value, tone, line string) string {
 		return `<tr><td style="padding:10px 14px;` + line + `color:` + muted + `;font-weight:700">` + name + `</td><td style="padding:10px 14px;` + line +

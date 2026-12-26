@@ -1,5 +1,5 @@
-// Package push 管理瀏覽器推播：訂閱、通知種類開關、事件偵測與發送。
-// 對應 lib/webPush*.ts。
+// Package push 管理瀏覽器與手機 App 的推播：訂閱、通知種類開關、事件偵測與發送。
+// 瀏覽器的部分對應 lib/webPush*.ts，手機的部分在 native.go、fcm.go 與 apns.go。
 //
 // 其他套件的用法：
 //
@@ -45,31 +45,48 @@ type Service struct {
 	connect   connector
 	cooldown  *httpapi.Cooldown // 只減少重複查詢，不重複發送靠 web_push_send_log
 	heartbeat time.Duration
+	fcm       *fcm  // Android，沒有設定憑證時是 nil
+	apns      *apns // iPhone，沒有設定憑證時是 nil
+	waits     waits
+	keyIssue  atomic.Value // 上次寫進紀錄的金鑰問題（string），同一個問題只寫一次
 }
 
 func From(d *core.Deps) *Service { return core.Shared(d, New) }
 
 func New(d *core.Deps) *Service {
-	return &Service{
+	s := &Service{
 		d: d, cooldown: httpapi.NewCooldown(time.Minute, 10_000), heartbeat: heartbeat,
 		resolve: webhooks.ResolveTargetAddresses,
 		connect: func(addr netip.Addr) http.RoundTripper { return webhooks.PinnedTransport(d, addr) },
 	}
+	// 設定寫錯時只停用那一個平台，伺服器照常啟動。
+	var err error
+	if s.fcm, err = newFCM(d.Env, d.HTTP, d.Now); err != nil {
+		d.Log.Error("Android 通知沒有啟用", "err", err)
+	}
+	if s.apns, err = newAPNs(d.Env, d.HTTP, d.Now); err != nil {
+		d.Log.Error("iPhone 通知沒有啟用", "err", err)
+	}
+	return s
 }
 
 // RunAll 對應 runDuePushEventsForAllUsers：掃描一次所有訂閱者並發送到期的通知，回傳掃描的人數。
 //
-// 自己取得、延長並釋放租約，呼叫端不必再上鎖。別的執行個體（包括 Node）正在掃描、
-// 金鑰和資料庫登記的不同，或這項工作不由 Go 執行時，回傳 0。
+// 自己取得、延長並釋放租約，呼叫端不必再上鎖。別的執行個體（包括 Node）正在掃描，
+// 或這項工作不由 Go 執行時，回傳 0。瀏覽器的金鑰和資料庫登記的不同時只送到手機，沒有設定手機推播就回傳 0。
 // ctx 取消後不再開始新的通知，已經開始的會送完。
 func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 	if !config.GoRuns(s.d.Env, config.JobPush) {
 		return 0, nil
 	}
-	// 金鑰不同的執行個體搶到租約也送不出去，所以先檢查。
-	keys, ok := s.configured(ctx)
-	if !ok {
-		return 0, nil
+	// 每次都清理，不用等租約：停用手機推播之後，留下的識別碼也要刪除。
+	if _, err := dbq.New(s.d.Store.Pool).PushDeviceClean(ctx, s.staleBefore()); err != nil {
+		return 0, err
+	}
+	// 沒有管道的執行個體搶到租約也送不出去，所以先檢查。
+	to, ok, err := s.channels(ctx)
+	if err != nil || !ok {
+		return 0, err
 	}
 	owner, now := ids.New(), s.d.Now()
 	if ok, err := s.AcquireLease(ctx, owner); err != nil || !ok {
@@ -99,7 +116,7 @@ func (s *Service) RunAll(ctx context.Context) (scanned int, err error) {
 			if user.Timezone != nil {
 				timezone = *user.Timezone
 			}
-			if err := s.runUser(ctx, keys, user.ID, timezone, now, stopped); err != nil {
+			if err := s.runUser(ctx, to, user.ID, timezone, now, stopped); err != nil {
 				s.d.Log.Error("推播掃描失敗", "user_id", user.ID, "err", err)
 				continue
 			}
@@ -152,18 +169,30 @@ func (s *Service) RunDue(userID, timezone string) {
 	}
 	now := s.d.Now()
 	s.d.Tasks.Go("push", func(ctx context.Context) error {
-		keys, ok := s.configured(ctx)
-		if !ok {
-			return nil
+		to, ok, err := s.channels(ctx)
+		if err != nil || !ok {
+			return err
 		}
-		return s.runUser(ctx, keys, userID, timezone, now, func() bool { return ctx.Err() != nil })
+		return s.runUser(ctx, to, userID, timezone, now, func() bool { return ctx.Err() != nil })
 	})
 }
 
 // runUser 掃描並發送一位使用者的通知。一則失敗不影響其他則。
-func (s *Service) runUser(ctx context.Context, keys vapid, userID, timezone string, now time.Time, stopped func() bool) error {
+func (s *Service) runUser(ctx context.Context, to browser, userID, timezone string, now time.Time, stopped func() bool) error {
 	if !s.cooldown.TryAcquire(userID, now) {
 		return nil
+	}
+	yield := false // 一則只送一次。他也用瀏覽器時，先留給金鑰相符的執行個體一起送，見 wait.go
+	if to.foreign {
+		n, err := dbq.New(s.d.Store.Pool).PushCountActive(ctx, userID)
+		if err != nil {
+			return err
+		}
+		if yield = n > 0; yield {
+			if devices, err := s.devicesOf(ctx, userID); err != nil || len(devices) == 0 {
+				return err
+			}
+		}
 	}
 	events, err := scan(ctx, s.d.Store.Pool, userID, timezone, now)
 	if err != nil {
@@ -173,7 +202,14 @@ func (s *Service) runUser(ctx context.Context, keys vapid, userID, timezone stri
 		if stopped() {
 			return nil
 		}
-		if _, err := s.dispatch(ctx, keys, userID, event); err != nil {
+		if yield {
+			if ready, err := s.abandoned(ctx, userID, event, now); err != nil {
+				return err
+			} else if !ready {
+				continue
+			}
+		}
+		if _, err := s.dispatch(ctx, to.keys, userID, event); err != nil {
 			s.d.Log.Error("推播發送失敗", "user_id", userID, "category", event.Category, "err", err)
 		}
 	}

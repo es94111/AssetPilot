@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n.dart';
 import '../../platform/notification_capture.dart';
 import '../../ui/ui.dart';
+import '../ledger_title.dart' show OtherLedgerNote;
 import 'add_form.dart';
 
 /// 記一筆的版面：上面是類型與金額，中間可以捲動，鍵盤固定在最下面。
@@ -13,6 +14,7 @@ class AddLayout extends StatelessWidget {
   const AddLayout({
     super.key,
     required this.tone,
+    this.ledgerId,
     required this.topBar,
     required this.amount,
     required this.content,
@@ -23,6 +25,9 @@ class AddLayout extends StatelessWidget {
   });
 
   final AddMode tone;
+
+  /// 會存到哪一本帳。App 換到別本時寫出來；[topBar] 自己會寫的不用給。
+  final String? ledgerId;
   final Widget topBar;
 
   /// 參數是「矮螢幕」。
@@ -59,6 +64,7 @@ class AddLayout extends StatelessWidget {
       ),
       child: keypad(wide ? 42 : keyHeight),
     );
+    final top = [topBar, if (ledgerId case final id?) OtherLedgerNote(id)];
     final body = wide
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -66,7 +72,7 @@ class AddLayout extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    topBar,
+                    ...top,
                     Expanded(child: scroll),
                     ?notice,
                   ],
@@ -88,7 +94,7 @@ class AddLayout extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
                 children: [
-                  topBar,
+                  ...top,
                   amount(compact),
                   Expanded(child: scroll),
                   ?notice,

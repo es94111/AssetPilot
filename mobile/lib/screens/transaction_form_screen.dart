@@ -304,7 +304,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     VoidCallback? onAction,
   }) {
     final navigator = Navigator.of(context);
-    navigator.pop(true);
+    apClose(context, true);
     apToast(navigator.context, message, kind: kind, onAction: onAction);
   }
 
@@ -382,7 +382,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
           }
         }
     }
-    if (mounted) Navigator.pop(context, _tally.isEmpty ? null : true);
+    if (mounted) apClose(context, _tally.isEmpty ? null : true);
   }
 
   /// 通知草稿：把改過的內容留著，之後再確認。
@@ -390,7 +390,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     setState(() => _saving = true);
     try {
       await _saver.saveEdits();
-      if (mounted) Navigator.pop(context);
+      if (mounted) apClose(context);
     } catch (_) {
       if (!mounted) return;
       _saving = false;

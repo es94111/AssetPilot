@@ -2,7 +2,9 @@ package push
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -36,12 +38,16 @@ const (
 	statusNoSubscription = "skipped_no_subscription"
 	statusCompleted      = "completed"
 	statusFailed         = "failed"
+	statusPostponed      = "postponed" // 手機的推播服務暫時收不下，下次掃描再送
 )
 
 type result struct {
 	status                     string
 	delivered, expired, failed int
-	reasons                    []string // 最多三個
+	postponed                  int              // failed 裡確定沒有送出、可以再送的手機
+	unknown                    int              // failed 裡沒有收到回應、不知道有沒有送到的手機
+	refused                    []dbq.PushDevice // failed 裡權杖被拒絕的手機，還沒累計次數
+	reasons                    []string         // 最多三個
 }
 
 func (r result) reason() string {
@@ -53,7 +59,8 @@ func (r result) reason() string {
 
 // dispatch 對應 dispatchPushEvent：依序檢查種類開關、訂閱、是否送過，再發送。
 //
-// 沒有訂閱時不留紀錄，之後訂閱仍收得到。送過就算失敗也不重試。
+// 沒有訂閱時不留紀錄，之後訂閱仍收得到。送過就算失敗也不重試，只有一個例外：
+// 確定沒有裝置收到，而且有手機的推播服務暫時收不下時取消紀錄，下次掃描再送。
 func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event Event) (result, error) {
 	q := dbq.New(s.d.Store.Pool)
 	allowed, err := preferences(ctx, q, userID)
@@ -63,11 +70,17 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 	if !allowed.allows(event.Category) {
 		return result{status: statusDisabled}, nil
 	}
-	subscriptions, err := q.PushActive(ctx, userID)
+	var subscriptions []dbq.PushActiveRow
+	if keys != (vapid{}) { // 沒有瀏覽器推播的金鑰時，只送到手機
+		if subscriptions, err = q.PushActive(ctx, userID); err != nil {
+			return result{}, err
+		}
+	}
+	devices, err := s.devicesOf(ctx, userID)
 	if err != nil {
 		return result{}, err
 	}
-	if len(subscriptions) == 0 {
+	if len(subscriptions)+len(devices) == 0 {
 		return result{status: statusNoSubscription}, nil
 	}
 	payload, err := event.notification().encode()
@@ -90,22 +103,38 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 		return result{status: statusDuplicate}, nil
 	}
 	out, err := s.deliver(ctx, keys, payload, subscriptions)
+	// 瀏覽器的失敗會累計次數，每五分鐘重送會太快停用它。狀態沒有寫完時，也可能有瀏覽器已經收到。
+	final := err != nil || out.failed > 0
+	err = errors.Join(err, s.deliverNative(ctx, &out, devices, event.alert()))
+	out.settle()
+	again := !final && out.delivered == 0 && out.postponed > 0 && out.unknown == 0
+	if !again { // 重送時不累計，一則最多算一次
+		err = errors.Join(err, s.countRefused(ctx, out.refused))
+	}
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	if err != nil {
-		return out, joinFinish(err, q.PushFinish(ctx, dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(err.Error(), 500)}))
+	if again {
+		out.status = statusPostponed
+		return out, joinFinish(err, q.PushUnclaim(ctx, id))
 	}
-	if out.status == statusNoSubscription { // 登記之後訂閱剛好換人或刪除，讓這則以後還能送
+	if err == nil && out.status == statusNoSubscription { // 登記之後訂閱剛好換人或刪除，讓這則以後還能送
 		return out, q.PushUnclaim(ctx, id)
 	}
-	record := dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(strings.Join(out.reasons, "；"), 500)}
-	if out.delivered > 0 {
+	reasons := out.reasons
+	if err != nil {
+		reasons = append(slices.Clip(reasons), err.Error())
+	}
+	record := dbq.PushFinishParams{ID: id, SendStatus: statusFailed, ErrorMessage: textx.Storable(strings.Join(reasons, "；"), 500)}
+	if out.delivered > 0 { // 有裝置收到就算送達，狀態寫不進資料庫也一樣
 		record.SendStatus, record.Delivered = "success", 1
 	}
-	return out, q.PushFinish(ctx, record)
+	return out, joinFinish(err, q.PushFinish(ctx, record))
 }
 
 func joinFinish(err, finish error) error {
+	if err == nil {
+		return finish
+	}
 	if finish != nil {
 		return fmt.Errorf("%w（發送紀錄也無法更新：%w）", err, finish)
 	}
@@ -127,15 +156,20 @@ func (s *Service) deliver(ctx context.Context, keys vapid, payload []byte, subsc
 			return out, err
 		}
 	}
-	switch {
-	case out.delivered > 0:
-		out.status = statusCompleted
-	case out.failed > 0 || out.expired > 0:
-		out.status = statusFailed
-	default:
-		out.status = statusNoSubscription
-	}
+	out.settle()
 	return out, nil
+}
+
+// settle 依送出的結果決定狀態。有一台收到就算完成。
+func (r *result) settle() {
+	switch {
+	case r.delivered > 0:
+		r.status = statusCompleted
+	case r.failed > 0 || r.expired > 0:
+		r.status = statusFailed
+	default:
+		r.status = statusNoSubscription
+	}
 }
 
 // record 依推播服務的回覆更新訂閱：成功就歸零失敗次數，404 與 410 刪除，其他錯誤累計次數。

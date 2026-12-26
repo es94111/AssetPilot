@@ -39,6 +39,8 @@ var legacy string
 //go:embed legacy_defaults.sql
 var legacyDefaults string
 
+var upgrades = strings.Join(db.Upgrades, "\n")
+
 // Legacy 表示這次測試使用舊結構：TEST_SCHEMA=legacy go test ./...
 func Legacy() bool { return os.Getenv("TEST_SCHEMA") == "legacy" }
 
@@ -67,7 +69,7 @@ func init() {
 
 func schema() string {
 	if Legacy() {
-		return legacy + legacyDefaults + db.Grants
+		return legacy + legacyDefaults + upgrades
 	}
 	return db.Schema
 }
@@ -96,7 +98,7 @@ func NewFresh(t testing.TB) *store.Store {
 // NewLegacy 和 NewSize 相同，但一律使用舊結構，見 legacy。
 func NewLegacy(t testing.TB, conns int32) *store.Store {
 	t.Helper()
-	return open(t, conns, legacy+db.Grants)
+	return open(t, conns, legacy+upgrades)
 }
 
 func open(t testing.TB, conns int32, structure string) *store.Store {

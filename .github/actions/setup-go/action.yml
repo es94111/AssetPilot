@@ -1,0 +1,43 @@
+name: Set up Go
+description: >-
+  Install Go and restore the module and build cache for one purpose. Jobs that compile
+  differently (race detector, linters, plain builds) each need their own cache: with one
+  shared key the first job to finish saves it, and the others recompile everything.
+inputs:
+  cache:
+    description: What this job compiles. Jobs with the same value share one cache.
+    required: true
+  save:
+    description: Set to true in the one job that saves this cache. It has to compile everything the others need.
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Install Go
+      id: go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: server/go.mod
+        cache: false
+
+    # 只在 main 存，每個 PR 都讀得到。PR 自己存的別人用不到，只會把共用的擠掉（全部上限 10 GB）。
+    - name: Restore and save the Go cache
+      if: github.ref == 'refs/heads/main' && inputs.save == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/go/pkg/mod
+          ~/.cache/go-build
+        key: go-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('server/go.sum') }}
+        restore-keys: go-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-
+
+    - name: Restore the Go cache
+      if: github.ref != 'refs/heads/main' || inputs.save != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/go/pkg/mod
+          ~/.cache/go-build
+        key: go-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('server/go.sum') }}
+        restore-keys: go-${{ inputs.cache }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-

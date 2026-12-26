@@ -45,7 +45,7 @@ else
       # Documentation, other workflows and repository settings: the
       # Workflow lint job, which always runs, is enough.
       *.md | docs/* | LICENSE | .github/ISSUE_TEMPLATE/* | .github/workflows/* | \
-        .github/zizmor.yml | .github/dependabot.yml)
+        .github/actionlint.yaml | .github/zizmor.yml | .github/dependabot.yml)
         ;;
       .github/scripts/check-flutter-trkeys.mjs)
         mobile=true
@@ -66,7 +66,8 @@ else
     esac
     case "$file" in
       server/* | Dockerfile | .dockerignore | public/* | lib/apiIntegrationUi.ts | tools/ledger_contract.py | docs/api-index.md | \
-        .github/scripts/tune-test-postgres.sh | tools/node-reference.mjs | changelog.json | asset_openapi.yaml | shared/repayment-allocation/cases.json)
+        .github/scripts/start-test-postgres.sh | .github/scripts/go-test-shard.sh | .github/scripts/pull-image.sh | tools/node-reference.mjs | changelog.json | asset_openapi.yaml | \
+        lib/external-apis.json | shared/repayment-allocation/cases.json | shared/design/category-cases.json)
         server=true
         ;;
       # TestAppCallsAreServed: every API the app calls must exist on the server.
@@ -77,7 +78,7 @@ else
     esac
     case "$file" in
       Dockerfile | .dockerignore | .github/workflows/docker-publish.yml | \
-        .github/scripts/container-* | .github/scripts/loopback-registry.sh | \
+        .github/scripts/container-* | .github/scripts/loopback-registry.sh | .github/scripts/pull-image.sh | \
         .github/scripts/assemble-candidate-index.sh | .github/scripts/publish-container.sh)
         pipeline=true
         ;;

@@ -95,7 +95,7 @@ func TestKilledDuringRestore(t *testing.T) {
 	if err := s.RestoreSQL(t.Context(), SQLText(own), RestoreOptions{}); err != nil {
 		t.Errorf("之後無法重新還原：%v", err)
 	}
-	diff(t, "重新還原後", contents(t, db), before)
+	diff(t, "重新還原後", contents(t, db), forgotten(before))
 }
 
 // 管理員重新啟動網站時，資料庫也要放棄還沒算完的那一句，否則所有資料表仍然鎖著，新的程式讀不到資料。

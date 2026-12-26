@@ -224,9 +224,19 @@ GitHub CI（`.github/workflows/ios-build.yml`）只做不需簽署的建置檢�
 | 照片／影片 | ☐ | ☐ | ☐ | App 功能 | ☐ |
 | 使用資料 | ☐ | ☐ | ☐ | 分析 | ☐ |
 | 診斷資訊 | ☐ | ☐ | ☐ | Sentry | ☐ |
+| 裝置 ID（推播權杖） | ☐ | ☐ | ☐ | App 功能，不用於追蹤 | ☐ |
 
 > 既有 Sentry 整合會傳送錯誤報告，須如實揭露。
 > 確認 `mobile/lib/sentry_config.dart` 的 DSN 與過濾設定符合揭露內容。
+
+#### 手機通知發布驗收
+
+- [ ] 建置以前，先在 Apple Developer 的 App ID 開啟 Push Notifications，並重新產生描述檔。沒有開啟時，`aps-environment` 會讓簽署失敗。小工具的 App ID 不用開。
+- [ ] 正式站設定 `APNS_KEY`、`APNS_KEY_ID`、`APNS_TEAM_ID` 後，用 TestFlight 版在實體 iPhone 打開「設定 → 手機通知」，按「傳送測試通知」要收得到。
+- [ ] 分別在 App 開著、在背景、完全關閉、鎖定畫面時收一則。三種狀態點下去都要打開對的頁面。
+- [ ] 登出後、在網頁遠端登出後，以及換另一個帳號登入後，都不能再收到原本那個人的通知。
+- [ ] 不允許通知時，畫面要引導到系統設定。改成允許再回來，開關可以打開。
+- [ ] App Privacy 加上「裝置 ID」。Android 在 Play Console 的 Data safety 加上「Device or other IDs」。
 
 #### 手機通知自動記帳發布驗收
 

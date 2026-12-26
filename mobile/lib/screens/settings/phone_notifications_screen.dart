@@ -1,0 +1,224 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../../api_client.dart';
+import '../../l10n.dart';
+import '../../platform/push_service.dart';
+import '../../ui/ui.dart';
+import 'settings_act.dart';
+import 'settings_feed.dart';
+import 'settings_parts.dart';
+
+/// 這個人在這支手機的通知狀態。
+typedef PhonePush = ({String userId, PushState state});
+
+Future<PhonePush> readPhonePush() async {
+  final me = await ApiClient.instance.me();
+  final userId = '${me['id'] ?? ''}';
+  return (userId: userId, state: await PushService.instance.state(userId));
+}
+
+/// 手機通知：這支手機要不要通知、通知哪些，也能傳一則看看。
+class PhoneNotificationsScreen extends StatefulWidget {
+  const PhoneNotificationsScreen({super.key});
+
+  @override
+  State<PhoneNotificationsScreen> createState() =>
+      _PhoneNotificationsScreenState();
+}
+
+class _PhoneNotificationsScreenState extends State<PhoneNotificationsScreen>
+    with WidgetsBindingObserver {
+  final _api = ApiClient.instance;
+  final _push = PushService.instance;
+  final _phone = Feed(readPhonePush);
+  late final _kinds = Feed(_api.pushPreferences);
+  final _act = Act(), _kindAct = Act();
+
+  /// 剛按下、還在處理的開關，先照要變成的樣子顯示。
+  bool? _turning;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _phone.dispose();
+    _kinds.dispose();
+    _act.dispose();
+    _kindAct.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() => loadAll([_phone, _kinds]);
+
+  /// 從系統設定回來，權限可能改了。
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_act.busy) {
+      unawaited(_afterSettings());
+    }
+  }
+
+  Future<void> _afterSettings() async {
+    final phone = _phone.data;
+    if (phone?.state == PushState.blocked) await _push.sync(phone!.userId);
+    if (mounted) await _phone.load();
+  }
+
+  Future<void> _turn(PhonePush phone, bool on) async {
+    setState(() => _turning = on);
+    final done = await _act.run(() async {
+      try {
+        on
+            ? await _push.turnOn(phone.userId)
+            : await _push.turnOff(phone.userId);
+      } on PushDenied {
+        throw ApiException(409, trKey('uiAppPushNotAsked'));
+      } on PushRegisterFailed catch (error) {
+        throw ApiException(
+          409,
+          trKey('uiAppPushFailed', {'reason': error.reason}),
+        );
+      }
+    }, onUnsure: _phone.load);
+    await _phone.load();
+    if (!mounted) return;
+    setState(() => _turning = null);
+    // 被擋住時，下面會說到哪裡打開，不用再說一次沒有成功。
+    if (!done && _phone.data?.state == PushState.blocked) _act.clear();
+    if (done) {
+      apToast(
+        context,
+        trKey(on ? 'uiAppPushTurnedOn' : 'uiAppPushTurnedOff'),
+        kind: ApToastKind.success,
+      );
+    }
+  }
+
+  Future<void> _test() async {
+    final done = await _act.run(
+      _api.testPushDevice,
+      unsure: trKey('uiAppPushTestUnsure'),
+    );
+    if (done && mounted) {
+      apToast(context, trKey('uiAppPushTestSent'), kind: ApToastKind.success);
+    }
+  }
+
+  Future<void> _setKind(String kind, bool on) async {
+    final before = _kinds.data;
+    if (before == null) return;
+    _kinds.put({...before, kind: on});
+    final done = await _kindAct.run(
+      () async => _kinds.put(await _api.setPushPreference(kind, on)),
+    );
+    if (!done && mounted) {
+      _kinds.put(before);
+      unawaited(_kinds.load());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ApScaffold(
+    title: trKey('uiAppSettingsPush'),
+    body: ListenableBuilder(
+      listenable: Listenable.merge([_phone, _kinds, _act, _kindAct]),
+      builder: (context, _) => SettingsBody(
+        onRefresh: _load,
+        first: [_thisPhone(), _which()],
+      ),
+    ),
+  );
+
+  Widget _thisPhone() {
+    final phone = _phone.data;
+    final on = _turning ?? phone?.state == PushState.on;
+    return SettingGroup(
+      title: trKey('uiAppPushPhone'),
+      rows: [
+        if (phone != null && phone.state != PushState.siteClosed)
+          ApSwitchRow(
+            title: trKey('uiAppPushSwitch'),
+            subtitle: trKey('uiAppPushSwitchHint'),
+            value: on,
+            onChanged: _act.busy || phone.state == PushState.blocked
+                ? null
+                : (next) => _turn(phone, next),
+          ),
+      ],
+      foot: [
+        if (phone == null)
+          _phone.error == null
+              ? const SettingBones()
+              : UnreadNotice(
+                  trKey('uiSettingsNotifyUnread'),
+                  onRetry: _phone.load,
+                ),
+        if (phone?.state == PushState.siteClosed)
+          SettingNotice(trKey('uiAppPushClosed'), kind: NoticeKind.info),
+        if (phone?.state == PushState.blocked)
+          SettingNotice(
+            trKey('uiAppPushBlocked'),
+            live: true,
+            action: ApButton.outline(
+              label: trKey('uiAppPushOpenSettings'),
+              onPressed: _push.openSettings,
+            ),
+          ),
+        if (_act.problem case final problem?) ProblemNotice(problem),
+        if (phone?.state == PushState.on)
+          ApButton.outline(
+            label: trKey('uiSettingsNotifyTest'),
+            onPressed: _act.busy ? null : _test,
+          ),
+      ],
+    );
+  }
+
+  Widget _which() {
+    final kinds = _kinds.data;
+    return SettingGroup(
+      title: trKey('uiSettingsNotifyKinds'),
+      hint: trKey('uiAppPushKindsHint'),
+      rows: [
+        if (kinds != null)
+          for (final (kind, name, hint) in const [
+            ('bill_due', 'uiSettingsNotifyBill', 'uiSettingsNotifyBillHint'),
+            (
+              'budget_exceeded',
+              'uiSettingsNotifyBudget',
+              'uiSettingsNotifyBudgetHint',
+            ),
+            (
+              'dividend',
+              'uiSettingsNotifyDividend',
+              'uiSettingsNotifyDividendHint',
+            ),
+          ])
+            ApSwitchRow(
+              title: trKey(name),
+              subtitle: trKey(hint),
+              value: kinds[kind] ?? true,
+              onChanged: _kindAct.busy ? null : (on) => _setKind(kind, on),
+            ),
+      ],
+      foot: [
+        if (kinds == null)
+          _kinds.error == null
+              ? const SettingBones(count: 3)
+              : UnreadNotice(
+                  trKey('uiSettingsNotifyKindsUnread'),
+                  onRetry: _kinds.load,
+                ),
+        if (_kindAct.problem case final problem?) ProblemNotice(problem),
+      ],
+    );
+  }
+}

@@ -362,6 +362,7 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
           "Google Identity Services 用於選用的登入或帳號綁定；Passkey 由本站配合裝置或憑證管理器驗證。",
           "臺灣證券交易所、櫃買中心、Yahoo Finance、exchangerate-api.com 與 IPinfo 用於市場資料、匯率與登入位置查詢。",
           "SMTP 與 Resend 用於帳本邀請、報表及測試信。",
+          "Google Firebase Cloud Messaging 與 Apple Push Notification service 用於傳送手機 App 的通知。",
           "MEGA S4 用於管理員上傳已加密的整庫備份。",
           "Google Play Integrity API 用於 Android App 完整性驗證。",
           "Sentry 用於行動版當機與診斷監控；部署者啟用時，也用於 Web 與伺服器端錯誤及效能診斷。",

@@ -11,9 +11,10 @@ permissions:
 
 concurrency:
   group: docker-publish-${{ github.ref }}
-  # 發布流程不可中途取消，否則可能只推了一半的標籤。同一 ref 若有多個在排隊，
-  # GitHub 只保留最新的一個（最新 commit 會發布，含它的版本 tag）。
+  # 發布流程不可中途取消，否則可能只推了一半的標籤。等待 CI 的時間較長，
+  # 後來的推送要排隊，不能取代前一個，否則前一個版本不會有映像和 Release。
   cancel-in-progress: false
+  queue: max
 
 env:
   IMAGE_NAME: assetpilot
@@ -223,6 +224,19 @@ jobs:
             echo "ghcr.io 登入第 $i 次失敗，$((i * 5))s 後重試..."; sleep $((i * 5))
           done
           [ "$ok" = 1 ] || { echo "::warning::ghcr.io 登入連續 3 次失敗，將略過 ghcr 推送"; exit 1; }
+
+      # 重跑較舊的流程時，不能把 latest 換回舊版。重跑沿用當時的判斷，所以在這裡重新查一次。
+      - name: Refuse to replace a newer version
+        if: needs.version.outputs.latest == 'true'
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          tags="$(git ls-remote --tags --refs origin 'v*')"
+          newest="$({ sed -nE 's|.*refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<< "$tags"; echo "$VERSION"; } | sort -V | tail -n 1)"
+          if [[ "$newest" != "$VERSION" ]]; then
+            echo "::error::已經發布較新的 v$newest，不再發布 v$VERSION"
+            exit 1
+          fi
 
       - name: Confirm the version tag points to the verified commit
         if: needs.version.outputs.publish_version == 'true'

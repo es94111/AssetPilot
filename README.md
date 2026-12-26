@@ -508,14 +508,26 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 ### 手機 App 通知
 
-信用卡結帳、預算超標與股利發放時，通知打開過「設定 → 手機通知」的手機。Android 經過 Google 的 FCM，iPhone 由伺服器直接送到 Apple 的 APNs。通知只說明是哪一類的事，不含金額、帳戶、分類或股票名稱。兩個平台可以只設定一個，改完環境變數要重新啟動。
+信用卡結帳、預算超標與股利發放時，通知打開過「設定 → 手機通知」的手機。Android 經過 Google 的 FCM，iPhone 由伺服器直接送到 Apple 的 APNs。通知只說明是哪一類的事，不含金額、帳戶、分類或股票名稱。兩個平台可以只設定一個。
+
+設定寫在 `docker-compose.yml` 旁邊的 `.env`，每個值一行，改完執行 `docker compose up -d` 重新啟動。有多個執行個體時，每一個都要設定相同的值。金鑰檔有好幾行，先轉成一行的 Base64：
+
+```bash
+base64 < 金鑰檔 | tr -d '\n'
+```
+
+Windows 用 PowerShell：
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path '金鑰檔')))
+```
 
 **Android**
 
 1. 在 [Firebase 主控台](https://console.firebase.google.com/)建立專案（Analytics 可以關掉），加入 Android App，套件名稱填 `com.assetpilot.assetpilot`。
 2. 下載 `google-services.json`，把 `mobilesdk_app_id` 填進 `FCM_APP_ID`，`current_key` 填進 `FCM_API_KEY`。檔案不用放進專案。
 3. 在 [Google Cloud 主控台](https://console.cloud.google.com/iam-admin/serviceaccounts)選同一個專案，建立服務帳戶，角色選「Firebase Cloud Messaging API 管理員」，再建立 JSON 金鑰。
-4. 把 JSON 的完整內容（或它的 Base64）填進 `FCM_SERVICE_ACCOUNT`。
+4. 用上面的指令把 JSON 金鑰檔轉成 Base64，填進 `FCM_SERVICE_ACCOUNT`。
 
 設定由網站交給 App，所以自己架站的人可以用自己的 Firebase 專案，不用重新編譯 App。
 
@@ -523,7 +535,7 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 
 1. 在 [Apple Developer](https://developer.apple.com/account/resources/identifiers/list) 打開主 App 的 Identifier，勾選 Push Notifications。要先完成這一步，含通知功能的 App 才能簽署。
 2. 在 Keys 建立一把勾選 APNs 的金鑰。`.p8` 只能下載一次，請存進密碼管理器。
-3. 把 `.p8` 的完整內容填進 `APNS_KEY`，Key ID 與 Team ID 填進 `APNS_KEY_ID` 與 `APNS_TEAM_ID`。
+3. 用上面的指令把 `.p8` 轉成 Base64，填進 `APNS_KEY`，Key ID 與 Team ID 填進 `APNS_KEY_ID` 與 `APNS_TEAM_ID`。
 
 APNs 金鑰屬於發行 App 的開發者帳號，用 App Store 版本連到自己網站的人不能通知 iPhone，可以改用加到主畫面的網頁版通知。
 

@@ -6334,6 +6334,14 @@
     },
     "x-only": "app"
   },
+  "featuresTransactionsFxRateLabel": "匯率（1 {currency} = ? TWD）",
+  "@featuresTransactionsFxRateLabel": {
+    "description": "Web path: features.transactions.fxRateLabel",
+    "x-webPath": "features.transactions.fxRateLabel",
+    "placeholders": {
+      "currency": {}
+    }
+  },
   "featuresTransactionsFxRatePlaceholder": "留空則使用系統匯率",
   "@featuresTransactionsFxRatePlaceholder": {
     "description": "Web path: features.transactions.fxRatePlaceholder",
@@ -17246,6 +17254,23 @@
     "description": "Web path: ui.reconcile.item.added",
     "x-webPath": "ui.reconcile.item.added"
   },
+  "uiReconcileItemBookedOff": "帳上記的是 {amount}，和銀行差 {off}，重新匯入時還是會列出來。",
+  "@uiReconcileItemBookedOff": {
+    "description": "Web path: ui.reconcile.item.bookedOff",
+    "x-webPath": "ui.reconcile.item.bookedOff",
+    "placeholders": {
+      "amount": {},
+      "off": {}
+    }
+  },
+  "uiReconcileItemBookedForeign": "帳上記的是 {amount}。對帳用換算後的台幣比，重新匯入時還是會列出來。",
+  "@uiReconcileItemBookedForeign": {
+    "description": "Web path: ui.reconcile.item.bookedForeign",
+    "x-webPath": "ui.reconcile.item.bookedForeign",
+    "placeholders": {
+      "amount": {}
+    }
+  },
   "uiReconcileItemFixed": "帳上已經改好",
   "@uiReconcileItemFixed": {
     "description": "Web path: ui.reconcile.item.fixed",
@@ -17284,6 +17309,50 @@
   "@uiReconcileAddHint": {
     "description": "Web path: ui.reconcile.add.hint",
     "x-webPath": "ui.reconcile.add.hint"
+  },
+  "uiReconcileAddCurrency": "這筆錢的幣別",
+  "@uiReconcileAddCurrency": {
+    "description": "Web path: ui.reconcile.add.currency",
+    "x-webPath": "ui.reconcile.add.currency"
+  },
+  "uiReconcileAddPickCurrency": "請選擇",
+  "@uiReconcileAddPickCurrency": {
+    "description": "Web path: ui.reconcile.add.pickCurrency",
+    "x-webPath": "ui.reconcile.add.pickCurrency"
+  },
+  "uiReconcileAddCurrencyUnknown": "從明細看不出是哪一種錢，請照銀行的明細選。",
+  "@uiReconcileAddCurrencyUnknown": {
+    "description": "Web path: ui.reconcile.add.currencyUnknown",
+    "x-webPath": "ui.reconcile.add.currencyUnknown"
+  },
+  "uiReconcileAddNeedCurrency": "先選這筆錢的幣別。",
+  "@uiReconcileAddNeedCurrency": {
+    "description": "Web path: ui.reconcile.add.needCurrency",
+    "x-webPath": "ui.reconcile.add.needCurrency"
+  },
+  "uiReconcileAddNeedRate": "填匯率，要大於 0。",
+  "@uiReconcileAddNeedRate": {
+    "description": "Web path: ui.reconcile.add.needRate",
+    "x-webPath": "ui.reconcile.add.needRate"
+  },
+  "uiReconcileAddForeign": "對帳用換算後的台幣比，這一筆記好以後重新匯入，還是會列出來。",
+  "@uiReconcileAddForeign": {
+    "description": "Web path: ui.reconcile.add.foreign",
+    "x-webPath": "ui.reconcile.add.foreign"
+  },
+  "uiReconcileAddRounded": "台幣帳只記整數，這一筆會記成 {amount}，和銀行差 {off}。",
+  "@uiReconcileAddRounded": {
+    "description": "Web path: ui.reconcile.add.rounded",
+    "x-webPath": "ui.reconcile.add.rounded",
+    "placeholders": {
+      "amount": {},
+      "off": {}
+    }
+  },
+  "uiReconcileAddTooSmall": "台幣帳只記整數，這一筆不到 0.5 元，記不進去。可以關掉以後按「標示沒問題」。",
+  "@uiReconcileAddTooSmall": {
+    "description": "Web path: ui.reconcile.add.tooSmall",
+    "x-webPath": "ui.reconcile.add.tooSmall"
   },
   "uiReconcileAddDate": "日期",
   "@uiReconcileAddDate": {

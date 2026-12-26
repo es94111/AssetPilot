@@ -87,8 +87,11 @@ class _ResultState extends State<_Result> {
     }
   }
 
-  void _mark(DiffItem item, DiffMark? mark) =>
-      _change((before) => before.mark(item.id, mark));
+  void _mark(DiffItem item, DiffMark? mark, [Booked? booked]) =>
+      _change((before) => before.mark(item.id, mark, booked));
+
+  /// 看不出幣別時選的那一種，下一筆沿用。
+  String _currency = '';
 
   /// 帳上現在的樣子，已經刪掉時是 null。
   Future<Txn?> _booked(DiffItem item) async {
@@ -174,7 +177,10 @@ class _ResultState extends State<_Result> {
     ledgerId: _ledgerId,
     accountId: session.accountId,
     refs: _refs,
-    onAdded: () => _mark(item, DiffMark.added),
+    written: session.currency,
+    chosen: _currency,
+    onCurrency: (code) => _currency = code,
+    onAdded: (booked) => _mark(item, DiffMark.added, booked),
     onUndone: () => _mark(item, null),
     // 不確定有沒有記好時，那一列也要寫出來。
     onClosed: () {
@@ -226,6 +232,7 @@ class _ResultState extends State<_Result> {
     ReconcileProgress progress,
   ) {
     final session = data.session, marks = progress.marks;
+    final account = _refs.data?.account(session.accountId);
     final canWrite = !_api.activeLedgerReadOnly;
     final today = LedgerDate.ymd(LedgerClock.day.value);
     final (:inside, :outside) = splitByPeriod(
@@ -233,8 +240,8 @@ class _ResultState extends State<_Result> {
       session.from,
       session.to,
     );
-    final summary = summarize(inside, marks);
-    final likely = culprit(inside, marks);
+    final summary = summarize(inside, marks, progress.booked);
+    final likely = culprit(inside, marks, progress.booked);
     final ready =
         canWrite &&
         !progress.done &&
@@ -254,6 +261,7 @@ class _ResultState extends State<_Result> {
       today: today,
       lines: progress.lines,
       marks: marks,
+      booked: progress.booked,
       canWrite: canWrite && !plain,
       likely: likely,
       opening: _opening,
@@ -297,7 +305,11 @@ class _ResultState extends State<_Result> {
             ),
           ResultHead(
             session: session,
-            accountName: _refs.data?.accountName(session.accountId) ?? '',
+            accountName: account?.name ?? '',
+            foreign: [
+              session.currency,
+              account?.currency ?? 'TWD',
+            ].any((code) => code.toUpperCase() != 'TWD'),
             summary: summary,
             today: today,
             done: progress.done,

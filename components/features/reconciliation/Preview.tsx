@@ -25,7 +25,7 @@ export function Preview({ rows, today }: { rows: readonly StatementRow[]; today:
           <li key={row.line} className="rec-preview">
             <span className="type-sub w-14 shrink-0 text-text2 tabular-nums">{shortDate(row.date, now)}</span>
             <span className="type-body min-w-0 flex-1 basis-32 [overflow-wrap:anywhere]">{row.description || t('ui.reconcile.item.noText')}</span>
-            <Money value={Math.abs(row.amount)} kind={row.amount > 0 ? 'income' : 'expense'} className="type-amount-row ms-auto" />
+            <Money value={Math.abs(row.amount)} kind={row.amount > 0 ? 'income' : 'expense'} format="price" className="type-amount-row ms-auto" />
           </li>
         ))}
       </ul>

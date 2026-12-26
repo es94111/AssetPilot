@@ -47,15 +47,18 @@ String _signed(num value, String digits, ApSign sign, {String mark = ''}) {
 }
 
 /// `−170`、`+68,500`、`US$12.50`。台幣預設不寫幣別，[symbol] 為 true 時寫 `NT$`；
-/// 外幣一定寫。
+/// 外幣一定寫。[cents] 為 true 時，台幣有小數也寫兩位，和 [formatPrice] 相同。
 String formatMoney(
   num value, {
   String currency = 'TWD',
   ApSign sign = ApSign.auto,
   bool symbol = false,
+  bool cents = false,
 }) {
   final code = currency.trim().isEmpty ? 'TWD' : currency.trim().toUpperCase();
-  final digits = _wholeCurrencies.contains(code)
+  final digits =
+      _wholeCurrencies.contains(code) &&
+          !(cents && (value.abs() * 100).round() % 100 != 0)
       ? _whole.format(value.abs().round())
       : _cents.format(value.abs());
   return _signed(

@@ -3670,6 +3670,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String featuresTransactionsFxRateLabel(Object currency) {
+    return '匯率（1 $currency = ? TWD）';
+  }
+
+  @override
   String get featuresTransactionsFxRatePlaceholder => '留空則使用系統匯率';
 
   @override
@@ -9928,6 +9933,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiReconcileItemAdded => '已補記';
 
   @override
+  String uiReconcileItemBookedOff(Object amount, Object off) {
+    return '帳上記的是 $amount，和銀行差 $off，重新匯入時還是會列出來。';
+  }
+
+  @override
+  String uiReconcileItemBookedForeign(Object amount) {
+    return '帳上記的是 $amount。對帳用換算後的台幣比，重新匯入時還是會列出來。';
+  }
+
+  @override
   String get uiReconcileItemFixed => '帳上已經改好';
 
   @override
@@ -9949,6 +9964,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiReconcileAddHint => '金額照銀行明細，存好後會加進帳上。';
+
+  @override
+  String get uiReconcileAddCurrency => '這筆錢的幣別';
+
+  @override
+  String get uiReconcileAddPickCurrency => '請選擇';
+
+  @override
+  String get uiReconcileAddCurrencyUnknown => '從明細看不出是哪一種錢，請照銀行的明細選。';
+
+  @override
+  String get uiReconcileAddNeedCurrency => '先選這筆錢的幣別。';
+
+  @override
+  String get uiReconcileAddNeedRate => '填匯率，要大於 0。';
+
+  @override
+  String get uiReconcileAddForeign => '對帳用換算後的台幣比，這一筆記好以後重新匯入，還是會列出來。';
+
+  @override
+  String uiReconcileAddRounded(Object amount, Object off) {
+    return '台幣帳只記整數，這一筆會記成 $amount，和銀行差 $off。';
+  }
+
+  @override
+  String get uiReconcileAddTooSmall =>
+      '台幣帳只記整數，這一筆不到 0.5 元，記不進去。可以關掉以後按「標示沒問題」。';
 
   @override
   String get uiReconcileAddDate => '日期';
@@ -18506,6 +18548,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String featuresTransactionsFxRateLabel(Object currency) {
+    return '匯率（1 $currency = ? TWD）';
+  }
+
+  @override
   String get featuresTransactionsFxRatePlaceholder => '留空則使用系統匯率';
 
   @override
@@ -24764,6 +24811,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiReconcileItemAdded => '已補記';
 
   @override
+  String uiReconcileItemBookedOff(Object amount, Object off) {
+    return '帳上記的是 $amount，和銀行差 $off，重新匯入時還是會列出來。';
+  }
+
+  @override
+  String uiReconcileItemBookedForeign(Object amount) {
+    return '帳上記的是 $amount。對帳用換算後的台幣比，重新匯入時還是會列出來。';
+  }
+
+  @override
   String get uiReconcileItemFixed => '帳上已經改好';
 
   @override
@@ -24785,6 +24842,33 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiReconcileAddHint => '金額照銀行明細，存好後會加進帳上。';
+
+  @override
+  String get uiReconcileAddCurrency => '這筆錢的幣別';
+
+  @override
+  String get uiReconcileAddPickCurrency => '請選擇';
+
+  @override
+  String get uiReconcileAddCurrencyUnknown => '從明細看不出是哪一種錢，請照銀行的明細選。';
+
+  @override
+  String get uiReconcileAddNeedCurrency => '先選這筆錢的幣別。';
+
+  @override
+  String get uiReconcileAddNeedRate => '填匯率，要大於 0。';
+
+  @override
+  String get uiReconcileAddForeign => '對帳用換算後的台幣比，這一筆記好以後重新匯入，還是會列出來。';
+
+  @override
+  String uiReconcileAddRounded(Object amount, Object off) {
+    return '台幣帳只記整數，這一筆會記成 $amount，和銀行差 $off。';
+  }
+
+  @override
+  String get uiReconcileAddTooSmall =>
+      '台幣帳只記整數，這一筆不到 0.5 元，記不進去。可以關掉以後按「標示沒問題」。';
 
   @override
   String get uiReconcileAddDate => '日期';

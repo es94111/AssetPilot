@@ -150,6 +150,49 @@ test('格式存好以後再選信用卡，正負號照存好的', async ({ authe
   await expect(page.getByText('+65', { exact: true })).toBeVisible();
 });
 
+const booked = (userId: string) => query("SELECT amount::float8 AS amount, original_amount::float8 AS original, currency, fx_rate::float8 AS rate, account_id FROM transactions WHERE user_id = $1 AND note = '利息'", [userId]);
+
+test('台幣有小數：先說會記成多少，記好後差額和重新對帳的結果相同', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  const file = `${HEAD}2026/11/03,全聯,185,\n2026/11/05,計程車,240,\n2026/11/07,早餐,65,\n2026/11/06,利息,,100.5\n`;
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  await pick(page, file);
+  await compare(page);
+  await expect(page.getByRole('heading', { name: '帳上比銀行少 100.50 元' })).toBeVisible();
+  await page.getByRole('button', { name: '補記這一筆：利息' }).click();
+  const sheet = page.getByRole('dialog', { name: '補記一筆收入' });
+  await expect(sheet.getByText('會記成 101，和銀行差 0.50')).toBeVisible();
+  await sheet.getByRole('button', { name: '存好' }).click();
+  await expect(page.getByRole('heading', { name: '帳上比銀行多 0.50 元' })).toBeVisible();
+  await expect(page.getByText('帳上記的是 101，和銀行差 0.50')).toBeVisible();
+  expect(await booked(testUser.id)).toMatchObject([{ amount: 101, currency: 'TWD' }]);
+
+  await page.getByRole('button', { name: '歷次對帳' }).click();
+  await pick(page, file);
+  await page.getByLabel('是哪個帳戶的明細').selectOption(account);
+  await compare(page);
+  await expect(page.getByRole('heading', { name: '帳上比銀行多 0.50 元' })).toBeVisible();
+});
+
+test('外幣帳戶的明細沒寫幣別：自己選了才記，用外幣和匯率記', async ({ authedPage: page, testUser }) => {
+  const { id: account } = await callApi<{ id: string }>(page, 'POST', '/api/accounts', { name: '美元', category: 'bank', initialBalance: 0, currency: 'USD' });
+  await callApi(page, 'PUT', '/api/exchange-rates/USD', { rateToTwd: 32 });
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  await pick(page, `${HEAD}2026/11/06,利息,,12.5\n`);
+  await compare(page);
+  await page.getByRole('button', { name: '補記這一筆：利息' }).click();
+  const sheet = page.getByRole('dialog', { name: '補記一筆收入' });
+  await sheet.getByRole('button', { name: '存好' }).click();
+  await expect(sheet.getByText('先選這筆錢的幣別')).toBeVisible();
+  expect(await booked(testUser.id)).toHaveLength(0);
+  await sheet.getByLabel('這筆錢的幣別').selectOption('USD');
+  await expect(sheet.getByLabel('匯率（1 USD = ? TWD）')).toHaveValue('32');
+  await expect(sheet.getByLabel('帳戶')).toHaveValue(account);
+  await sheet.getByRole('button', { name: '存好' }).click();
+  await expect(page.getByText('帳上記的是 US$12.50')).toBeVisible();
+  expect(await booked(testUser.id)).toEqual([{ amount: 400, original: 12.5, currency: 'USD', rate: 32, account_id: account }]);
+});
+
 test('超過兩萬筆、送出時超過 10 MB：先說清楚，不送出', async ({ authedPage: page, testUser }) => {
   const account = await seed(page, testUser.id);
   let sent = 0;

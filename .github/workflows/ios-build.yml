@@ -26,7 +26,8 @@ jobs:
   # ── 不需簽署憑證的檢查：僅手動觸發會跑 ────────────────
   verify:
     runs-on: macos-latest
-    timeout-minutes: 60
+    # Flutter 測試在 GitHub 的 Mac 上最久跑過 26 分鐘，60 分鐘時整合測試還沒跑完就被取消。
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -21,12 +21,9 @@ class PassphrasePage extends StatefulWidget {
   final bool cloud;
 
   static Future<bool> open(BuildContext context, {bool cloud = false}) async =>
-      await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => cloud
-              ? const PassphrasePage.cloud()
-              : const PassphrasePage.download(),
-        ),
+      await openOver<bool>(
+        context,
+        cloud ? const PassphrasePage.cloud() : const PassphrasePage.download(),
       ) ??
       false;
 

@@ -148,6 +148,10 @@ void main() {
     progress(20 * 1024 * 1024, 20 * 1024 * 1024);
     await settle(tester);
     expect(has('伺服器正在還原'), findsOneWidget);
+    // 還原後登入可能失效，這段時間別的卡片不能去問。
+    final before = server.requests.length;
+    await tick(tester);
+    expect(server.requests, hasLength(before));
     hold.complete(BackupServer.restored);
     await settle(tester);
 
@@ -344,6 +348,23 @@ void main() {
       ),
       isNotNull,
     );
+  });
+
+  testWidgets('按鈕夠大、都有名稱、看得清楚', (tester) async {
+    final handle = tester.ensureSemantics();
+    Future<void> check() async {
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+    }
+
+    await open(tester);
+    await check();
+    await choose(tester);
+    await fill(tester);
+    await settle(tester); // 按鈕換顏色要一點時間
+    await check();
+    handle.dispose();
   });
 
   testWidgets('只能看的管理員只有 MEGA S4 的狀態', (tester) async {

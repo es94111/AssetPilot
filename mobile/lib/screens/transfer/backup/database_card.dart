@@ -132,10 +132,9 @@ class _DatabaseCardState extends State<DatabaseCard>
     if (picked == null) return;
     if (wrong == null && mounted) {
       final file = picked;
-      await Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => RestorePage(picked: file, encrypted: encrypted),
-        ),
+      await openOver<void>(
+        context,
+        RestorePage(picked: file, encrypted: encrypted),
       );
       refresh();
     }

@@ -11,7 +11,7 @@ import '../../plan/plan_widgets.dart' show PlanFact;
 import '../../settings/settings_feed.dart';
 import '../../settings/settings_parts.dart';
 import 'backup_form.dart';
-import 'backup_watch.dart' show BackupOutcome;
+import 'backup_watch.dart' show BackupOutcome, BackupWatch;
 import 'backup_words.dart';
 import 'restic_page.dart';
 
@@ -44,9 +44,11 @@ class _ResticCardState extends State<ResticCard> with AskEveryTen<ResticCard> {
     super.dispose();
   }
 
-  /// 還在路上時不再問，才不會越排越多。
+  /// 還在路上時不再問，才不會越排越多。正在還原時也不問：還原後登入可能失效，
+  /// 這裡先被拒絕的話會直接回到登入頁，來不及說還原好了。
   @override
   void refresh() {
+    if (BackupWatch.restore.sending || BackupWatch.restore.asking) return;
     if (!_feed.loading && !_starting) unawaited(_feed.load());
   }
 
@@ -89,8 +91,9 @@ class _ResticCardState extends State<ResticCard> with AskEveryTen<ResticCard> {
 
   Future<void> _edit() async {
     setState(() => _said = null);
-    final saved = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(builder: (_) => ResticPage(status: _feed.data!)),
+    final saved = await openOver<Map<String, dynamic>>(
+      context,
+      ResticPage(status: _feed.data!),
     );
     if (!mounted) return;
     if (saved == null) return refresh();

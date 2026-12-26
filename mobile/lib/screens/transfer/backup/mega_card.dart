@@ -74,8 +74,7 @@ class _MegaCardState extends State<MegaCard> with AskEveryTen<MegaCard> {
   Future<void> _configure() async {
     _watch.dismiss();
     setState(() => _saved = false);
-    final saved = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute(builder: (_) => MegaPage(feed: _feed)));
+    final saved = await openOver<bool>(context, MegaPage(feed: _feed));
     if (mounted && saved == true) setState(() => _saved = true);
   }
 

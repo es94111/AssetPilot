@@ -126,6 +126,12 @@ class BackupForm extends StatelessWidget {
   }
 }
 
+/// 蓋住底部導覽，送出的時候才不能切到別頁繼續改帳。
+Future<T?> openOver<T>(BuildContext context, Widget page) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push<T>(MaterialPageRoute(builder: (_) => page));
+
 /// 畫面打開時每十秒做一次 [refresh]，App 在背景時停下來，回來馬上做。
 mixin AskEveryTen<T extends StatefulWidget> on State<T> {
   Timer? _timer;

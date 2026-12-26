@@ -10403,6 +10403,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiTxSelect => '選取';
 
   @override
+  String get uiTxChosenCategory => '指定的分類';
+
+  @override
   String get uiTxTypeAll => '全部';
 
   @override
@@ -10419,6 +10422,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiTxReversed => '結束日期要在開始日期之後';
+
+  @override
+  String get uiTxNoConnection => '連不上伺服器，請確認網路後再試一次。';
+
+  @override
+  String uiTxInvoiceIssued(Object date) {
+    return '$date 開立';
+  }
+
+  @override
+  String get uiTxInvoiceSameCategory => '和交易相同';
+
+  @override
+  String get uiTxInvoiceNetPaid => '實付';
+
+  @override
+  String get uiTxInvoiceUnbind => '解除綁定';
 
   @override
   String uiTxSeeMonth(Object month) {
@@ -13147,6 +13167,516 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresInvoicesTitle => '發票';
 
   @override
+  String uiInvoicesPeriod(Object year, Object from, Object to) {
+    return '$year 年 $from–$to 月';
+  }
+
+  @override
+  String get uiInvoicesOffline => '現在沒有網路，還沒有送出。連上網路後再試一次。';
+
+  @override
+  String get uiInvoicesServerFailed => '伺服器暫時沒有回應，還沒有改。請稍後再試一次。';
+
+  @override
+  String get uiInvoicesNotSaved => '確認過了，剛才那次沒有存進去。請再試一次。';
+
+  @override
+  String get uiInvoicesUnsure => '沒收到回應，不確定有沒有存好。連上網路後再試一次，不會重複。';
+
+  @override
+  String get uiInvoicesNone => '還沒有發票';
+
+  @override
+  String get uiInvoicesAllDone => '發票都對好了';
+
+  @override
+  String uiInvoicesSkippedOf(Object count) {
+    return '另外 $count 張放在「不處理」，不算在待確認裡。';
+  }
+
+  @override
+  String get uiInvoicesStart => '開始確認';
+
+  @override
+  String get uiInvoicesStale => '暫時讀不到最新的發票，下面是之前讀到的內容。';
+
+  @override
+  String get uiInvoicesTabTodo => '待確認';
+
+  @override
+  String get uiInvoicesTabLinked => '已綁定';
+
+  @override
+  String get uiInvoicesTabSkipped => '不處理';
+
+  @override
+  String get uiInvoicesTabAll => '全部';
+
+  @override
+  String get uiInvoicesSearch => '搜尋店名、號碼、金額';
+
+  @override
+  String get uiInvoicesPeriodFilter => '期別';
+
+  @override
+  String get uiInvoicesEveryPeriod => '所有期別';
+
+  @override
+  String uiInvoicesFound(Object count) {
+    return '找到 $count 張';
+  }
+
+  @override
+  String uiInvoicesSearching(Object count) {
+    return '正在讀取更早的發票…目前找到 $count 張';
+  }
+
+  @override
+  String uiInvoicesShown(Object count, Object total) {
+    return '已顯示 $count 張，共 $total 張';
+  }
+
+  @override
+  String get uiInvoicesMore => '再看 50 張';
+
+  @override
+  String get uiInvoicesStatusLinked => '已綁定支出';
+
+  @override
+  String get uiInvoicesStatusCovered => '整張用禮券付清';
+
+  @override
+  String get uiInvoicesStatusSkipped => '你選了不處理';
+
+  @override
+  String get uiInvoicesStatusZero => '總額 0 元，不用綁定';
+
+  @override
+  String get uiInvoicesStatusNo_match => '找不到同一天、同金額的支出';
+
+  @override
+  String get uiInvoicesStatusMultiple_matches => '同一天有好幾筆同金額，要你選';
+
+  @override
+  String get uiInvoicesStatusReleased => '解除過綁定，要你選';
+
+  @override
+  String get uiInvoicesStatusPending => '等你確認是哪一筆';
+
+  @override
+  String get uiInvoicesEmptyTodo => '都確認完了';
+
+  @override
+  String get uiInvoicesEmptyTodoHint => '拿到新發票時，對不上的會出現在這裡。';
+
+  @override
+  String get uiInvoicesEmptyLinked => '還沒有綁定的發票';
+
+  @override
+  String get uiInvoicesEmptyLinkedHint => '發票綁到支出後，會列在這裡。';
+
+  @override
+  String get uiInvoicesEmptySkipped => '沒有不處理的發票';
+
+  @override
+  String get uiInvoicesEmptySkippedHint => '選了不處理的發票會放在這裡，隨時可以找回來。';
+
+  @override
+  String get uiInvoicesEmptyAll => '還沒有發票';
+
+  @override
+  String get uiInvoicesEmptyAllHint => '更新發票後會列在這裡。';
+
+  @override
+  String get uiInvoicesEmptyNothing => '還沒有發票';
+
+  @override
+  String get uiInvoicesEmptyNothingHint => '選一期，按「更新發票」就會拿到。';
+
+  @override
+  String get uiInvoicesEmptyFiltered => '沒有符合的發票';
+
+  @override
+  String get uiInvoicesEmptyClear => '清除搜尋與期別';
+
+  @override
+  String get uiInvoicesSharedTitle => '發票只在個人帳本';
+
+  @override
+  String get uiInvoicesSharedHint => '電子發票是你個人的，共用帳本的成員看不到。切換到個人帳本就能處理。';
+
+  @override
+  String get uiInvoicesSharedSwitch => '切換到個人帳本';
+
+  @override
+  String get uiInvoicesSyncPeriod => '要更新哪一期';
+
+  @override
+  String get uiInvoicesSyncStart => '更新發票';
+
+  @override
+  String get uiInvoicesSyncBusy => '正在向發票存摺拿資料，可能要一兩分鐘。離開這一頁也會繼續做完。';
+
+  @override
+  String uiInvoicesSyncDone(Object period, Object count) {
+    return '$period多了 $count 張發票';
+  }
+
+  @override
+  String uiInvoicesSyncNothing(Object period) {
+    return '$period沒有新的發票';
+  }
+
+  @override
+  String uiInvoicesSyncMatched(Object count) {
+    return '有 $count 張自動綁到同一天、同金額的支出。';
+  }
+
+  @override
+  String get uiInvoicesSyncRunning => '正在更新中';
+
+  @override
+  String get uiInvoicesSyncRunningHint => '另一個分頁或裝置已經開始更新。等一下再回來看清單。';
+
+  @override
+  String get uiInvoicesSyncUnsure => '沒收到回應，不確定有沒有更新完';
+
+  @override
+  String get uiInvoicesSyncUnsureHint => '伺服器可能還在做。過一兩分鐘再看清單，或再更新一次，不會重複。';
+
+  @override
+  String uiInvoicesSyncFailed(Object period) {
+    return '$period的發票沒有更新';
+  }
+
+  @override
+  String get uiInvoicesSettingsOpen => '發票設定';
+
+  @override
+  String get uiInvoicesSettingsTitle => '發票設定';
+
+  @override
+  String get uiInvoicesSettingsSave => '存好設定';
+
+  @override
+  String get uiInvoicesSettingsSaved => '發票設定已存好';
+
+  @override
+  String get uiInvoicesSettingsLoadFailed => '讀不到發票存摺的連線狀態，暫時不能更新發票。';
+
+  @override
+  String get uiInvoicesSettingsUnsure => '沒收到回應，不確定有沒有存好。連上網路後再存一次。';
+
+  @override
+  String get uiInvoicesSettingsServerTitle => '這台伺服器還不能連發票存摺';
+
+  @override
+  String get uiInvoicesSettingsServerHint => '需要管理員先在伺服器設定加密金鑰。已經有的發票仍然可以綁定。';
+
+  @override
+  String get uiInvoicesSettingsConnectTitle => '還沒有連上發票存摺';
+
+  @override
+  String get uiInvoicesSettingsConnectHint => '連上之後，載具裡的發票會自動拿來和支出配對。';
+
+  @override
+  String get uiInvoicesSettingsConnect => '設定連線';
+
+  @override
+  String get uiInvoicesSettingsToken => '發票存摺唯讀金鑰';
+
+  @override
+  String get uiInvoicesSettingsTokenSaved => '已經存好了';
+
+  @override
+  String get uiInvoicesSettingsTokenPlaceholder => 'inv_…';
+
+  @override
+  String get uiInvoicesSettingsTokenHint => '在發票存摺 App 建立。只能讀取發票，不能改你的資料。';
+
+  @override
+  String get uiInvoicesSettingsTokenKeep => '留白就沿用原本的金鑰。';
+
+  @override
+  String get uiInvoicesSettingsMethod => '新發票的品項金額怎麼算';
+
+  @override
+  String get uiInvoicesSettingsProportionalHint => '有折抵時，依品項價格的比例分到每一項。';
+
+  @override
+  String get uiInvoicesSettingsManualHint => '每一項實付多少，由你自己填。';
+
+  @override
+  String get uiInvoicesSettingsDisconnect => '解除連線';
+
+  @override
+  String get uiInvoicesSettingsDisconnectAsk => '解除發票存摺的連線？';
+
+  @override
+  String get uiInvoicesSettingsDisconnectHint =>
+      '之後不會再拿到新發票。已經拿到的發票和綁定都會留著。想再連上時，要重新貼一次金鑰。';
+
+  @override
+  String get uiInvoicesSettingsDisconnected => '已解除連線，原本的發票都還在';
+
+  @override
+  String get uiInvoicesPanelDecide => '確認發票';
+
+  @override
+  String get uiInvoicesPanelTitle => '發票明細';
+
+  @override
+  String uiInvoicesPosition(Object at, Object of) {
+    return '第 $at 張，共 $of 張待確認';
+  }
+
+  @override
+  String get uiInvoicesGone => '這張發票已經不在了';
+
+  @override
+  String get uiInvoicesGoneHint => '可能在別的裝置刪掉了。關上後再看一次清單。';
+
+  @override
+  String get uiInvoicesLoadFailed => '讀不到這張發票';
+
+  @override
+  String get uiInvoicesNoNote => '沒有寫備註';
+
+  @override
+  String get uiInvoicesLinkedTo => '綁到這筆支出';
+
+  @override
+  String get uiInvoicesOpenExpense => '看這筆支出';
+
+  @override
+  String get uiInvoicesMatchTitle => '是哪一筆支出？';
+
+  @override
+  String get uiInvoicesMatchBest => '最可能是這一筆';
+
+  @override
+  String get uiInvoicesMatchNone => '前 3 天到後 7 天都沒有像的支出。可能還沒記，可以記成新的一筆。';
+
+  @override
+  String get uiInvoicesMatchBind => '綁到這一筆';
+
+  @override
+  String get uiInvoicesMatchBindShort => '綁定';
+
+  @override
+  String uiInvoicesMatchBindTo(Object name) {
+    return '綁到「$name」';
+  }
+
+  @override
+  String get uiInvoicesMatchOther => '都不是，用日期找';
+
+  @override
+  String get uiInvoicesMatchFind => '用日期找別的支出';
+
+  @override
+  String get uiInvoicesMatchLooking => '正在找…';
+
+  @override
+  String get uiInvoicesWhySameDay => '同一天';
+
+  @override
+  String uiInvoicesWhyLater(Object count) {
+    return '晚 $count 天記帳';
+  }
+
+  @override
+  String uiInvoicesWhyEarlier(Object count) {
+    return '早 $count 天記帳';
+  }
+
+  @override
+  String get uiInvoicesWhySameAmount => '金額一樣';
+
+  @override
+  String uiInvoicesWhyLess(Object amount) {
+    return '少 $amount，可能用了折抵';
+  }
+
+  @override
+  String uiInvoicesWhyMore(Object amount) {
+    return '多 $amount';
+  }
+
+  @override
+  String get uiInvoicesWhySameShop => '店名相同';
+
+  @override
+  String uiInvoicesBound(Object shop, Object date, Object amount) {
+    return '$shop的發票已綁到 $date 的 $amount';
+  }
+
+  @override
+  String uiInvoicesUndone(Object shop) {
+    return '已復原，$shop的發票回到待確認';
+  }
+
+  @override
+  String uiInvoicesReboundUndone(Object shop) {
+    return '已復原，$shop的發票綁回原本的支出';
+  }
+
+  @override
+  String get uiInvoicesUndoUnsure => '沒收到回應，不確定有沒有復原。請看這張發票現在的狀態。';
+
+  @override
+  String uiInvoicesUnbound(Object shop) {
+    return '$shop的發票已解除綁定，支出還在';
+  }
+
+  @override
+  String get uiInvoicesMoveOpen => '改綁別筆';
+
+  @override
+  String get uiInvoicesMoveCancel => '不改了';
+
+  @override
+  String get uiInvoicesSkipButton => '不處理';
+
+  @override
+  String uiInvoicesSkipDone(Object shop) {
+    return '$shop的發票移到「不處理」';
+  }
+
+  @override
+  String get uiInvoicesSkipTitle => '你選了不處理';
+
+  @override
+  String get uiInvoicesSkipHint => '沒有記帳，也沒有刪掉發票。之後改變主意，隨時可以放回待確認。';
+
+  @override
+  String get uiInvoicesSkipBack => '放回待確認';
+
+  @override
+  String uiInvoicesSkipUndone(Object shop) {
+    return '$shop的發票放回待確認了';
+  }
+
+  @override
+  String get uiInvoicesCoveredTitle => '整張用禮券付清';
+
+  @override
+  String get uiInvoicesCoveredHint => '沒有實際付錢，所以不用綁定支出。要改的話，打開下面的「付款與品項分類」。';
+
+  @override
+  String get uiInvoicesZeroTitle => '總額是 0 元';
+
+  @override
+  String get uiInvoicesZeroHint => '沒有付錢，不用綁定支出。';
+
+  @override
+  String get uiInvoicesRecordOpen => '記成新的一筆';
+
+  @override
+  String get uiInvoicesRecordTitle => '記成新的一筆支出';
+
+  @override
+  String get uiInvoicesRecordHint => '記好之後會自動綁上這張發票。';
+
+  @override
+  String get uiInvoicesRecordFilled => '分類和帳戶照你上次在這家店的紀錄填好了，記好之後會自動綁上這張發票。';
+
+  @override
+  String get uiInvoicesRecordAmount => '實付金額';
+
+  @override
+  String get uiInvoicesRecordAmountHint => '用了折抵就改成真正付的錢。';
+
+  @override
+  String get uiInvoicesRecordAmountWrong => '請填大於 0 的整數金額';
+
+  @override
+  String get uiInvoicesRecordDate => '日期';
+
+  @override
+  String get uiInvoicesRecordNote => '備註';
+
+  @override
+  String get uiInvoicesRecordCategory => '分類';
+
+  @override
+  String get uiInvoicesRecordNoCategory => '先不分類';
+
+  @override
+  String get uiInvoicesRecordAccount => '帳戶';
+
+  @override
+  String get uiInvoicesRecordNoAccount => '先不選帳戶';
+
+  @override
+  String get uiInvoicesRecordSave => '存好並綁定';
+
+  @override
+  String uiInvoicesRecordDone(Object name, Object amount) {
+    return '已記好 $name $amount，也綁上發票了';
+  }
+
+  @override
+  String get uiInvoicesRecordUndone => '已復原，剛記的那一筆刪掉了';
+
+  @override
+  String get uiInvoicesRecordUnsure =>
+      '沒收到回應，不確定有沒有記好。內容都留著，連上網路後再按一次「存好並綁定」，不會記成兩筆。';
+
+  @override
+  String get uiInvoicesRecordOtherLedger => '已經換到別的帳本，沒有記。請切回個人帳本再試一次。';
+
+  @override
+  String uiInvoicesRecordNotBound(Object reason) {
+    return '這一筆已經記好了，只是還沒綁上發票。$reason';
+  }
+
+  @override
+  String get uiInvoicesRecordBindAgain => '再綁一次';
+
+  @override
+  String get uiInvoicesPayTitle => '付款與品項分類';
+
+  @override
+  String get uiInvoicesPayPending => '有金額要確認';
+
+  @override
+  String get uiInvoicesPayUnallocated => '還沒分到品項：';
+
+  @override
+  String get uiInvoicesPayVoucherHint => '用禮券或點數折掉的錢，沒有就留白。';
+
+  @override
+  String get uiInvoicesPayCovered => '整張都用禮券付清';
+
+  @override
+  String get uiInvoicesPayCoveredHint => '沒有實際付錢，不用綁定支出。每台裝置都看得到。';
+
+  @override
+  String get uiInvoicesPayProportional => '依價格比例分';
+
+  @override
+  String get uiInvoicesPayManual => '自己填';
+
+  @override
+  String get uiInvoicesPayBindFirst => '綁到支出、知道實際付了多少之後，才能填每一項的金額。';
+
+  @override
+  String get uiInvoicesPaySum => '已填';
+
+  @override
+  String get uiInvoicesPayWholeVoucher => '禮券折抵請填整數金額';
+
+  @override
+  String get uiInvoicesPayMustAddUp => '每個品項都要填整數金額，加起來要等於實際付的錢';
+
+  @override
+  String get uiInvoicesPaySave => '存好修改';
+
+  @override
+  String get uiInvoicesPaySaved => '付款與品項分類已存好';
+
+  @override
   String get featuresInvoicesUnknownSeller => '店家未提供';
 
   @override
@@ -13167,6 +13697,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get featuresInvoicesCloseDetail => '關閉發票明細';
+
+  @override
   String get featuresInvoicesInvoiceTotal => '發票總額';
 
   @override
@@ -13174,6 +13707,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresInvoicesVoucherAmount => '禮券折抵';
+
+  @override
+  String get featuresInvoicesTransactionDate => '支出日期';
+
+  @override
+  String get featuresInvoicesNoExpenses => '這天沒有可綁定的支出';
+
+  @override
+  String get featuresInvoicesAllocationMethod => '這張發票的分攤方式';
 
   @override
   String get featuresInvoicesNoItems => '店家未提供品項明細，支出按原交易分類計入。';
@@ -13207,6 +13749,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiCoreYesterday => '昨天';
+
+  @override
+  String get uiCoreOptional => '選填';
 
   @override
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
@@ -23611,6 +24156,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiTxSelect => '選取';
 
   @override
+  String get uiTxChosenCategory => '指定的分類';
+
+  @override
   String get uiTxTypeAll => '全部';
 
   @override
@@ -23627,6 +24175,23 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiTxReversed => '結束日期要在開始日期之後';
+
+  @override
+  String get uiTxNoConnection => '連不上伺服器，請確認網路後再試一次。';
+
+  @override
+  String uiTxInvoiceIssued(Object date) {
+    return '$date 開立';
+  }
+
+  @override
+  String get uiTxInvoiceSameCategory => '和交易相同';
+
+  @override
+  String get uiTxInvoiceNetPaid => '實付';
+
+  @override
+  String get uiTxInvoiceUnbind => '解除綁定';
 
   @override
   String uiTxSeeMonth(Object month) {
@@ -26355,6 +26920,516 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresInvoicesTitle => '發票';
 
   @override
+  String uiInvoicesPeriod(Object year, Object from, Object to) {
+    return '$year 年 $from–$to 月';
+  }
+
+  @override
+  String get uiInvoicesOffline => '現在沒有網路，還沒有送出。連上網路後再試一次。';
+
+  @override
+  String get uiInvoicesServerFailed => '伺服器暫時沒有回應，還沒有改。請稍後再試一次。';
+
+  @override
+  String get uiInvoicesNotSaved => '確認過了，剛才那次沒有存進去。請再試一次。';
+
+  @override
+  String get uiInvoicesUnsure => '沒收到回應，不確定有沒有存好。連上網路後再試一次，不會重複。';
+
+  @override
+  String get uiInvoicesNone => '還沒有發票';
+
+  @override
+  String get uiInvoicesAllDone => '發票都對好了';
+
+  @override
+  String uiInvoicesSkippedOf(Object count) {
+    return '另外 $count 張放在「不處理」，不算在待確認裡。';
+  }
+
+  @override
+  String get uiInvoicesStart => '開始確認';
+
+  @override
+  String get uiInvoicesStale => '暫時讀不到最新的發票，下面是之前讀到的內容。';
+
+  @override
+  String get uiInvoicesTabTodo => '待確認';
+
+  @override
+  String get uiInvoicesTabLinked => '已綁定';
+
+  @override
+  String get uiInvoicesTabSkipped => '不處理';
+
+  @override
+  String get uiInvoicesTabAll => '全部';
+
+  @override
+  String get uiInvoicesSearch => '搜尋店名、號碼、金額';
+
+  @override
+  String get uiInvoicesPeriodFilter => '期別';
+
+  @override
+  String get uiInvoicesEveryPeriod => '所有期別';
+
+  @override
+  String uiInvoicesFound(Object count) {
+    return '找到 $count 張';
+  }
+
+  @override
+  String uiInvoicesSearching(Object count) {
+    return '正在讀取更早的發票…目前找到 $count 張';
+  }
+
+  @override
+  String uiInvoicesShown(Object count, Object total) {
+    return '已顯示 $count 張，共 $total 張';
+  }
+
+  @override
+  String get uiInvoicesMore => '再看 50 張';
+
+  @override
+  String get uiInvoicesStatusLinked => '已綁定支出';
+
+  @override
+  String get uiInvoicesStatusCovered => '整張用禮券付清';
+
+  @override
+  String get uiInvoicesStatusSkipped => '你選了不處理';
+
+  @override
+  String get uiInvoicesStatusZero => '總額 0 元，不用綁定';
+
+  @override
+  String get uiInvoicesStatusNo_match => '找不到同一天、同金額的支出';
+
+  @override
+  String get uiInvoicesStatusMultiple_matches => '同一天有好幾筆同金額，要你選';
+
+  @override
+  String get uiInvoicesStatusReleased => '解除過綁定，要你選';
+
+  @override
+  String get uiInvoicesStatusPending => '等你確認是哪一筆';
+
+  @override
+  String get uiInvoicesEmptyTodo => '都確認完了';
+
+  @override
+  String get uiInvoicesEmptyTodoHint => '拿到新發票時，對不上的會出現在這裡。';
+
+  @override
+  String get uiInvoicesEmptyLinked => '還沒有綁定的發票';
+
+  @override
+  String get uiInvoicesEmptyLinkedHint => '發票綁到支出後，會列在這裡。';
+
+  @override
+  String get uiInvoicesEmptySkipped => '沒有不處理的發票';
+
+  @override
+  String get uiInvoicesEmptySkippedHint => '選了不處理的發票會放在這裡，隨時可以找回來。';
+
+  @override
+  String get uiInvoicesEmptyAll => '還沒有發票';
+
+  @override
+  String get uiInvoicesEmptyAllHint => '更新發票後會列在這裡。';
+
+  @override
+  String get uiInvoicesEmptyNothing => '還沒有發票';
+
+  @override
+  String get uiInvoicesEmptyNothingHint => '選一期，按「更新發票」就會拿到。';
+
+  @override
+  String get uiInvoicesEmptyFiltered => '沒有符合的發票';
+
+  @override
+  String get uiInvoicesEmptyClear => '清除搜尋與期別';
+
+  @override
+  String get uiInvoicesSharedTitle => '發票只在個人帳本';
+
+  @override
+  String get uiInvoicesSharedHint => '電子發票是你個人的，共用帳本的成員看不到。切換到個人帳本就能處理。';
+
+  @override
+  String get uiInvoicesSharedSwitch => '切換到個人帳本';
+
+  @override
+  String get uiInvoicesSyncPeriod => '要更新哪一期';
+
+  @override
+  String get uiInvoicesSyncStart => '更新發票';
+
+  @override
+  String get uiInvoicesSyncBusy => '正在向發票存摺拿資料，可能要一兩分鐘。離開這一頁也會繼續做完。';
+
+  @override
+  String uiInvoicesSyncDone(Object period, Object count) {
+    return '$period多了 $count 張發票';
+  }
+
+  @override
+  String uiInvoicesSyncNothing(Object period) {
+    return '$period沒有新的發票';
+  }
+
+  @override
+  String uiInvoicesSyncMatched(Object count) {
+    return '有 $count 張自動綁到同一天、同金額的支出。';
+  }
+
+  @override
+  String get uiInvoicesSyncRunning => '正在更新中';
+
+  @override
+  String get uiInvoicesSyncRunningHint => '另一個分頁或裝置已經開始更新。等一下再回來看清單。';
+
+  @override
+  String get uiInvoicesSyncUnsure => '沒收到回應，不確定有沒有更新完';
+
+  @override
+  String get uiInvoicesSyncUnsureHint => '伺服器可能還在做。過一兩分鐘再看清單，或再更新一次，不會重複。';
+
+  @override
+  String uiInvoicesSyncFailed(Object period) {
+    return '$period的發票沒有更新';
+  }
+
+  @override
+  String get uiInvoicesSettingsOpen => '發票設定';
+
+  @override
+  String get uiInvoicesSettingsTitle => '發票設定';
+
+  @override
+  String get uiInvoicesSettingsSave => '存好設定';
+
+  @override
+  String get uiInvoicesSettingsSaved => '發票設定已存好';
+
+  @override
+  String get uiInvoicesSettingsLoadFailed => '讀不到發票存摺的連線狀態，暫時不能更新發票。';
+
+  @override
+  String get uiInvoicesSettingsUnsure => '沒收到回應，不確定有沒有存好。連上網路後再存一次。';
+
+  @override
+  String get uiInvoicesSettingsServerTitle => '這台伺服器還不能連發票存摺';
+
+  @override
+  String get uiInvoicesSettingsServerHint => '需要管理員先在伺服器設定加密金鑰。已經有的發票仍然可以綁定。';
+
+  @override
+  String get uiInvoicesSettingsConnectTitle => '還沒有連上發票存摺';
+
+  @override
+  String get uiInvoicesSettingsConnectHint => '連上之後，載具裡的發票會自動拿來和支出配對。';
+
+  @override
+  String get uiInvoicesSettingsConnect => '設定連線';
+
+  @override
+  String get uiInvoicesSettingsToken => '發票存摺唯讀金鑰';
+
+  @override
+  String get uiInvoicesSettingsTokenSaved => '已經存好了';
+
+  @override
+  String get uiInvoicesSettingsTokenPlaceholder => 'inv_…';
+
+  @override
+  String get uiInvoicesSettingsTokenHint => '在發票存摺 App 建立。只能讀取發票，不能改你的資料。';
+
+  @override
+  String get uiInvoicesSettingsTokenKeep => '留白就沿用原本的金鑰。';
+
+  @override
+  String get uiInvoicesSettingsMethod => '新發票的品項金額怎麼算';
+
+  @override
+  String get uiInvoicesSettingsProportionalHint => '有折抵時，依品項價格的比例分到每一項。';
+
+  @override
+  String get uiInvoicesSettingsManualHint => '每一項實付多少，由你自己填。';
+
+  @override
+  String get uiInvoicesSettingsDisconnect => '解除連線';
+
+  @override
+  String get uiInvoicesSettingsDisconnectAsk => '解除發票存摺的連線？';
+
+  @override
+  String get uiInvoicesSettingsDisconnectHint =>
+      '之後不會再拿到新發票。已經拿到的發票和綁定都會留著。想再連上時，要重新貼一次金鑰。';
+
+  @override
+  String get uiInvoicesSettingsDisconnected => '已解除連線，原本的發票都還在';
+
+  @override
+  String get uiInvoicesPanelDecide => '確認發票';
+
+  @override
+  String get uiInvoicesPanelTitle => '發票明細';
+
+  @override
+  String uiInvoicesPosition(Object at, Object of) {
+    return '第 $at 張，共 $of 張待確認';
+  }
+
+  @override
+  String get uiInvoicesGone => '這張發票已經不在了';
+
+  @override
+  String get uiInvoicesGoneHint => '可能在別的裝置刪掉了。關上後再看一次清單。';
+
+  @override
+  String get uiInvoicesLoadFailed => '讀不到這張發票';
+
+  @override
+  String get uiInvoicesNoNote => '沒有寫備註';
+
+  @override
+  String get uiInvoicesLinkedTo => '綁到這筆支出';
+
+  @override
+  String get uiInvoicesOpenExpense => '看這筆支出';
+
+  @override
+  String get uiInvoicesMatchTitle => '是哪一筆支出？';
+
+  @override
+  String get uiInvoicesMatchBest => '最可能是這一筆';
+
+  @override
+  String get uiInvoicesMatchNone => '前 3 天到後 7 天都沒有像的支出。可能還沒記，可以記成新的一筆。';
+
+  @override
+  String get uiInvoicesMatchBind => '綁到這一筆';
+
+  @override
+  String get uiInvoicesMatchBindShort => '綁定';
+
+  @override
+  String uiInvoicesMatchBindTo(Object name) {
+    return '綁到「$name」';
+  }
+
+  @override
+  String get uiInvoicesMatchOther => '都不是，用日期找';
+
+  @override
+  String get uiInvoicesMatchFind => '用日期找別的支出';
+
+  @override
+  String get uiInvoicesMatchLooking => '正在找…';
+
+  @override
+  String get uiInvoicesWhySameDay => '同一天';
+
+  @override
+  String uiInvoicesWhyLater(Object count) {
+    return '晚 $count 天記帳';
+  }
+
+  @override
+  String uiInvoicesWhyEarlier(Object count) {
+    return '早 $count 天記帳';
+  }
+
+  @override
+  String get uiInvoicesWhySameAmount => '金額一樣';
+
+  @override
+  String uiInvoicesWhyLess(Object amount) {
+    return '少 $amount，可能用了折抵';
+  }
+
+  @override
+  String uiInvoicesWhyMore(Object amount) {
+    return '多 $amount';
+  }
+
+  @override
+  String get uiInvoicesWhySameShop => '店名相同';
+
+  @override
+  String uiInvoicesBound(Object shop, Object date, Object amount) {
+    return '$shop的發票已綁到 $date 的 $amount';
+  }
+
+  @override
+  String uiInvoicesUndone(Object shop) {
+    return '已復原，$shop的發票回到待確認';
+  }
+
+  @override
+  String uiInvoicesReboundUndone(Object shop) {
+    return '已復原，$shop的發票綁回原本的支出';
+  }
+
+  @override
+  String get uiInvoicesUndoUnsure => '沒收到回應，不確定有沒有復原。請看這張發票現在的狀態。';
+
+  @override
+  String uiInvoicesUnbound(Object shop) {
+    return '$shop的發票已解除綁定，支出還在';
+  }
+
+  @override
+  String get uiInvoicesMoveOpen => '改綁別筆';
+
+  @override
+  String get uiInvoicesMoveCancel => '不改了';
+
+  @override
+  String get uiInvoicesSkipButton => '不處理';
+
+  @override
+  String uiInvoicesSkipDone(Object shop) {
+    return '$shop的發票移到「不處理」';
+  }
+
+  @override
+  String get uiInvoicesSkipTitle => '你選了不處理';
+
+  @override
+  String get uiInvoicesSkipHint => '沒有記帳，也沒有刪掉發票。之後改變主意，隨時可以放回待確認。';
+
+  @override
+  String get uiInvoicesSkipBack => '放回待確認';
+
+  @override
+  String uiInvoicesSkipUndone(Object shop) {
+    return '$shop的發票放回待確認了';
+  }
+
+  @override
+  String get uiInvoicesCoveredTitle => '整張用禮券付清';
+
+  @override
+  String get uiInvoicesCoveredHint => '沒有實際付錢，所以不用綁定支出。要改的話，打開下面的「付款與品項分類」。';
+
+  @override
+  String get uiInvoicesZeroTitle => '總額是 0 元';
+
+  @override
+  String get uiInvoicesZeroHint => '沒有付錢，不用綁定支出。';
+
+  @override
+  String get uiInvoicesRecordOpen => '記成新的一筆';
+
+  @override
+  String get uiInvoicesRecordTitle => '記成新的一筆支出';
+
+  @override
+  String get uiInvoicesRecordHint => '記好之後會自動綁上這張發票。';
+
+  @override
+  String get uiInvoicesRecordFilled => '分類和帳戶照你上次在這家店的紀錄填好了，記好之後會自動綁上這張發票。';
+
+  @override
+  String get uiInvoicesRecordAmount => '實付金額';
+
+  @override
+  String get uiInvoicesRecordAmountHint => '用了折抵就改成真正付的錢。';
+
+  @override
+  String get uiInvoicesRecordAmountWrong => '請填大於 0 的整數金額';
+
+  @override
+  String get uiInvoicesRecordDate => '日期';
+
+  @override
+  String get uiInvoicesRecordNote => '備註';
+
+  @override
+  String get uiInvoicesRecordCategory => '分類';
+
+  @override
+  String get uiInvoicesRecordNoCategory => '先不分類';
+
+  @override
+  String get uiInvoicesRecordAccount => '帳戶';
+
+  @override
+  String get uiInvoicesRecordNoAccount => '先不選帳戶';
+
+  @override
+  String get uiInvoicesRecordSave => '存好並綁定';
+
+  @override
+  String uiInvoicesRecordDone(Object name, Object amount) {
+    return '已記好 $name $amount，也綁上發票了';
+  }
+
+  @override
+  String get uiInvoicesRecordUndone => '已復原，剛記的那一筆刪掉了';
+
+  @override
+  String get uiInvoicesRecordUnsure =>
+      '沒收到回應，不確定有沒有記好。內容都留著，連上網路後再按一次「存好並綁定」，不會記成兩筆。';
+
+  @override
+  String get uiInvoicesRecordOtherLedger => '已經換到別的帳本，沒有記。請切回個人帳本再試一次。';
+
+  @override
+  String uiInvoicesRecordNotBound(Object reason) {
+    return '這一筆已經記好了，只是還沒綁上發票。$reason';
+  }
+
+  @override
+  String get uiInvoicesRecordBindAgain => '再綁一次';
+
+  @override
+  String get uiInvoicesPayTitle => '付款與品項分類';
+
+  @override
+  String get uiInvoicesPayPending => '有金額要確認';
+
+  @override
+  String get uiInvoicesPayUnallocated => '還沒分到品項：';
+
+  @override
+  String get uiInvoicesPayVoucherHint => '用禮券或點數折掉的錢，沒有就留白。';
+
+  @override
+  String get uiInvoicesPayCovered => '整張都用禮券付清';
+
+  @override
+  String get uiInvoicesPayCoveredHint => '沒有實際付錢，不用綁定支出。每台裝置都看得到。';
+
+  @override
+  String get uiInvoicesPayProportional => '依價格比例分';
+
+  @override
+  String get uiInvoicesPayManual => '自己填';
+
+  @override
+  String get uiInvoicesPayBindFirst => '綁到支出、知道實際付了多少之後，才能填每一項的金額。';
+
+  @override
+  String get uiInvoicesPaySum => '已填';
+
+  @override
+  String get uiInvoicesPayWholeVoucher => '禮券折抵請填整數金額';
+
+  @override
+  String get uiInvoicesPayMustAddUp => '每個品項都要填整數金額，加起來要等於實際付的錢';
+
+  @override
+  String get uiInvoicesPaySave => '存好修改';
+
+  @override
+  String get uiInvoicesPaySaved => '付款與品項分類已存好';
+
+  @override
   String get featuresInvoicesUnknownSeller => '店家未提供';
 
   @override
@@ -26375,6 +27450,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
+  String get featuresInvoicesCloseDetail => '關閉發票明細';
+
+  @override
   String get featuresInvoicesInvoiceTotal => '發票總額';
 
   @override
@@ -26382,6 +27460,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresInvoicesVoucherAmount => '禮券折抵';
+
+  @override
+  String get featuresInvoicesTransactionDate => '支出日期';
+
+  @override
+  String get featuresInvoicesNoExpenses => '這天沒有可綁定的支出';
+
+  @override
+  String get featuresInvoicesAllocationMethod => '這張發票的分攤方式';
 
   @override
   String get featuresInvoicesNoItems => '店家未提供品項明細，支出按原交易分類計入。';
@@ -26415,6 +27502,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiCoreYesterday => '昨天';
+
+  @override
+  String get uiCoreOptional => '選填';
 
   @override
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';

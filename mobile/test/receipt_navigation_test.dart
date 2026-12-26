@@ -101,7 +101,7 @@ void main() {
         find.descendant(of: receipt, matching: find.textContaining(text));
 
     await show();
-    expect(inReceipt('AB00150120'), findsOneWidget);
+    expect(inReceipt('AB-00150120'), findsOneWidget);
     expect(inReceipt(trKey('featuresInvoicesUnknownSeller')), findsOneWidget);
     expect(
       inReceipt(trKey('featuresInvoicesDetailUnavailable')),

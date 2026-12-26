@@ -18115,6 +18115,12 @@ abstract class AppLocalizations {
   /// **'選取'**
   String get uiTxSelect;
 
+  /// Web path: ui.tx.chosenCategory
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'指定的分類'**
+  String get uiTxChosenCategory;
+
   /// Web path: ui.tx.type.all
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -18150,6 +18156,36 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'結束日期要在開始日期之後'**
   String get uiTxReversed;
+
+  /// Web path: ui.tx.noConnection
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上伺服器，請確認網路後再試一次。'**
+  String get uiTxNoConnection;
+
+  /// Web path: ui.tx.invoice.issued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{date} 開立'**
+  String uiTxInvoiceIssued(Object date);
+
+  /// Web path: ui.tx.invoice.sameCategory
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'和交易相同'**
+  String get uiTxInvoiceSameCategory;
+
+  /// Web path: ui.tx.invoice.netPaid
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'實付'**
+  String get uiTxInvoiceNetPaid;
+
+  /// Web path: ui.tx.invoice.unbind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除綁定'**
+  String get uiTxInvoiceUnbind;
 
   /// Web path: ui.tx.seeMonth
   ///
@@ -22876,6 +22912,930 @@ abstract class AppLocalizations {
   /// **'發票'**
   String get featuresInvoicesTitle;
 
+  /// Web path: ui.invoices.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年 {from}–{to} 月'**
+  String uiInvoicesPeriod(Object year, Object from, Object to);
+
+  /// Web path: ui.invoices.offline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在沒有網路，還沒有送出。連上網路後再試一次。'**
+  String get uiInvoicesOffline;
+
+  /// Web path: ui.invoices.serverFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器暫時沒有回應，還沒有改。請稍後再試一次。'**
+  String get uiInvoicesServerFailed;
+
+  /// Web path: ui.invoices.notSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認過了，剛才那次沒有存進去。請再試一次。'**
+  String get uiInvoicesNotSaved;
+
+  /// Web path: ui.invoices.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。連上網路後再試一次，不會重複。'**
+  String get uiInvoicesUnsure;
+
+  /// Web path: ui.invoices.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有發票'**
+  String get uiInvoicesNone;
+
+  /// Web path: ui.invoices.allDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票都對好了'**
+  String get uiInvoicesAllDone;
+
+  /// Web path: ui.invoices.skippedOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'另外 {count} 張放在「不處理」，不算在待確認裡。'**
+  String uiInvoicesSkippedOf(Object count);
+
+  /// Web path: ui.invoices.start
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始確認'**
+  String get uiInvoicesStart;
+
+  /// Web path: ui.invoices.stale
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫時讀不到最新的發票，下面是之前讀到的內容。'**
+  String get uiInvoicesStale;
+
+  /// Web path: ui.invoices.tab.todo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'待確認'**
+  String get uiInvoicesTabTodo;
+
+  /// Web path: ui.invoices.tab.linked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已綁定'**
+  String get uiInvoicesTabLinked;
+
+  /// Web path: ui.invoices.tab.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不處理'**
+  String get uiInvoicesTabSkipped;
+
+  /// Web path: ui.invoices.tab.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部'**
+  String get uiInvoicesTabAll;
+
+  /// Web path: ui.invoices.search
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'搜尋店名、號碼、金額'**
+  String get uiInvoicesSearch;
+
+  /// Web path: ui.invoices.periodFilter
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'期別'**
+  String get uiInvoicesPeriodFilter;
+
+  /// Web path: ui.invoices.everyPeriod
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'所有期別'**
+  String get uiInvoicesEveryPeriod;
+
+  /// Web path: ui.invoices.found
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找到 {count} 張'**
+  String uiInvoicesFound(Object count);
+
+  /// Web path: ui.invoices.searching
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在讀取更早的發票…目前找到 {count} 張'**
+  String uiInvoicesSearching(Object count);
+
+  /// Web path: ui.invoices.shown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已顯示 {count} 張，共 {total} 張'**
+  String uiInvoicesShown(Object count, Object total);
+
+  /// Web path: ui.invoices.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再看 50 張'**
+  String get uiInvoicesMore;
+
+  /// Web path: ui.invoices.status.linked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已綁定支出'**
+  String get uiInvoicesStatusLinked;
+
+  /// Web path: ui.invoices.status.covered
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'整張用禮券付清'**
+  String get uiInvoicesStatusCovered;
+
+  /// Web path: ui.invoices.status.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你選了不處理'**
+  String get uiInvoicesStatusSkipped;
+
+  /// Web path: ui.invoices.status.zero
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總額 0 元，不用綁定'**
+  String get uiInvoicesStatusZero;
+
+  /// Web path: ui.invoices.status.no_match
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到同一天、同金額的支出'**
+  String get uiInvoicesStatusNo_match;
+
+  /// Web path: ui.invoices.status.multiple_matches
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同一天有好幾筆同金額，要你選'**
+  String get uiInvoicesStatusMultiple_matches;
+
+  /// Web path: ui.invoices.status.released
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除過綁定，要你選'**
+  String get uiInvoicesStatusReleased;
+
+  /// Web path: ui.invoices.status.pending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等你確認是哪一筆'**
+  String get uiInvoicesStatusPending;
+
+  /// Web path: ui.invoices.empty.todo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'都確認完了'**
+  String get uiInvoicesEmptyTodo;
+
+  /// Web path: ui.invoices.empty.todoHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拿到新發票時，對不上的會出現在這裡。'**
+  String get uiInvoicesEmptyTodoHint;
+
+  /// Web path: ui.invoices.empty.linked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有綁定的發票'**
+  String get uiInvoicesEmptyLinked;
+
+  /// Web path: ui.invoices.empty.linkedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票綁到支出後，會列在這裡。'**
+  String get uiInvoicesEmptyLinkedHint;
+
+  /// Web path: ui.invoices.empty.skipped
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有不處理的發票'**
+  String get uiInvoicesEmptySkipped;
+
+  /// Web path: ui.invoices.empty.skippedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選了不處理的發票會放在這裡，隨時可以找回來。'**
+  String get uiInvoicesEmptySkippedHint;
+
+  /// Web path: ui.invoices.empty.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有發票'**
+  String get uiInvoicesEmptyAll;
+
+  /// Web path: ui.invoices.empty.allHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更新發票後會列在這裡。'**
+  String get uiInvoicesEmptyAllHint;
+
+  /// Web path: ui.invoices.empty.nothing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有發票'**
+  String get uiInvoicesEmptyNothing;
+
+  /// Web path: ui.invoices.empty.nothingHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選一期，按「更新發票」就會拿到。'**
+  String get uiInvoicesEmptyNothingHint;
+
+  /// Web path: ui.invoices.empty.filtered
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有符合的發票'**
+  String get uiInvoicesEmptyFiltered;
+
+  /// Web path: ui.invoices.empty.clear
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除搜尋與期別'**
+  String get uiInvoicesEmptyClear;
+
+  /// Web path: ui.invoices.shared.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票只在個人帳本'**
+  String get uiInvoicesSharedTitle;
+
+  /// Web path: ui.invoices.shared.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'電子發票是你個人的，共用帳本的成員看不到。切換到個人帳本就能處理。'**
+  String get uiInvoicesSharedHint;
+
+  /// Web path: ui.invoices.shared.switch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'切換到個人帳本'**
+  String get uiInvoicesSharedSwitch;
+
+  /// Web path: ui.invoices.sync.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要更新哪一期'**
+  String get uiInvoicesSyncPeriod;
+
+  /// Web path: ui.invoices.sync.start
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更新發票'**
+  String get uiInvoicesSyncStart;
+
+  /// Web path: ui.invoices.sync.busy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在向發票存摺拿資料，可能要一兩分鐘。離開這一頁也會繼續做完。'**
+  String get uiInvoicesSyncBusy;
+
+  /// Web path: ui.invoices.sync.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{period}多了 {count} 張發票'**
+  String uiInvoicesSyncDone(Object period, Object count);
+
+  /// Web path: ui.invoices.sync.nothing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{period}沒有新的發票'**
+  String uiInvoicesSyncNothing(Object period);
+
+  /// Web path: ui.invoices.sync.matched
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 張自動綁到同一天、同金額的支出。'**
+  String uiInvoicesSyncMatched(Object count);
+
+  /// Web path: ui.invoices.sync.running
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在更新中'**
+  String get uiInvoicesSyncRunning;
+
+  /// Web path: ui.invoices.sync.runningHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'另一個分頁或裝置已經開始更新。等一下再回來看清單。'**
+  String get uiInvoicesSyncRunningHint;
+
+  /// Web path: ui.invoices.sync.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有更新完'**
+  String get uiInvoicesSyncUnsure;
+
+  /// Web path: ui.invoices.sync.unsureHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器可能還在做。過一兩分鐘再看清單，或再更新一次，不會重複。'**
+  String get uiInvoicesSyncUnsureHint;
+
+  /// Web path: ui.invoices.sync.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{period}的發票沒有更新'**
+  String uiInvoicesSyncFailed(Object period);
+
+  /// Web path: ui.invoices.settings.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票設定'**
+  String get uiInvoicesSettingsOpen;
+
+  /// Web path: ui.invoices.settings.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票設定'**
+  String get uiInvoicesSettingsTitle;
+
+  /// Web path: ui.invoices.settings.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好設定'**
+  String get uiInvoicesSettingsSave;
+
+  /// Web path: ui.invoices.settings.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票設定已存好'**
+  String get uiInvoicesSettingsSaved;
+
+  /// Web path: ui.invoices.settings.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到發票存摺的連線狀態，暫時不能更新發票。'**
+  String get uiInvoicesSettingsLoadFailed;
+
+  /// Web path: ui.invoices.settings.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。連上網路後再存一次。'**
+  String get uiInvoicesSettingsUnsure;
+
+  /// Web path: ui.invoices.settings.serverTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這台伺服器還不能連發票存摺'**
+  String get uiInvoicesSettingsServerTitle;
+
+  /// Web path: ui.invoices.settings.serverHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'需要管理員先在伺服器設定加密金鑰。已經有的發票仍然可以綁定。'**
+  String get uiInvoicesSettingsServerHint;
+
+  /// Web path: ui.invoices.settings.connectTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有連上發票存摺'**
+  String get uiInvoicesSettingsConnectTitle;
+
+  /// Web path: ui.invoices.settings.connectHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連上之後，載具裡的發票會自動拿來和支出配對。'**
+  String get uiInvoicesSettingsConnectHint;
+
+  /// Web path: ui.invoices.settings.connect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定連線'**
+  String get uiInvoicesSettingsConnect;
+
+  /// Web path: ui.invoices.settings.token
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票存摺唯讀金鑰'**
+  String get uiInvoicesSettingsToken;
+
+  /// Web path: ui.invoices.settings.tokenSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經存好了'**
+  String get uiInvoicesSettingsTokenSaved;
+
+  /// Web path: ui.invoices.settings.tokenPlaceholder
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'inv_…'**
+  String get uiInvoicesSettingsTokenPlaceholder;
+
+  /// Web path: ui.invoices.settings.tokenHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'在發票存摺 App 建立。只能讀取發票，不能改你的資料。'**
+  String get uiInvoicesSettingsTokenHint;
+
+  /// Web path: ui.invoices.settings.tokenKeep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'留白就沿用原本的金鑰。'**
+  String get uiInvoicesSettingsTokenKeep;
+
+  /// Web path: ui.invoices.settings.method
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發票的品項金額怎麼算'**
+  String get uiInvoicesSettingsMethod;
+
+  /// Web path: ui.invoices.settings.proportionalHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有折抵時，依品項價格的比例分到每一項。'**
+  String get uiInvoicesSettingsProportionalHint;
+
+  /// Web path: ui.invoices.settings.manualHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每一項實付多少，由你自己填。'**
+  String get uiInvoicesSettingsManualHint;
+
+  /// Web path: ui.invoices.settings.disconnect
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除連線'**
+  String get uiInvoicesSettingsDisconnect;
+
+  /// Web path: ui.invoices.settings.disconnectAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除發票存摺的連線？'**
+  String get uiInvoicesSettingsDisconnectAsk;
+
+  /// Web path: ui.invoices.settings.disconnectHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'之後不會再拿到新發票。已經拿到的發票和綁定都會留著。想再連上時，要重新貼一次金鑰。'**
+  String get uiInvoicesSettingsDisconnectHint;
+
+  /// Web path: ui.invoices.settings.disconnected
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已解除連線，原本的發票都還在'**
+  String get uiInvoicesSettingsDisconnected;
+
+  /// Web path: ui.invoices.panel.decide
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認發票'**
+  String get uiInvoicesPanelDecide;
+
+  /// Web path: ui.invoices.panel.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'發票明細'**
+  String get uiInvoicesPanelTitle;
+
+  /// Web path: ui.invoices.position
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {at} 張，共 {of} 張待確認'**
+  String uiInvoicesPosition(Object at, Object of);
+
+  /// Web path: ui.invoices.gone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這張發票已經不在了'**
+  String get uiInvoicesGone;
+
+  /// Web path: ui.invoices.goneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可能在別的裝置刪掉了。關上後再看一次清單。'**
+  String get uiInvoicesGoneHint;
+
+  /// Web path: ui.invoices.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到這張發票'**
+  String get uiInvoicesLoadFailed;
+
+  /// Web path: ui.invoices.noNote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有寫備註'**
+  String get uiInvoicesNoNote;
+
+  /// Web path: ui.invoices.linkedTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁到這筆支出'**
+  String get uiInvoicesLinkedTo;
+
+  /// Web path: ui.invoices.openExpense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看這筆支出'**
+  String get uiInvoicesOpenExpense;
+
+  /// Web path: ui.invoices.match.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'是哪一筆支出？'**
+  String get uiInvoicesMatchTitle;
+
+  /// Web path: ui.invoices.match.best
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最可能是這一筆'**
+  String get uiInvoicesMatchBest;
+
+  /// Web path: ui.invoices.match.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'前 3 天到後 7 天都沒有像的支出。可能還沒記，可以記成新的一筆。'**
+  String get uiInvoicesMatchNone;
+
+  /// Web path: ui.invoices.match.bind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁到這一筆'**
+  String get uiInvoicesMatchBind;
+
+  /// Web path: ui.invoices.match.bindShort
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁定'**
+  String get uiInvoicesMatchBindShort;
+
+  /// Web path: ui.invoices.match.bindTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁到「{name}」'**
+  String uiInvoicesMatchBindTo(Object name);
+
+  /// Web path: ui.invoices.match.other
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'都不是，用日期找'**
+  String get uiInvoicesMatchOther;
+
+  /// Web path: ui.invoices.match.find
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用日期找別的支出'**
+  String get uiInvoicesMatchFind;
+
+  /// Web path: ui.invoices.match.looking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在找…'**
+  String get uiInvoicesMatchLooking;
+
+  /// Web path: ui.invoices.why.sameDay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同一天'**
+  String get uiInvoicesWhySameDay;
+
+  /// Web path: ui.invoices.why.later
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'晚 {count} 天記帳'**
+  String uiInvoicesWhyLater(Object count);
+
+  /// Web path: ui.invoices.why.earlier
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'早 {count} 天記帳'**
+  String uiInvoicesWhyEarlier(Object count);
+
+  /// Web path: ui.invoices.why.sameAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額一樣'**
+  String get uiInvoicesWhySameAmount;
+
+  /// Web path: ui.invoices.why.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'少 {amount}，可能用了折抵'**
+  String uiInvoicesWhyLess(Object amount);
+
+  /// Web path: ui.invoices.why.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多 {amount}'**
+  String uiInvoicesWhyMore(Object amount);
+
+  /// Web path: ui.invoices.why.sameShop
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'店名相同'**
+  String get uiInvoicesWhySameShop;
+
+  /// Web path: ui.invoices.bound
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{shop}的發票已綁到 {date} 的 {amount}'**
+  String uiInvoicesBound(Object shop, Object date, Object amount);
+
+  /// Web path: ui.invoices.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已復原，{shop}的發票回到待確認'**
+  String uiInvoicesUndone(Object shop);
+
+  /// Web path: ui.invoices.reboundUndone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已復原，{shop}的發票綁回原本的支出'**
+  String uiInvoicesReboundUndone(Object shop);
+
+  /// Web path: ui.invoices.undoUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有復原。請看這張發票現在的狀態。'**
+  String get uiInvoicesUndoUnsure;
+
+  /// Web path: ui.invoices.unbound
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{shop}的發票已解除綁定，支出還在'**
+  String uiInvoicesUnbound(Object shop);
+
+  /// Web path: ui.invoices.move.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改綁別筆'**
+  String get uiInvoicesMoveOpen;
+
+  /// Web path: ui.invoices.move.cancel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不改了'**
+  String get uiInvoicesMoveCancel;
+
+  /// Web path: ui.invoices.skip.button
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不處理'**
+  String get uiInvoicesSkipButton;
+
+  /// Web path: ui.invoices.skip.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{shop}的發票移到「不處理」'**
+  String uiInvoicesSkipDone(Object shop);
+
+  /// Web path: ui.invoices.skip.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你選了不處理'**
+  String get uiInvoicesSkipTitle;
+
+  /// Web path: ui.invoices.skip.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有記帳，也沒有刪掉發票。之後改變主意，隨時可以放回待確認。'**
+  String get uiInvoicesSkipHint;
+
+  /// Web path: ui.invoices.skip.back
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'放回待確認'**
+  String get uiInvoicesSkipBack;
+
+  /// Web path: ui.invoices.skip.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{shop}的發票放回待確認了'**
+  String uiInvoicesSkipUndone(Object shop);
+
+  /// Web path: ui.invoices.covered.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'整張用禮券付清'**
+  String get uiInvoicesCoveredTitle;
+
+  /// Web path: ui.invoices.covered.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有實際付錢，所以不用綁定支出。要改的話，打開下面的「付款與品項分類」。'**
+  String get uiInvoicesCoveredHint;
+
+  /// Web path: ui.invoices.zero.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總額是 0 元'**
+  String get uiInvoicesZeroTitle;
+
+  /// Web path: ui.invoices.zero.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有付錢，不用綁定支出。'**
+  String get uiInvoicesZeroHint;
+
+  /// Web path: ui.invoices.record.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記成新的一筆'**
+  String get uiInvoicesRecordOpen;
+
+  /// Web path: ui.invoices.record.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記成新的一筆支出'**
+  String get uiInvoicesRecordTitle;
+
+  /// Web path: ui.invoices.record.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記好之後會自動綁上這張發票。'**
+  String get uiInvoicesRecordHint;
+
+  /// Web path: ui.invoices.record.filled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分類和帳戶照你上次在這家店的紀錄填好了，記好之後會自動綁上這張發票。'**
+  String get uiInvoicesRecordFilled;
+
+  /// Web path: ui.invoices.record.amount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'實付金額'**
+  String get uiInvoicesRecordAmount;
+
+  /// Web path: ui.invoices.record.amountHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用了折抵就改成真正付的錢。'**
+  String get uiInvoicesRecordAmountHint;
+
+  /// Web path: ui.invoices.record.amountWrong
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請填大於 0 的整數金額'**
+  String get uiInvoicesRecordAmountWrong;
+
+  /// Web path: ui.invoices.record.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期'**
+  String get uiInvoicesRecordDate;
+
+  /// Web path: ui.invoices.record.note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備註'**
+  String get uiInvoicesRecordNote;
+
+  /// Web path: ui.invoices.record.category
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分類'**
+  String get uiInvoicesRecordCategory;
+
+  /// Web path: ui.invoices.record.noCategory
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先不分類'**
+  String get uiInvoicesRecordNoCategory;
+
+  /// Web path: ui.invoices.record.account
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳戶'**
+  String get uiInvoicesRecordAccount;
+
+  /// Web path: ui.invoices.record.noAccount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先不選帳戶'**
+  String get uiInvoicesRecordNoAccount;
+
+  /// Web path: ui.invoices.record.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好並綁定'**
+  String get uiInvoicesRecordSave;
+
+  /// Web path: ui.invoices.record.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已記好 {name} {amount}，也綁上發票了'**
+  String uiInvoicesRecordDone(Object name, Object amount);
+
+  /// Web path: ui.invoices.record.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已復原，剛記的那一筆刪掉了'**
+  String get uiInvoicesRecordUndone;
+
+  /// Web path: ui.invoices.record.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有記好。內容都留著，連上網路後再按一次「存好並綁定」，不會記成兩筆。'**
+  String get uiInvoicesRecordUnsure;
+
+  /// Web path: ui.invoices.record.otherLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經換到別的帳本，沒有記。請切回個人帳本再試一次。'**
+  String get uiInvoicesRecordOtherLedger;
+
+  /// Web path: ui.invoices.record.notBound
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一筆已經記好了，只是還沒綁上發票。{reason}'**
+  String uiInvoicesRecordNotBound(Object reason);
+
+  /// Web path: ui.invoices.record.bindAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再綁一次'**
+  String get uiInvoicesRecordBindAgain;
+
+  /// Web path: ui.invoices.pay.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'付款與品項分類'**
+  String get uiInvoicesPayTitle;
+
+  /// Web path: ui.invoices.pay.pending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有金額要確認'**
+  String get uiInvoicesPayPending;
+
+  /// Web path: ui.invoices.pay.unallocated
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒分到品項：'**
+  String get uiInvoicesPayUnallocated;
+
+  /// Web path: ui.invoices.pay.voucherHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用禮券或點數折掉的錢，沒有就留白。'**
+  String get uiInvoicesPayVoucherHint;
+
+  /// Web path: ui.invoices.pay.covered
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'整張都用禮券付清'**
+  String get uiInvoicesPayCovered;
+
+  /// Web path: ui.invoices.pay.coveredHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有實際付錢，不用綁定支出。每台裝置都看得到。'**
+  String get uiInvoicesPayCoveredHint;
+
+  /// Web path: ui.invoices.pay.proportional
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'依價格比例分'**
+  String get uiInvoicesPayProportional;
+
+  /// Web path: ui.invoices.pay.manual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自己填'**
+  String get uiInvoicesPayManual;
+
+  /// Web path: ui.invoices.pay.bindFirst
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'綁到支出、知道實際付了多少之後，才能填每一項的金額。'**
+  String get uiInvoicesPayBindFirst;
+
+  /// Web path: ui.invoices.pay.sum
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已填'**
+  String get uiInvoicesPaySum;
+
+  /// Web path: ui.invoices.pay.wholeVoucher
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'禮券折抵請填整數金額'**
+  String get uiInvoicesPayWholeVoucher;
+
+  /// Web path: ui.invoices.pay.mustAddUp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個品項都要填整數金額，加起來要等於實際付的錢'**
+  String get uiInvoicesPayMustAddUp;
+
+  /// Web path: ui.invoices.pay.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好修改'**
+  String get uiInvoicesPaySave;
+
+  /// Web path: ui.invoices.pay.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'付款與品項分類已存好'**
+  String get uiInvoicesPaySaved;
+
   /// Web path: features.invoices.unknownSeller
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -22912,6 +23872,12 @@ abstract class AppLocalizations {
   /// **'開立日期 {date}'**
   String featuresInvoicesIssueDate(Object date);
 
+  /// Web path: features.invoices.closeDetail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'關閉發票明細'**
+  String get featuresInvoicesCloseDetail;
+
   /// Web path: features.invoices.invoiceTotal
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -22929,6 +23895,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'禮券折抵'**
   String get featuresInvoicesVoucherAmount;
+
+  /// Web path: features.invoices.transactionDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出日期'**
+  String get featuresInvoicesTransactionDate;
+
+  /// Web path: features.invoices.noExpenses
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這天沒有可綁定的支出'**
+  String get featuresInvoicesNoExpenses;
+
+  /// Web path: features.invoices.allocationMethod
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這張發票的分攤方式'**
+  String get featuresInvoicesAllocationMethod;
 
   /// Web path: features.invoices.noItems
   ///
@@ -22995,6 +23979,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'昨天'**
   String get uiCoreYesterday;
+
+  /// Web path: ui.core.optional
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選填'**
+  String get uiCoreOptional;
 
   /// Web path: ui.core.errorHint
   ///

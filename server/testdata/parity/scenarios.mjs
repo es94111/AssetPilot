@@ -46,6 +46,7 @@ function addGroup(cases, operation, method, path, options) {
     const c = { name: operation + '/' + kind, operation, kind, method,
       path: variant.path ?? path, headers, expectStatus };
     if (variant.body !== undefined || options.body !== undefined) c.body = variant.body ?? options.body;
+    if (variant.messages) c.messages = variant.messages;
     if (kind !== 'invalid' && options.replay) c.replay = options.replay;
     const upload = variant.upload ?? options.upload;
     if (upload) {
@@ -286,6 +287,7 @@ const dayChange = [
 const additions = [
   [/^\/api\/stocks$/, dayChange],
   [/^\/api\/recurring$/, ['/*/originalAmount']],
+  [/^\/api\/external-apis$/, ['/apis/+']],
   [/^\/api\/v1\/recurring$/, ['/recurring/*/originalAmount']],
   [/^\/api\/reports$/, ['/infoBoard/incompleteMonths', '/infoBoard/pricesPending', '/infoBoard/missingRates', '/infoBoard/unpricedStocks']],
   [/^\/api\/goals(\/|$)/, ['/*/savedAtStart', '/savedAtStart']],

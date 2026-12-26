@@ -128,6 +128,16 @@ func TestAddedFields(t *testing.T) {
 	if got, err := Run(responseSide(t, nil, `{"day":1}`), responseSide(t, nil, `{}`), []Case{{Name: "a", Method: "GET", Path: "/", Added: []string{"/day"}}}); err != nil || len(got) != 1 {
 		t.Errorf("Go 少了欄位仍是差異，得到 %v %v", got, err)
 	}
+	// 清單的最後可以多幾筆，前面的改了、少了或插在中間仍是差異。
+	for body, want := range map[string]int{
+		`{"apis":[{"n":"a"},{"n":"b"},{"n":"c"}]}`: 0, `{"apis":[{"n":"a"},{"n":"b"}]}`: 0,
+		`{"apis":[{"n":"a"},{"n":"x"},{"n":"c"}]}`: 1, `{"apis":[{"n":"c"},{"n":"a"},{"n":"b"}]}`: 2, `{"apis":[{"n":"a"}]}`: 1,
+	} {
+		got, err := Run(responseSide(t, nil, `{"apis":[{"n":"a"},{"n":"b"}]}`), responseSide(t, nil, body), []Case{{Name: "a", Method: "GET", Path: "/", Added: []string{"/apis/+"}}})
+		if err != nil || len(got) != want {
+			t.Errorf("%s 得到 %v %v", body, got, err)
+		}
+	}
 }
 
 // 刻意改變的金額只放行指定的位置，而且兩邊都要是數字。

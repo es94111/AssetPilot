@@ -61,7 +61,8 @@ export function finance(group, read, write) {
     const [create, get, update, remove] = entry.operations;
     const base = '/api/' + entry.path;
     const detail = base + '/{{' + entry.id + '}}';
-    const missing = { path: base + '/missing', status: 404 };
+    // 還款計畫的說法改成「貸款」，見 PARITY.md。
+    const missing = { path: base + '/missing', status: 404, ...(entry.id === 'plan' && { messages: ['/error'] }) };
     group(create, 'POST', base, {
       ...write, status: entry.status, save: { [entry.id]: '/id' }, timestamps: entry.createDates,
       body: entry.create, invalid: { body: { ...entry.create, ...entry.badCreate }, status: 400 },

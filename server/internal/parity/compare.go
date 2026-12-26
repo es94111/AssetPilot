@@ -95,7 +95,8 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 				report("上傳備份的長度和預期不同")
 			}
 		}
-		walk("", va, vb, func(field string, x, y any) {
+		var compare func(field string, x, y any)
+		compare = func(field string, x, y any) {
 			before, _ := x.(string)
 			after, _ := y.(string)
 			if slices.Contains(c.Messages, field) && before != "" && after != "" {
@@ -104,13 +105,21 @@ func Run(node, goSide *Side, cases []Case) ([]string, error) {
 			if x == (missing{}) && slices.ContainsFunc(c.Added, func(p string) bool { return matches(p, field) }) {
 				return
 			}
+			// 結尾是 /+ 的清單，Go 可以在最後多放幾筆，原本的幾筆照樣比對。
+			if old, ok := x.([]any); ok && slices.Contains(c.Added, field+"/+") {
+				if now, ok := y.([]any); ok && len(now) > len(old) {
+					walk(field, old, now[:len(old)], compare)
+					return
+				}
+			}
 			_, wasNumber := x.(jsontext.Value)
 			_, isNumber := y.(jsontext.Value)
 			if wasNumber && isNumber && slices.ContainsFunc(c.Changed, func(p string) bool { return matches(p, field) }) {
 				return
 			}
 			report(fmt.Sprintf("欄位 %s：%s", cmp.Or(field, "（整份內容）"), contrast(leftName, x, rightName, y)))
-		})
+		}
+		walk("", va, vb, compare)
 	}
 	return diffs, nil
 }

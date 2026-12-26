@@ -48,6 +48,8 @@ var (
 	pathConst    = regexp.MustCompile(`const (\w+) = '(/api/[^']+)';`)
 	pathWithID   = regexp.MustCompile(`\b_at\('([^']+)', [\w.]+\)`)
 	pathLiteral  = regexp.MustCompile(`'(/api/[^']+)'`)
+	// 接在路徑後面、沒有斜線的是查詢條件，例如 '$_audit${_query(params)}'。
+	queryTail = regexp.MustCompile(`([^/])\{\}$`)
 )
 
 // anyMethod 是看得到路徑、看不出方法的呼叫，例如路徑先放進變數。至少要有一個方法存在。
@@ -80,7 +82,7 @@ func appCalls(dir string) ([]string, error) {
 		}
 		add := func(method, target string) {
 			target, _, _ = strings.Cut(interpolated.ReplaceAllString(optionalTail.ReplaceAllString(target, ""), "{}"), "?")
-			target = "/" + strings.TrimPrefix(target, "/")
+			target = queryTail.ReplaceAllString("/"+strings.TrimPrefix(target, "/"), "$1")
 			if method != anyMethod || !known[target] {
 				found = append(found, method+" "+target)
 			}

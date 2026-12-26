@@ -41,6 +41,7 @@ type bundle struct {
 	size     int64
 	filename string
 	rows     int
+	missing  int // 讀不到、沒有放進去的照片
 }
 
 // exportBundle 對應 GET /api/account/data-bundle。
@@ -67,13 +68,17 @@ func (h handlers) exportBundle(r *http.Request, id auth.Identity) (*httpapi.Resp
 		Filename string `json:"filename"`
 		Rows     int    `json:"rows"`
 	}{b.size, b.filename, b.rows})
+	header := http.Header{
+		"Content-Type":        {"application/zip"},
+		"Content-Disposition": {`attachment; filename="` + b.filename + `"`},
+		"Content-Length":      {strconv.FormatInt(b.size, 10)},
+	}
+	if b.missing > 0 { // 檔案照樣給，但要讓使用者知道這一份少了照片
+		header.Set("X-AssetPilot-Missing-Photos", strconv.Itoa(b.missing))
+	}
 	return &httpapi.Response{
 		Status: http.StatusOK,
-		Header: http.Header{
-			"Content-Type":        {"application/zip"},
-			"Content-Disposition": {`attachment; filename="` + b.filename + `"`},
-			"Content-Length":      {strconv.FormatInt(b.size, 10)},
-		},
+		Header: header,
 		Stream: func(w http.ResponseWriter) error {
 			defer func() { _ = b.file.Close() }()
 			_, err := io.Copy(w, b.file)
@@ -147,6 +152,7 @@ func (h handlers) buildBundle(ctx context.Context, id auth.Identity, ledgerID st
 		files++
 	}
 	counts = append(counts, tableCount{"attachment_files", files})
+	out.missing = len(photos) - files
 
 	manifest, err := buildManifest(usertime.ISO(now), scope, counts)
 	if err != nil {

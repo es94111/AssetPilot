@@ -106,7 +106,7 @@
 | 別人剛改過 | 預算、目標、還款計畫、固定收支的 PUT 與 DELETE 接受 `expectedUpdatedAt`，和目前的 `updatedAt` 不同時回 409 `OptimisticLockConflict`，帶 `serverUpdatedAt`。沒送或送 null 就不核對，已上架的 App 與 v6 的網頁照舊。修改後的 `updatedAt` 一定比原本大，同一毫秒內改兩次也一樣，所以會比現在的時間多 1 毫秒。固定收支自動入帳也會換 `updatedAt`，網頁與 App 只在內容真的不同時才問使用者。Node 沒有這項檢查，切回 v6 時送了也不會用到 |
 | 固定收支入帳 | 帳本正在匯入或還原時，看畫面的請求最多等半秒，寫完之後的請求再補記 |
 | 貸款的說法 | 找不到時說「貸款不存在或無權限」，和畫面上的名稱相同，v6 說「還款計畫」。`code` 與狀態碼不變 |
-| 外部服務清單 | `GET /api/external-apis` 在最後多 Firebase Cloud Messaging、APNs、Turnstile、Play Integrity 與 Sentry 五項，原本的九項不變 |
+| 外部服務清單 | `GET /api/external-apis` 在最後多發票存摺、Firebase Cloud Messaging、APNs、Turnstile、Play Integrity 與 Sentry 六項，原本的九項不變 |
 | Google 重新確認身分 | `POST /api/auth/google` 接受 `sameUser`。選到別的帳號時回 409 `other_account`，不登入也不建立帳號。沒有送時和以前相同 |
 | 固定收支的切換（兩邊） | 同時接受 `PATCH` 與 `POST`，已上架的 App 才能使用 |
 | 共用帳本行事曆（兩邊） | 顯示帳本的股利，不是檢視者自己的 |

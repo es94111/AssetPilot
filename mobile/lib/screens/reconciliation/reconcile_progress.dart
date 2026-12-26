@@ -1,0 +1,162 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../offline/offline_draft_core.dart' show isPersonalLedgerId;
+import 'gap.dart';
+
+/// 一次對帳處理到哪裡。伺服器只留比對結果，沒有「已處理」的欄位，所以記在這台手機。
+class ReconcileProgress {
+  const ReconcileProgress({
+    this.marks = const {},
+    this.done = false,
+    this.lines = const [],
+    this.visited = const {},
+  });
+
+  factory ReconcileProgress._fromJson(Object? json) {
+    if (json is! Map) return const ReconcileProgress();
+    final marks = json['marks'], visited = json['visited'];
+    return ReconcileProgress(
+      marks: {
+        if (marks is Map)
+          for (final MapEntry(:key, :value) in marks.entries)
+            '$key': ?DiffMark.values.asNameMap()[value],
+      },
+      done: json['done'] == true,
+      lines: _unpack(json['lines']),
+      visited: {
+        if (visited is List)
+          for (final id in visited) '$id',
+      },
+    );
+  }
+
+  final Marks marks;
+  final bool done;
+
+  /// 匯入前整理過列數的檔案，伺服器的第幾列對應原檔的第幾列。
+  final List<int> lines;
+
+  /// 從這裡打開去改的交易，回來時檢查改好了沒有。
+  final Set<String> visited;
+
+  /// 處理過的又有變動時，「對完了」就不算數。
+  ReconcileProgress mark(String id, DiffMark? mark) => _copy(
+    marks: {
+      for (final MapEntry(:key, :value) in marks.entries)
+        if (key != id) key: value,
+      id: ?mark,
+    },
+    done: false,
+  );
+
+  ReconcileProgress finish() => _copy(done: true);
+
+  ReconcileProgress visit(String id) => _copy(visited: {...visited, id});
+
+  ReconcileProgress withLines(List<int> lines) => _copy(lines: lines);
+
+  ReconcileProgress _copy({
+    Marks? marks,
+    bool? done,
+    List<int>? lines,
+    Set<String>? visited,
+  }) => ReconcileProgress(
+    marks: marks ?? this.marks,
+    done: done ?? this.done,
+    lines: lines ?? this.lines,
+    visited: visited ?? this.visited,
+  );
+
+  Map<String, dynamic> _toJson() => {
+    'marks': {for (final entry in marks.entries) entry.key: entry.value.name},
+    'done': done,
+    'lines': _pack(lines),
+    'visited': visited.toList(),
+  };
+}
+
+/// 明細可能有兩萬列，幾乎都是連號，所以只記跳號的地方：第幾個、是多少。
+/// 最後一個是總數。
+List<int> _pack(List<int> lines) => [
+  for (final (index, line) in lines.indexed)
+    if (index == 0 || line != lines[index - 1] + 1) ...[index, line],
+  if (lines.isNotEmpty) lines.length,
+];
+
+List<int> _unpack(Object? saved) {
+  if (saved is! List || saved.length.isEven) return const [];
+  final packed = saved.whereType<int>().toList();
+  if (packed.length != saved.length) return const [];
+  return [
+    for (var at = 0; at + 2 < packed.length; at += 2)
+      for (var index = packed[at]; index < packed[at + 2]; index++)
+        packed[at + 1] + index - packed[at],
+  ];
+}
+
+/// 每本帳各自一份，存在手機裡。
+class ReconcileProgressStore {
+  ReconcileProgressStore._();
+
+  /// 比歷次對帳列得出來的多，再舊的就清掉。
+  static const _keep = 60;
+
+  static String _keyOf(String ledgerId) =>
+      'assetpilot.reconcile-progress:'
+      '${isPersonalLedgerId(ledgerId) ? 'personal' : ledgerId}';
+
+  static Map<String, dynamic> _all(SharedPreferences saved, String ledgerId) {
+    try {
+      final json = jsonDecode(saved.getString(_keyOf(ledgerId)) ?? '{}');
+      return json is Map<String, dynamic> ? json : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<ReconcileProgress> read(String ledgerId, String id) async {
+    try {
+      final saved = await SharedPreferences.getInstance();
+      return ReconcileProgress._fromJson(_all(saved, ledgerId)[id]);
+    } catch (_) {
+      return const ReconcileProgress();
+    }
+  }
+
+  /// 對完的有哪幾次。
+  static Future<Set<String>> finished(String ledgerId) async {
+    try {
+      final saved = await SharedPreferences.getInstance();
+      return {
+        for (final MapEntry(:key, :value) in _all(saved, ledgerId).entries)
+          if (value is Map && value['done'] == true) key,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  static Future<void> update(
+    String ledgerId,
+    String id,
+    ReconcileProgress Function(ReconcileProgress before) change,
+  ) async {
+    try {
+      final saved = await SharedPreferences.getInstance();
+      // 從這裡到寫入之間不能等待，兩個同時改的才不會互相蓋掉。
+      final all = _all(saved, ledgerId);
+      final next = change(ReconcileProgress._fromJson(all.remove(id)));
+      final others = all.entries.skip(
+        all.length < _keep ? 0 : all.length - _keep,
+      );
+      await saved.setString(
+        _keyOf(ledgerId),
+        jsonEncode({...Map.fromEntries(others), id: next._toJson()}),
+      );
+    } catch (_) {
+      // 手機存不下來時，只在這次打開的畫面有效。
+    }
+  }
+}

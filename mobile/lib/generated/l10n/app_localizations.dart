@@ -11343,6 +11343,948 @@ abstract class AppLocalizations {
   /// **'找不到可存取的帳本。'**
   String get ledgerNoLedger;
 
+  /// Web path: ui.reconcile.viewer.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你在這本帳本只能查看'**
+  String get uiReconcileViewerTitle;
+
+  /// Web path: ui.reconcile.viewer.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'以前的對帳結果都可以打開看。要對新的一期，請帳本的擁有者匯入明細。'**
+  String get uiReconcileViewerHint;
+
+  /// Web path: ui.reconcile.import.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對一份新的明細'**
+  String get uiReconcileImportTitle;
+
+  /// Web path: ui.reconcile.import.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從網路銀行下載明細，選好檔案和帳戶，就會列出帳上和銀行差在哪裡。'**
+  String get uiReconcileImportHint;
+
+  /// Web path: ui.reconcile.import.file
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'銀行明細檔案'**
+  String get uiReconcileImportFile;
+
+  /// Web path: ui.reconcile.import.choose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇檔案'**
+  String get uiReconcileImportChoose;
+
+  /// Web path: ui.reconcile.import.change
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換一個'**
+  String get uiReconcileImportChange;
+
+  /// Web path: ui.reconcile.import.account
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'是哪個帳戶的明細'**
+  String get uiReconcileImportAccount;
+
+  /// Web path: ui.reconcile.import.allAccounts
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部帳戶一起比'**
+  String get uiReconcileImportAllAccounts;
+
+  /// Web path: ui.reconcile.import.allHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'其他帳戶的交易也會列成差異，只有一個檔案包含所有帳戶時才適合。'**
+  String get uiReconcileImportAllHint;
+
+  /// Web path: ui.reconcile.import.foreignHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'外幣帳戶會用換算後的台幣金額比對，明細寫的是外幣時會對不上。'**
+  String get uiReconcileImportForeignHint;
+
+  /// Web path: ui.reconcile.import.accountsFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳戶清單讀不到，所以還不能開始比對。'**
+  String get uiReconcileImportAccountsFailed;
+
+  /// Web path: ui.reconcile.import.needFile
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先選擇銀行明細檔案。'**
+  String get uiReconcileImportNeedFile;
+
+  /// Web path: ui.reconcile.import.needAccount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇這份明細是哪個帳戶的。'**
+  String get uiReconcileImportNeedAccount;
+
+  /// Web path: ui.reconcile.import.tooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案超過 10 MB。下載短一點的期間再試一次。'**
+  String get uiReconcileImportTooLarge;
+
+  /// Web path: ui.reconcile.import.unreadable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案讀不到。確認檔案還在原本的位置，再選一次。'**
+  String get uiReconcileImportUnreadable;
+
+  /// Web path: ui.reconcile.import.emptyFile
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案是空的。回網路銀行重新下載一次。'**
+  String get uiReconcileImportEmptyFile;
+
+  /// Web path: ui.reconcile.import.ofx
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這種檔案的格式是固定的，不必設定欄位。'**
+  String get uiReconcileImportOfx;
+
+  /// Web path: ui.reconcile.import.compare
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始比對'**
+  String get uiReconcileImportCompare;
+
+  /// Web path: ui.reconcile.import.working
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在比對…可以離開這一頁，結果會留在下面的歷次對帳。'**
+  String get uiReconcileImportWorking;
+
+  /// Web path: ui.reconcile.import.safe
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只會比對，不會改動你的帳。'**
+  String get uiReconcileImportSafe;
+
+  /// Web path: ui.reconcile.import.offline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在沒有網路，還沒有送出。連上網路後再試一次。'**
+  String get uiReconcileImportOffline;
+
+  /// Web path: ui.reconcile.import.noReply
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有比對完成。你的帳沒有改動，先看下面的歷次對帳，沒有這一份再試一次。'**
+  String get uiReconcileImportNoReply;
+
+  /// Web path: ui.reconcile.import.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比對沒有完成，你的帳沒有改動。過一會兒再試一次。'**
+  String get uiReconcileImportFailed;
+
+  /// Web path: ui.reconcile.preview.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀到 {count} 筆'**
+  String uiReconcilePreviewTitle(Object count);
+
+  /// Web path: ui.reconcile.preview.summary
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{range}，存入 {income} 筆、支出 {expense} 筆。前幾筆長這樣：'**
+  String uiReconcilePreviewSummary(Object range, Object income, Object expense);
+
+  /// Web path: ui.reconcile.preview.check
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期、加減號或金額不對時，打開下面的「檔案格式」調整。'**
+  String get uiReconcilePreviewCheck;
+
+  /// Web path: ui.reconcile.preview.noneTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用這個格式讀不到任何一筆'**
+  String get uiReconcilePreviewNoneTitle;
+
+  /// Web path: ui.reconcile.preview.noneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檢查下面的日期欄和金額欄有沒有選對。'**
+  String get uiReconcilePreviewNoneHint;
+
+  /// Web path: ui.reconcile.preview.badTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 列看不懂'**
+  String uiReconcilePreviewBadTitle(Object count);
+
+  /// Web path: ui.reconcile.preview.badHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多半是最後的合計或說明。確認它們不是交易，才選擇略過。'**
+  String get uiReconcilePreviewBadHint;
+
+  /// Web path: ui.reconcile.preview.badDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {line} 列沒有日期：'**
+  String uiReconcilePreviewBadDate(Object line);
+
+  /// Web path: ui.reconcile.preview.badAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {line} 列沒有金額：'**
+  String uiReconcilePreviewBadAmount(Object line);
+
+  /// Web path: ui.reconcile.preview.badMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 列'**
+  String uiReconcilePreviewBadMore(Object count);
+
+  /// Web path: ui.reconcile.preview.skipBad
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'略過這 {count} 列，其他的照樣比對'**
+  String uiReconcilePreviewSkipBad(Object count);
+
+  /// Web path: ui.reconcile.preview.openQuote
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {line} 列有引號沒有關起來，從那裡開始分不清楚哪裡是下一筆。用試算表打開檔案，重新另存成 CSV 再選一次。'**
+  String uiReconcilePreviewOpenQuote(Object line);
+
+  /// Web path: ui.reconcile.preview.badExtra
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {line} 列的格子比標題多：'**
+  String uiReconcilePreviewBadExtra(Object line);
+
+  /// Web path: ui.reconcile.format.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案格式'**
+  String get uiReconcileFormatTitle;
+
+  /// Web path: ui.reconcile.format.using
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用了「{name}」'**
+  String uiReconcileFormatUsing(Object name);
+
+  /// Web path: ui.reconcile.format.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好的格式'**
+  String get uiReconcileFormatSaved;
+
+  /// Web path: ui.reconcile.format.template
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'常用格式'**
+  String get uiReconcileFormatTemplate;
+
+  /// Web path: ui.reconcile.format.column.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期欄'**
+  String get uiReconcileFormatColumnDate;
+
+  /// Web path: ui.reconcile.format.column.description
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'說明欄'**
+  String get uiReconcileFormatColumnDescription;
+
+  /// Web path: ui.reconcile.format.column.amount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額欄'**
+  String get uiReconcileFormatColumnAmount;
+
+  /// Web path: ui.reconcile.format.column.debit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'支出金額欄'**
+  String get uiReconcileFormatColumnDebit;
+
+  /// Web path: ui.reconcile.format.column.credit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存入金額欄'**
+  String get uiReconcileFormatColumnCredit;
+
+  /// Web path: ui.reconcile.format.column.fitid
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'交易識別碼欄'**
+  String get uiReconcileFormatColumnFitid;
+
+  /// Web path: ui.reconcile.format.noColumn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有'**
+  String get uiReconcileFormatNoColumn;
+
+  /// Web path: ui.reconcile.format.nth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第 {number} 欄'**
+  String uiReconcileFormatNth(Object number);
+
+  /// Web path: ui.reconcile.format.amountHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額只有一欄就選「金額欄」。支出和存入分成兩欄時，選後面兩個。'**
+  String get uiReconcileFormatAmountHint;
+
+  /// Web path: ui.reconcile.format.sign
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額欄的正負'**
+  String get uiReconcileFormatSign;
+
+  /// Web path: ui.reconcile.format.signBank
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'負的是支出（銀行帳戶）'**
+  String get uiReconcileFormatSignBank;
+
+  /// Web path: ui.reconcile.format.signCard
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正的是消費（信用卡）'**
+  String get uiReconcileFormatSignCard;
+
+  /// Web path: ui.reconcile.format.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期寫法'**
+  String get uiReconcileFormatDate;
+
+  /// Web path: ui.reconcile.format.dateAuto
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動判斷'**
+  String get uiReconcileFormatDateAuto;
+
+  /// Web path: ui.reconcile.format.delimiter
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分隔符號'**
+  String get uiReconcileFormatDelimiter;
+
+  /// Web path: ui.reconcile.format.delimiters.comma
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'逗號（,）'**
+  String get uiReconcileFormatDelimitersComma;
+
+  /// Web path: ui.reconcile.format.delimiters.semicolon
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分號（;）'**
+  String get uiReconcileFormatDelimitersSemicolon;
+
+  /// Web path: ui.reconcile.format.delimiters.tab
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Tab'**
+  String get uiReconcileFormatDelimitersTab;
+
+  /// Web path: ui.reconcile.format.skip
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標題前面有幾列說明'**
+  String get uiReconcileFormatSkip;
+
+  /// Web path: ui.reconcile.format.header
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案裡有一列是欄位名稱'**
+  String get uiReconcileFormatHeader;
+
+  /// Web path: ui.reconcile.format.name
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把這個格式存起來'**
+  String get uiReconcileFormatName;
+
+  /// Web path: ui.reconcile.format.nameHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'例如「台新信用卡」。下次選到相同格式的檔案會自動使用，同名的會被取代。'**
+  String get uiReconcileFormatNameHint;
+
+  /// Web path: ui.reconcile.format.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好格式'**
+  String get uiReconcileFormatSave;
+
+  /// Web path: ui.reconcile.format.savedAs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好格式「{name}」'**
+  String uiReconcileFormatSavedAs(Object name);
+
+  /// Web path: ui.reconcile.format.delete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除這個格式'**
+  String get uiReconcileFormatDelete;
+
+  /// Web path: ui.reconcile.format.deleteAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除格式「{name}」？'**
+  String uiReconcileFormatDeleteAsk(Object name);
+
+  /// Web path: ui.reconcile.format.deleteHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'以前的對帳結果不受影響。下次遇到這種檔案會改成自動判斷。'**
+  String get uiReconcileFormatDeleteHint;
+
+  /// Web path: ui.reconcile.format.deleteYes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'刪除'**
+  String get uiReconcileFormatDeleteYes;
+
+  /// Web path: ui.reconcile.format.deleted
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已刪除格式「{name}」'**
+  String uiReconcileFormatDeleted(Object name);
+
+  /// Web path: ui.reconcile.format.needName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先幫這個格式取個名字。'**
+  String get uiReconcileFormatNeedName;
+
+  /// Web path: ui.reconcile.format.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網路中斷，不確定有沒有存好。看一下「存好的格式」，沒有的話再試一次。'**
+  String get uiReconcileFormatUnsure;
+
+  /// Web path: ui.reconcile.format.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好的格式讀不到，仍然可以自己選欄位。'**
+  String get uiReconcileFormatLoadFailed;
+
+  /// Web path: ui.reconcile.format.missingDate
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還不知道哪一欄是日期，請選一欄。'**
+  String get uiReconcileFormatMissingDate;
+
+  /// Web path: ui.reconcile.format.missingAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還不知道哪一欄是金額，請選一欄。'**
+  String get uiReconcileFormatMissingAmount;
+
+  /// Web path: ui.reconcile.format.conflictingAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「金額欄」和「支出、存入金額欄」只能選一種。'**
+  String get uiReconcileFormatConflictingAmount;
+
+  /// Web path: ui.reconcile.format.missingColumn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個檔案沒有「{name}」這一欄，請重新選擇。'**
+  String uiReconcileFormatMissingColumn(Object name);
+
+  /// Web path: ui.reconcile.history.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'歷次對帳'**
+  String get uiReconcileHistoryTitle;
+
+  /// Web path: ui.reconcile.history.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有對過帳'**
+  String get uiReconcileHistoryEmpty;
+
+  /// Web path: ui.reconcile.history.emptyHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對過的每一次都會留在這裡，可以重新打開。'**
+  String get uiReconcileHistoryEmptyHint;
+
+  /// Web path: ui.reconcile.history.noName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有檔名'**
+  String get uiReconcileHistoryNoName;
+
+  /// Web path: ui.reconcile.history.when
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{time} 比對'**
+  String uiReconcileHistoryWhen(Object time);
+
+  /// Web path: ui.reconcile.history.period
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'明細 {range}'**
+  String uiReconcileHistoryPeriod(Object range);
+
+  /// Web path: ui.reconcile.history.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 筆差異'**
+  String uiReconcileHistoryCount(Object count);
+
+  /// Web path: ui.reconcile.history.same
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完全一致'**
+  String get uiReconcileHistorySame;
+
+  /// Web path: ui.reconcile.history.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已完成'**
+  String get uiReconcileHistoryDone;
+
+  /// Web path: ui.reconcile.result.gone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到這次對帳，可能在別的帳本，或已經刪除。'**
+  String get uiReconcileResultGone;
+
+  /// Web path: ui.reconcile.result.same
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上和銀行完全一致'**
+  String get uiReconcileResultSame;
+
+  /// Web path: ui.reconcile.result.less
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上比銀行少 {amount} 元'**
+  String uiReconcileResultLess(Object amount);
+
+  /// Web path: ui.reconcile.result.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上比銀行多 {amount} 元'**
+  String uiReconcileResultMore(Object amount);
+
+  /// Web path: ui.reconcile.result.evenBut
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總數一樣，但有 {count} 筆對不起來'**
+  String uiReconcileResultEvenBut(Object count);
+
+  /// Web path: ui.reconcile.result.settled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對好了，帳上和銀行一樣'**
+  String get uiReconcileResultSettled;
+
+  /// Web path: ui.reconcile.result.known
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'其中 {count} 筆你看過，標示沒問題。'**
+  String uiReconcileResultKnown(Object count);
+
+  /// Web path: ui.reconcile.result.progress
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'處理了 {handled}／{total} 筆'**
+  String uiReconcileResultProgress(Object handled, Object total);
+
+  /// Web path: ui.reconcile.result.finish
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成對帳'**
+  String get uiReconcileResultFinish;
+
+  /// Web path: ui.reconcile.result.finished
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一期對完了'**
+  String get uiReconcileResultFinished;
+
+  /// Web path: ui.reconcile.result.finishedToast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成對帳'**
+  String get uiReconcileResultFinishedToast;
+
+  /// Web path: ui.reconcile.result.device
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'處理到哪裡只記在這台裝置。補記或改過帳以後，重新匯入同一份明細可以再核對一次。'**
+  String get uiReconcileResultDevice;
+
+  /// Web path: ui.reconcile.result.matched
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對上了 {count} 筆'**
+  String uiReconcileResultMatched(Object count);
+
+  /// Web path: ui.reconcile.result.matchedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'明細有 {statement} 筆，帳上同一段期間有 {ledger} 筆。對上的不必再看。'**
+  String uiReconcileResultMatchedHint(Object statement, Object ledger);
+
+  /// Web path: ui.reconcile.result.skippedTypes
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'明細裡不是收支的紀錄沒有比對：{detail}'**
+  String uiReconcileResultSkippedTypes(Object detail);
+
+  /// Web path: ui.reconcile.result.outside
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'明細期間以外的 {count} 筆，不算差異'**
+  String uiReconcileResultOutside(Object count);
+
+  /// Web path: ui.reconcile.result.outsideHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'比對時會前後多看幾天，找晚入帳的交易。這幾筆的日期不在明細裡，所以對不到。'**
+  String get uiReconcileResultOutsideHint;
+
+  /// Web path: ui.reconcile.group.statement_only
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'銀行有、帳上沒有（{count}）'**
+  String uiReconcileGroupStatement_only(Object count);
+
+  /// Web path: ui.reconcile.group.statement_only_hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'多半是忘了記。確認後補記一筆。'**
+  String get uiReconcileGroupStatement_only_hint;
+
+  /// Web path: ui.reconcile.group.ledger_only
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上有、銀行沒有（{count}）'**
+  String uiReconcileGroupLedger_only(Object count);
+
+  /// Web path: ui.reconcile.group.ledger_only_hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'可能還沒入帳、記了兩次，或選錯帳戶。'**
+  String get uiReconcileGroupLedger_only_hint;
+
+  /// Web path: ui.reconcile.group.amount_mismatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額不一樣（{count}）'**
+  String uiReconcileGroupAmount_mismatch(Object count);
+
+  /// Web path: ui.reconcile.group.amount_mismatch_hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'同一天、同方向，看起來是同一筆，但金額不同。'**
+  String get uiReconcileGroupAmount_mismatch_hint;
+
+  /// Web path: ui.reconcile.group.none_hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這邊沒有差異。'**
+  String get uiReconcileGroupNone_hint;
+
+  /// Web path: ui.reconcile.item.noText
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有說明'**
+  String get uiReconcileItemNoText;
+
+  /// Web path: ui.reconcile.item.line
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'明細第 {line} 列'**
+  String uiReconcileItemLine(Object line);
+
+  /// Web path: ui.reconcile.item.inLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上寫「{text}」'**
+  String uiReconcileItemInLedger(Object text);
+
+  /// Web path: ui.reconcile.item.bank
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'銀行'**
+  String get uiReconcileItemBank;
+
+  /// Web path: ui.reconcile.item.ledger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上'**
+  String get uiReconcileItemLedger;
+
+  /// Web path: ui.reconcile.item.off
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'差額'**
+  String get uiReconcileItemOff;
+
+  /// Web path: ui.reconcile.item.offLess
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上少 {amount}'**
+  String uiReconcileItemOffLess(Object amount);
+
+  /// Web path: ui.reconcile.item.offMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上多 {amount}'**
+  String uiReconcileItemOffMore(Object amount);
+
+  /// Web path: ui.reconcile.item.likely
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額剛好等於差額，先看這一筆'**
+  String get uiReconcileItemLikely;
+
+  /// Web path: ui.reconcile.item.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補記這一筆'**
+  String get uiReconcileItemAdd;
+
+  /// Web path: ui.reconcile.item.addOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補記這一筆：{name}'**
+  String uiReconcileItemAddOf(Object name);
+
+  /// Web path: ui.reconcile.item.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看這一筆'**
+  String get uiReconcileItemOpen;
+
+  /// Web path: ui.reconcile.item.openOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看這一筆：{name}'**
+  String uiReconcileItemOpenOf(Object name);
+
+  /// Web path: ui.reconcile.item.fix
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去改這一筆'**
+  String get uiReconcileItemFix;
+
+  /// Web path: ui.reconcile.item.fixOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'去改這一筆：{name}'**
+  String uiReconcileItemFixOf(Object name);
+
+  /// Web path: ui.reconcile.item.mark
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標示沒問題'**
+  String get uiReconcileItemMark;
+
+  /// Web path: ui.reconcile.item.markOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標示沒問題：{name}'**
+  String uiReconcileItemMarkOf(Object name);
+
+  /// Web path: ui.reconcile.item.unmark
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'取消標示'**
+  String get uiReconcileItemUnmark;
+
+  /// Web path: ui.reconcile.item.unmarkOf
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'取消標示：{name}'**
+  String uiReconcileItemUnmarkOf(Object name);
+
+  /// Web path: ui.reconcile.item.added
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已補記'**
+  String get uiReconcileItemAdded;
+
+  /// Web path: ui.reconcile.item.fixed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳上已經改好'**
+  String get uiReconcileItemFixed;
+
+  /// Web path: ui.reconcile.item.known
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看過，沒問題'**
+  String get uiReconcileItemKnown;
+
+  /// Web path: ui.reconcile.item.shown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先列出 {count} 筆，共 {total} 筆'**
+  String uiReconcileItemShown(Object count, Object total);
+
+  /// Web path: ui.reconcile.item.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再看 50 筆'**
+  String get uiReconcileItemMore;
+
+  /// Web path: ui.reconcile.add.expense
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補記一筆支出'**
+  String get uiReconcileAddExpense;
+
+  /// Web path: ui.reconcile.add.income
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補記一筆收入'**
+  String get uiReconcileAddIncome;
+
+  /// Web path: ui.reconcile.add.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'金額照銀行明細，存好後會加進帳上。'**
+  String get uiReconcileAddHint;
+
+  /// Web path: ui.reconcile.add.date
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'日期'**
+  String get uiReconcileAddDate;
+
+  /// Web path: ui.reconcile.add.note
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備註'**
+  String get uiReconcileAddNote;
+
+  /// Web path: ui.reconcile.add.category
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分類'**
+  String get uiReconcileAddCategory;
+
+  /// Web path: ui.reconcile.add.noCategory
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先不分類'**
+  String get uiReconcileAddNoCategory;
+
+  /// Web path: ui.reconcile.add.account
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳戶'**
+  String get uiReconcileAddAccount;
+
+  /// Web path: ui.reconcile.add.noAccount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先不選帳戶'**
+  String get uiReconcileAddNoAccount;
+
+  /// Web path: ui.reconcile.add.accountHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有選帳戶的話，下次對這個帳戶時還是對不到。'**
+  String get uiReconcileAddAccountHint;
+
+  /// Web path: ui.reconcile.add.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好'**
+  String get uiReconcileAddSave;
+
+  /// Web path: ui.reconcile.add.otherLedger
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你已經換到另一本帳本。換回原本的帳本再存。'**
+  String get uiReconcileAddOtherLedger;
+
+  /// Web path: ui.reconcile.add.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網路中斷，不確定有沒有存好。再按一次「存好」，不會記成兩筆。'**
+  String get uiReconcileAddUnsure;
+
+  /// Web path: ui.reconcile.add.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'補記「{name}」{amount}'**
+  String uiReconcileAddDone(Object name, Object amount);
+
+  /// Web path: ui.reconcile.add.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已復原，這一筆還沒補記'**
+  String get uiReconcileAddUndone;
+
+  /// Web path: ui.appReconcile.fileHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'CSV、TXT、OFX、QFX 都可以，最大 10 MB。'**
+  String get uiAppReconcileFileHint;
+
+  /// Web path: ui.appReconcile.garbled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有 {count} 個字讀不出來，會顯示成 �。說明看不懂時，請回網路銀行重新下載，或用試算表另存成 CSV（UTF-8）再選一次。'**
+  String uiAppReconcileGarbled(Object count);
+
+  /// Web path: ui.appReconcile.result
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對帳結果'**
+  String get uiAppReconcileResult;
+
+  /// Web path: ui.appReconcile.addPending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次沒收到回應，不確定有沒有記好。再按一次「補記這一筆」就會確認，不會記成兩筆。'**
+  String get uiAppReconcileAddPending;
+
+  /// Web path: ui.appReconcile.addExists
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這一筆之前已經補記過，沒有再記一次，帳上的內容也沒有改。'**
+  String get uiAppReconcileAddExists;
+
+  /// Web path: features.reconciliation.templates.signedAmount
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'單一金額欄（負值為支出）'**
+  String get featuresReconciliationTemplatesSignedAmount;
+
+  /// Web path: features.reconciliation.templates.debitCredit
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'借方／貸方兩欄'**
+  String get featuresReconciliationTemplatesDebitCredit;
+
+  /// Web path: features.reconciliation.templates.creditCard
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'信用卡帳單（正值為消費）'**
+  String get featuresReconciliationTemplatesCreditCard;
+
   /// Web path: ui.reports.view.heatmap
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13160,6 +14102,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'賣出'**
   String get uiInvestSoldCount;
+
+  /// Web path: ui.invest.form.unread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到'**
+  String get uiInvestFormUnread;
 
   /// Web path: ui.app.stock.noData
   ///
@@ -15923,6 +16871,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'兩個零'**
   String get uiAddKeyDoubleZero;
+
+  /// Web path: ui.add.stillLoading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料還在讀取，等一下再按一次。'**
+  String get uiAddStillLoading;
+
+  /// Web path: ui.add.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到帳戶和分類，現在還不能存。已經打的內容會留著。'**
+  String get uiAddLoadFailed;
 
   /// Web path: ui.add.otherCurrency
   ///

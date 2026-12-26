@@ -553,6 +553,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiRecurringSoon': '接下來 7 天',
     'uiRecurringCaughtUp': '補記了 {count} 筆',
     'uiRecurringNothing': '沒有需要補記的',
+    'uiRecurringSumExcluded': '有 {count} 筆不計入統計，沒有算進來。',
     'uiRecurringFoundTitle': '可能是固定收支',
     'uiTransferAdminTitle': '管理這個網站的備份',
     'uiTransferViewerTitle': '你在這本帳本只能查看，所以不能匯入',

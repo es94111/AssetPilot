@@ -50,7 +50,9 @@ class RecurringBook {
     }
     for (final item in items) {
       if (!item.isActive || item.needsAttention) continue;
-      if (item.expense) {
+      if (item.excludeFromStats) {
+        excluded++;
+      } else if (item.expense) {
         monthlyExpense += item.monthly;
       } else {
         monthlyIncome += item.monthly;
@@ -80,6 +82,9 @@ class RecurringBook {
 
   /// 換算成一個月平均多少。每年繳一次的也攤進來。
   num monthlyExpense = 0, monthlyIncome = 0;
+
+  /// 不計入統計的有幾筆。每月平均沒有算進去，和網頁相同。
+  int excluded = 0;
 
   String name(Recurring item) =>
       recurringName(item, refs.category(item.categoryId));

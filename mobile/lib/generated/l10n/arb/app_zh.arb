@@ -3095,6 +3095,14 @@
     "description": "Web path: ui.recurring.nothing",
     "x-webPath": "ui.recurring.nothing"
   },
+  "uiRecurringSumExcluded": "有 {count} 筆不計入統計，沒有算進來。",
+  "@uiRecurringSumExcluded": {
+    "description": "Web path: ui.recurring.sum.excluded",
+    "x-webPath": "ui.recurring.sum.excluded",
+    "placeholders": {
+      "count": {}
+    }
+  },
   "uiRecurringFoundTitle": "可能是固定收支",
   "@uiRecurringFoundTitle": {
     "description": "Web path: ui.recurring.found.title",

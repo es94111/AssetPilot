@@ -46,7 +46,10 @@ func TestOpeningFitsTheNumbers(t *testing.T) {
 		{"月報有剩", monthly, 50000, 40000, 41000, 9, 9, []string{"留下了 NT$10,000", "留下 NT$10,000"}, []string{"少", "多一些"}},
 		{"月報有剩而且花得少", monthly, 50000, 40000, 60000, 9, 9, []string{"月少"}, []string{"多"}},
 		{"月報花得比收入多", monthly, 50000, 60000, 41000, 9, 9, []string{"比收入多 NT$10,000", "支出多了一些"}, []string{"留下"}},
-		{"月報沒有收入", monthly, 0, 60000, 41000, 9, 9, []string{"只看到支出"}, []string{"留下"}},
+		{"月報沒有收入也沒得比", monthly, 0, 60000, 0, 9, 0, []string{"只看到支出"}, []string{"留下", "可能", "比"}},
+		{"月報沒有收入，花得多", monthly, 0, 60000, 41000, 9, 9, []string{"月多花了 NT$19,000", "花得比較多"}, []string{"留下", "可能", "少"}},
+		{"月報沒有收入，花得少", monthly, 0, 41000, 60000, 9, 9, []string{"月少花了 NT$19,000", "月少。"}, []string{"留下", "可能", "多"}},
+		{"月報沒有收入，差不多", monthly, 0, 41000, 41000, 9, 9, []string{"差不多"}, []string{"留下", "可能", "多花", "少"}},
 		{"月報打平", monthly, 60000, 60000, 41000, 9, 9, []string{"打平"}, []string{"留下"}},
 	} {
 		seen := map[string]bool{}
@@ -77,6 +80,25 @@ func TestOpeningFitsTheNumbers(t *testing.T) {
 		}
 		if c.freq == daily && c.countBefore > 0 && len(seen) < 2 {
 			t.Errorf("%s 每天都是同一句", c.name)
+		}
+	}
+}
+
+// 最大的一塊是「未分類」或「其他」時，不能說知道錢去了哪裡。
+func TestVagueCategoryIsNotAnAnswer(t *testing.T) {
+	for name, known := range map[string]bool{"飲食": true, "未分類": false, "其他": false} {
+		said := false
+		for i := range 4 {
+			r := say(t, weekly, taipei(2026, 1, 5, 9).AddDate(0, 0, 7*i), 0, 8000, 5000, 9, 9)
+			r.categories = []topCategory{{Name: name, Total: 8000}}
+			text := r.openingText()
+			said = said || strings.Contains(text, name) && strings.Contains(text, "知道錢去了哪裡")
+			if !contains(text, []string{"多花了 NT$3,000", "花得比較多"}) {
+				t.Errorf("%s：%s", name, text)
+			}
+		}
+		if said != known {
+			t.Errorf("最大一塊是%s時，說知道錢去了哪裡：%v", name, said)
 		}
 	}
 }

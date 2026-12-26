@@ -125,11 +125,16 @@ func (r report) turn(lines ...string) string {
 type trend int
 
 const (
-	noTrend trend = iota // 前一期沒有紀錄，不能比
+	noTrend trend = iota // 前一期沒有完整的紀錄，不能比
 	steady
 	less
 	more
 )
+
+// comparable 判斷能不能和前一期比。前一期還沒開始記帳，或只記了後面幾天時不能，否則一定會變成「多花了」。
+func (r report) comparable() bool {
+	return r.calendar.comparable() && r.totals.FirstDate <= r.compare.start
+}
 
 // 差多少才算有變化。日子越短起伏越大。
 var threshold = map[string]float64{daily: 0.30, weekly: 0.15, monthly: 0.10}
@@ -232,9 +237,10 @@ func (r report) weekOpening() string {
 	case less:
 		return r.turn("這 7 天比前 7 天少花了 "+nt(saved)+"。\n不管是刻意還是剛好，都值得開心一下。", "比前 7 天少花了 "+nt(saved)+"。\n這幾天，你把錢顧得很好。")
 	case more:
-		if len(r.categories) > 0 {
+		if len(r.categories) > 0 && !vague(r.categories[0].Name) {
 			return r.turn("這 7 天比前 7 天多花了 "+nt(-saved)+"。\n最大一塊是"+oneLine(r.categories[0].Name)+"。知道錢去了哪裡，心裡就有底了。", "這 7 天花得比較多。\n生活有鬆有緊，先看清楚就很好了。")
 		}
+		return r.turn("這 7 天比前 7 天多花了 "+nt(-saved)+"。\n生活有鬆有緊，先看清楚就很好了。", "這 7 天花得比較多。\n生活有鬆有緊，先看清楚就很好了。")
 	case steady, noTrend:
 	}
 	switch {
@@ -250,7 +256,7 @@ func (r report) monthOpening() string {
 	n, net := r.names(), whole(r.periodNet)
 	switch {
 	case whole(r.totals.PeriodIncome) == 0:
-		return n.this + "只看到支出。\n收入可能還沒記到，花費都整理在下面了。"
+		return r.spendingOpening()
 	case r.overspent():
 		return r.turn(n.this+"花得比收入多 "+nt(-net)+"。\n有些月份就是這樣，先看清楚錢去了哪裡。", n.this+"支出多了一些。\n辛苦了，先看清楚就好。")
 	case net == 0:
@@ -261,6 +267,20 @@ func (r report) monthOpening() string {
 		return n.this + "留下了 " + nt(net) + "。\n花得比 " + n.last + "多一些，還是替自己留了一份。"
 	}
 	return r.turn(n.this+"留下了 "+nt(net)+"。\n一個月下來，辛苦了。", n.this+"還留下 "+nt(net)+"。\n扣掉所有花費，這是你替自己存下來的。")
+}
+
+// spendingOpening 是只有支出的月份，例如只記共同花費的帳本。不猜為什麼沒有收入。
+func (r report) spendingOpening() string {
+	n, diff := r.names(), whole(r.totals.PeriodExpense)-whole(r.totals.CompareExpense)
+	switch r.trend() {
+	case less:
+		return r.turn(n.this+after("比", n.last)+"少花了 "+nt(-diff)+"。\n一個月下來，辛苦了。", n.this+"花得"+after("比", n.last)+"少。\n花費都整理在下面了。")
+	case more:
+		return r.turn(n.this+after("比", n.last)+"多花了 "+nt(diff)+"。\n花費都整理在下面了。", n.this+"花得比較多。\n有些月份就是這樣，先看清楚就好。")
+	case steady:
+		return r.turn(n.this+after("和", n.last)+"花得差不多。\n步調很穩。", n.this+"的花費"+after("和", n.last)+"差不多。\n都整理在下面了。")
+	}
+	return n.this + "只看到支出。\n花費都整理在下面了。"
 }
 
 // overspent 只用在週報與月報：有收入，但是花得比收入多。
@@ -362,6 +382,9 @@ func (r report) biggestDay() (date string, amount float64) {
 	return date, amount
 }
 
+// vague 是說不出錢花在哪裡的分類。
+func vague(name string) bool { return name == "其他" || name == "未分類" }
+
 // biggestDrop 是比前一期少花最多的分類。少不到兩成或不到 100 元的不提，「其他」說不出是什麼也不提。
 func (r report) biggestDrop() (best topCategory, ok bool) {
 	if !r.comparable() {
@@ -369,7 +392,7 @@ func (r report) biggestDrop() (best topCategory, ok bool) {
 	}
 	for _, c := range r.categories {
 		drop := whole(c.Before) - whole(c.Total)
-		if vague := c.Name == "其他" || c.Name == "未分類"; !vague && drop >= 100 && drop >= c.Before*0.2 && drop > whole(best.Before)-whole(best.Total) {
+		if !vague(c.Name) && drop >= 100 && drop >= c.Before*0.2 && drop > whole(best.Before)-whole(best.Total) {
 			best, ok = c, true
 		}
 	}

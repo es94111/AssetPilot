@@ -70,8 +70,8 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 <p style="margin:8px 0 0;font-size:14px;line-height:20px"><span style="display:inline-block;padding:5px 12px;border-radius:14px;background-color:{{color "surface2"}};color:{{color "text2"}};font-weight:600">{{.Change}}</span></p>
 {{- end}}
 {{- if .Flows}}<div style="font-size:1px;line-height:14px;height:14px">&nbsp;</div>{{template "flows" .Flows}}{{end}}
-{{- else}}
-<p style="margin:0;font-size:15px;line-height:24px;color:{{color "text2"}}">帳本其他的部分，還是替你整理在下面。</p>
+{{- else if .Below}}
+<p style="margin:0;font-size:15px;line-height:24px;color:{{color "text2"}}">{{.Below}}</p>
 {{- end}}
 </td></tr>
 

@@ -22,6 +22,7 @@ type page struct {
 	Caption, Amount                      string // 主數字，例如「這 7 天花了」與 "6,240"
 	Long                                 bool   // 主數字太長，要用小一點的字，手機才放得下
 	Change                               string // 和前一期比
+	Below                                string // 這一期沒有收支時，說明下面還有其他內容
 	Flows                                []flow
 	FindsTitle                           string
 	Finds                                []find
@@ -137,6 +138,9 @@ func (r report) page(to Reader, origin string) page {
 	}
 	if r.kind != monthly {
 		p.Month = r.monthView()
+	}
+	if r.count == 0 && (p.Month != nil || len(p.Months)+len(p.Goals)+len(p.Assets) > 0 || p.Unpriced != "") {
+		p.Below = "帳本其他的部分，還是替你整理在下面。"
 	}
 	if origin != "" {
 		p.Link, p.Button, p.Settings = origin+"/finance/reports", "看完整報表", origin+"/settings/notifications"

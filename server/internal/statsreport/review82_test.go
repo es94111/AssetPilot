@@ -155,62 +155,144 @@ func TestReview82PersonalLetterUsesOwnZone(t *testing.T) {
 	}
 }
 
-// 使用者已經換日、共用帳本還在前一天時，等帳本也換日才寄，不然會提早一整期。每一期仍然剛好一封。
-func TestReview82SharedLetterWaitsForLedgerDay(t *testing.T) {
+// 共用帳本的信也照收件人的日期，和排程、last_run、月報的領取相同。帳本在哪個時區、有沒有調整夏令時間，每一期都剛好一封。
+func TestReview82SharedLetterOncePerPeriod(t *testing.T) {
+	const taipei, tokyo, newYork, losAngeles = "Asia/Taipei", "Asia/Tokyo", "America/New_York", "America/Los_Angeles"
 	for _, c := range []struct {
 		name, user, ledger, freq string
-		day, minutes             int    // 排定的日期與時間
-		from                     string // 開始檢查的時間，之後每分鐘一次，共兩天
+		day, minutes             int    // 排定的日期（0 是每月最後一天）與時間
+		from                     string // 開始檢查的時間，之後每半小時一次
+		days                     int
+		hello                    string
 		want                     []string
-		sent                     string // 第一封寄出的時間，最多晚十分鐘
+		sent                     string // 第一封寄出的時間
 	}{
-		{"東京的人、台北的帳本，月報", "Asia/Tokyo", "Asia/Taipei", "monthly", 1, 30, "2026-11-30T15:00:00Z", []string{"2026 年 11 月"}, "2026-11-30T16:00:00Z"},
-		{"東京的人、台北的帳本，日報", "Asia/Tokyo", "Asia/Taipei", "daily", 1, 30, "2026-11-30T15:00:00Z", []string{"11/30", "12/1"}, "2026-11-30T16:00:00Z"},
-		{"台北的人、洛杉磯的帳本", "Asia/Taipei", "America/Los_Angeles", "monthly", 1, 540, "2026-11-30T16:00:00Z", []string{"2026 年 11 月"}, "2026-12-01T08:00:00Z"},
-		{"同一天就不用等", "Asia/Tokyo", "Asia/Taipei", "monthly", 1, 540, "2026-11-30T15:00:00Z", []string{"2026 年 11 月"}, "2026-12-01T00:00:00Z"},
-		{"帳本比較早換日", "America/New_York", "Asia/Taipei", "daily", 1, 540, "2026-12-01T05:00:00Z", []string{"11/30", "12/1"}, "2026-12-01T14:00:00Z"},
-		{"差了超過一天，等不到就照常寄", "Pacific/Kiritimati", "Pacific/Pago_Pago", "daily", 1, 540, "2026-11-30T10:00:00Z", []string{"11/29", "11/30"}, "2026-11-30T19:00:00Z"},
+		{"東京的人、台北的帳本，月報", tokyo, taipei, "monthly", 1, 30, "2026-11-30T15:00:00Z", 33, "晚安", []string{"2026 年 11 月", "2026 年 12 月"}, "2026-11-30T15:30:00Z"},
+		{"東京的人、台北的帳本，日報", tokyo, taipei, "daily", 1, 30, "2026-11-30T15:00:00Z", 3, "晚安", []string{"11/30", "12/1", "12/2"}, "2026-11-30T15:30:00Z"},
+		{"台北的人、洛杉磯的帳本，月報", taipei, losAngeles, "monthly", 1, 540, "2026-11-30T16:00:00Z", 33, "早安", []string{"2026 年 11 月", "2026 年 12 月"}, "2026-12-01T01:00:00Z"},
+		{"台北的人、洛杉磯的帳本，週報", taipei, losAngeles, "weekly", 1, 540, "2026-11-30T16:00:00Z", 14, "早安", []string{"11/25－12/1", "12/2－12/8"}, "2026-12-02T01:00:00Z"},
+		{"洛杉磯的人、台北的帳本，月底寄", losAngeles, taipei, "monthly", 0, 510, "2026-09-29T12:00:00Z", 185, "早安",
+			[]string{"2026 年 8 月", "2026 年 9 月", "2026 年 10 月", "2026 年 11 月", "2026 年 12 月", "2027 年 1 月", "2027 年 2 月"}, "2026-09-30T15:30:00Z"},
+		{"紐約的人、台北的帳本，冬令時間開始", newYork, taipei, "daily", 1, 690, "2026-10-30T12:00:00Z", 5, "午安", []string{"10/29", "10/30", "10/31", "11/1", "11/2"}, "2026-10-30T15:30:00Z"},
+		{"紐約的人、台北的帳本，夏令時間開始", newYork, taipei, "daily", 1, 690, "2027-03-12T12:00:00Z", 5, "午安", []string{"3/11", "3/12", "3/13", "3/14", "3/15"}, "2027-03-12T16:30:00Z"},
+		{"帳本那天沒有午夜", taipei, "America/Santiago", "daily", 1, 540, "2026-09-04T00:00:00Z", 5, "早安", []string{"9/3", "9/4", "9/5", "9/6", "9/7"}, "2026-09-04T01:00:00Z"},
+		{"自己那天沒有午夜", "America/Santiago", taipei, "daily", 1, 0, "2026-09-05T04:00:00Z", 4, "晚安", []string{"9/4", "9/5", "9/6", "9/7", "9/8"}, "2026-09-05T04:00:00Z"},
+		{"差了超過一天", "Pacific/Kiritimati", "Pacific/Pago_Pago", "daily", 1, 540, "2026-11-30T10:00:00Z", 2, "早安", []string{"11/30", "12/1"}, "2026-11-30T19:00:00Z"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			db := testdb.New(t)
-			users(t, db)
-			s := open(t, db, nil)
-			shared(t, db)
-			schedule(t, db, "x", "u1", c.freq)
-			testdb.Exec(t, db, "UPDATE users SET timezone = $1 WHERE id = 'u1'", c.user)
-			testdb.Exec(t, db, "UPDATE financial_ledgers SET timezone = $1 WHERE id = 'team'", c.ledger)
-			from, err := time.Parse(time.RFC3339, c.from)
-			if err != nil {
-				t.Fatal(err)
-			}
-			testdb.Exec(t, db, "UPDATE report_schedules SET ledger_id = 'team', day_of_month = $1, hour = $2, minute = $3, last_run = $4", c.day, c.minutes/60, c.minutes%60, from.Add(-time.Hour).UnixMilli())
-			s.ms.Store(from.UnixMilli())
-			var got []string
-			var first time.Time
-			for range 48 * 60 {
-				if err := s.service().RunAll(t.Context()); err != nil {
-					t.Fatal(err)
-				}
-				for _, l := range s.sent() {
-					if len(got) == 0 {
-						first = time.UnixMilli(s.ms.Load())
-					}
-					got = append(got, l.Subject)
-				}
-				s.ms.Add(time.Minute.Milliseconds())
-			}
+			s, from := sharedSchedule(t, c.user, c.ledger, c.freq, c.day, c.minutes, c.from)
+			got, first := s.watch(from, c.days)
 			if len(got) != len(c.want) {
-				t.Fatalf("寄出 %q，應為 %q", got, c.want)
+				t.Fatalf("寄出 %d 封，應為 %q：%q", len(got), c.want, subjects(got))
 			}
 			for i, w := range c.want {
-				if !strings.HasPrefix(got[i], w) {
-					t.Errorf("第 %d 封是 %s，應為 %s", i+1, got[i], w)
+				after, ok := strings.CutPrefix(got[i].Subject, w) // 後面不能還有數字，12/1 不是 12/10
+				if !ok || strings.ContainsAny(after[:1], "0123456789") || !strings.HasPrefix(got[i].Text, "u1，"+c.hello) {
+					t.Errorf("第 %d 封是 %s，%.20q，應為 %s，%s", i+1, got[i].Subject, got[i].Text, w, c.hello)
 				}
 			}
-			sent, err := time.Parse(time.RFC3339, c.sent)
-			if late := first.Sub(sent); err != nil || late < 0 || late > 10*time.Minute {
-				t.Errorf("第一封在 %s 寄出，應為 %s", first.UTC(), c.sent)
+			if at := first.UTC().Format(time.RFC3339); at != c.sent {
+				t.Errorf("第一封在 %s 寄出，應為 %s", at, c.sent)
 			}
 		})
 	}
+}
+
+// 管理員在帳本換日以前手動寄月報，寄的也要是剛結束的那個月。寄錯月份又領走這個月，正確的那一封就再也寄不出去。
+func TestReview82RunNowBeforeLedgerDay(t *testing.T) {
+	s, now := sharedSchedule(t, "Asia/Taipei", "America/Los_Angeles", "monthly", 1, 540, "2027-01-01T00:30:00Z") // 台北 1 日 08:30，洛杉磯還在 12 月
+	if r, err := s.service().RunNow(t.Context(), "x", "管理員手動"); err != nil || r.Status != "completed" {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if l := subjects(s.sent()); len(l) != 1 || !strings.HasPrefix(l[0], "2026 年 12 月的") {
+		t.Errorf("手動寄出 %q", l)
+	}
+	if l, _ := s.watch(now, 32); len(l) != 1 || !strings.HasPrefix(l[0].Subject, "2027 年 1 月的") {
+		t.Errorf("之後自動寄出 %q", subjects(l))
+	}
+}
+
+// sharedSchedule 準備 u1 在共用帳本的一個排程，時鐘停在 from。
+func sharedSchedule(t *testing.T, user, ledger, freq string, day, minutes int, from string) (*site, time.Time) {
+	t.Helper()
+	db := testdb.New(t)
+	users(t, db)
+	s := open(t, db, nil)
+	shared(t, db)
+	schedule(t, db, "x", "u1", freq)
+	now, err := time.Parse(time.RFC3339, from)
+	if err != nil {
+		t.Fatal(err)
+	}
+	testdb.Exec(t, db, "UPDATE users SET timezone = $1 WHERE id = 'u1'", user)
+	testdb.Exec(t, db, "UPDATE financial_ledgers SET timezone = $1 WHERE id = 'team'", ledger)
+	testdb.Exec(t, db, "UPDATE report_schedules SET ledger_id = 'team', day_of_month = $1, hour = $2, minute = $3, last_run = $4", day, minutes/60, minutes%60, now.AddDate(0, 0, -2).UnixMilli())
+	s.ms.Store(now.UnixMilli())
+	return s, now
+}
+
+func subjects(letters []letter) (out []string) {
+	for _, l := range letters {
+		out = append(out, l.Subject)
+	}
+	return out
+}
+
+// watch 從 from 起每半小時檢查一次，共 days 天，回傳寄出的信與第一封的時間。
+func (s *site) watch(from time.Time, days int) (got []letter, first time.Time) {
+	s.t.Helper()
+	for i := range days * 48 {
+		now := from.Add(time.Duration(i) * 30 * time.Minute)
+		s.ms.Store(now.UnixMilli())
+		if err := s.service().RunAll(s.t.Context()); err != nil {
+			s.t.Fatal(err)
+		}
+		if l := s.sent(); len(l) > 0 {
+			if got == nil {
+				first = now
+			}
+			got = append(got, l...)
+		}
+	}
+	return got, first
+}
+
+// 前一期只記了後面幾天時不能比，否則剛開始用的人一定會看到「多花了」。前一期第一天就有紀錄才比。
+func TestReview82NoComparisonBeforeFirstRecord(t *testing.T) {
+	db := testdb.New(t)
+	users(t, db)
+	s := open(t, db, nil)
+	for i, d := range []string{"2026-10-02", "2026-11-05", "2026-11-06"} {
+		spend(t, db, fmt.Sprint("月", i), "u1", "expense", 1000*(i+1), d)
+	}
+	for i, d := range []string{"2026-12-10", "2026-12-20", "2026-12-21"} {
+		spend(t, db, fmt.Sprint("週", i), "u2", "expense", 1000*(i+1), d)
+	}
+	for owner, freq := range map[string]string{"u1": "monthly", "u2": "weekly"} {
+		s.has(s.letter(owner, freq), []string{"花了 NT$5,000"}, []string{"↑", "比 10 月", "比前 7 天"})
+	}
+	spend(t, db, "月初", "u1", "expense", 10, "2026-10-01")
+	spend(t, db, "週初", "u2", "expense", 10, "2026-12-09")
+	s.has(s.letter("u1", "monthly"), []string{"↑ 比 10 月多 NT$3,990"}, nil)
+	s.has(s.letter("u2", "weekly"), []string{"↑ 比前 7 天多 NT$3,990"}, nil)
+}
+
+// 沒有收支時，下面還有內容才說「整理在下面」。剛建立的共用帳本什麼都沒有。
+func TestReview82QuietLetterPromisesOnlyWhatFollows(t *testing.T) {
+	db := testdb.New(t)
+	users(t, db)
+	s := open(t, db, nil)
+	const line = "帳本其他的部分，還是替你整理在下面。"
+	check := func(want bool) {
+		t.Helper()
+		for _, freq := range []string{"daily", "weekly", "monthly"} {
+			mail, err := s.service().Build(t.Context(), "u1", freq, "Asia/Taipei", statsreport.Reader{Name: "小航"}, time.UnixMilli(start))
+			if err != nil || strings.Contains(mail.HTML, line) != want || strings.Contains(mail.Text, line) != want || strings.Contains(mail.HTML, "<h2") != want {
+				t.Errorf("%s（%v）應為 %v\n%s", freq, err, want, mail.Text)
+			}
+		}
+	}
+	check(false)
+	testdb.Exec(t, db, `INSERT INTO accounts (id, user_id, name, initial_balance, currency) VALUES ('a', 'u1', '現金', 0, 'TWD')`)
+	check(true)
 }

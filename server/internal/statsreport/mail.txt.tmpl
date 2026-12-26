@@ -7,6 +7,8 @@
 {{.Caption}} NT${{.Amount}}{{if .Change}}
 {{.Change}}{{end}}{{range .Flows}}
 {{.Name}} {{.Amount}}{{end}}
+{{else if .Below}}
+{{.Below}}
 {{end}}{{if .Finds}}
 【{{.FindsTitle}}】{{range .Finds}}
 ・{{.Big}}：{{.Text}}{{end}}

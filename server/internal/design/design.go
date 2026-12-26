@@ -51,7 +51,7 @@ func Color(name string) string {
 	return hex
 }
 
-// SkyAt 對應 lib/generated/design.ts 的 skyAt，hour 是帳本時區現在幾點，可以有小數。
+// SkyAt 對應 lib/generated/design.ts 的 skyAt，hour 是現在幾點，可以有小數。
 func SkyAt(hour float64) Sky {
 	found := tokens.Skies[len(tokens.Skies)-1] // 天亮以前仍是夜晚
 	for _, s := range tokens.Skies {

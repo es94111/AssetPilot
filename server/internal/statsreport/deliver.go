@@ -105,24 +105,13 @@ func (s *Service) run(ctx context.Context, id, trigger string, due func(dbq.Repo
 		return s.skip(ctx, a, "寄信服務未設定（請設定 EMAIL_PROVIDER_PRIMARY 環境變數）",
 			Result{Status: "no_email_service", Failed: 1, Reason: "寄信服務未設定"})
 	}
-	// 日期、問候與天空和網頁用同一個時區：個人帳本是自己的，共用帳本是帳本的。
-	zone := zoneOr(user.Timezone)
-	if scope.Shared {
-		wait, err := ledgerBehind(zone, scope.Timezone, a.at)
-		if err != nil {
-			return Result{}, err
-		}
-		if due != nil && wait {
-			return Result{Status: "skipped", Skipped: 1, Reason: "帳本的時區還沒到這一天，晚一點再寄"}, nil
-		}
-		zone = scope.Timezone
-	}
 	// 內容在領取之前就寫好。計算失敗時還沒領取，下一次仍會再試。
 	to := Reader{Name: user.DisplayName, Address: user.Email}
 	if scope.Shared {
 		to.Ledger = scope.Name
 	}
-	email, err := s.Build(ctx, scope.OwnerID, row.Freq, zone, to, a.at)
+	// 日期、問候與天空都用收件人的時區，共用帳本也一樣。排程、last_run 與月報的領取用的也是它，每一期才會剛好寄一次。
+	email, err := s.Build(ctx, scope.OwnerID, row.Freq, zoneOr(user.Timezone), to, a.at)
 	if err != nil {
 		return Result{}, err
 	}

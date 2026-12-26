@@ -45,6 +45,25 @@
 | 快捷入口 | 帳戶／預算等 | `dashboard_screen.dart` | 共碼 | 共碼 | — |
 | 預算進度警示 | 顯示預算使用情形 | `dashboard_screen.dart` | 共碼 | 共碼 | — |
 
+## 2.1 v8.3.0 補齊的頁面
+
+以前要到網頁才能用的功能，現在兩個平台都在 App 裡，走同一份 Dart 程式。
+
+| 功能 | 來源 | iOS 對應方式 | 狀態 | 驗收重點 |
+| --- | --- | --- | --- | --- |
+| 首頁模組與編輯首頁 | `screens/home/` | 共碼 | 共碼 | 月份寫出年份、回到本月、和網頁數字相同 |
+| 標籤 | `screens/tags/` | 共碼 | 共碼 | 刪除前寫出會影響幾筆 |
+| 發票 | `screens/invoices/` | 共碼 | 共碼 | 回應遺失時不會記成兩筆 |
+| 對帳 | `screens/reconciliation/` | 共碼 | 共碼 | Big5 檔案、民國年、信用卡正負號 |
+| 年度月表 | `screens/info_board/` | 共碼 | 共碼 | 只看個人帳本、數字和網頁相同、隱藏金額 |
+| 報表月表、投資績效 | `screens/reports/`、`screens/stocks/performance/` | 共碼 | 共碼 | 幣別換算、沒有匯率時的說明 |
+| 匯出匯入、備份與還原 | `screens/transfer/` | 系統的「檔案」畫面，`FileExchangeChannel.swift` | 等效 | 用真手機選檔與存檔、空間不足時的說明 |
+| 公開 API、Webhook、AI 工具 | `screens/settings/{api,ai,connect}/` | iPhone 沒有擋截圖的設定，離開 App 時蓋住密鑰 | 等效 | Android 顯示密鑰時擋截圖，iPhone 離開 App 時蓋住 |
+| 管理後台全部分區 | `screens/admin/` | 共碼 | 共碼 | 唯讀管理員沒有會被拒絕的按鈕 |
+| 確認是本人 | `screens/settings/confirm_identity.dart` | 共碼（系統瀏覽器） | 共碼 | 換了帳號時不建立新帳號 |
+
+新增 Passkey 與用復原碼救回帳號仍會打開瀏覽器，等網站放上兩個平台的關聯檔再移進 App。
+
 ## 3. 帳本與協作
 
 | 功能 | Android 基準行為 | 來源 | iOS 對應方式 | 狀態 | 驗收重點 |

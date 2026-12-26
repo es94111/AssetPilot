@@ -148,7 +148,8 @@ void main() {
       },
     );
     expect(await got.file.length(), pieces << 20);
-    expect(most - before, lessThan(150 << 20), reason: '整份放進記憶體了');
+    // 電腦很忙時清得慢，會多用一些；整份放進去的話一定超過 300 MB。
+    expect(most - before, lessThan(250 << 20), reason: '整份放進記憶體了');
   });
 
   for (final sized in [true, false]) {

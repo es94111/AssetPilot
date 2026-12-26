@@ -51,6 +51,9 @@ class Slip {
   int? voucher;
   bool covered;
   String method;
+
+  /// 綁定以後支出改過金額，要重新確認分攤。
+  bool repriced = false;
 }
 
 class InvoicesServer {
@@ -314,7 +317,7 @@ class InvoicesServer {
   }
 
   Json _detail(Slip slip) {
-    final net = slip.items.isEmpty ? null : _net(slip);
+    final net = slip.items.isEmpty || slip.repriced ? null : _net(slip);
     return {
       ..._row(slip),
       'allocationStatus': slip.linked == null
@@ -379,7 +382,8 @@ class InvoicesServer {
       slip
         ..method = '${change['allocationMethod']}'
         ..voucher = change['voucherAmount'] as int?
-        ..covered = change['fullyVoucherCovered'] as bool;
+        ..covered = change['fullyVoucherCovered'] as bool
+        ..repriced = false;
       for (final (index, row) in rows.indexed) {
         slip.categories[index] = row['categoryId'] as String?;
         slip.manual[index] = manual[index];

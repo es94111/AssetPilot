@@ -283,7 +283,8 @@ class _AllocationState extends State<Allocation> {
       ApButton.outline(
         label: trKey('uiInvoicesPaySave'),
         busy: _saving,
-        onPressed: _now == _before ? null : _save,
+        // 支出的金額改過之後要重新確認，內容沒有改也能存。
+        onPressed: _now == _before && !invoice.allocationPending ? null : _save,
       ),
     ];
   }

@@ -243,6 +243,16 @@ void main() {
       expect(server.writes, isEmpty);
     });
 
+    testWidgets('支出改過金額後要重新確認：內容沒有改也能存', (tester) async {
+      server.slip('ramen').repriced = true;
+      await linked(tester);
+      expect(has('請確認各品項實付'), findsOneWidget);
+      await press(tester, '存好修改');
+      expect(server.slip('ramen').repriced, isFalse);
+      expect(has('請確認各品項實付'), findsNothing);
+      expect(enabled(tester, '存好修改'), isFalse);
+    });
+
     testWidgets('品項分類可以選父分類', (tester) async {
       await linked(tester);
       await press(tester, find.text('和交易相同').first);

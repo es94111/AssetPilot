@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/platform/file_exchange.dart';
 import 'package:assetpilot/screens/transfer/import_job.dart';
 import 'package:assetpilot/screens/transfer/transfer_screen.dart';
 import 'package:assetpilot/ui/preferences.dart';
@@ -15,6 +16,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fixture.dart';
 
 String row(Object amount, String note) => '2026-01-02,支出,$amount,錢包,$note\r\n';
+
+/// 手機一次只開一個檔案視窗，開著的時候再問就是沒有挑。
+class _OneDialog extends FakeFileExchange {
+  _OneDialog(this.file);
+
+  final PickedFile file;
+  final chosen = Completer<void>();
+
+  @override
+  Future<PickedFile?> pick({required List<String> extensions}) async {
+    if (asked++ > 0) return null;
+    await chosen.future;
+    return file;
+  }
+}
 
 void main() {
   late TransferServer server;
@@ -106,6 +122,19 @@ void main() {
               '壞,支出,9,錢包,看不懂,"日期不存在，或格式不是 YYYY-MM-DD"\r\n'
           .replaceAll('"', ''),
     );
+  });
+
+  testWidgets('連按兩下選檔案：第二下不算，第一個視窗挑的檔案照樣讀進來', (tester) async {
+    await open(tester);
+    server.willPick('$header${row(7, '新的')}', name: '交易.csv');
+    final phone = _OneDialog(server.files.next!);
+    FileExchange.instance = phone;
+    await press(tester, '選擇 CSV 檔案');
+    await press(tester, '選擇 CSV 檔案');
+    expect(phone.asked, 2);
+    phone.chosen.complete();
+    await settleFiles(tester);
+    expect(has('會新增 1 筆'), findsOneWidget);
   });
 
   testWidgets('下載沒成功的：存檔的時候連按兩下，只存一次，也不會說沒有存好', (tester) async {

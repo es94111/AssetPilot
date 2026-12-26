@@ -101,7 +101,8 @@ class ImportDraft extends ChangeNotifier {
 
   /// 挑一個檔案。[onPicked] 在真的挑了之後呼叫，這時舊的結果才收起來。
   Future<void> choose({VoidCallback? onPicked}) async {
-    final turn = ++_turn;
+    // 這裡不加一：連按兩下時，第二下不能讓第一個視窗挑的檔案作廢。
+    final turn = _turn;
     final PickedFile? file;
     try {
       file = await FileExchange.instance.pick(extensions: _extensions);

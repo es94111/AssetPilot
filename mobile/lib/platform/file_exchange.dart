@@ -37,7 +37,8 @@ class PickedFile {
 abstract class FileExchange {
   static FileExchange instance = PhoneFileExchange();
 
-  /// 挑一個檔案。[extensions] 不含點，例如 `['csv', 'xlsx']`。取消時是 null。
+  /// 挑一個檔案。[extensions] 不含點，例如 `['csv', 'xlsx']`。取消時是 null，
+  /// 已經有一個檔案視窗開著時也是。
   /// 讀不到時丟出 [FileTrouble]。
   ///
   /// Android 的檔案常常沒有寫對種類，所以全部都能選，拿到後要自己看 [PickedFile.name] 對不對。
@@ -73,6 +74,7 @@ class PhoneFileExchange implements FileExchange {
       );
     } catch (error) {
       await ExchangeFolder.remove(target);
+      if (_isBusy(error)) return null;
       throw _trouble(error, trKey('uiAppFileUnreadable'));
     }
   }
@@ -90,12 +92,20 @@ class PhoneFileExchange implements FileExchange {
       from = await file.rename(
         '${await _place()}/${safe.isEmpty ? 'download' : safe}',
       );
-      return await channel.invokeMethod<bool>('save', {
-            'from': from.path,
-            'name': from.uri.pathSegments.last,
-            'mime': mime.split(';').first.trim(),
-          }) ==
-          true;
+      final request = {
+        'from': from.path,
+        'name': from.uri.pathSegments.last,
+        'mime': mime.split(';').first.trim(),
+      };
+      while (true) {
+        try {
+          return await channel.invokeMethod<bool>('save', request) == true;
+        } on PlatformException catch (error) {
+          // 檔案可能下載了好幾分鐘，等前一個視窗關掉再問，不能丟掉。
+          if (!_isBusy(error)) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 300));
+        }
+      }
     } catch (error) {
       throw _trouble(error, trKey('uiAppFileNotSaved'));
     } finally {
@@ -103,6 +113,10 @@ class PhoneFileExchange implements FileExchange {
       if (from.path != file.path) await ExchangeFolder.remove(file);
     }
   }
+
+  /// 手機一次只開一個檔案視窗，前一個還沒關。
+  bool _isBusy(Object error) =>
+      error is PlatformException && error.code == 'busy';
 
   Future<String> _place() async {
     try {

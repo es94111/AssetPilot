@@ -109,6 +109,22 @@ void main() {
     expect(gone(File('${calls.last.arguments['from']}')), isTrue);
   });
 
+  test('另一個檔案視窗還開著：存檔等它關掉再問，挑檔案當作沒有挑', () async {
+    var open = true;
+    phone((args) {
+      if (open) throw PlatformException(code: 'busy');
+      return File('${args['from']}').existsSync();
+    });
+    expect(await files.pick(extensions: ['csv']), isNull);
+    expect(gone(File('${calls.single.arguments['to']}')), isTrue);
+    final file = await downloaded();
+    final saving = files.save(file, name: 'a.zip', mime: 'application/zip');
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    open = false;
+    expect(await saving, isTrue, reason: '下載好的檔案不能因為要等就刪掉');
+    expect(gone(File('${calls.last.arguments['from']}')), isTrue);
+  });
+
   test('上次沒清掉的，這次第一次用到時清掉', () async {
     final old = File('${temp.path}/file_exchange/abc/backup.zip')
       ..createSync(recursive: true);

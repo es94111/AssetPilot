@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { ledgerApi } from '../shared/ledgerApi';
 import { shortDay } from '../shared/Months';
 import { foreign } from '../shared/records';
-import { isRefused } from '../shared/saveOnce';
+import { isReadOnly, isRefused } from '../shared/saveOnce';
 import { nextPlanDate, readPlan, type Plan } from './plan';
 import { useDayText, useSchedule } from './planText';
 
@@ -36,7 +36,7 @@ export function usePlanSwitch() {
     }
     const after = await now().catch(() => undefined);
     if (after?.active === active) show(t(active ? 'ui.invest.plan.resumed' : 'ui.invest.plan.paused', { name: plan.name }), 'success');
-    else if (isRefused(problem)) show((problem as { status?: number }).status === 403 ? t('ui.invest.save.forbidden') : (problem as Error).message, 'error');
+    else if (isRefused(problem)) show(isReadOnly(problem) ? t('ui.invest.save.forbidden') : (problem as Error).message, 'error');
     else if (after) show(t('ui.invest.plan.notSwitched'), 'error');
     else show(t(isNetworkError(problem) && navigator.onLine === false ? 'ui.invest.plan.switchOffline' : 'ui.invest.plan.switchUnsure'), 'error');
     notifyDataChanged('stocks');

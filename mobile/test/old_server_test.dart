@@ -66,10 +66,10 @@ void main() {
     // 帳本被刪掉也是 404，不是伺服器舊。
     final gone = await failure(reply({'error': '找不到帳本或沒有存取權'}, 404));
     expect(gone.serverOld, isFalse);
-    expect(
-      (await failure(reply({'error': '找不到帳戶'}, 404), 'a')).serverOld,
-      isFalse,
-    );
+    // 也不是「那一筆已經刪掉了」，所以不能留著 404。
+    expect((gone.statusCode, gone.code), (403, ApiException.ledgerGone));
+    final account = await failure(reply({'error': '找不到帳戶'}, 404), 'a');
+    expect((account.statusCode, account.serverOld), (404, false));
     expect((await failure(reply({'error': 'x'}, 403))).serverOld, isFalse);
   });
 

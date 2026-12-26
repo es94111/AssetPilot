@@ -172,6 +172,21 @@ test('確認視窗開著時別處改過，就不刪', async ({ authedPage: page,
   expect(await callApi<unknown[]>(page, 'GET', '/api/stock-transactions')).toHaveLength(1);
 });
 
+test('刪除時才發現帳本不在了，不能說已刪除', async ({ authedPage: page, testUser }) => {
+  const stock = await createE2EStock(testUser.id, { symbol: '2330', name: '台積電', market: 'TW' });
+  await callApi(page, 'POST', '/api/stock-transactions', { stockId: stock.id, type: 'buy', date: '2026-12-01', shares: 1000, price: 100 });
+  await page.goto('/stocks/transactions');
+  await rows(page).click();
+  await page.getByRole('dialog', { name: '編輯買進' }).getByRole('button', { name: '刪除', exact: true }).click();
+  const one = page.getByRole('dialog', { name: '刪除這筆紀錄？' });
+  await expect(one).toBeVisible();
+  // 剛被移出共用帳本。伺服器對不是成員的人一律回 404。
+  await page.route(/\/api\/stock-transactions/, (route) => route.fulfill({ status: 404, json: { error: '找不到帳本或沒有存取權' } }));
+  await one.getByRole('button', { name: '刪除', exact: true }).click();
+  await expect(one.getByRole('alert')).toHaveText('找不到帳本或沒有存取權');
+  await expect(page.getByText('已刪除')).toHaveCount(0);
+});
+
 test('匯出帶著選的日期，匯入連到匯入頁；讀不到時不會當成沒有紀錄', async ({ authedPage: page }) => {
   await open(page, [trade(1)], '/stocks/transactions?dateFrom=2026-01-01&dateTo=2026-12-31');
   const asked = page.waitForRequest(/\/api\/stock-transactions\/export\?/);

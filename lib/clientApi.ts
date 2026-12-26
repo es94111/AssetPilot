@@ -22,6 +22,14 @@ export const BAD_REPLY = 'BadReply';
 /** 狀態碼用 502：寫入的呼叫端本來就把 5xx 當成「不知道有沒有做完」。 */
 export const badReply = () => new ApiResponseError(502, '收到的回應不對，可能是公共 Wi-Fi 要先登入。連上網路後再試一次。', BAD_REPLY);
 
+/** 帳本已經刪掉，或自己被移出。這時的狀態碼是 403。 */
+export const LEDGER_GONE = 'LedgerGone';
+/**
+ * 不是成員時，伺服器回的也是 404，只有說明不同。各頁刪除時把 404 當成「那一筆已經不在了」，
+ * 照原樣交出去就會說成「已刪除」，其實什麼都沒有做。
+ */
+const NOT_MEMBER = '找不到帳本或沒有存取權';
+
 /**
  * 回應裡給人看的錯誤說明。有些回應的 error 是英文代碼（例如 OptimisticLockConflict），說明放在 message；
  * 有些相反，message 是英文原文。顯示有中文的那一個，都沒有時用 fallback 說明，再附上代碼。
@@ -105,6 +113,7 @@ export async function apiFetch(
     if (res.status === 204) return {};
     // 讀到一半斷線也會走到這裡，和內容不是 JSON 一樣，不能當成已經成功。
     const data = await res.json().catch((error) => { if (error?.name === 'AbortError') throw error; });
+    if (res.status === 404 && data?.error === NOT_MEMBER && isLedgerDataPath(url.split('?')[0])) throw new ApiResponseError(403, NOT_MEMBER, LEDGER_GONE);
     if (!res.ok) throw new ApiResponseError(res.status, errorText(data ?? {}, res.status), String(data?.code || data?.error || ''));
     if (data === undefined) throw badReply();
     return data;

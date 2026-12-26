@@ -41,6 +41,9 @@ class ApiException implements Exception {
   /// 伺服器給程式看的原因，例如 `ledger_has_members`。沒有時是空字串。
   final String code;
 
+  /// 帳本已經刪掉，或自己被移出。這時 [statusCode] 是 403。
+  static const ledgerGone = 'LedgerGone';
+
   /// 要先確認是本人（五分鐘內登入過）才能做，這一次什麼都還沒做。
   final bool reauthRequired;
 
@@ -631,12 +634,22 @@ class ApiClient {
               _newPaths.contains(path.split('?').first) &&
                   !'${body['error']}'.contains('帳本'));
 
+  /// 不是成員時，伺服器回的也是 404，只有說明不同。各頁刪除時把 404 當成「那一筆
+  /// 已經不在了」，照原樣交出去就會說成「已刪除」，其實什麼都沒有做，所以改成 403。
+  static const _notMember = '找不到帳本或沒有存取權';
+
   ApiException _failure(http.Response res, [String path = '']) {
     Object? body;
     try {
       body = jsonDecode(utf8.decode(res.bodyBytes));
     } catch (_) {
       // 不是 JSON 時只有狀態碼。
+    }
+    if (res.statusCode == 404 &&
+        isLedgerDataPath(path) &&
+        body is Map &&
+        body['error'] == _notMember) {
+      return ApiException(403, _notMember, code: ApiException.ledgerGone);
     }
     final code = body is Map ? body['code'] ?? body['error'] : null;
     return ApiException(

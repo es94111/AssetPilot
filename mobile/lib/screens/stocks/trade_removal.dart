@@ -122,7 +122,9 @@ class TradeRemoval {
     List<StockTrade> now,
     Set<String> ids,
   ) async {
-    if (error.statusCode == 403) return trKey('uiInvestSaveForbidden');
+    if (error.statusCode == 403 && error.code != ApiException.ledgerGone) {
+      return trKey('uiInvestSaveForbidden');
+    }
     final reason = plainError(error);
     if (error.statusCode != 400) return reason;
     var stuck = const <String>[];

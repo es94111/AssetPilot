@@ -1,9 +1,9 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { ApiResponseError, getActiveLedgerId, isNetworkError, notifyDataChanged } from '@/lib/clientApi';
+import { getActiveLedgerId, isNetworkError, notifyDataChanged } from '@/lib/clientApi';
 import { ledgerApi } from '../shared/ledgerApi';
-import { isRefused } from '../shared/saveOnce';
+import { isReadOnly, isRefused } from '../shared/saveOnce';
 
 export type SyncResult =
   /** message 是伺服器自己寫的說明，例如還沒有交易。 */
@@ -37,7 +37,7 @@ export async function syncDividends() {
       issues: Array.isArray(reply.errors) ? reply.errors.map(String) : [], message: typeof reply.message === 'string' ? reply.message : '',
     };
   } catch (error) {
-    result = isRefused(error) ? { kind: 'refused', message: (error as Error).message, forbidden: (error as ApiResponseError).status === 403 }
+    result = isRefused(error) ? { kind: 'refused', message: (error as Error).message, forbidden: isReadOnly(error) }
       : isNetworkError(error) && !connected ? { kind: 'offline' } : { kind: 'unsure' };
   }
   put({ busy: false, result });

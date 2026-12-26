@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
-import { ApiResponseError, isNetworkError, notifyDataChanged } from '@/lib/clientApi';
-import { createSaveOnce, isRefused, type NewRecord, type SaveOnce, type SaveOutcome } from './saveOnce';
+import { isNetworkError, notifyDataChanged } from '@/lib/clientApi';
+import { createSaveOnce, isReadOnly, isRefused, type NewRecord, type SaveOnce, type SaveOutcome } from './saveOnce';
 
 export interface RecordSave {
   /** unsure：送出了，但還不知道有沒有存好。這時欄位鎖住，只能再查一次。 */
@@ -32,7 +32,7 @@ export function useRecordSave(scope = 'stocks') {
 
   const say = (message: string, tone: RecordSave['tone'] = 'error') => setNotice({ message, tone });
   const explain = (error: unknown) => {
-    if (isRefused(error)) return (error as ApiResponseError).status === 403 ? t('ui.invest.save.forbidden') : (error as Error).message;
+    if (isRefused(error)) return isReadOnly(error) ? t('ui.invest.save.forbidden') : (error as Error).message;
     return t(isNetworkError(error) ? 'ui.invest.save.offline' : 'ui.invest.save.server');
   };
 

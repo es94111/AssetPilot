@@ -1,4 +1,5 @@
 // 紀錄的篩選與匯出、金鑰輪替的設定與進度。數字和網頁的 tests/lib/adminRows.test.ts 相同。
+import 'package:assetpilot/screens/admin/admin_words.dart';
 import 'package:assetpilot/screens/admin/audit_details.dart';
 import 'package:assetpilot/screens/admin/audit_rows.dart';
 import 'package:assetpilot/screens/admin/key_plan.dart';
@@ -73,6 +74,22 @@ void main() {
       '"2026/12/24 08:00:00","1.1.1.1","TW","google","A ""B""","true",'
       '"a@b.com","\'=HYPERLINK(""x"")"',
     );
+  });
+
+  test('登入失敗的原因寫白話，不露出伺服器的代號', () {
+    // server/internal/oauthlogin 和 login 會記下的代號。
+    for (final code in [
+      'account_disabled',
+      'credential_not_found',
+      'verification_failed',
+      'turnstile_failed',
+      'email_unverified',
+      'google_account_mismatch',
+      'other_account',
+      'integrity_failed',
+    ]) {
+      expect(loginReasonWords(code), isNot(code), reason: code);
+    }
   });
 
   test('篩選的人依信箱排，後面寫名稱', () {

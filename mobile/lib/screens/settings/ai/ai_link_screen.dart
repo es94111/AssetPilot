@@ -43,7 +43,8 @@ class _AiLinkScreenState extends State<AiLinkScreen>
   final _wanted = <String, bool>{};
   bool _turning = false;
 
-  late var _tools = _toolsOf(widget.link);
+  /// 自己勾過的查詢。沒動過的照清單上的，別處剛改的才不會被蓋回去。
+  final _picked = <String, bool>{};
   var _term = Term.start(Period.keep);
 
   /// 清單裡這一筆是從哪裡讀來的。
@@ -78,6 +79,14 @@ class _AiLinkScreenState extends State<AiLinkScreen>
     final tools? => knownOptions(tools, readTools),
     null => [for (final (tool, _) in readTools) tool],
   };
+
+  List<String> get _tools {
+    final now = _toolsOf(item);
+    return [
+      for (final (tool, _) in readTools)
+        if (_picked[tool] ?? now.contains(tool)) tool,
+    ];
+  }
 
   bool get _toolsChanged => _tools.join(' ') != _toolsOf(item).join(' ');
   bool get _changed => _toolsChanged || _term.period != Period.keep;
@@ -280,7 +289,7 @@ class _AiLinkScreenState extends State<AiLinkScreen>
           options: readTools,
           selected: _tools,
           onToggle: (tool) =>
-              setState(() => _tools = toggleOption(_tools, tool, readTools)),
+              setState(() => _picked[tool] = !_tools.contains(tool)),
         ),
       ],
     ),

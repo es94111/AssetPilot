@@ -86,7 +86,11 @@ class _LinkGoogleState extends State<_LinkGoogle> {
     } catch (error) {
       problem = _explain(error);
     }
-    if (!mounted || cancelled.isCompleted) return;
+    if (!mounted || cancelled.isCompleted) {
+      // 授權碼送出以後才取消，伺服器已經綁好了，要重讀現在的樣子。
+      if (linked) widget.onUnsure();
+      return;
+    }
     if (linked) return apClose(context, true);
     setState(() {
       _cancelled = null;

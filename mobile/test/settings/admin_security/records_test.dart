@@ -353,6 +353,35 @@ void main() {
       expect(find.text('第 2 頁，共 2 頁'), findsOneWidget);
     });
 
+    testWidgets('清除前別人改了保留時間：不能照新的時間刪，要重新看過', (tester) async {
+      server.retention = '365';
+      await audits(tester);
+      await press(tester, '清除過期的紀錄');
+      expect(find.text('刪掉超過 365 天的操作紀錄。'), findsOneWidget);
+      server.retention = '30';
+      await press(tester, '清除過期的紀錄');
+      expect(server.sent('POST $_audit/purge'), isEmpty);
+      expect(has('保留時間剛剛改成「30 天」'), findsOneWidget);
+      await press(tester, '先不要');
+      await press(tester, '清除過期的紀錄');
+      expect(find.text('刪掉超過 30 天的操作紀錄。'), findsOneWidget);
+      await press(tester, '清除過期的紀錄');
+      expect(server.sent('POST $_audit/purge'), hasLength(1));
+    });
+
+    testWidgets('清除前連不上：確定沒有刪，不說不確定', (tester) async {
+      await audits(tester);
+      await press(tester, '清除過期的紀錄');
+      server.down = true;
+      await press(tester, '清除過期的紀錄');
+      // 讀取會自己再試一次。
+      await tester.pump(const Duration(seconds: 3));
+      await settle(tester);
+      expect(find.text('現在沒有網路，什麼都沒有改。連上後再試一次。'), findsOneWidget);
+      expect(has('不確定'), findsNothing);
+      expect(server.sent('POST $_audit/purge'), isEmpty);
+    });
+
     testWidgets('一直保留就沒有清除；還沒存就離開會先問', (tester) async {
       server.retention = 'forever';
       await audits(tester);

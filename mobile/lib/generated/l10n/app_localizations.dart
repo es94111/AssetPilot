@@ -12265,6 +12265,12 @@ abstract class AppLocalizations {
   /// **'信箱綁定的是另一個 Google 帳號'**
   String get uiAdminLoginsReasonGoogleAccountMismatch;
 
+  /// Web path: ui.admin.logins.reason.other_account
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認身分時選了別的 Google 帳號'**
+  String get uiAdminLoginsReasonOtherAccount;
+
   /// Web path: ui.admin.logins.reason.integrity
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -19040,6 +19046,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'檔案沒有下載完，什麼都沒有存下來。確認網路正常後再試一次。'**
   String get uiAppAdminExportFailed;
+
+  /// Web path: ui.appAdmin.purgeChanged
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留時間剛剛改成「{keep}」，所以還沒有清除。先關掉，看過新的保留時間再決定。'**
+  String uiAppAdminPurgeChanged(Object keep);
 
   /// Web path: ui.appAdmin.certsReplaceAsk
   ///

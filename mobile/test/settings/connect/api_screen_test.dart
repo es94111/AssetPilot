@@ -275,9 +275,11 @@ void main() {
     await press(tester, '存好修改');
     expect(server.sent('PATCH /api/user/webhooks/h2').single, {
       'url': 'https://n8n.example.org/webhook/8a4',
-      'events': ['transaction.created'],
-    });
+    }, reason: '只送改過的，才不會蓋掉別處剛改的事件');
     expect(find.text('n8n.example.org/webhook/8a4'), findsOneWidget);
+    await press(tester, '編輯');
+    await press(tester, '存好修改');
+    expect(server.writes, hasLength(1), reason: '沒改就不送');
     await press(tester, '刪除');
     expect(has('送出的紀錄也會一起刪除'), findsOneWidget);
     await press(tester, '刪除');

@@ -99,6 +99,28 @@ void main() {
     expect(find.text('可用的查詢工具 16・新增'), findsOneWidget);
   });
 
+  testWidgets('打開時別處改了查詢：跟著變，不會把舊的存回去', (tester) async {
+    await open(tester);
+    await press(tester, 'ChatGPT');
+    server.connections = [
+      {
+        ...server.connections.single,
+        'readTools': ['list_accounts', 'list_budgets'],
+      },
+    ];
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(find.text('儲存'), findsNothing, reason: '自己什麼都沒改');
+
+    await press(tester, '查詢預算');
+    await press(tester, '儲存');
+    expect(server.sent('PATCH $_chatGpt').single, {
+      'readTools': ['list_accounts'],
+    });
+  });
+
   testWidgets('中斷連線，別的地方先中斷了也會關掉內容頁', (tester) async {
     await open(tester);
     await press(tester, 'ChatGPT');

@@ -2104,6 +2104,7 @@ export const zhTW = {
           turnstile_failed: "沒有通過真人驗證",
           email_unverified: "信箱沒有驗證過",
           google_account_mismatch: "信箱綁定的是另一個 Google 帳號",
+          other_account: "確認身分時選了別的 Google 帳號",
           integrity: "App 沒有通過檢查",
         },
         deleteOne: "刪除這筆紀錄",

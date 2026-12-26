@@ -68,6 +68,7 @@ func (r report) title() string {
 
 // subject 把重點放在前面，手機才看得到。後面保留報表名稱，搜尋與郵件規則照常可用。
 func (r report) subject(ledger string) string {
+	ledger = oneLine(ledger)
 	lead := r.title() + "的收支整理好了"
 	switch r.kind {
 	case weekly:
@@ -84,7 +85,7 @@ func (r report) subject(ledger string) string {
 func (r report) preheader() string {
 	n := r.names()
 	if r.count == 0 {
-		return n.this + "帳上沒有新的紀錄，這封信很短。"
+		return n.this + "沒有新的收支，這封信很短。"
 	}
 	text := fmt.Sprintf("%s記了 %d 筆", n.this, r.count)
 	if quiet := r.quietDays(); r.kind != daily && len(quiet) > 0 {
@@ -187,16 +188,17 @@ func (r report) openingText() string {
 	return r.dayOpening()
 }
 
+// oneLine 用在每一個使用者取的名稱與備註。名稱裡的換行不能在純文字版或主旨變成另外一行。
 func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 func (r report) quietOpening() string {
 	switch r.kind {
 	case weekly:
-		return r.turn("這 7 天帳上沒有紀錄。\n忙起來的時候，記帳可以先放著。", "這 7 天帳上很安靜。\n想回來的時候，從下一筆開始就好。")
+		return r.turn("這 7 天沒有新的收支。\n忙起來的時候，記帳可以先放著。", "這 7 天帳上很安靜。\n沒有新的收支，下一筆來了再記就好。")
 	case monthly:
-		return r.names().this + "帳上沒有紀錄。\n想繼續的話，從下一筆開始就好。"
+		return r.names().this + "沒有收支紀錄。\n想繼續的話，從下一筆開始就好。"
 	}
-	return r.turn("昨天帳上很安靜。\n沒有新的紀錄，想到漏了什麼再補就好。", "昨天沒有留下紀錄。\n沒花錢也好，還沒記也好，都沒關係。")
+	return r.turn("昨天帳上很安靜。\n沒有新的收支，想到漏了什麼再補就好。", "昨天沒有收支紀錄。\n沒花錢也好，還沒記也好，都沒關係。")
 }
 
 func (r report) dayOpening() string {
@@ -254,11 +256,11 @@ func (r report) monthOpening() string {
 	case net == 0:
 		return n.this + "收支剛好打平。\n不多也不少。"
 	case r.trend() == less:
-		return n.this + "留下了 " + nt(net) + "。\n花得比 " + n.last + "少，這個月辛苦了。"
+		return n.this + "留下了 " + nt(net) + "。\n花得比 " + n.last + "少，辛苦了。"
 	case r.trend() == more:
 		return n.this + "留下了 " + nt(net) + "。\n花得比 " + n.last + "多一些，還是替自己留了一份。"
 	}
-	return r.turn(n.this+"留下了 "+nt(net)+"。\n這個月辛苦了。", n.this+"還留下 "+nt(net)+"。\n扣掉所有花費，這是你替自己存下來的。")
+	return r.turn(n.this+"留下了 "+nt(net)+"。\n一個月下來，辛苦了。", n.this+"還留下 "+nt(net)+"。\n扣掉所有花費，這是你替自己存下來的。")
 }
 
 // overspent 只用在週報與月報：有收入，但是花得比收入多。
@@ -276,7 +278,7 @@ func (r report) closing() string {
 	case r.kind == weekly:
 		return r.turn("這 7 天收好了，接下來從下一筆開始。", "數字先放這裡，不急著做什麼。", "生活有鬆有緊，帳也是。慢慢來就好。")
 	case r.kind == monthly:
-		return r.turn(r.names().this+"收好了，"+monthName(r.today)+"重新開始。", "一個月看完了，好好休息一下。")
+		return r.turn(r.names().this+"收好了，接下來從下一筆開始。", "一個月看完了，好好休息一下。")
 	}
 	return r.turn("一天的數字不代表什麼，看過就可以放下了。", "帳看完了，剩下的時間留給自己。", "昨天收好了，接下來慢慢來。")
 }
@@ -329,14 +331,14 @@ func (r report) finds() (out []find) {
 	return out[:min(len(out), mostFinds)]
 }
 
-// quietDays 是這一期沒有任何支出的日子。
+// quietDays 是這一期沒有任何支出的日子。第一筆紀錄以前還沒開始記帳，不能算。
 func (r report) quietDays() (out []string) {
 	if r.kind == daily {
 		return nil
 	}
 	spent := r.spentByDay()
 	for _, d := range r.days() {
-		if whole(spent[d]) == 0 {
+		if d >= r.totals.FirstDate && whole(spent[d]) == 0 {
 			out = append(out, d)
 		}
 	}

@@ -189,14 +189,17 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 {{template "close"}}
 {{- end}}
 
-{{- if .Assets}}
+{{- if or .Assets .Unpriced}}
 {{template "open" "現在的資產"}}
+{{- if .Assets}}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 {{- range .Assets}}
 <tr><td style="padding:6px 12px 6px 0;font-size:15px;line-height:24px;color:{{color "text2"}}">{{.Name}}</td>
 <td align="right" style="padding:6px 0;font-size:16px;line-height:24px;font-weight:600;color:{{.Tone}}">{{if .Tag}}<span style="display:inline-block;padding:2px 8px;border-radius:8px;background-color:{{.Soft}};color:{{.Tone}};font-size:13px;line-height:18px;white-space:nowrap">{{.Tag}}</span> {{end}}<span style="white-space:nowrap">{{.Amount}}</span></td></tr>
 {{- end}}
 </table>
+{{- end}}
+{{- if .Unpriced}}<p style="margin:10px 0 0;font-size:14px;line-height:22px;color:{{color "text2"}}">{{.Unpriced}}</p>{{end}}
 {{template "close"}}
 {{- end}}
 

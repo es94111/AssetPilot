@@ -339,7 +339,7 @@ func TestFallback(t *testing.T) {
 }
 
 // 有純文字版與圖片時，信箱要能選擇看得懂的版本，圖片要和 HTML 放在一起，不會變成附件。
-var letter = Message{To: "to@example.test", Subject: "收支", HTML: `<img src="cid:sky@example">`, Text: "純文字", Images: []Image{{ID: "sky@example", Name: "sky.png", PNG: []byte("\x89PNG 圖")}}}
+var letter = Message{To: "to@example.test", Subject: "收支\r\n報表", HTML: `<img src="cid:sky@example">`, Text: "純文字", Images: []Image{{ID: "sky@example", Name: "sky.png", PNG: []byte("\x89PNG 圖")}}}
 
 func TestSMTPRichMessage(t *testing.T) {
 	f := (&fakeSMTP{}).start(t)
@@ -398,13 +398,14 @@ func TestResendRichMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	var body struct {
+		Subject     string           `json:"subject"`
 		Text        string           `json:"text"`
 		Attachments []map[string]any `json:"attachments"`
 	}
 	if err := json.Unmarshal([]byte((*bodies)[0]), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.Text != letter.Text || len(body.Attachments) != 1 || body.Attachments[0]["content_id"] != "sky@example" ||
+	if body.Subject != "收支 報表" || body.Text != letter.Text || len(body.Attachments) != 1 || body.Attachments[0]["content_id"] != "sky@example" ||
 		body.Attachments[0]["content_type"] != "image/png" || body.Attachments[0]["filename"] != "sky.png" {
 		t.Errorf("內容 %s", (*bodies)[0])
 	}

@@ -539,7 +539,8 @@ SELECT t.type, t.amount, t.date, COALESCE(t.note, '')::text AS note, COALESCE(c.
   FROM transactions t
   LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
  WHERE t.user_id = $1 AND t.date >= $2::text AND t.date <= $3::text AND t.exclude_from_stats = 0
- ORDER BY t.date DESC, t.created_at DESC
+   AND t.type IN ('income', 'expense')
+ ORDER BY t.date DESC, t.created_at DESC, t.id
  LIMIT 8
 `
 
@@ -557,6 +558,7 @@ type StatsReportRecentRow struct {
 	Category string
 }
 
+// 日報列出的每一筆，和筆數一樣只算收支，不含轉帳。
 func (q *Queries) StatsReportRecent(ctx context.Context, arg StatsReportRecentParams) ([]StatsReportRecentRow, error) {
 	rows, err := q.db.Query(ctx, statsReportRecent, arg.UserID, arg.PeriodStart, arg.PeriodEnd)
 	if err != nil {
@@ -836,7 +838,8 @@ SELECT
   COALESCE(SUM(amount) FILTER (WHERE type = 'income' AND date >= $2::text AND date <= $3::text), 0)::numeric AS compare_income,
   COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND date >= $2::text AND date <= $3::text), 0)::numeric AS compare_expense,
   COALESCE(SUM(amount) FILTER (WHERE type = 'income' AND date >= $4::text AND date <= $5::text), 0)::numeric AS period_income,
-  COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND date >= $4::text AND date <= $5::text), 0)::numeric AS period_expense
+  COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND date >= $4::text AND date <= $5::text), 0)::numeric AS period_expense,
+  COALESCE(MIN(date) FILTER (WHERE date <> ''), '')::text AS first_date
   FROM transactions WHERE user_id = $6 AND exclude_from_stats = 0
 `
 
@@ -856,6 +859,7 @@ type StatsReportTotalsRow struct {
 	CompareExpense float64
 	PeriodIncome   float64
 	PeriodExpense  float64
+	FirstDate      string
 }
 
 func (q *Queries) StatsReportTotals(ctx context.Context, arg StatsReportTotalsParams) (StatsReportTotalsRow, error) {
@@ -875,6 +879,7 @@ func (q *Queries) StatsReportTotals(ctx context.Context, arg StatsReportTotalsPa
 		&i.CompareExpense,
 		&i.PeriodIncome,
 		&i.PeriodExpense,
+		&i.FirstDate,
 	)
 	return i, err
 }

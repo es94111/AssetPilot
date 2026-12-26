@@ -103,7 +103,8 @@ SELECT
   COALESCE(SUM(amount) FILTER (WHERE type = 'income' AND date >= @compare_start::text AND date <= @compare_end::text), 0)::numeric AS compare_income,
   COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND date >= @compare_start::text AND date <= @compare_end::text), 0)::numeric AS compare_expense,
   COALESCE(SUM(amount) FILTER (WHERE type = 'income' AND date >= @period_start::text AND date <= @period_end::text), 0)::numeric AS period_income,
-  COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND date >= @period_start::text AND date <= @period_end::text), 0)::numeric AS period_expense
+  COALESCE(SUM(amount) FILTER (WHERE type = 'expense' AND date >= @period_start::text AND date <= @period_end::text), 0)::numeric AS period_expense,
+  COALESCE(MIN(date) FILTER (WHERE date <> ''), '')::text AS first_date
   FROM transactions WHERE user_id = @user_id AND exclude_from_stats = 0;
 
 -- name: StatsReportAccounts :many
@@ -112,11 +113,13 @@ SELECT id, COALESCE(initial_balance, 0)::numeric AS initial_balance, COALESCE(cu
   FROM accounts WHERE user_id = @user_id;
 
 -- name: StatsReportRecent :many
+-- 日報列出的每一筆，和筆數一樣只算收支，不含轉帳。
 SELECT t.type, t.amount, t.date, COALESCE(t.note, '')::text AS note, COALESCE(c.name, '')::text AS category
   FROM transactions t
   LEFT JOIN categories c ON t.category_id = c.id AND c.user_id = t.user_id
  WHERE t.user_id = @user_id AND t.date >= @period_start::text AND t.date <= @period_end::text AND t.exclude_from_stats = 0
- ORDER BY t.date DESC, t.created_at DESC
+   AND t.type IN ('income', 'expense')
+ ORDER BY t.date DESC, t.created_at DESC, t.id
  LIMIT 8;
 
 -- name: StatsReportDaily :many

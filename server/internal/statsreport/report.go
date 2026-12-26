@@ -31,6 +31,7 @@ type figures struct {
 	largest    []dbq.StatsReportLargestRow   // 週報與月報最大的幾筆支出
 	months     []dbq.StatsReportMonthsRow    // 月報最近幾個月，包含這一期
 	goals      []goalProgress                // 週報與月報還在進行的存錢目標
+	badGoals   []string                      // 日期看不懂、沒有放進信裡的存錢目標
 	budget     *float64                      // 總預算。日報與週報是本月，月報是上個月
 	count      int                           // 這一期的收支筆數
 	before     int                           // 前一期的收支筆數
@@ -45,8 +46,9 @@ type balance struct {
 	amount   float64
 }
 
-// holdings 對應 buildStockSummary。
+// holdings 是股票的合計，和儀表板的投資組合相同：沒有股價的不算成本、市值與損益，否則會變成賠光。
 type holdings struct {
+	unpriced                int // 還沒有股價的檔數
 	count                   int
 	cost, value, unrealized float64
 	returnPct               *float64 // 沒有成本時是 nil
@@ -83,6 +85,9 @@ func (s *Service) Build(ctx context.Context, ownerID, freq, timezone string, to 
 		return err
 	}); err != nil {
 		return Email{}, err
+	}
+	for _, id := range f.badGoals {
+		s.d.Log.Warn("存錢目標的日期無效，沒有放進報表信", "goal", id)
 	}
 	r, err := assemble(c, f)
 	if err != nil {
@@ -174,7 +179,7 @@ func (f *figures) loadSpending(ctx context.Context, tx pgx.Tx, owner string, c c
 			return err
 		}
 	}
-	f.goals, err = loadGoals(ctx, tx, owner, c.period)
+	f.goals, f.badGoals, err = loadGoals(ctx, tx, owner, c.period)
 	return err
 }
 
@@ -189,30 +194,40 @@ type goalProgress struct {
 }
 
 // loadGoals 列出還沒達成的目標，以及剛好在這一期達成的。更早達成的不用每次都提。
-func loadGoals(ctx context.Context, tx pgx.Tx, owner string, p period) (out []goalProgress, err error) {
+// 日期無效的放在 bad，一個壞掉的目標不能讓整封信寄不出去。
+func loadGoals(ctx context.Context, tx pgx.Tx, owner string, p period) (out []goalProgress, bad []string, err error) {
 	list, err := accounts.ListGoals(ctx, tx, owner)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, goal := range list {
+		if !isDate(goal.StartDate) || !isDate(goal.TargetDate) {
+			bad = append(bad, goal.ID)
+			continue
+		}
 		if goal.StartDate > p.end || goal.TargetAmount < 1 {
 			continue
 		}
-		earlier, err := accounts.ViewGoal(ctx, tx, owner, goal, addDays(p.start, -1))
+		earlier, err := accounts.GoalSaved(ctx, tx, owner, goal, addDays(p.start, -1))
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		if earlier.Achieved {
+		if earlier >= goal.TargetAmount {
 			continue
 		}
 		view, err := accounts.ViewGoal(ctx, tx, owner, goal, p.end)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		out = append(out, goalProgress{view, view.ContributedAmount - earlier.ContributedAmount, view.Achieved})
+		out = append(out, goalProgress{view, view.ContributedAmount - earlier, view.Achieved})
 	}
 	slices.SortStableFunc(out, func(a, b goalProgress) int { return cmp.Compare(b.ProgressPercent, a.ProgressPercent) })
-	return out, nil
+	return out, bad, nil
+}
+
+func isDate(s string) bool {
+	_, err := time.Parse(time.DateOnly, s)
+	return err == nil
 }
 
 // topCategory 是一個父分類花了多少。
@@ -283,9 +298,11 @@ func assemble(c calendar, f figures) (r report, err error) {
 	r.expenseChange = change(t.PeriodExpense, t.CompareExpense)
 	r.netDiff = change(r.periodNet, t.CompareIncome-t.CompareExpense)
 	r.balances = sumBalances(f.accounts, f.entries, f.rates)
-	if r.stock, err = summarize(f.stocks, f.trades, f.dividends, f.rates); err != nil {
+	list, err := positions(f.stocks, f.trades, f.dividends, f.rates)
+	if err != nil {
 		return report{}, err
 	}
+	r.stock = summarize(list)
 	return r, nil
 }
 
@@ -324,13 +341,18 @@ func sumBalances(list []dbq.StatsReportAccountsRow, rows []dbq.AccountsOwnerEntr
 	return out
 }
 
-// summarize 對應 buildStockSummary。股數、成本與取整都和持股頁相同，美股換算成台幣後再加總。
-func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTradesRow, dividends map[string][]stocks.DividendShares, fx rates.Map) (holdings, error) {
+// position 是一檔還持有的股票，換算成台幣整數。
+type position struct {
+	cost, value float64
+	priced      bool
+}
+
+// positions 對應 buildStockSummary 的每一檔。股數、成本與取整都和持股頁相同，美股換算成台幣。
+func positions(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTradesRow, dividends map[string][]stocks.DividendShares, fx rates.Map) (out []position, err error) {
 	byStock := map[string][]dbq.StatsReportStockTradesRow{}
 	for _, t := range trades {
 		byStock[t.StockID] = append(byStock[t.StockID], t)
 	}
-	var h holdings
 	for _, stock := range list {
 		history, err := stocks.WithUnbooked(byStock[stock.ID], dividends[stock.ID],
 			func(t dbq.StatsReportStockTradesRow) stocks.TradeShares {
@@ -340,7 +362,7 @@ func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTra
 				return dbq.StatsReportStockTradesRow{Date: d.Date, Type: "buy", Shares: d.Shares}
 			})
 		if err != nil {
-			return holdings{}, err
+			return nil, err
 		}
 		var list []stocks.Trade
 		for _, t := range history {
@@ -351,7 +373,7 @@ func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTra
 		}
 		fifo, err := stocks.CalcFIFO(list)
 		if err != nil {
-			return holdings{}, err
+			return nil, err
 		}
 		if fifo.TotalShares.Sign() <= 0 {
 			continue
@@ -362,16 +384,27 @@ func summarize(list []dbq.StatsReportStocksRow, trades []dbq.StatsReportStockTra
 		c.Mul(&cost, fifo.TotalCost, rate)
 		c.Mul(&value, c.Mul(&value, fifo.TotalShares, reports.Decimal(stock.CurrentPrice)), rate)
 		if err := c.Err(); err != nil {
-			return holdings{}, err
+			return nil, err
+		}
+		out = append(out, position{cost: stocks.RoundPlaces(&cost, 0), value: stocks.RoundPlaces(&value, 0), priced: stock.CurrentPrice > 0})
+	}
+	return out, nil
+}
+
+func summarize(list []position) (h holdings) {
+	for _, p := range list {
+		if !p.priced {
+			h.unpriced++
+			continue
 		}
 		h.count++
-		h.cost += stocks.RoundPlaces(&cost, 0)
-		h.value += stocks.RoundPlaces(&value, 0)
+		h.cost += p.cost
+		h.value += p.value
 	}
 	h.unrealized = h.value - h.cost
 	if h.cost > 0 {
 		pct := h.unrealized / h.cost * 100
 		h.returnPct = &pct
 	}
-	return h, nil
+	return h
 }

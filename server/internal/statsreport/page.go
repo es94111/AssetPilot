@@ -36,6 +36,7 @@ type page struct {
 	Month                                *monthView
 	Goals                                []goalView
 	Assets                               []asset
+	Unpriced                             string // 沒有股價、沒有算進來的股票
 	Link, Button, Settings, Range, Stock string
 }
 
@@ -108,13 +109,13 @@ func height(v, largest float64, tallest int) int {
 }
 
 func (r report) page(to Reader, origin string) page {
-	name := textx.Trim(to.Name)
+	name := oneLine(textx.Trim(to.Name))
 	if name == "" {
 		name, _, _ = strings.Cut(to.Address, "@")
 	}
 	n := r.names()
 	p := page{
-		Sky: design.SkyAt(r.hour), Report: n.report, Ledger: to.Ledger, Title: r.title(), Preheader: r.preheader(),
+		Sky: design.SkyAt(r.hour), Report: n.report, Ledger: oneLine(to.Ledger), Title: r.title(), Preheader: r.preheader(),
 		Greeting: r.greeting(cmp.Or(name, "你好")), Closing: r.closing(),
 		Finds: r.finds(), FindsTitle: n.this + "的小發現",
 		Goals: r.goalViews(), Assets: r.assets(), Months: r.monthColumns(),
@@ -126,6 +127,9 @@ func (r report) page(to Reader, origin string) page {
 	}
 	if r.stock.count > 0 {
 		p.Stock = "股票用最近一次更新的價格計算，不是投資建議。"
+	}
+	if r.stock.unpriced > 0 {
+		p.Unpriced = fmt.Sprintf("%d 檔還沒有股價，沒有算進來。", r.stock.unpriced)
 	}
 	if r.count > 0 {
 		r.fillMain(&p, n)
@@ -180,12 +184,13 @@ func (r report) fillMain(p *page, n names) {
 	}
 }
 
-// percent 接在差額後面。超過一倍時百分比幫不上忙，只留金額。
+// percent 接在差額後面。超過一倍，或不到 0.5% 時，百分比幫不上忙，只留金額。
 func percent(share float64) string {
-	if share > 1 {
+	pct := money.JSRound(share * 100)
+	if share > 1 || pct < 1 {
 		return ""
 	}
-	return fmt.Sprintf("（%.0f%%）", max(1, money.JSRound(share*100)))
+	return fmt.Sprintf("（%.0f%%）", pct)
 }
 
 func flows(income, expense float64) []flow {
@@ -224,7 +229,7 @@ const longestNote = 40
 
 // newEntry 的第一行是備註，沒有備註時是分類，和交易頁相同。
 func newEntry(kind, note, category, date string, amount float64) entry {
-	category = cmp.Or(category, "未分類")
+	category = cmp.Or(oneLine(category), "未分類")
 	note = oneLine(note)
 	if text := []rune(note); len(text) > longestNote {
 		note = string(text[:longestNote]) + "…"
@@ -345,7 +350,7 @@ func (r report) slices(n names) (out []slice, rest string) {
 			others += c.Total
 			continue
 		}
-		s := slice{Name: c.Name, Amount: digits(c.Total), Tone: design.CategoryColor(c.Name, c.Color), Width: share(c.Total, r.categories[0].Total)}
+		s := slice{Name: oneLine(c.Name), Amount: digits(c.Total), Tone: design.CategoryColor(c.Name, c.Color), Width: share(c.Total, r.categories[0].Total)}
 		s.Note = fmt.Sprintf("佔 %.0f%%", money.JSRound(c.Total/total*100))
 		if r.trend() != noTrend {
 			switch diff := whole(c.Total) - whole(c.Before); {
@@ -390,20 +395,20 @@ func (r report) monthColumns() []monthColumn {
 	return out
 }
 
-// monthView 是日報與週報附上的本月累計。
+// monthView 是日報與週報附上的這個月。和首頁一樣包含日期在今天以後的紀錄，所以不能寫「到目前為止」或「用了」。
 func (r report) monthView() *monthView {
 	income, expense := whole(r.totals.MonthIncome), whole(r.totals.MonthExpense)
 	if income == 0 && expense == 0 && r.budget == nil {
 		return nil
 	}
-	v := &monthView{Title: monthName(r.today) + "到目前為止", Flows: append(flows(income, expense), flow{Name: "結餘", Amount: digits(r.net), Tone: design.Color("text")})}
+	v := &monthView{Title: monthName(r.today) + "的收支", Flows: append(flows(income, expense), flow{Name: "結餘", Amount: digits(r.net), Tone: design.Color("text")})}
 	if income == 0 {
 		v.Flows = []flow{{Name: "支出", Amount: digits(-expense), Tone: design.Color("text")}} // 只有一個數字，不用比長短
 	}
 	if r.budget != nil {
 		b := &budgetView{Total: nt(*r.budget), Tone: design.Color("text"), Width: share(expense, *r.budget)}
 		if left := whole(*r.budget) - expense; left >= 0 {
-			b.Note = fmt.Sprintf("用了 %.0f%%，還有 %s", math.Floor(expense / *r.budget * 100), nt(left))
+			b.Note = fmt.Sprintf("支出佔 %.0f%%，還有 %s", math.Floor(expense / *r.budget * 100), nt(left))
 		} else {
 			b.Tone, b.Note = design.Color("warn"), "超出 "+nt(-left)
 		}
@@ -412,7 +417,7 @@ func (r report) monthView() *monthView {
 	if r.kind == daily && expense > 0 {
 		var top []string
 		for _, c := range r.categories[:min(3, len(r.categories))] {
-			top = append(top, c.Name+" "+digits(c.Total))
+			top = append(top, oneLine(c.Name)+" "+digits(c.Total))
 		}
 		v.Top = strings.Join(top, "、")
 	}
@@ -423,7 +428,11 @@ const mostGoals = 3
 
 func (r report) goalViews() (out []goalView) {
 	for _, g := range r.goals[:min(len(r.goals), mostGoals)] {
-		v := goalView{Name: g.Name, Tone: design.Color("text"), Percent: fmt.Sprintf("%.0f%%", math.Floor(g.ProgressPercent)), Width: share(g.ContributedAmount, g.TargetAmount), Reached: g.Reached}
+		pct := math.Floor(g.ProgressPercent)
+		if !g.Reached {
+			pct = min(pct, 99) // 進度取到小數第 1 位，99.97% 會變成 100
+		}
+		v := goalView{Name: oneLine(g.Name), Tone: design.Color("text"), Percent: fmt.Sprintf("%.0f%%", pct), Width: share(g.ContributedAmount, g.TargetAmount), Reached: g.Reached}
 		if g.Reached {
 			v.Note = "達成了，一共 " + nt(g.TargetAmount) + "。"
 		} else {

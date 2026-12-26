@@ -31,7 +31,7 @@ func TestOpeningFitsTheNumbers(t *testing.T) {
 		any                     []string // 每一句至少要有其中一個詞
 		never                   []string
 	}{
-		{"日報沒有紀錄", daily, 0, 0, 500, 0, 2, []string{"安靜", "沒有留下紀錄"}, []string{"少", "NT$"}},
+		{"日報沒有紀錄", daily, 0, 0, 500, 0, 2, []string{"沒有新的收支", "沒有收支紀錄"}, []string{"少", "NT$"}},
 		{"日報只有收入", daily, 900, 0, 500, 1, 2, []string{"沒有花費", "只進不出"}, []string{"少"}},
 		{"日報有剩", daily, 900, 400, 500, 2, 2, []string{"NT$500"}, []string{"−"}},
 		{"日報收入比較少也不當成壞消息", daily, 100, 400, 500, 2, 2, []string{"有進帳", "有進有出"}, []string{"比收入多", "NT$"}},
@@ -138,8 +138,35 @@ func TestFinds(t *testing.T) {
 	if len(finds) != mostFinds || finds[0].Big != "5 天" || finds[2] != (find{"週日", "花得最多，NT$700，佔這 7 天的 70%。"}) {
 		t.Errorf("小發現是 %+v", finds)
 	}
+	r.totals.FirstDate = "2026-12-17" // 之前還沒開始記帳，不能說那幾天沒有花錢
+	if quiet := r.quietDays(); strings.Join(quiet, " ") != "2026-12-17 2026-12-18 2026-12-19" {
+		t.Errorf("開始記帳以後沒有支出的日子是 %v", quiet)
+	}
 	if empty := say(t, weekly, at, 0, 0, 100, 0, 3); len(empty.finds()) != 0 || empty.page(Reader{}, "").Amount != "" {
 		t.Error("沒有紀錄時不該有小發現或主數字")
+	}
+}
+
+// 月報可以在月底才寄，那時候這個月不是重新開始，「這個月」也不是信裡說的那個月。
+func TestMonthlyWordsFitAnySendDay(t *testing.T) {
+	for month := range 12 {
+		for _, day := range []int{1, 15, 28} {
+			for _, expense := range []float64{20000, 30000, 40000, 60000} {
+				r := say(t, monthly, taipei(2026, time.Month(month+1), day, 9), 50000, expense, 30000, 9, 9)
+				lead, mood := r.opening()
+				if text := lead + mood + r.closing(); contains(text, []string{"重新開始", "這個月", r.names().this + "重", monthName(r.today)[:1] + " 月重"}) {
+					t.Errorf("%s 寄出的信說「%s」", r.today, text)
+				}
+			}
+		}
+	}
+}
+
+func TestPercent(t *testing.T) {
+	for share, want := range map[float64]string{0.0001: "", 0.0049: "", 0.005: "（1%）", 0.4: "（40%）", 1: "（100%）", 1.01: ""} {
+		if got := percent(share); got != want {
+			t.Errorf("%v 寫成 %q，應為 %q", share, got, want)
+		}
 	}
 }
 

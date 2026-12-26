@@ -199,6 +199,43 @@ func TestMailEscapesLedgerText(t *testing.T) {
 	}
 }
 
+// 名稱裡的換行不能在純文字版或主旨多出一行，看起來像別人說的話。
+func TestNamesStayOnOneLine(t *testing.T) {
+	const name = "我們家\r\n請點\u2028這裡"
+	for _, i := range []int{0, 3, 5} {
+		s := samples()[i]
+		s.to = Reader{Name: name, Address: "a@example.com", Ledger: name}
+		for i := range s.f.categories {
+			s.f.categories[i].Name = name
+		}
+		for i := range s.f.goals {
+			s.f.goals[i].Name = name
+		}
+		for i := range s.f.recent {
+			s.f.recent[i].Category, s.f.recent[i].Note = name, name
+		}
+		for i := range s.f.largest {
+			s.f.largest[i].Category, s.f.largest[i].Note = name, name
+		}
+		_, mail := s.build(t)
+		if strings.ContainsAny(mail.Subject, "\r\n\u2028") || strings.ContainsAny(mail.Text, "\r\u2028") || strings.Contains(mail.Text, "\n請點") || !strings.Contains(mail.Text, "我們家 請點 這裡") {
+			t.Errorf("%s 的名稱換行了：%q\n%s", s.name, mail.Subject, mail.Text)
+		}
+	}
+}
+
+// 還差一點的目標不能寫 100%。
+func TestGoalIsNotFullUntilReached(t *testing.T) {
+	s := samples()[3]
+	almost := goal("旅行", 60000, 59980, 0)
+	almost.ProgressPercent = 100 // accounts 取到小數第 1 位
+	s.f.goals = []goalProgress{almost, goal("達成", 100, 100, 10)}
+	_, mail := s.build(t)
+	if !strings.Contains(mail.Text, "・旅行 99%：已經有 NT$59,980，還差 NT$20。") || !strings.Contains(mail.Text, "・達成 100%") {
+		t.Error(mail.Text)
+	}
+}
+
 // 金額再大也要完整寫出來，改用小一點的字，不能截斷。
 func TestLongAmount(t *testing.T) {
 	s := samples()[0]

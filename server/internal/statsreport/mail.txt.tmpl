@@ -35,9 +35,10 @@
 {{end}}{{if .Goals}}
 【存錢目標】{{range .Goals}}
 ・{{.Name}} {{.Percent}}：{{.Note}}{{end}}
-{{end}}{{if .Assets}}
+{{end}}{{if or .Assets .Unpriced}}
 【現在的資產】{{range .Assets}}
-{{.Name}} {{.Amount}}{{if .Tag}}（{{.Tag}}）{{end}}{{end}}
+{{.Name}} {{.Amount}}{{if .Tag}}（{{.Tag}}）{{end}}{{end}}{{if .Unpriced}}
+{{.Unpriced}}{{end}}
 {{end}}
 {{.Closing}}
 {{if .Link}}

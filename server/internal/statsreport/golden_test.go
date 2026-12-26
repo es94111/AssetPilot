@@ -47,7 +47,7 @@ func TestEmailMatchesNode(t *testing.T) {
 		for _, d := range c.Dividends {
 			dividends[d.StockID] = append(dividends[d.StockID], d.DividendShares)
 		}
-		r, err := assemble(cal, figures{
+		r, err := assembleNode(cal, figures{
 			totals: c.Totals, accounts: c.Accounts, entries: c.Entries, categories: c.Categories,
 			recent: c.Recent, daily: c.Days, stocks: c.Stocks, trades: c.Trades, dividends: dividends, rates: c.Rates,
 		})

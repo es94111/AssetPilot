@@ -45,7 +45,7 @@ func (s *Service) sendResend(ctx context.Context, m Message) (string, error) {
 		images = append(images, &resend.Attachment{Content: image.PNG, Filename: image.Name, ContentType: pngType, ContentId: image.ID})
 	}
 	req, err := client.NewRequest(ctx, http.MethodPost, "emails", resend.SendEmailRequest{
-		From: s.FormatFromAddress(s.resendFrom), To: []string{m.To}, Subject: m.Subject, Html: m.HTML, Text: m.Text, Attachments: images,
+		From: s.FormatFromAddress(s.resendFrom), To: []string{m.To}, Subject: newlines.Replace(m.Subject), Html: m.HTML, Text: m.Text, Attachments: images,
 	})
 	if err != nil {
 		return "", err

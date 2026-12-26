@@ -76,6 +76,27 @@ func newCalendar(freq, timezone string, now time.Time) (calendar, error) {
 	return c, nil
 }
 
+// ledgerBehind 判斷共用帳本的時區是不是還在前一天，而且等一下就會到使用者的今天。
+//
+// 排程看的是使用者的時區，內容看的是帳本的。東京的人在 1 日 00:30 寄台北的帳本時，帳本還在上個月的最後一天，
+// 直接寄會提早一整期。等帳本也到這一天，那一期才是完整的。使用者的今天結束以前都等不到時就不等，才不會漏寄。
+func ledgerBehind(user, ledger string, now time.Time) (bool, error) {
+	today, err := usertime.Today(now, user)
+	if err != nil {
+		return false, err
+	}
+	loc, err := usertime.Location(ledger)
+	if err != nil {
+		return false, err
+	}
+	begins, err := time.ParseInLocation(time.DateOnly, today, loc)
+	if err != nil {
+		return false, err
+	}
+	then, err := usertime.Today(begins, user)
+	return now.Before(begins) && then == today, err
+}
+
 // weekdayName 對應 weekdayZh。
 func weekdayName(date string) string {
 	d, err := time.Parse(time.DateOnly, date)

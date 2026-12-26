@@ -10546,6 +10546,14 @@
       "month": {}
     }
   },
+  "uiShellTodoInvoices": "{count} 張發票待確認",
+  "@uiShellTodoInvoices": {
+    "description": "Web path: ui.shell.todo.invoices",
+    "x-webPath": "ui.shell.todo.invoices",
+    "placeholders": {
+      "count": {}
+    }
+  },
   "uiShellUnsentDescription": "這些只存在這台裝置，還沒有記到帳本。",
   "@uiShellUnsentDescription": {
     "description": "Web path: ui.shell.unsent.description",
@@ -13315,6 +13323,11 @@
     "description": "Web path: ui.tx.select",
     "x-webPath": "ui.tx.select"
   },
+  "uiTxChosenCategory": "指定的分類",
+  "@uiTxChosenCategory": {
+    "description": "Web path: ui.tx.chosenCategory",
+    "x-webPath": "ui.tx.chosenCategory"
+  },
   "uiTxTypeAll": "全部",
   "@uiTxTypeAll": {
     "description": "Web path: ui.tx.type.all",
@@ -13344,6 +13357,34 @@
   "@uiTxReversed": {
     "description": "Web path: ui.tx.reversed",
     "x-webPath": "ui.tx.reversed"
+  },
+  "uiTxNoConnection": "連不上伺服器，請確認網路後再試一次。",
+  "@uiTxNoConnection": {
+    "description": "Web path: ui.tx.noConnection",
+    "x-webPath": "ui.tx.noConnection"
+  },
+  "uiTxInvoiceIssued": "{date} 開立",
+  "@uiTxInvoiceIssued": {
+    "description": "Web path: ui.tx.invoice.issued",
+    "x-webPath": "ui.tx.invoice.issued",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "uiTxInvoiceSameCategory": "和交易相同",
+  "@uiTxInvoiceSameCategory": {
+    "description": "Web path: ui.tx.invoice.sameCategory",
+    "x-webPath": "ui.tx.invoice.sameCategory"
+  },
+  "uiTxInvoiceNetPaid": "實付",
+  "@uiTxInvoiceNetPaid": {
+    "description": "Web path: ui.tx.invoice.netPaid",
+    "x-webPath": "ui.tx.invoice.netPaid"
+  },
+  "uiTxInvoiceUnbind": "解除綁定",
+  "@uiTxInvoiceUnbind": {
+    "description": "Web path: ui.tx.invoice.unbind",
+    "x-webPath": "ui.tx.invoice.unbind"
   },
   "uiTxSeeMonth": "看 {month} 月",
   "@uiTxSeeMonth": {
@@ -13470,6 +13511,11 @@
   "@uiInvestSoldCount": {
     "description": "Web path: ui.invest.sold.count",
     "x-webPath": "ui.invest.sold.count"
+  },
+  "uiInvestFormUnread": "讀不到",
+  "@uiInvestFormUnread": {
+    "description": "Web path: ui.invest.form.unread",
+    "x-webPath": "ui.invest.form.unread"
   },
   "uiAppStockNoData": "沒有資料",
   "@uiAppStockNoData": {
@@ -16487,6 +16533,16 @@
     "description": "Web path: ui.add.keyDoubleZero",
     "x-webPath": "ui.add.keyDoubleZero"
   },
+  "uiAddStillLoading": "資料還在讀取，等一下再按一次。",
+  "@uiAddStillLoading": {
+    "description": "Web path: ui.add.stillLoading",
+    "x-webPath": "ui.add.stillLoading"
+  },
+  "uiAddLoadFailed": "讀不到帳戶和分類，現在還不能存。已經打的內容會留著。",
+  "@uiAddLoadFailed": {
+    "description": "Web path: ui.add.loadFailed",
+    "x-webPath": "ui.add.loadFailed"
+  },
   "uiAddOtherCurrency": "其他幣別",
   "@uiAddOtherCurrency": {
     "description": "Web path: ui.add.otherCurrency",
@@ -17078,6 +17134,853 @@
     "x-webPath": "features.invoices.title",
     "x-only": "app"
   },
+  "uiInvoicesPeriod": "{year} 年 {from}–{to} 月",
+  "@uiInvoicesPeriod": {
+    "description": "Web path: ui.invoices.period",
+    "x-webPath": "ui.invoices.period",
+    "placeholders": {
+      "year": {},
+      "from": {},
+      "to": {}
+    }
+  },
+  "uiInvoicesOffline": "現在沒有網路，還沒有送出。連上網路後再試一次。",
+  "@uiInvoicesOffline": {
+    "description": "Web path: ui.invoices.offline",
+    "x-webPath": "ui.invoices.offline"
+  },
+  "uiInvoicesServerFailed": "伺服器暫時沒有回應，還沒有改。請稍後再試一次。",
+  "@uiInvoicesServerFailed": {
+    "description": "Web path: ui.invoices.serverFailed",
+    "x-webPath": "ui.invoices.serverFailed"
+  },
+  "uiInvoicesNotSaved": "確認過了，剛才那次沒有存進去。請再試一次。",
+  "@uiInvoicesNotSaved": {
+    "description": "Web path: ui.invoices.notSaved",
+    "x-webPath": "ui.invoices.notSaved"
+  },
+  "uiInvoicesUnsure": "沒收到回應，不確定有沒有存好。連上網路後再試一次，不會重複。",
+  "@uiInvoicesUnsure": {
+    "description": "Web path: ui.invoices.unsure",
+    "x-webPath": "ui.invoices.unsure"
+  },
+  "uiInvoicesNone": "還沒有發票",
+  "@uiInvoicesNone": {
+    "description": "Web path: ui.invoices.none",
+    "x-webPath": "ui.invoices.none"
+  },
+  "uiInvoicesAllDone": "發票都對好了",
+  "@uiInvoicesAllDone": {
+    "description": "Web path: ui.invoices.allDone",
+    "x-webPath": "ui.invoices.allDone"
+  },
+  "uiInvoicesSkippedOf": "另外 {count} 張放在「不處理」，不算在待確認裡。",
+  "@uiInvoicesSkippedOf": {
+    "description": "Web path: ui.invoices.skippedOf",
+    "x-webPath": "ui.invoices.skippedOf",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiInvoicesStart": "開始確認",
+  "@uiInvoicesStart": {
+    "description": "Web path: ui.invoices.start",
+    "x-webPath": "ui.invoices.start"
+  },
+  "uiInvoicesStale": "暫時讀不到最新的發票，下面是之前讀到的內容。",
+  "@uiInvoicesStale": {
+    "description": "Web path: ui.invoices.stale",
+    "x-webPath": "ui.invoices.stale"
+  },
+  "uiInvoicesTabTodo": "待確認",
+  "@uiInvoicesTabTodo": {
+    "description": "Web path: ui.invoices.tab.todo",
+    "x-webPath": "ui.invoices.tab.todo"
+  },
+  "uiInvoicesTabLinked": "已綁定",
+  "@uiInvoicesTabLinked": {
+    "description": "Web path: ui.invoices.tab.linked",
+    "x-webPath": "ui.invoices.tab.linked"
+  },
+  "uiInvoicesTabSkipped": "不處理",
+  "@uiInvoicesTabSkipped": {
+    "description": "Web path: ui.invoices.tab.skipped",
+    "x-webPath": "ui.invoices.tab.skipped"
+  },
+  "uiInvoicesTabAll": "全部",
+  "@uiInvoicesTabAll": {
+    "description": "Web path: ui.invoices.tab.all",
+    "x-webPath": "ui.invoices.tab.all"
+  },
+  "uiInvoicesSearch": "搜尋店名、號碼、金額",
+  "@uiInvoicesSearch": {
+    "description": "Web path: ui.invoices.search",
+    "x-webPath": "ui.invoices.search"
+  },
+  "uiInvoicesPeriodFilter": "期別",
+  "@uiInvoicesPeriodFilter": {
+    "description": "Web path: ui.invoices.periodFilter",
+    "x-webPath": "ui.invoices.periodFilter"
+  },
+  "uiInvoicesEveryPeriod": "所有期別",
+  "@uiInvoicesEveryPeriod": {
+    "description": "Web path: ui.invoices.everyPeriod",
+    "x-webPath": "ui.invoices.everyPeriod"
+  },
+  "uiInvoicesFound": "找到 {count} 張",
+  "@uiInvoicesFound": {
+    "description": "Web path: ui.invoices.found",
+    "x-webPath": "ui.invoices.found",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiInvoicesSearching": "正在讀取更早的發票…目前找到 {count} 張",
+  "@uiInvoicesSearching": {
+    "description": "Web path: ui.invoices.searching",
+    "x-webPath": "ui.invoices.searching",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiInvoicesShown": "已顯示 {count} 張，共 {total} 張",
+  "@uiInvoicesShown": {
+    "description": "Web path: ui.invoices.shown",
+    "x-webPath": "ui.invoices.shown",
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "uiInvoicesMore": "再看 50 張",
+  "@uiInvoicesMore": {
+    "description": "Web path: ui.invoices.more",
+    "x-webPath": "ui.invoices.more"
+  },
+  "uiInvoicesStatusLinked": "已綁定支出",
+  "@uiInvoicesStatusLinked": {
+    "description": "Web path: ui.invoices.status.linked",
+    "x-webPath": "ui.invoices.status.linked"
+  },
+  "uiInvoicesStatusCovered": "整張用禮券付清",
+  "@uiInvoicesStatusCovered": {
+    "description": "Web path: ui.invoices.status.covered",
+    "x-webPath": "ui.invoices.status.covered"
+  },
+  "uiInvoicesStatusSkipped": "你選了不處理",
+  "@uiInvoicesStatusSkipped": {
+    "description": "Web path: ui.invoices.status.skipped",
+    "x-webPath": "ui.invoices.status.skipped"
+  },
+  "uiInvoicesStatusZero": "總額 0 元，不用綁定",
+  "@uiInvoicesStatusZero": {
+    "description": "Web path: ui.invoices.status.zero",
+    "x-webPath": "ui.invoices.status.zero"
+  },
+  "uiInvoicesStatusNo_match": "找不到同一天、同金額的支出",
+  "@uiInvoicesStatusNo_match": {
+    "description": "Web path: ui.invoices.status.no_match",
+    "x-webPath": "ui.invoices.status.no_match"
+  },
+  "uiInvoicesStatusMultiple_matches": "同一天有好幾筆同金額，要你選",
+  "@uiInvoicesStatusMultiple_matches": {
+    "description": "Web path: ui.invoices.status.multiple_matches",
+    "x-webPath": "ui.invoices.status.multiple_matches"
+  },
+  "uiInvoicesStatusReleased": "解除過綁定，要你選",
+  "@uiInvoicesStatusReleased": {
+    "description": "Web path: ui.invoices.status.released",
+    "x-webPath": "ui.invoices.status.released"
+  },
+  "uiInvoicesStatusPending": "等你確認是哪一筆",
+  "@uiInvoicesStatusPending": {
+    "description": "Web path: ui.invoices.status.pending",
+    "x-webPath": "ui.invoices.status.pending"
+  },
+  "uiInvoicesEmptyTodo": "都確認完了",
+  "@uiInvoicesEmptyTodo": {
+    "description": "Web path: ui.invoices.empty.todo",
+    "x-webPath": "ui.invoices.empty.todo"
+  },
+  "uiInvoicesEmptyTodoHint": "拿到新發票時，對不上的會出現在這裡。",
+  "@uiInvoicesEmptyTodoHint": {
+    "description": "Web path: ui.invoices.empty.todoHint",
+    "x-webPath": "ui.invoices.empty.todoHint"
+  },
+  "uiInvoicesEmptyLinked": "還沒有綁定的發票",
+  "@uiInvoicesEmptyLinked": {
+    "description": "Web path: ui.invoices.empty.linked",
+    "x-webPath": "ui.invoices.empty.linked"
+  },
+  "uiInvoicesEmptyLinkedHint": "發票綁到支出後，會列在這裡。",
+  "@uiInvoicesEmptyLinkedHint": {
+    "description": "Web path: ui.invoices.empty.linkedHint",
+    "x-webPath": "ui.invoices.empty.linkedHint"
+  },
+  "uiInvoicesEmptySkipped": "沒有不處理的發票",
+  "@uiInvoicesEmptySkipped": {
+    "description": "Web path: ui.invoices.empty.skipped",
+    "x-webPath": "ui.invoices.empty.skipped"
+  },
+  "uiInvoicesEmptySkippedHint": "選了不處理的發票會放在這裡，隨時可以找回來。",
+  "@uiInvoicesEmptySkippedHint": {
+    "description": "Web path: ui.invoices.empty.skippedHint",
+    "x-webPath": "ui.invoices.empty.skippedHint"
+  },
+  "uiInvoicesEmptyAll": "還沒有發票",
+  "@uiInvoicesEmptyAll": {
+    "description": "Web path: ui.invoices.empty.all",
+    "x-webPath": "ui.invoices.empty.all"
+  },
+  "uiInvoicesEmptyAllHint": "更新發票後會列在這裡。",
+  "@uiInvoicesEmptyAllHint": {
+    "description": "Web path: ui.invoices.empty.allHint",
+    "x-webPath": "ui.invoices.empty.allHint"
+  },
+  "uiInvoicesEmptyNothing": "還沒有發票",
+  "@uiInvoicesEmptyNothing": {
+    "description": "Web path: ui.invoices.empty.nothing",
+    "x-webPath": "ui.invoices.empty.nothing"
+  },
+  "uiInvoicesEmptyNothingHint": "選一期，按「更新發票」就會拿到。",
+  "@uiInvoicesEmptyNothingHint": {
+    "description": "Web path: ui.invoices.empty.nothingHint",
+    "x-webPath": "ui.invoices.empty.nothingHint"
+  },
+  "uiInvoicesEmptyFiltered": "沒有符合的發票",
+  "@uiInvoicesEmptyFiltered": {
+    "description": "Web path: ui.invoices.empty.filtered",
+    "x-webPath": "ui.invoices.empty.filtered"
+  },
+  "uiInvoicesEmptyClear": "清除搜尋與期別",
+  "@uiInvoicesEmptyClear": {
+    "description": "Web path: ui.invoices.empty.clear",
+    "x-webPath": "ui.invoices.empty.clear"
+  },
+  "uiInvoicesSharedTitle": "發票只在個人帳本",
+  "@uiInvoicesSharedTitle": {
+    "description": "Web path: ui.invoices.shared.title",
+    "x-webPath": "ui.invoices.shared.title"
+  },
+  "uiInvoicesSharedHint": "電子發票是你個人的，共用帳本的成員看不到。切換到個人帳本就能處理。",
+  "@uiInvoicesSharedHint": {
+    "description": "Web path: ui.invoices.shared.hint",
+    "x-webPath": "ui.invoices.shared.hint"
+  },
+  "uiInvoicesSharedSwitch": "切換到個人帳本",
+  "@uiInvoicesSharedSwitch": {
+    "description": "Web path: ui.invoices.shared.switch",
+    "x-webPath": "ui.invoices.shared.switch"
+  },
+  "uiInvoicesSyncPeriod": "要更新哪一期",
+  "@uiInvoicesSyncPeriod": {
+    "description": "Web path: ui.invoices.sync.period",
+    "x-webPath": "ui.invoices.sync.period"
+  },
+  "uiInvoicesSyncStart": "更新發票",
+  "@uiInvoicesSyncStart": {
+    "description": "Web path: ui.invoices.sync.start",
+    "x-webPath": "ui.invoices.sync.start"
+  },
+  "uiInvoicesSyncBusy": "正在向發票存摺拿資料，可能要一兩分鐘。離開這一頁也會繼續做完。",
+  "@uiInvoicesSyncBusy": {
+    "description": "Web path: ui.invoices.sync.busy",
+    "x-webPath": "ui.invoices.sync.busy"
+  },
+  "uiInvoicesSyncDone": "{period}多了 {count} 張發票",
+  "@uiInvoicesSyncDone": {
+    "description": "Web path: ui.invoices.sync.done",
+    "x-webPath": "ui.invoices.sync.done",
+    "placeholders": {
+      "period": {},
+      "count": {}
+    }
+  },
+  "uiInvoicesSyncNothing": "{period}沒有新的發票",
+  "@uiInvoicesSyncNothing": {
+    "description": "Web path: ui.invoices.sync.nothing",
+    "x-webPath": "ui.invoices.sync.nothing",
+    "placeholders": {
+      "period": {}
+    }
+  },
+  "uiInvoicesSyncMatched": "有 {count} 張自動綁到同一天、同金額的支出。",
+  "@uiInvoicesSyncMatched": {
+    "description": "Web path: ui.invoices.sync.matched",
+    "x-webPath": "ui.invoices.sync.matched",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiInvoicesSyncRunning": "正在更新中",
+  "@uiInvoicesSyncRunning": {
+    "description": "Web path: ui.invoices.sync.running",
+    "x-webPath": "ui.invoices.sync.running"
+  },
+  "uiInvoicesSyncRunningHint": "另一個分頁或裝置已經開始更新。等一下再回來看清單。",
+  "@uiInvoicesSyncRunningHint": {
+    "description": "Web path: ui.invoices.sync.runningHint",
+    "x-webPath": "ui.invoices.sync.runningHint"
+  },
+  "uiInvoicesSyncUnsure": "沒收到回應，不確定有沒有更新完",
+  "@uiInvoicesSyncUnsure": {
+    "description": "Web path: ui.invoices.sync.unsure",
+    "x-webPath": "ui.invoices.sync.unsure"
+  },
+  "uiInvoicesSyncUnsureHint": "伺服器可能還在做。過一兩分鐘再看清單，或再更新一次，不會重複。",
+  "@uiInvoicesSyncUnsureHint": {
+    "description": "Web path: ui.invoices.sync.unsureHint",
+    "x-webPath": "ui.invoices.sync.unsureHint"
+  },
+  "uiInvoicesSyncFailed": "{period}的發票沒有更新",
+  "@uiInvoicesSyncFailed": {
+    "description": "Web path: ui.invoices.sync.failed",
+    "x-webPath": "ui.invoices.sync.failed",
+    "placeholders": {
+      "period": {}
+    }
+  },
+  "uiInvoicesSettingsOpen": "發票設定",
+  "@uiInvoicesSettingsOpen": {
+    "description": "Web path: ui.invoices.settings.open",
+    "x-webPath": "ui.invoices.settings.open"
+  },
+  "uiInvoicesSettingsTitle": "發票設定",
+  "@uiInvoicesSettingsTitle": {
+    "description": "Web path: ui.invoices.settings.title",
+    "x-webPath": "ui.invoices.settings.title"
+  },
+  "uiInvoicesSettingsSave": "存好設定",
+  "@uiInvoicesSettingsSave": {
+    "description": "Web path: ui.invoices.settings.save",
+    "x-webPath": "ui.invoices.settings.save"
+  },
+  "uiInvoicesSettingsSaved": "發票設定已存好",
+  "@uiInvoicesSettingsSaved": {
+    "description": "Web path: ui.invoices.settings.saved",
+    "x-webPath": "ui.invoices.settings.saved"
+  },
+  "uiInvoicesSettingsLoadFailed": "讀不到發票存摺的連線狀態，暫時不能更新發票。",
+  "@uiInvoicesSettingsLoadFailed": {
+    "description": "Web path: ui.invoices.settings.loadFailed",
+    "x-webPath": "ui.invoices.settings.loadFailed"
+  },
+  "uiInvoicesSettingsUnsure": "沒收到回應，不確定有沒有存好。連上網路後再存一次。",
+  "@uiInvoicesSettingsUnsure": {
+    "description": "Web path: ui.invoices.settings.unsure",
+    "x-webPath": "ui.invoices.settings.unsure"
+  },
+  "uiInvoicesSettingsServerTitle": "這台伺服器還不能連發票存摺",
+  "@uiInvoicesSettingsServerTitle": {
+    "description": "Web path: ui.invoices.settings.serverTitle",
+    "x-webPath": "ui.invoices.settings.serverTitle"
+  },
+  "uiInvoicesSettingsServerHint": "需要管理員先在伺服器設定加密金鑰。已經有的發票仍然可以綁定。",
+  "@uiInvoicesSettingsServerHint": {
+    "description": "Web path: ui.invoices.settings.serverHint",
+    "x-webPath": "ui.invoices.settings.serverHint"
+  },
+  "uiInvoicesSettingsConnectTitle": "還沒有連上發票存摺",
+  "@uiInvoicesSettingsConnectTitle": {
+    "description": "Web path: ui.invoices.settings.connectTitle",
+    "x-webPath": "ui.invoices.settings.connectTitle"
+  },
+  "uiInvoicesSettingsConnectHint": "連上之後，載具裡的發票會自動拿來和支出配對。",
+  "@uiInvoicesSettingsConnectHint": {
+    "description": "Web path: ui.invoices.settings.connectHint",
+    "x-webPath": "ui.invoices.settings.connectHint"
+  },
+  "uiInvoicesSettingsConnect": "設定連線",
+  "@uiInvoicesSettingsConnect": {
+    "description": "Web path: ui.invoices.settings.connect",
+    "x-webPath": "ui.invoices.settings.connect"
+  },
+  "uiInvoicesSettingsToken": "發票存摺唯讀金鑰",
+  "@uiInvoicesSettingsToken": {
+    "description": "Web path: ui.invoices.settings.token",
+    "x-webPath": "ui.invoices.settings.token"
+  },
+  "uiInvoicesSettingsTokenSaved": "已經存好了",
+  "@uiInvoicesSettingsTokenSaved": {
+    "description": "Web path: ui.invoices.settings.tokenSaved",
+    "x-webPath": "ui.invoices.settings.tokenSaved"
+  },
+  "uiInvoicesSettingsTokenPlaceholder": "inv_…",
+  "@uiInvoicesSettingsTokenPlaceholder": {
+    "description": "Web path: ui.invoices.settings.tokenPlaceholder",
+    "x-webPath": "ui.invoices.settings.tokenPlaceholder"
+  },
+  "uiInvoicesSettingsTokenHint": "在發票存摺 App 建立。只能讀取發票，不能改你的資料。",
+  "@uiInvoicesSettingsTokenHint": {
+    "description": "Web path: ui.invoices.settings.tokenHint",
+    "x-webPath": "ui.invoices.settings.tokenHint"
+  },
+  "uiInvoicesSettingsTokenKeep": "留白就沿用原本的金鑰。",
+  "@uiInvoicesSettingsTokenKeep": {
+    "description": "Web path: ui.invoices.settings.tokenKeep",
+    "x-webPath": "ui.invoices.settings.tokenKeep"
+  },
+  "uiInvoicesSettingsMethod": "新發票的品項金額怎麼算",
+  "@uiInvoicesSettingsMethod": {
+    "description": "Web path: ui.invoices.settings.method",
+    "x-webPath": "ui.invoices.settings.method"
+  },
+  "uiInvoicesSettingsProportionalHint": "有折抵時，依品項價格的比例分到每一項。",
+  "@uiInvoicesSettingsProportionalHint": {
+    "description": "Web path: ui.invoices.settings.proportionalHint",
+    "x-webPath": "ui.invoices.settings.proportionalHint"
+  },
+  "uiInvoicesSettingsManualHint": "每一項實付多少，由你自己填。",
+  "@uiInvoicesSettingsManualHint": {
+    "description": "Web path: ui.invoices.settings.manualHint",
+    "x-webPath": "ui.invoices.settings.manualHint"
+  },
+  "uiInvoicesSettingsDisconnect": "解除連線",
+  "@uiInvoicesSettingsDisconnect": {
+    "description": "Web path: ui.invoices.settings.disconnect",
+    "x-webPath": "ui.invoices.settings.disconnect"
+  },
+  "uiInvoicesSettingsDisconnectAsk": "解除發票存摺的連線？",
+  "@uiInvoicesSettingsDisconnectAsk": {
+    "description": "Web path: ui.invoices.settings.disconnectAsk",
+    "x-webPath": "ui.invoices.settings.disconnectAsk"
+  },
+  "uiInvoicesSettingsDisconnectHint": "之後不會再拿到新發票。已經拿到的發票和綁定都會留著。想再連上時，要重新貼一次金鑰。",
+  "@uiInvoicesSettingsDisconnectHint": {
+    "description": "Web path: ui.invoices.settings.disconnectHint",
+    "x-webPath": "ui.invoices.settings.disconnectHint"
+  },
+  "uiInvoicesSettingsDisconnected": "已解除連線，原本的發票都還在",
+  "@uiInvoicesSettingsDisconnected": {
+    "description": "Web path: ui.invoices.settings.disconnected",
+    "x-webPath": "ui.invoices.settings.disconnected"
+  },
+  "uiInvoicesPanelDecide": "確認發票",
+  "@uiInvoicesPanelDecide": {
+    "description": "Web path: ui.invoices.panel.decide",
+    "x-webPath": "ui.invoices.panel.decide"
+  },
+  "uiInvoicesPanelTitle": "發票明細",
+  "@uiInvoicesPanelTitle": {
+    "description": "Web path: ui.invoices.panel.title",
+    "x-webPath": "ui.invoices.panel.title"
+  },
+  "uiInvoicesPosition": "第 {at} 張，共 {of} 張待確認",
+  "@uiInvoicesPosition": {
+    "description": "Web path: ui.invoices.position",
+    "x-webPath": "ui.invoices.position",
+    "placeholders": {
+      "at": {},
+      "of": {}
+    }
+  },
+  "uiInvoicesGone": "這張發票已經不在了",
+  "@uiInvoicesGone": {
+    "description": "Web path: ui.invoices.gone",
+    "x-webPath": "ui.invoices.gone"
+  },
+  "uiInvoicesGoneHint": "可能在別的裝置刪掉了。關上後再看一次清單。",
+  "@uiInvoicesGoneHint": {
+    "description": "Web path: ui.invoices.goneHint",
+    "x-webPath": "ui.invoices.goneHint"
+  },
+  "uiInvoicesLoadFailed": "讀不到這張發票",
+  "@uiInvoicesLoadFailed": {
+    "description": "Web path: ui.invoices.loadFailed",
+    "x-webPath": "ui.invoices.loadFailed"
+  },
+  "uiInvoicesNoNote": "沒有寫備註",
+  "@uiInvoicesNoNote": {
+    "description": "Web path: ui.invoices.noNote",
+    "x-webPath": "ui.invoices.noNote"
+  },
+  "uiInvoicesLinkedTo": "綁到這筆支出",
+  "@uiInvoicesLinkedTo": {
+    "description": "Web path: ui.invoices.linkedTo",
+    "x-webPath": "ui.invoices.linkedTo"
+  },
+  "uiInvoicesOpenExpense": "看這筆支出",
+  "@uiInvoicesOpenExpense": {
+    "description": "Web path: ui.invoices.openExpense",
+    "x-webPath": "ui.invoices.openExpense"
+  },
+  "uiInvoicesMatchTitle": "是哪一筆支出？",
+  "@uiInvoicesMatchTitle": {
+    "description": "Web path: ui.invoices.match.title",
+    "x-webPath": "ui.invoices.match.title"
+  },
+  "uiInvoicesMatchBest": "最可能是這一筆",
+  "@uiInvoicesMatchBest": {
+    "description": "Web path: ui.invoices.match.best",
+    "x-webPath": "ui.invoices.match.best"
+  },
+  "uiInvoicesMatchNone": "前 3 天到後 7 天都沒有像的支出。可能還沒記，可以記成新的一筆。",
+  "@uiInvoicesMatchNone": {
+    "description": "Web path: ui.invoices.match.none",
+    "x-webPath": "ui.invoices.match.none"
+  },
+  "uiInvoicesMatchBind": "綁到這一筆",
+  "@uiInvoicesMatchBind": {
+    "description": "Web path: ui.invoices.match.bind",
+    "x-webPath": "ui.invoices.match.bind"
+  },
+  "uiInvoicesMatchBindShort": "綁定",
+  "@uiInvoicesMatchBindShort": {
+    "description": "Web path: ui.invoices.match.bindShort",
+    "x-webPath": "ui.invoices.match.bindShort"
+  },
+  "uiInvoicesMatchBindTo": "綁到「{name}」",
+  "@uiInvoicesMatchBindTo": {
+    "description": "Web path: ui.invoices.match.bindTo",
+    "x-webPath": "ui.invoices.match.bindTo",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiInvoicesMatchOther": "都不是，用日期找",
+  "@uiInvoicesMatchOther": {
+    "description": "Web path: ui.invoices.match.other",
+    "x-webPath": "ui.invoices.match.other"
+  },
+  "uiInvoicesMatchFind": "用日期找別的支出",
+  "@uiInvoicesMatchFind": {
+    "description": "Web path: ui.invoices.match.find",
+    "x-webPath": "ui.invoices.match.find"
+  },
+  "uiInvoicesMatchLooking": "正在找…",
+  "@uiInvoicesMatchLooking": {
+    "description": "Web path: ui.invoices.match.looking",
+    "x-webPath": "ui.invoices.match.looking"
+  },
+  "uiInvoicesWhySameDay": "同一天",
+  "@uiInvoicesWhySameDay": {
+    "description": "Web path: ui.invoices.why.sameDay",
+    "x-webPath": "ui.invoices.why.sameDay"
+  },
+  "uiInvoicesWhyLater": "晚 {count} 天記帳",
+  "@uiInvoicesWhyLater": {
+    "description": "Web path: ui.invoices.why.later",
+    "x-webPath": "ui.invoices.why.later",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiInvoicesWhyEarlier": "早 {count} 天記帳",
+  "@uiInvoicesWhyEarlier": {
+    "description": "Web path: ui.invoices.why.earlier",
+    "x-webPath": "ui.invoices.why.earlier",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiInvoicesWhySameAmount": "金額一樣",
+  "@uiInvoicesWhySameAmount": {
+    "description": "Web path: ui.invoices.why.sameAmount",
+    "x-webPath": "ui.invoices.why.sameAmount"
+  },
+  "uiInvoicesWhyLess": "少 {amount}，可能用了折抵",
+  "@uiInvoicesWhyLess": {
+    "description": "Web path: ui.invoices.why.less",
+    "x-webPath": "ui.invoices.why.less",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiInvoicesWhyMore": "多 {amount}",
+  "@uiInvoicesWhyMore": {
+    "description": "Web path: ui.invoices.why.more",
+    "x-webPath": "ui.invoices.why.more",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiInvoicesWhySameShop": "店名相同",
+  "@uiInvoicesWhySameShop": {
+    "description": "Web path: ui.invoices.why.sameShop",
+    "x-webPath": "ui.invoices.why.sameShop"
+  },
+  "uiInvoicesBound": "{shop}的發票已綁到 {date} 的 {amount}",
+  "@uiInvoicesBound": {
+    "description": "Web path: ui.invoices.bound",
+    "x-webPath": "ui.invoices.bound",
+    "placeholders": {
+      "shop": {},
+      "date": {},
+      "amount": {}
+    }
+  },
+  "uiInvoicesUndone": "已復原，{shop}的發票回到待確認",
+  "@uiInvoicesUndone": {
+    "description": "Web path: ui.invoices.undone",
+    "x-webPath": "ui.invoices.undone",
+    "placeholders": {
+      "shop": {}
+    }
+  },
+  "uiInvoicesReboundUndone": "已復原，{shop}的發票綁回原本的支出",
+  "@uiInvoicesReboundUndone": {
+    "description": "Web path: ui.invoices.reboundUndone",
+    "x-webPath": "ui.invoices.reboundUndone",
+    "placeholders": {
+      "shop": {}
+    }
+  },
+  "uiInvoicesUndoUnsure": "沒收到回應，不確定有沒有復原。請看這張發票現在的狀態。",
+  "@uiInvoicesUndoUnsure": {
+    "description": "Web path: ui.invoices.undoUnsure",
+    "x-webPath": "ui.invoices.undoUnsure"
+  },
+  "uiInvoicesUnbound": "{shop}的發票已解除綁定，支出還在",
+  "@uiInvoicesUnbound": {
+    "description": "Web path: ui.invoices.unbound",
+    "x-webPath": "ui.invoices.unbound",
+    "placeholders": {
+      "shop": {}
+    }
+  },
+  "uiInvoicesMoveOpen": "改綁別筆",
+  "@uiInvoicesMoveOpen": {
+    "description": "Web path: ui.invoices.move.open",
+    "x-webPath": "ui.invoices.move.open"
+  },
+  "uiInvoicesMoveCancel": "不改了",
+  "@uiInvoicesMoveCancel": {
+    "description": "Web path: ui.invoices.move.cancel",
+    "x-webPath": "ui.invoices.move.cancel"
+  },
+  "uiInvoicesSkipButton": "不處理",
+  "@uiInvoicesSkipButton": {
+    "description": "Web path: ui.invoices.skip.button",
+    "x-webPath": "ui.invoices.skip.button"
+  },
+  "uiInvoicesSkipDone": "{shop}的發票移到「不處理」",
+  "@uiInvoicesSkipDone": {
+    "description": "Web path: ui.invoices.skip.done",
+    "x-webPath": "ui.invoices.skip.done",
+    "placeholders": {
+      "shop": {}
+    }
+  },
+  "uiInvoicesSkipTitle": "你選了不處理",
+  "@uiInvoicesSkipTitle": {
+    "description": "Web path: ui.invoices.skip.title",
+    "x-webPath": "ui.invoices.skip.title"
+  },
+  "uiInvoicesSkipHint": "沒有記帳，也沒有刪掉發票。之後改變主意，隨時可以放回待確認。",
+  "@uiInvoicesSkipHint": {
+    "description": "Web path: ui.invoices.skip.hint",
+    "x-webPath": "ui.invoices.skip.hint"
+  },
+  "uiInvoicesSkipBack": "放回待確認",
+  "@uiInvoicesSkipBack": {
+    "description": "Web path: ui.invoices.skip.back",
+    "x-webPath": "ui.invoices.skip.back"
+  },
+  "uiInvoicesSkipUndone": "{shop}的發票放回待確認了",
+  "@uiInvoicesSkipUndone": {
+    "description": "Web path: ui.invoices.skip.undone",
+    "x-webPath": "ui.invoices.skip.undone",
+    "placeholders": {
+      "shop": {}
+    }
+  },
+  "uiInvoicesCoveredTitle": "整張用禮券付清",
+  "@uiInvoicesCoveredTitle": {
+    "description": "Web path: ui.invoices.covered.title",
+    "x-webPath": "ui.invoices.covered.title"
+  },
+  "uiInvoicesCoveredHint": "沒有實際付錢，所以不用綁定支出。要改的話，打開下面的「付款與品項分類」。",
+  "@uiInvoicesCoveredHint": {
+    "description": "Web path: ui.invoices.covered.hint",
+    "x-webPath": "ui.invoices.covered.hint"
+  },
+  "uiInvoicesZeroTitle": "總額是 0 元",
+  "@uiInvoicesZeroTitle": {
+    "description": "Web path: ui.invoices.zero.title",
+    "x-webPath": "ui.invoices.zero.title"
+  },
+  "uiInvoicesZeroHint": "沒有付錢，不用綁定支出。",
+  "@uiInvoicesZeroHint": {
+    "description": "Web path: ui.invoices.zero.hint",
+    "x-webPath": "ui.invoices.zero.hint"
+  },
+  "uiInvoicesRecordOpen": "記成新的一筆",
+  "@uiInvoicesRecordOpen": {
+    "description": "Web path: ui.invoices.record.open",
+    "x-webPath": "ui.invoices.record.open"
+  },
+  "uiInvoicesRecordTitle": "記成新的一筆支出",
+  "@uiInvoicesRecordTitle": {
+    "description": "Web path: ui.invoices.record.title",
+    "x-webPath": "ui.invoices.record.title"
+  },
+  "uiInvoicesRecordHint": "記好之後會自動綁上這張發票。",
+  "@uiInvoicesRecordHint": {
+    "description": "Web path: ui.invoices.record.hint",
+    "x-webPath": "ui.invoices.record.hint"
+  },
+  "uiInvoicesRecordFilled": "分類和帳戶照你上次在這家店的紀錄填好了，記好之後會自動綁上這張發票。",
+  "@uiInvoicesRecordFilled": {
+    "description": "Web path: ui.invoices.record.filled",
+    "x-webPath": "ui.invoices.record.filled"
+  },
+  "uiInvoicesRecordAmount": "實付金額",
+  "@uiInvoicesRecordAmount": {
+    "description": "Web path: ui.invoices.record.amount",
+    "x-webPath": "ui.invoices.record.amount"
+  },
+  "uiInvoicesRecordAmountHint": "用了折抵就改成真正付的錢。",
+  "@uiInvoicesRecordAmountHint": {
+    "description": "Web path: ui.invoices.record.amountHint",
+    "x-webPath": "ui.invoices.record.amountHint"
+  },
+  "uiInvoicesRecordAmountWrong": "請填大於 0 的整數金額",
+  "@uiInvoicesRecordAmountWrong": {
+    "description": "Web path: ui.invoices.record.amountWrong",
+    "x-webPath": "ui.invoices.record.amountWrong"
+  },
+  "uiInvoicesRecordDate": "日期",
+  "@uiInvoicesRecordDate": {
+    "description": "Web path: ui.invoices.record.date",
+    "x-webPath": "ui.invoices.record.date"
+  },
+  "uiInvoicesRecordNote": "備註",
+  "@uiInvoicesRecordNote": {
+    "description": "Web path: ui.invoices.record.note",
+    "x-webPath": "ui.invoices.record.note"
+  },
+  "uiInvoicesRecordCategory": "分類",
+  "@uiInvoicesRecordCategory": {
+    "description": "Web path: ui.invoices.record.category",
+    "x-webPath": "ui.invoices.record.category"
+  },
+  "uiInvoicesRecordNoCategory": "先不分類",
+  "@uiInvoicesRecordNoCategory": {
+    "description": "Web path: ui.invoices.record.noCategory",
+    "x-webPath": "ui.invoices.record.noCategory"
+  },
+  "uiInvoicesRecordAccount": "帳戶",
+  "@uiInvoicesRecordAccount": {
+    "description": "Web path: ui.invoices.record.account",
+    "x-webPath": "ui.invoices.record.account"
+  },
+  "uiInvoicesRecordNoAccount": "先不選帳戶",
+  "@uiInvoicesRecordNoAccount": {
+    "description": "Web path: ui.invoices.record.noAccount",
+    "x-webPath": "ui.invoices.record.noAccount"
+  },
+  "uiInvoicesRecordSave": "存好並綁定",
+  "@uiInvoicesRecordSave": {
+    "description": "Web path: ui.invoices.record.save",
+    "x-webPath": "ui.invoices.record.save"
+  },
+  "uiInvoicesRecordDone": "已記好 {name} {amount}，也綁上發票了",
+  "@uiInvoicesRecordDone": {
+    "description": "Web path: ui.invoices.record.done",
+    "x-webPath": "ui.invoices.record.done",
+    "placeholders": {
+      "name": {},
+      "amount": {}
+    }
+  },
+  "uiInvoicesRecordUndone": "已復原，剛記的那一筆刪掉了",
+  "@uiInvoicesRecordUndone": {
+    "description": "Web path: ui.invoices.record.undone",
+    "x-webPath": "ui.invoices.record.undone"
+  },
+  "uiInvoicesRecordUnsure": "沒收到回應，不確定有沒有記好。內容都留著，連上網路後再按一次「存好並綁定」，不會記成兩筆。",
+  "@uiInvoicesRecordUnsure": {
+    "description": "Web path: ui.invoices.record.unsure",
+    "x-webPath": "ui.invoices.record.unsure"
+  },
+  "uiInvoicesRecordOtherLedger": "已經換到別的帳本，沒有記。請切回個人帳本再試一次。",
+  "@uiInvoicesRecordOtherLedger": {
+    "description": "Web path: ui.invoices.record.otherLedger",
+    "x-webPath": "ui.invoices.record.otherLedger"
+  },
+  "uiInvoicesRecordNotBound": "這一筆已經記好了，只是還沒綁上發票。{reason}",
+  "@uiInvoicesRecordNotBound": {
+    "description": "Web path: ui.invoices.record.notBound",
+    "x-webPath": "ui.invoices.record.notBound",
+    "placeholders": {
+      "reason": {}
+    }
+  },
+  "uiInvoicesRecordBindAgain": "再綁一次",
+  "@uiInvoicesRecordBindAgain": {
+    "description": "Web path: ui.invoices.record.bindAgain",
+    "x-webPath": "ui.invoices.record.bindAgain"
+  },
+  "uiInvoicesPayTitle": "付款與品項分類",
+  "@uiInvoicesPayTitle": {
+    "description": "Web path: ui.invoices.pay.title",
+    "x-webPath": "ui.invoices.pay.title"
+  },
+  "uiInvoicesPayPending": "有金額要確認",
+  "@uiInvoicesPayPending": {
+    "description": "Web path: ui.invoices.pay.pending",
+    "x-webPath": "ui.invoices.pay.pending"
+  },
+  "uiInvoicesPayUnallocated": "還沒分到品項：",
+  "@uiInvoicesPayUnallocated": {
+    "description": "Web path: ui.invoices.pay.unallocated",
+    "x-webPath": "ui.invoices.pay.unallocated"
+  },
+  "uiInvoicesPayVoucherHint": "用禮券或點數折掉的錢，沒有就留白。",
+  "@uiInvoicesPayVoucherHint": {
+    "description": "Web path: ui.invoices.pay.voucherHint",
+    "x-webPath": "ui.invoices.pay.voucherHint"
+  },
+  "uiInvoicesPayCovered": "整張都用禮券付清",
+  "@uiInvoicesPayCovered": {
+    "description": "Web path: ui.invoices.pay.covered",
+    "x-webPath": "ui.invoices.pay.covered"
+  },
+  "uiInvoicesPayCoveredHint": "沒有實際付錢，不用綁定支出。每台裝置都看得到。",
+  "@uiInvoicesPayCoveredHint": {
+    "description": "Web path: ui.invoices.pay.coveredHint",
+    "x-webPath": "ui.invoices.pay.coveredHint"
+  },
+  "uiInvoicesPayProportional": "依價格比例分",
+  "@uiInvoicesPayProportional": {
+    "description": "Web path: ui.invoices.pay.proportional",
+    "x-webPath": "ui.invoices.pay.proportional"
+  },
+  "uiInvoicesPayManual": "自己填",
+  "@uiInvoicesPayManual": {
+    "description": "Web path: ui.invoices.pay.manual",
+    "x-webPath": "ui.invoices.pay.manual"
+  },
+  "uiInvoicesPayBindFirst": "綁到支出、知道實際付了多少之後，才能填每一項的金額。",
+  "@uiInvoicesPayBindFirst": {
+    "description": "Web path: ui.invoices.pay.bindFirst",
+    "x-webPath": "ui.invoices.pay.bindFirst"
+  },
+  "uiInvoicesPaySum": "已填",
+  "@uiInvoicesPaySum": {
+    "description": "Web path: ui.invoices.pay.sum",
+    "x-webPath": "ui.invoices.pay.sum"
+  },
+  "uiInvoicesPayWholeVoucher": "禮券折抵請填整數金額",
+  "@uiInvoicesPayWholeVoucher": {
+    "description": "Web path: ui.invoices.pay.wholeVoucher",
+    "x-webPath": "ui.invoices.pay.wholeVoucher"
+  },
+  "uiInvoicesPayMustAddUp": "每個品項都要填整數金額，加起來要等於實際付的錢",
+  "@uiInvoicesPayMustAddUp": {
+    "description": "Web path: ui.invoices.pay.mustAddUp",
+    "x-webPath": "ui.invoices.pay.mustAddUp"
+  },
+  "uiInvoicesPaySave": "存好修改",
+  "@uiInvoicesPaySave": {
+    "description": "Web path: ui.invoices.pay.save",
+    "x-webPath": "ui.invoices.pay.save"
+  },
+  "uiInvoicesPaySaved": "付款與品項分類已存好",
+  "@uiInvoicesPaySaved": {
+    "description": "Web path: ui.invoices.pay.saved",
+    "x-webPath": "ui.invoices.pay.saved"
+  },
   "featuresInvoicesUnknownSeller": "店家未提供",
   "@featuresInvoicesUnknownSeller": {
     "description": "Web path: features.invoices.unknownSeller",
@@ -17116,6 +18019,11 @@
     },
     "x-only": "app"
   },
+  "featuresInvoicesCloseDetail": "關閉發票明細",
+  "@featuresInvoicesCloseDetail": {
+    "description": "Web path: features.invoices.closeDetail",
+    "x-webPath": "features.invoices.closeDetail"
+  },
   "featuresInvoicesInvoiceTotal": "發票總額",
   "@featuresInvoicesInvoiceTotal": {
     "description": "Web path: features.invoices.invoiceTotal",
@@ -17132,6 +18040,21 @@
   "@featuresInvoicesVoucherAmount": {
     "description": "Web path: features.invoices.voucherAmount",
     "x-webPath": "features.invoices.voucherAmount"
+  },
+  "featuresInvoicesTransactionDate": "支出日期",
+  "@featuresInvoicesTransactionDate": {
+    "description": "Web path: features.invoices.transactionDate",
+    "x-webPath": "features.invoices.transactionDate"
+  },
+  "featuresInvoicesNoExpenses": "這天沒有可綁定的支出",
+  "@featuresInvoicesNoExpenses": {
+    "description": "Web path: features.invoices.noExpenses",
+    "x-webPath": "features.invoices.noExpenses"
+  },
+  "featuresInvoicesAllocationMethod": "這張發票的分攤方式",
+  "@featuresInvoicesAllocationMethod": {
+    "description": "Web path: features.invoices.allocationMethod",
+    "x-webPath": "features.invoices.allocationMethod"
   },
   "featuresInvoicesNoItems": "店家未提供品項明細，支出按原交易分類計入。",
   "@featuresInvoicesNoItems": {
@@ -17189,6 +18112,11 @@
   "@uiCoreYesterday": {
     "description": "Web path: ui.core.yesterday",
     "x-webPath": "ui.core.yesterday"
+  },
+  "uiCoreOptional": "選填",
+  "@uiCoreOptional": {
+    "description": "Web path: ui.core.optional",
+    "x-webPath": "ui.core.optional"
   },
   "uiCoreErrorHint": "你的資料都還在，可能是網路或伺服器暫時沒有回應。",
   "@uiCoreErrorHint": {

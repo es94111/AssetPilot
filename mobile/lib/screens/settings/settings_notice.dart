@@ -10,11 +10,14 @@ class SettingNotice extends StatelessWidget {
   const SettingNotice(
     this.text, {
     super.key,
+    this.title,
     this.kind = NoticeKind.warn,
     this.action,
     this.live = false,
   });
 
+  /// 要先看到的重點，寫成粗體。
+  final String? title;
   final String text;
   final NoticeKind kind;
   final Widget? action;
@@ -53,7 +56,19 @@ class SettingNotice extends StatelessWidget {
                 Semantics(
                   container: true,
                   liveRegion: live,
-                  child: Text(text, style: ApType.body.copyWith(color: p.text)),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        if (title case final title?)
+                          TextSpan(
+                            text: text.isEmpty ? title : '$title\n',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        TextSpan(text: text),
+                      ],
+                    ),
+                    style: ApType.body.copyWith(color: p.text),
+                  ),
                 ),
                 if (action != null) ...[const SizedBox(height: 8), action!],
               ],

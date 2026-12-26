@@ -2969,6 +2969,840 @@ abstract class AppLocalizations {
   /// **'可能是固定收支'**
   String get uiRecurringFoundTitle;
 
+  /// Web path: ui.transfer.database.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份整個網站'**
+  String get uiTransferDatabaseTitle;
+
+  /// Web path: ui.transfer.database.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'包含所有使用者、所有帳本。只有超級管理員可以操作。'**
+  String get uiTransferDatabaseHint;
+
+  /// Web path: ui.transfer.database.downloadTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載一份備份'**
+  String get uiTransferDatabaseDownloadTitle;
+
+  /// Web path: ui.transfer.database.downloadHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'檔案用你設的密語加密，忘記密語就打不開。'**
+  String get uiTransferDatabaseDownloadHint;
+
+  /// Web path: ui.transfer.database.restoreTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用備份還原'**
+  String get uiTransferDatabaseRestoreTitle;
+
+  /// Web path: ui.transfer.database.restoreHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'會用備份蓋掉現在的全部資料。可以用 .apb 或舊版的 .sql。'**
+  String get uiTransferDatabaseRestoreHint;
+
+  /// Web path: ui.transfer.database.choose
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇備份檔案'**
+  String get uiTransferDatabaseChoose;
+
+  /// Web path: ui.transfer.database.downloaded
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份下載好了。把檔案和密語分開保管。'**
+  String get uiTransferDatabaseDownloaded;
+
+  /// Web path: ui.transfer.database.downloadOffline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網路中斷，沒有下載成功。連上網路後再試一次。'**
+  String get uiTransferDatabaseDownloadOffline;
+
+  /// Web path: ui.transfer.passphrase.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載整個網站的備份'**
+  String get uiTransferPassphraseDownload;
+
+  /// Web path: ui.transfer.passphrase.cloud
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳備份到 MEGA S4'**
+  String get uiTransferPassphraseCloud;
+
+  /// Web path: ui.transfer.passphrase.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先設一組密語來加密備份。以後還原要用同一組，忘記就打不開。'**
+  String get uiTransferPassphraseHint;
+
+  /// Web path: ui.transfer.passphrase.rule
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'至少 16 個字。和備份檔分開保管。'**
+  String get uiTransferPassphraseRule;
+
+  /// Web path: ui.transfer.passphrase.downloadGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載備份'**
+  String get uiTransferPassphraseDownloadGo;
+
+  /// Web path: ui.transfer.passphrase.cloudGo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳備份'**
+  String get uiTransferPassphraseCloudGo;
+
+  /// Web path: ui.transfer.passphrase.downloadWorking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在準備備份，資料多的話要幾分鐘。先留在這一頁。'**
+  String get uiTransferPassphraseDownloadWorking;
+
+  /// Web path: ui.transfer.passphrase.cloudWorking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在上傳，資料多的話要幾分鐘。先留在這一頁。'**
+  String get uiTransferPassphraseCloudWorking;
+
+  /// Web path: ui.transfer.restore.word
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原'**
+  String get uiTransferRestoreWord;
+
+  /// Web path: ui.transfer.restore.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用備份蓋掉整個網站？'**
+  String get uiTransferRestoreTitle;
+
+  /// Web path: ui.transfer.restore.impact
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'所有使用者現在的帳、帳戶、設定都會換成備份當時的內容。備份之後新增或修改的都會不見。'**
+  String get uiTransferRestoreImpact;
+
+  /// Web path: ui.transfer.restore.file
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'要用的備份：'**
+  String get uiTransferRestoreFile;
+
+  /// Web path: ui.transfer.restore.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'開始以前，伺服器會先用下面的密語把現在的資料另存一份副本。'**
+  String get uiTransferRestoreCopy;
+
+  /// Web path: ui.transfer.restore.others
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原期間所有人都不能使用，最久 30 分鐘。'**
+  String get uiTransferRestoreOthers;
+
+  /// Web path: ui.transfer.restore.after
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成後要重新登入。中途失敗時，伺服器會自動換回現在的資料。'**
+  String get uiTransferRestoreAfter;
+
+  /// Web path: ui.transfer.restore.backupFirst
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先下載現在的備份'**
+  String get uiTransferRestoreBackupFirst;
+
+  /// Web path: ui.transfer.restore.oldPassphrase
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'當時備份用的那一組密語。'**
+  String get uiTransferRestoreOldPassphrase;
+
+  /// Web path: ui.transfer.restore.type
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'輸入「{word}」才能繼續'**
+  String uiTransferRestoreType(Object word);
+
+  /// Web path: ui.transfer.restore.go
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原整個網站'**
+  String get uiTransferRestoreGo;
+
+  /// Web path: ui.transfer.restore.identity
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在確認是你本人…'**
+  String get uiTransferRestoreIdentity;
+
+  /// Web path: ui.transfer.restore.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原好了，請重新登入'**
+  String get uiTransferRestoreDone;
+
+  /// Web path: ui.transfer.restore.doneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網站現在是備份當時的內容。'**
+  String get uiTransferRestoreDoneHint;
+
+  /// Web path: ui.transfer.restore.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有還原成功'**
+  String get uiTransferRestoreFailed;
+
+  /// Web path: ui.transfer.mega.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把加密的整站備份放到雲端，主機壞掉時還找得回來。'**
+  String get uiTransferMegaHint;
+
+  /// Web path: ui.transfer.mega.unset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒設定'**
+  String get uiTransferMegaUnset;
+
+  /// Web path: ui.transfer.mega.missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還少 {count} 項設定，補齊以後才能上傳。'**
+  String uiTransferMegaMissing(Object count);
+
+  /// Web path: ui.transfer.mega.upload
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳一份備份'**
+  String get uiTransferMegaUpload;
+
+  /// Web path: ui.transfer.mega.readOnly
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只有超級管理員可以上傳或更改設定。'**
+  String get uiTransferMegaReadOnly;
+
+  /// Web path: ui.transfer.mega.keepKey
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'留空就沿用原本的。'**
+  String get uiTransferMegaKeepKey;
+
+  /// Web path: ui.transfer.mega.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'存好設定，馬上生效。'**
+  String get uiTransferMegaSaved;
+
+  /// Web path: ui.transfer.mega.unsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有上傳完成。到 MEGA S4 看有沒有剛剛這個時間的檔案；沒有的話再上傳一次，多一份也不影響舊的。'**
+  String get uiTransferMegaUnsure;
+
+  /// Web path: ui.transfer.mega.saveUnknown
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好，現在也讀不到設定。連上網路後重新整理，看上面的設定和你填的一不一樣。'**
+  String get uiTransferMegaSaveUnknown;
+
+  /// Web path: ui.transfer.restic.hint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器自動定期備份整個網站，不必有人在旁邊。'**
+  String get uiTransferResticHint;
+
+  /// Web path: ui.transfer.restic.never
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒備份過'**
+  String get uiTransferResticNever;
+
+  /// Web path: ui.transfer.restic.running
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在備份，可以離開這一頁，伺服器會繼續做完。'**
+  String get uiTransferResticRunning;
+
+  /// Web path: ui.transfer.restic.queued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經排進去，輪到就會開始。可以離開這一頁。'**
+  String get uiTransferResticQueued;
+
+  /// Web path: ui.transfer.restic.notReady
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'主機還沒有準備好備份的位置和密語，要先由管理主機的人設定。'**
+  String get uiTransferResticNotReady;
+
+  /// Web path: ui.transfer.restic.minimumHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'超過天數的會刪除，但至少留這麼多份。'**
+  String get uiTransferResticMinimumHint;
+
+  /// Web path: ui.transfer.restic.loadFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'讀不到備份狀態，每十秒會自動再試。'**
+  String get uiTransferResticLoadFailed;
+
+  /// Web path: ui.transfer.restic.stale
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更新不到最新狀態，下面是上次讀到的。每十秒會自動再試。'**
+  String get uiTransferResticStale;
+
+  /// Web path: ui.transfer.restic.saveUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。連上網路後重新整理，看看條件是不是你填的。'**
+  String get uiTransferResticSaveUnsure;
+
+  /// Web path: ui.transfer.restic.notSaved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器現在還是原本的條件，可能沒有存好。再存一次。'**
+  String get uiTransferResticNotSaved;
+
+  /// Web path: ui.transfer.restic.startUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有排進去。上面的狀態會自動更新，沒有變成「等待執行」或「備份中」再按一次。'**
+  String get uiTransferResticStartUnsure;
+
+  /// Web path: ui.appBackup.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原好了'**
+  String get uiAppBackupDone;
+
+  /// Web path: ui.appBackup.uploading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在上傳備份。傳完以前不要關掉 App，否則會取消。'**
+  String get uiAppBackupUploading;
+
+  /// Web path: ui.appBackup.handling
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份傳完了，伺服器正在還原，最久 30 分鐘。'**
+  String get uiAppBackupHandling;
+
+  /// Web path: ui.appBackup.stay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'送出以後讓 App 開著，不要切到別的 App，也不要關掉螢幕。'**
+  String get uiAppBackupStay;
+
+  /// Web path: ui.appBackup.got
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經收到 {size}。'**
+  String uiAppBackupGot(Object size);
+
+  /// Web path: ui.appBackup.sent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已經傳了 {sent}，共 {total}。'**
+  String uiAppBackupSent(Object sent, Object total);
+
+  /// Web path: ui.appBackup.notKept
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你沒有選存放的位置，備份沒有留下來。要留一份就再下載一次。'**
+  String get uiAppBackupNotKept;
+
+  /// Web path: ui.appBackup.notABackup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收到的不是備份檔，所以沒有存下來。可能是公共 Wi-Fi 要先登入，連好以後再試一次。'**
+  String get uiAppBackupNotABackup;
+
+  /// Web path: ui.appBackup.notSent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'連不上伺服器，還沒有開始。連上網路後再試一次。'**
+  String get uiAppBackupNotSent;
+
+  /// Web path: ui.appBackup.sending
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原還在進行，先不要再還原一次。'**
+  String get uiAppBackupSending;
+
+  /// Web path: ui.appBackup.checking
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到伺服器的回應，不確定有沒有還原完成。正在向伺服器查結果，先不要再還原一次。'**
+  String get uiAppBackupChecking;
+
+  /// Web path: ui.appBackup.paused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器現在暫停使用，可能還在還原。先不要再還原一次，有結果會寫在這裡。'**
+  String get uiAppBackupPaused;
+
+  /// Web path: ui.appBackup.unreachable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在連不上伺服器，查不到有沒有還原完成。先不要再還原一次，連上後會自動再查。'**
+  String get uiAppBackupUnreachable;
+
+  /// Web path: ui.appBackup.checkNow
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在查'**
+  String get uiAppBackupCheckNow;
+
+  /// Web path: ui.appBackup.noTrace
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器沒有這次還原的紀錄，現在也沒有在還原，可能沒有開始。先看看資料是不是備份當時的內容，再決定要不要重來。'**
+  String get uiAppBackupNoTrace;
+
+  /// Web path: ui.appBackup.undone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中途失敗，已經換回還原前的資料。'**
+  String get uiAppBackupUndone;
+
+  /// Web path: ui.appBackup.stuck
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。'**
+  String get uiAppBackupStuck;
+
+  /// Web path: ui.appBackup.incomplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。'**
+  String get uiAppBackupIncomplete;
+
+  /// Web path: ui.appBackup.wrongPhrase
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'密語不對或檔案不完整，所以沒有還原，資料沒有改變。'**
+  String get uiAppBackupWrongPhrase;
+
+  /// Web path: ui.appBackup.refused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'伺服器沒有接受這次還原，資料沒有改變。'**
+  String get uiAppBackupRefused;
+
+  /// Web path: ui.appBackup.signedOut
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入失效了，可能是網站已經還原完成。重新登入後再打開備份的畫面看結果。'**
+  String get uiAppBackupSignedOut;
+
+  /// Web path: ui.appBackup.editRestic
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改備份條件'**
+  String get uiAppBackupEditRestic;
+
+  /// Web path: ui.appBackup.wrongDays
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填 1 到 3,650 的整數。'**
+  String get uiAppBackupWrongDays;
+
+  /// Web path: ui.appBackup.wrongLeast
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填 8 到 10,000 的整數。'**
+  String get uiAppBackupWrongLeast;
+
+  /// Web path: ui.appBackup.megaUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有存好。伺服器現在的設定是：{now}。和你填的不同就再存一次。金鑰不會顯示，改過金鑰的話請再存一次。'**
+  String uiAppBackupMegaUnsure(Object now);
+
+  /// Web path: features.dataTransfer.messages.dbExportFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫備份失敗'**
+  String get featuresDataTransferMessagesDbExportFailed;
+
+  /// Web path: features.dataTransfer.messages.dbRestoreFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫還原失敗'**
+  String get featuresDataTransferMessagesDbRestoreFailed;
+
+  /// Web path: features.dataTransfer.messages.uploadedTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已上傳至 {bucket}/{key}'**
+  String featuresDataTransferMessagesUploadedTo(Object bucket, Object key);
+
+  /// Web path: features.dataTransfer.messages.megaBackupFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 備份失敗'**
+  String get featuresDataTransferMessagesMegaBackupFailed;
+
+  /// Web path: features.dataTransfer.messages.saveFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定儲存失敗'**
+  String get featuresDataTransferMessagesSaveFailed;
+
+  /// Web path: features.dataTransfer.restic.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Restic 定期備份'**
+  String get featuresDataTransferResticTitle;
+
+  /// Web path: features.dataTransfer.restic.lastResult
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上次執行'**
+  String get featuresDataTransferResticLastResult;
+
+  /// Web path: features.dataTransfer.restic.lastSuccess
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近成功快照'**
+  String get featuresDataTransferResticLastSuccess;
+
+  /// Web path: features.dataTransfer.restic.nextRun
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下次執行（臺北時間）'**
+  String get featuresDataTransferResticNextRun;
+
+  /// Web path: features.dataTransfer.restic.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'—'**
+  String get featuresDataTransferResticNone;
+
+  /// Web path: features.dataTransfer.restic.status.queued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'等待執行'**
+  String get featuresDataTransferResticStatusQueued;
+
+  /// Web path: features.dataTransfer.restic.status.running
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份中'**
+  String get featuresDataTransferResticStatusRunning;
+
+  /// Web path: features.dataTransfer.restic.status.success
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'成功'**
+  String get featuresDataTransferResticStatusSuccess;
+
+  /// Web path: features.dataTransfer.restic.status.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'失敗'**
+  String get featuresDataTransferResticStatusFailed;
+
+  /// Web path: features.dataTransfer.restic.enabled
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'啟用自動備份'**
+  String get featuresDataTransferResticEnabled;
+
+  /// Web path: features.dataTransfer.restic.interval
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份頻率（臺北時間）'**
+  String get featuresDataTransferResticInterval;
+
+  /// Web path: features.dataTransfer.restic.hours
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每 {count} 小時'**
+  String featuresDataTransferResticHours(Object count);
+
+  /// Web path: features.dataTransfer.restic.retention
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留天數'**
+  String get featuresDataTransferResticRetention;
+
+  /// Web path: features.dataTransfer.restic.minimum
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最低保留份數'**
+  String get featuresDataTransferResticMinimum;
+
+  /// Web path: features.dataTransfer.restic.save
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存備份條件'**
+  String get featuresDataTransferResticSave;
+
+  /// Web path: features.dataTransfer.restic.saved
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已儲存備份條件。'**
+  String get featuresDataTransferResticSaved;
+
+  /// Web path: features.dataTransfer.restic.start
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'立即備份'**
+  String get featuresDataTransferResticStart;
+
+  /// Web path: features.dataTransfer.restic.enqueued
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已排入備份。'**
+  String get featuresDataTransferResticEnqueued;
+
+  /// Web path: features.dataTransfer.restic.knownGaps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近成功的快照有 {count} 筆已知歷史缺件，詳情已寫入備份清單。'**
+  String featuresDataTransferResticKnownGaps(Object count);
+
+  /// Web path: features.dataTransfer.restic.maintenanceFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'快照已備份，清理或檢查備份庫時發生錯誤。'**
+  String get featuresDataTransferResticMaintenanceFailed;
+
+  /// Web path: features.dataTransfer.restic.requestFailed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份操作失敗，請查看容器日誌。'**
+  String get featuresDataTransferResticRequestFailed;
+
+  /// Web path: features.dataTransfer.restic.errors.database_connection_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。'**
+  String get featuresDataTransferResticErrorsDatabase_connection_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.database_export_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫匯出失敗，請檢查維護連線及匯出權限。'**
+  String get featuresDataTransferResticErrorsDatabase_export_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.app_data_read_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法完整讀取應用資料目錄。'**
+  String get featuresDataTransferResticErrorsApp_data_read_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_missing
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發現的附件原檔缺失，這次快照未列為成功。'**
+  String get featuresDataTransferResticErrorsAttachment_missing;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_read_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法讀取附件原檔，請檢查照片儲存設定。'**
+  String get featuresDataTransferResticErrorsAttachment_read_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_size_changed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。'**
+  String get featuresDataTransferResticErrorsAttachment_size_changed;
+
+  /// Web path: features.dataTransfer.restic.errors.attachment_decryption_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新發現的照片無法解密，請檢查應用金鑰。'**
+  String get featuresDataTransferResticErrorsAttachment_decryption_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.invalid_known_gaps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已知歷史缺件的部署設定格式錯誤。'**
+  String get featuresDataTransferResticErrorsInvalid_known_gaps;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_unavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'無法完成 MEGA S4 備份庫操作。'**
+  String get featuresDataTransferResticErrorsRepository_unavailable;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_locked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份庫正被其他工作鎖定。'**
+  String get featuresDataTransferResticErrorsRepository_locked;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_credentials_invalid
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份庫密語不正確。'**
+  String get featuresDataTransferResticErrorsRepository_credentials_invalid;
+
+  /// Web path: features.dataTransfer.restic.errors.repository_not_initialized
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 的 Restic 備份庫尚未初始化。'**
+  String get featuresDataTransferResticErrorsRepository_not_initialized;
+
+  /// Web path: features.dataTransfer.restic.errors.restic_unavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'執行環境缺少 Restic。'**
+  String get featuresDataTransferResticErrorsRestic_unavailable;
+
+  /// Web path: features.dataTransfer.restic.errors.snapshot_incomplete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Restic 建立的快照不完整。'**
+  String get featuresDataTransferResticErrorsSnapshot_incomplete;
+
+  /// Web path: features.dataTransfer.restic.errors.snapshot_verification_failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 上的快照或清單驗證失敗。'**
+  String get featuresDataTransferResticErrorsSnapshot_verification_failed;
+
+  /// Web path: features.dataTransfer.restic.errors.restore_in_progress
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'資料庫正在還原，請等還原完成後再備份。'**
+  String get featuresDataTransferResticErrorsRestore_in_progress;
+
+  /// Web path: features.dataTransfer.database.download
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載加密備份'**
+  String get featuresDataTransferDatabaseDownload;
+
+  /// Web path: features.dataTransfer.database.passphraseLabel
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份密語'**
+  String get featuresDataTransferDatabasePassphraseLabel;
+
+  /// Web path: features.dataTransfer.database.passphraseConfirmation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再次輸入密語'**
+  String get featuresDataTransferDatabasePassphraseConfirmation;
+
+  /// Web path: features.dataTransfer.database.passphraseHelp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請使用至少 16 個字元且不超過 1 KiB 的密語。還原時需要原密語，請與備份檔分開保管。'**
+  String get featuresDataTransferDatabasePassphraseHelp;
+
+  /// Web path: features.dataTransfer.database.passphraseMismatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'兩次輸入的密語不一致。'**
+  String get featuresDataTransferDatabasePassphraseMismatch;
+
+  /// Web path: features.dataTransfer.database.legacyPassphraseHelp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請設定一組新密語，保護還原前建立的回復副本。'**
+  String get featuresDataTransferDatabaseLegacyPassphraseHelp;
+
+  /// Web path: features.dataTransfer.database.invalidBackup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。'**
+  String get featuresDataTransferDatabaseInvalidBackup;
+
+  /// Web path: features.dataTransfer.database.uploadTooLarge
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。'**
+  String get featuresDataTransferDatabaseUploadTooLarge;
+
+  /// Web path: features.dataTransfer.database.snapshotLocation
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還原前的加密副本位於 {path}。'**
+  String featuresDataTransferDatabaseSnapshotLocation(Object path);
+
+  /// Web path: features.dataTransfer.mega.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'MEGA S4 雲端備份'**
+  String get featuresDataTransferMegaTitle;
+
+  /// Web path: features.dataTransfer.mega.state
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'狀態：'**
+  String get featuresDataTransferMegaState;
+
+  /// Web path: features.dataTransfer.mega.configured
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已設定'**
+  String get featuresDataTransferMegaConfigured;
+
+  /// Web path: features.dataTransfer.mega.notConfigured
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'尚未完整設定'**
+  String get featuresDataTransferMegaNotConfigured;
+
+  /// Web path: features.dataTransfer.mega.bucket
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Bucket：'**
+  String get featuresDataTransferMegaBucket;
+
+  /// Web path: features.dataTransfer.mega.configure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定'**
+  String get featuresDataTransferMegaConfigure;
+
+  /// Web path: features.dataTransfer.mega.formHelp
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'設定寫入伺服器持久化設定檔，立即生效。金鑰欄位請重新輸入，不會預填。'**
+  String get featuresDataTransferMegaFormHelp;
+
+  /// Web path: features.dataTransfer.mega.bucketName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Bucket 名稱'**
+  String get featuresDataTransferMegaBucketName;
+
+  /// Web path: features.dataTransfer.mega.prefix
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Prefix（選填）'**
+  String get featuresDataTransferMegaPrefix;
+
+  /// Web path: features.dataTransfer.mega.endpoint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Endpoint（選填，留空自動推算）'**
+  String get featuresDataTransferMegaEndpoint;
+
+  /// Web path: features.dataTransfer.mega.saveSettings
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'儲存設定'**
+  String get featuresDataTransferMegaSaveSettings;
+
   /// Web path: features.accounts.typeLabels.securities
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -8329,6 +9163,12 @@ abstract class AppLocalizations {
   /// **'放棄修改'**
   String get uiAdminUndo;
 
+  /// Web path: ui.admin.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'怎麼設定'**
+  String get uiAdminHowTo;
+
   /// Web path: ui.admin.toTransfer
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -8484,6 +9324,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'記帳時附上的照片放在哪裡，以及怎麼保護。'**
   String get uiAdminAboutPhotos;
+
+  /// Web path: ui.admin.about.backup
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看上次備份是什麼時候、有沒有成功。'**
+  String get uiAdminAboutBackup;
 
   /// Web path: ui.admin.about.time
   ///
@@ -9892,6 +10738,12 @@ abstract class AppLocalizations {
     Object failed,
   );
 
+  /// Web path: ui.admin.photos.howTo
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用下面的指令產生一組金鑰，填進主機的環境變數，再重新啟動。金鑰要另外備份，弄丟就打不開照片。'**
+  String get uiAdminPhotosHowTo;
+
   /// Web path: ui.admin.photos.compressTitle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -9956,6 +10808,96 @@ abstract class AppLocalizations {
     Object failed,
     Object size,
   );
+
+  /// Web path: ui.admin.backup.auto
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動備份'**
+  String get uiAdminBackupAuto;
+
+  /// Web path: ui.admin.backup.autoHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 Restic 定時把資料庫和照片加密，存到 MEGA S4。'**
+  String get uiAdminBackupAutoHint;
+
+  /// Web path: ui.admin.backup.autoHidden
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自動備份的狀態只有超級管理員看得到。'**
+  String get uiAdminBackupAutoHidden;
+
+  /// Web path: ui.admin.backup.autoOff
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已設定，但沒有打開'**
+  String get uiAdminBackupAutoOff;
+
+  /// Web path: ui.admin.backup.failed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{time} 那次備份失敗。'**
+  String uiAdminBackupFailed(Object time);
+
+  /// Web path: ui.admin.backup.state
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在'**
+  String get uiAdminBackupState;
+
+  /// Web path: ui.admin.backup.every
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每 {hours} 小時一次'**
+  String uiAdminBackupEvery(Object hours);
+
+  /// Web path: ui.admin.backup.keep
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'保留'**
+  String get uiAdminBackupKeep;
+
+  /// Web path: ui.admin.backup.keepValue
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{days} 天，至少 {count} 份'**
+  String uiAdminBackupKeepValue(Object days, Object count);
+
+  /// Web path: ui.admin.backup.manual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'自己下載或上傳'**
+  String get uiAdminBackupManual;
+
+  /// Web path: ui.admin.backup.manualHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把整個資料庫加密成一個檔案，自己收好，或上傳到 MEGA S4。'**
+  String get uiAdminBackupManualHint;
+
+  /// Web path: ui.admin.backup.lastManual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'最近一次'**
+  String get uiAdminBackupLastManual;
+
+  /// Web path: ui.admin.backup.neverManual
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有紀錄'**
+  String get uiAdminBackupNeverManual;
+
+  /// Web path: ui.admin.backup.byMega
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上傳到 MEGA S4'**
+  String get uiAdminBackupByMega;
+
+  /// Web path: ui.admin.backup.byDownload
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下載'**
+  String get uiAdminBackupByDownload;
 
   /// Web path: ui.admin.keys.purpose.jwt
   ///
@@ -12494,12 +13436,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'這本帳還有其他成員，還沒有刪除。請先移除他們，或把帳本交給別人。'**
   String get uiAppSettingsLedgerHasMembers;
-
-  /// Web path: ui.appAdmin.photosHowTo
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'要先在主機上設定照片金鑰，網頁版的「照片」有步驟。'**
-  String get uiAppAdminPhotosHowTo;
 
   /// Web path: ui.appAdmin.loginsMore
   ///

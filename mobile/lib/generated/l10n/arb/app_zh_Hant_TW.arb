@@ -2679,6 +2679,755 @@
     "description": "Web path: ui.recurring.found.title",
     "x-webPath": "ui.recurring.found.title"
   },
+  "uiTransferDatabaseTitle": "備份整個網站",
+  "@uiTransferDatabaseTitle": {
+    "description": "Web path: ui.transfer.database.title",
+    "x-webPath": "ui.transfer.database.title"
+  },
+  "uiTransferDatabaseHint": "包含所有使用者、所有帳本。只有超級管理員可以操作。",
+  "@uiTransferDatabaseHint": {
+    "description": "Web path: ui.transfer.database.hint",
+    "x-webPath": "ui.transfer.database.hint"
+  },
+  "uiTransferDatabaseDownloadTitle": "下載一份備份",
+  "@uiTransferDatabaseDownloadTitle": {
+    "description": "Web path: ui.transfer.database.downloadTitle",
+    "x-webPath": "ui.transfer.database.downloadTitle"
+  },
+  "uiTransferDatabaseDownloadHint": "檔案用你設的密語加密，忘記密語就打不開。",
+  "@uiTransferDatabaseDownloadHint": {
+    "description": "Web path: ui.transfer.database.downloadHint",
+    "x-webPath": "ui.transfer.database.downloadHint"
+  },
+  "uiTransferDatabaseRestoreTitle": "用備份還原",
+  "@uiTransferDatabaseRestoreTitle": {
+    "description": "Web path: ui.transfer.database.restoreTitle",
+    "x-webPath": "ui.transfer.database.restoreTitle"
+  },
+  "uiTransferDatabaseRestoreHint": "會用備份蓋掉現在的全部資料。可以用 .apb 或舊版的 .sql。",
+  "@uiTransferDatabaseRestoreHint": {
+    "description": "Web path: ui.transfer.database.restoreHint",
+    "x-webPath": "ui.transfer.database.restoreHint"
+  },
+  "uiTransferDatabaseChoose": "選擇備份檔案",
+  "@uiTransferDatabaseChoose": {
+    "description": "Web path: ui.transfer.database.choose",
+    "x-webPath": "ui.transfer.database.choose"
+  },
+  "uiTransferDatabaseDownloaded": "備份下載好了。把檔案和密語分開保管。",
+  "@uiTransferDatabaseDownloaded": {
+    "description": "Web path: ui.transfer.database.downloaded",
+    "x-webPath": "ui.transfer.database.downloaded"
+  },
+  "uiTransferDatabaseDownloadOffline": "網路中斷，沒有下載成功。連上網路後再試一次。",
+  "@uiTransferDatabaseDownloadOffline": {
+    "description": "Web path: ui.transfer.database.downloadOffline",
+    "x-webPath": "ui.transfer.database.downloadOffline"
+  },
+  "uiTransferPassphraseDownload": "下載整個網站的備份",
+  "@uiTransferPassphraseDownload": {
+    "description": "Web path: ui.transfer.passphrase.download",
+    "x-webPath": "ui.transfer.passphrase.download"
+  },
+  "uiTransferPassphraseCloud": "上傳備份到 MEGA S4",
+  "@uiTransferPassphraseCloud": {
+    "description": "Web path: ui.transfer.passphrase.cloud",
+    "x-webPath": "ui.transfer.passphrase.cloud"
+  },
+  "uiTransferPassphraseHint": "先設一組密語來加密備份。以後還原要用同一組，忘記就打不開。",
+  "@uiTransferPassphraseHint": {
+    "description": "Web path: ui.transfer.passphrase.hint",
+    "x-webPath": "ui.transfer.passphrase.hint"
+  },
+  "uiTransferPassphraseRule": "至少 16 個字。和備份檔分開保管。",
+  "@uiTransferPassphraseRule": {
+    "description": "Web path: ui.transfer.passphrase.rule",
+    "x-webPath": "ui.transfer.passphrase.rule"
+  },
+  "uiTransferPassphraseDownloadGo": "下載備份",
+  "@uiTransferPassphraseDownloadGo": {
+    "description": "Web path: ui.transfer.passphrase.downloadGo",
+    "x-webPath": "ui.transfer.passphrase.downloadGo"
+  },
+  "uiTransferPassphraseCloudGo": "上傳備份",
+  "@uiTransferPassphraseCloudGo": {
+    "description": "Web path: ui.transfer.passphrase.cloudGo",
+    "x-webPath": "ui.transfer.passphrase.cloudGo"
+  },
+  "uiTransferPassphraseDownloadWorking": "正在準備備份，資料多的話要幾分鐘。先留在這一頁。",
+  "@uiTransferPassphraseDownloadWorking": {
+    "description": "Web path: ui.transfer.passphrase.downloadWorking",
+    "x-webPath": "ui.transfer.passphrase.downloadWorking"
+  },
+  "uiTransferPassphraseCloudWorking": "正在上傳，資料多的話要幾分鐘。先留在這一頁。",
+  "@uiTransferPassphraseCloudWorking": {
+    "description": "Web path: ui.transfer.passphrase.cloudWorking",
+    "x-webPath": "ui.transfer.passphrase.cloudWorking"
+  },
+  "uiTransferRestoreWord": "還原",
+  "@uiTransferRestoreWord": {
+    "description": "Web path: ui.transfer.restore.word",
+    "x-webPath": "ui.transfer.restore.word"
+  },
+  "uiTransferRestoreTitle": "用備份蓋掉整個網站？",
+  "@uiTransferRestoreTitle": {
+    "description": "Web path: ui.transfer.restore.title",
+    "x-webPath": "ui.transfer.restore.title"
+  },
+  "uiTransferRestoreImpact": "所有使用者現在的帳、帳戶、設定都會換成備份當時的內容。備份之後新增或修改的都會不見。",
+  "@uiTransferRestoreImpact": {
+    "description": "Web path: ui.transfer.restore.impact",
+    "x-webPath": "ui.transfer.restore.impact"
+  },
+  "uiTransferRestoreFile": "要用的備份：",
+  "@uiTransferRestoreFile": {
+    "description": "Web path: ui.transfer.restore.file",
+    "x-webPath": "ui.transfer.restore.file"
+  },
+  "uiTransferRestoreCopy": "開始以前，伺服器會先用下面的密語把現在的資料另存一份副本。",
+  "@uiTransferRestoreCopy": {
+    "description": "Web path: ui.transfer.restore.copy",
+    "x-webPath": "ui.transfer.restore.copy"
+  },
+  "uiTransferRestoreOthers": "還原期間所有人都不能使用，最久 30 分鐘。",
+  "@uiTransferRestoreOthers": {
+    "description": "Web path: ui.transfer.restore.others",
+    "x-webPath": "ui.transfer.restore.others"
+  },
+  "uiTransferRestoreAfter": "完成後要重新登入。中途失敗時，伺服器會自動換回現在的資料。",
+  "@uiTransferRestoreAfter": {
+    "description": "Web path: ui.transfer.restore.after",
+    "x-webPath": "ui.transfer.restore.after"
+  },
+  "uiTransferRestoreBackupFirst": "先下載現在的備份",
+  "@uiTransferRestoreBackupFirst": {
+    "description": "Web path: ui.transfer.restore.backupFirst",
+    "x-webPath": "ui.transfer.restore.backupFirst"
+  },
+  "uiTransferRestoreOldPassphrase": "當時備份用的那一組密語。",
+  "@uiTransferRestoreOldPassphrase": {
+    "description": "Web path: ui.transfer.restore.oldPassphrase",
+    "x-webPath": "ui.transfer.restore.oldPassphrase"
+  },
+  "uiTransferRestoreType": "輸入「{word}」才能繼續",
+  "@uiTransferRestoreType": {
+    "description": "Web path: ui.transfer.restore.type",
+    "x-webPath": "ui.transfer.restore.type",
+    "placeholders": {
+      "word": {}
+    }
+  },
+  "uiTransferRestoreGo": "還原整個網站",
+  "@uiTransferRestoreGo": {
+    "description": "Web path: ui.transfer.restore.go",
+    "x-webPath": "ui.transfer.restore.go"
+  },
+  "uiTransferRestoreIdentity": "正在確認是你本人…",
+  "@uiTransferRestoreIdentity": {
+    "description": "Web path: ui.transfer.restore.identity",
+    "x-webPath": "ui.transfer.restore.identity"
+  },
+  "uiTransferRestoreDone": "還原好了，請重新登入",
+  "@uiTransferRestoreDone": {
+    "description": "Web path: ui.transfer.restore.done",
+    "x-webPath": "ui.transfer.restore.done"
+  },
+  "uiTransferRestoreDoneHint": "網站現在是備份當時的內容。",
+  "@uiTransferRestoreDoneHint": {
+    "description": "Web path: ui.transfer.restore.doneHint",
+    "x-webPath": "ui.transfer.restore.doneHint"
+  },
+  "uiTransferRestoreFailed": "沒有還原成功",
+  "@uiTransferRestoreFailed": {
+    "description": "Web path: ui.transfer.restore.failed",
+    "x-webPath": "ui.transfer.restore.failed"
+  },
+  "uiTransferMegaHint": "把加密的整站備份放到雲端，主機壞掉時還找得回來。",
+  "@uiTransferMegaHint": {
+    "description": "Web path: ui.transfer.mega.hint",
+    "x-webPath": "ui.transfer.mega.hint"
+  },
+  "uiTransferMegaUnset": "還沒設定",
+  "@uiTransferMegaUnset": {
+    "description": "Web path: ui.transfer.mega.unset",
+    "x-webPath": "ui.transfer.mega.unset"
+  },
+  "uiTransferMegaMissing": "還少 {count} 項設定，補齊以後才能上傳。",
+  "@uiTransferMegaMissing": {
+    "description": "Web path: ui.transfer.mega.missing",
+    "x-webPath": "ui.transfer.mega.missing",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiTransferMegaUpload": "上傳一份備份",
+  "@uiTransferMegaUpload": {
+    "description": "Web path: ui.transfer.mega.upload",
+    "x-webPath": "ui.transfer.mega.upload"
+  },
+  "uiTransferMegaReadOnly": "只有超級管理員可以上傳或更改設定。",
+  "@uiTransferMegaReadOnly": {
+    "description": "Web path: ui.transfer.mega.readOnly",
+    "x-webPath": "ui.transfer.mega.readOnly"
+  },
+  "uiTransferMegaKeepKey": "留空就沿用原本的。",
+  "@uiTransferMegaKeepKey": {
+    "description": "Web path: ui.transfer.mega.keepKey",
+    "x-webPath": "ui.transfer.mega.keepKey"
+  },
+  "uiTransferMegaSaved": "存好設定，馬上生效。",
+  "@uiTransferMegaSaved": {
+    "description": "Web path: ui.transfer.mega.saved",
+    "x-webPath": "ui.transfer.mega.saved"
+  },
+  "uiTransferMegaUnsure": "沒收到回應，不確定有沒有上傳完成。到 MEGA S4 看有沒有剛剛這個時間的檔案；沒有的話再上傳一次，多一份也不影響舊的。",
+  "@uiTransferMegaUnsure": {
+    "description": "Web path: ui.transfer.mega.unsure",
+    "x-webPath": "ui.transfer.mega.unsure"
+  },
+  "uiTransferMegaSaveUnknown": "沒收到回應，不確定有沒有存好，現在也讀不到設定。連上網路後重新整理，看上面的設定和你填的一不一樣。",
+  "@uiTransferMegaSaveUnknown": {
+    "description": "Web path: ui.transfer.mega.saveUnknown",
+    "x-webPath": "ui.transfer.mega.saveUnknown"
+  },
+  "uiTransferResticHint": "伺服器自動定期備份整個網站，不必有人在旁邊。",
+  "@uiTransferResticHint": {
+    "description": "Web path: ui.transfer.restic.hint",
+    "x-webPath": "ui.transfer.restic.hint"
+  },
+  "uiTransferResticNever": "還沒備份過",
+  "@uiTransferResticNever": {
+    "description": "Web path: ui.transfer.restic.never",
+    "x-webPath": "ui.transfer.restic.never"
+  },
+  "uiTransferResticRunning": "正在備份，可以離開這一頁，伺服器會繼續做完。",
+  "@uiTransferResticRunning": {
+    "description": "Web path: ui.transfer.restic.running",
+    "x-webPath": "ui.transfer.restic.running"
+  },
+  "uiTransferResticQueued": "已經排進去，輪到就會開始。可以離開這一頁。",
+  "@uiTransferResticQueued": {
+    "description": "Web path: ui.transfer.restic.queued",
+    "x-webPath": "ui.transfer.restic.queued"
+  },
+  "uiTransferResticNotReady": "主機還沒有準備好備份的位置和密語，要先由管理主機的人設定。",
+  "@uiTransferResticNotReady": {
+    "description": "Web path: ui.transfer.restic.notReady",
+    "x-webPath": "ui.transfer.restic.notReady"
+  },
+  "uiTransferResticMinimumHint": "超過天數的會刪除，但至少留這麼多份。",
+  "@uiTransferResticMinimumHint": {
+    "description": "Web path: ui.transfer.restic.minimumHint",
+    "x-webPath": "ui.transfer.restic.minimumHint"
+  },
+  "uiTransferResticLoadFailed": "讀不到備份狀態，每十秒會自動再試。",
+  "@uiTransferResticLoadFailed": {
+    "description": "Web path: ui.transfer.restic.loadFailed",
+    "x-webPath": "ui.transfer.restic.loadFailed"
+  },
+  "uiTransferResticStale": "更新不到最新狀態，下面是上次讀到的。每十秒會自動再試。",
+  "@uiTransferResticStale": {
+    "description": "Web path: ui.transfer.restic.stale",
+    "x-webPath": "ui.transfer.restic.stale"
+  },
+  "uiTransferResticSaveUnsure": "沒收到回應，不確定有沒有存好。連上網路後重新整理，看看條件是不是你填的。",
+  "@uiTransferResticSaveUnsure": {
+    "description": "Web path: ui.transfer.restic.saveUnsure",
+    "x-webPath": "ui.transfer.restic.saveUnsure"
+  },
+  "uiTransferResticNotSaved": "伺服器現在還是原本的條件，可能沒有存好。再存一次。",
+  "@uiTransferResticNotSaved": {
+    "description": "Web path: ui.transfer.restic.notSaved",
+    "x-webPath": "ui.transfer.restic.notSaved"
+  },
+  "uiTransferResticStartUnsure": "沒收到回應，不確定有沒有排進去。上面的狀態會自動更新，沒有變成「等待執行」或「備份中」再按一次。",
+  "@uiTransferResticStartUnsure": {
+    "description": "Web path: ui.transfer.restic.startUnsure",
+    "x-webPath": "ui.transfer.restic.startUnsure"
+  },
+  "uiAppBackupDone": "還原好了",
+  "@uiAppBackupDone": {
+    "description": "Web path: ui.appBackup.done",
+    "x-webPath": "ui.appBackup.done",
+    "x-only": "app"
+  },
+  "uiAppBackupUploading": "正在上傳備份。傳完以前不要關掉 App，否則會取消。",
+  "@uiAppBackupUploading": {
+    "description": "Web path: ui.appBackup.uploading",
+    "x-webPath": "ui.appBackup.uploading",
+    "x-only": "app"
+  },
+  "uiAppBackupHandling": "備份傳完了，伺服器正在還原，最久 30 分鐘。",
+  "@uiAppBackupHandling": {
+    "description": "Web path: ui.appBackup.handling",
+    "x-webPath": "ui.appBackup.handling",
+    "x-only": "app"
+  },
+  "uiAppBackupStay": "送出以後讓 App 開著，不要切到別的 App，也不要關掉螢幕。",
+  "@uiAppBackupStay": {
+    "description": "Web path: ui.appBackup.stay",
+    "x-webPath": "ui.appBackup.stay",
+    "x-only": "app"
+  },
+  "uiAppBackupGot": "已經收到 {size}。",
+  "@uiAppBackupGot": {
+    "description": "Web path: ui.appBackup.got",
+    "x-webPath": "ui.appBackup.got",
+    "x-only": "app",
+    "placeholders": {
+      "size": {}
+    }
+  },
+  "uiAppBackupSent": "已經傳了 {sent}，共 {total}。",
+  "@uiAppBackupSent": {
+    "description": "Web path: ui.appBackup.sent",
+    "x-webPath": "ui.appBackup.sent",
+    "x-only": "app",
+    "placeholders": {
+      "sent": {},
+      "total": {}
+    }
+  },
+  "uiAppBackupNotKept": "你沒有選存放的位置，備份沒有留下來。要留一份就再下載一次。",
+  "@uiAppBackupNotKept": {
+    "description": "Web path: ui.appBackup.notKept",
+    "x-webPath": "ui.appBackup.notKept",
+    "x-only": "app"
+  },
+  "uiAppBackupNotABackup": "收到的不是備份檔，所以沒有存下來。可能是公共 Wi-Fi 要先登入，連好以後再試一次。",
+  "@uiAppBackupNotABackup": {
+    "description": "Web path: ui.appBackup.notABackup",
+    "x-webPath": "ui.appBackup.notABackup",
+    "x-only": "app"
+  },
+  "uiAppBackupNotSent": "連不上伺服器，還沒有開始。連上網路後再試一次。",
+  "@uiAppBackupNotSent": {
+    "description": "Web path: ui.appBackup.notSent",
+    "x-webPath": "ui.appBackup.notSent",
+    "x-only": "app"
+  },
+  "uiAppBackupSending": "還原還在進行，先不要再還原一次。",
+  "@uiAppBackupSending": {
+    "description": "Web path: ui.appBackup.sending",
+    "x-webPath": "ui.appBackup.sending",
+    "x-only": "app"
+  },
+  "uiAppBackupChecking": "沒收到伺服器的回應，不確定有沒有還原完成。正在向伺服器查結果，先不要再還原一次。",
+  "@uiAppBackupChecking": {
+    "description": "Web path: ui.appBackup.checking",
+    "x-webPath": "ui.appBackup.checking",
+    "x-only": "app"
+  },
+  "uiAppBackupPaused": "伺服器現在暫停使用，可能還在還原。先不要再還原一次，有結果會寫在這裡。",
+  "@uiAppBackupPaused": {
+    "description": "Web path: ui.appBackup.paused",
+    "x-webPath": "ui.appBackup.paused",
+    "x-only": "app"
+  },
+  "uiAppBackupUnreachable": "現在連不上伺服器，查不到有沒有還原完成。先不要再還原一次，連上後會自動再查。",
+  "@uiAppBackupUnreachable": {
+    "description": "Web path: ui.appBackup.unreachable",
+    "x-webPath": "ui.appBackup.unreachable",
+    "x-only": "app"
+  },
+  "uiAppBackupCheckNow": "現在查",
+  "@uiAppBackupCheckNow": {
+    "description": "Web path: ui.appBackup.checkNow",
+    "x-webPath": "ui.appBackup.checkNow",
+    "x-only": "app"
+  },
+  "uiAppBackupNoTrace": "伺服器沒有這次還原的紀錄，現在也沒有在還原，可能沒有開始。先看看資料是不是備份當時的內容，再決定要不要重來。",
+  "@uiAppBackupNoTrace": {
+    "description": "Web path: ui.appBackup.noTrace",
+    "x-webPath": "ui.appBackup.noTrace",
+    "x-only": "app"
+  },
+  "uiAppBackupUndone": "中途失敗，已經換回還原前的資料。",
+  "@uiAppBackupUndone": {
+    "description": "Web path: ui.appBackup.undone",
+    "x-webPath": "ui.appBackup.undone",
+    "x-only": "app"
+  },
+  "uiAppBackupStuck": "中途失敗，也無法自動換回來。請管理主機的人用還原前的加密副本復原。",
+  "@uiAppBackupStuck": {
+    "description": "Web path: ui.appBackup.stuck",
+    "x-webPath": "ui.appBackup.stuck",
+    "x-only": "app"
+  },
+  "uiAppBackupIncomplete": "備份沒有傳完，所以沒有還原，資料沒有改變。連上比較穩的網路再試一次。",
+  "@uiAppBackupIncomplete": {
+    "description": "Web path: ui.appBackup.incomplete",
+    "x-webPath": "ui.appBackup.incomplete",
+    "x-only": "app"
+  },
+  "uiAppBackupWrongPhrase": "密語不對或檔案不完整，所以沒有還原，資料沒有改變。",
+  "@uiAppBackupWrongPhrase": {
+    "description": "Web path: ui.appBackup.wrongPhrase",
+    "x-webPath": "ui.appBackup.wrongPhrase",
+    "x-only": "app"
+  },
+  "uiAppBackupRefused": "伺服器沒有接受這次還原，資料沒有改變。",
+  "@uiAppBackupRefused": {
+    "description": "Web path: ui.appBackup.refused",
+    "x-webPath": "ui.appBackup.refused",
+    "x-only": "app"
+  },
+  "uiAppBackupSignedOut": "登入失效了，可能是網站已經還原完成。重新登入後再打開備份的畫面看結果。",
+  "@uiAppBackupSignedOut": {
+    "description": "Web path: ui.appBackup.signedOut",
+    "x-webPath": "ui.appBackup.signedOut",
+    "x-only": "app"
+  },
+  "uiAppBackupEditRestic": "改備份條件",
+  "@uiAppBackupEditRestic": {
+    "description": "Web path: ui.appBackup.editRestic",
+    "x-webPath": "ui.appBackup.editRestic",
+    "x-only": "app"
+  },
+  "uiAppBackupWrongDays": "填 1 到 3,650 的整數。",
+  "@uiAppBackupWrongDays": {
+    "description": "Web path: ui.appBackup.wrongDays",
+    "x-webPath": "ui.appBackup.wrongDays",
+    "x-only": "app"
+  },
+  "uiAppBackupWrongLeast": "填 8 到 10,000 的整數。",
+  "@uiAppBackupWrongLeast": {
+    "description": "Web path: ui.appBackup.wrongLeast",
+    "x-webPath": "ui.appBackup.wrongLeast",
+    "x-only": "app"
+  },
+  "uiAppBackupMegaUnsure": "沒收到回應，不確定有沒有存好。伺服器現在的設定是：{now}。和你填的不同就再存一次。金鑰不會顯示，改過金鑰的話請再存一次。",
+  "@uiAppBackupMegaUnsure": {
+    "description": "Web path: ui.appBackup.megaUnsure",
+    "x-webPath": "ui.appBackup.megaUnsure",
+    "x-only": "app",
+    "placeholders": {
+      "now": {}
+    }
+  },
+  "featuresDataTransferMessagesDbExportFailed": "資料庫備份失敗",
+  "@featuresDataTransferMessagesDbExportFailed": {
+    "description": "Web path: features.dataTransfer.messages.dbExportFailed",
+    "x-webPath": "features.dataTransfer.messages.dbExportFailed"
+  },
+  "featuresDataTransferMessagesDbRestoreFailed": "資料庫還原失敗",
+  "@featuresDataTransferMessagesDbRestoreFailed": {
+    "description": "Web path: features.dataTransfer.messages.dbRestoreFailed",
+    "x-webPath": "features.dataTransfer.messages.dbRestoreFailed"
+  },
+  "featuresDataTransferMessagesUploadedTo": "已上傳至 {bucket}/{key}",
+  "@featuresDataTransferMessagesUploadedTo": {
+    "description": "Web path: features.dataTransfer.messages.uploadedTo",
+    "x-webPath": "features.dataTransfer.messages.uploadedTo",
+    "placeholders": {
+      "bucket": {},
+      "key": {}
+    }
+  },
+  "featuresDataTransferMessagesMegaBackupFailed": "MEGA S4 備份失敗",
+  "@featuresDataTransferMessagesMegaBackupFailed": {
+    "description": "Web path: features.dataTransfer.messages.megaBackupFailed",
+    "x-webPath": "features.dataTransfer.messages.megaBackupFailed"
+  },
+  "featuresDataTransferMessagesSaveFailed": "設定儲存失敗",
+  "@featuresDataTransferMessagesSaveFailed": {
+    "description": "Web path: features.dataTransfer.messages.saveFailed",
+    "x-webPath": "features.dataTransfer.messages.saveFailed"
+  },
+  "featuresDataTransferResticTitle": "Restic 定期備份",
+  "@featuresDataTransferResticTitle": {
+    "description": "Web path: features.dataTransfer.restic.title",
+    "x-webPath": "features.dataTransfer.restic.title"
+  },
+  "featuresDataTransferResticLastResult": "上次執行",
+  "@featuresDataTransferResticLastResult": {
+    "description": "Web path: features.dataTransfer.restic.lastResult",
+    "x-webPath": "features.dataTransfer.restic.lastResult"
+  },
+  "featuresDataTransferResticLastSuccess": "最近成功快照",
+  "@featuresDataTransferResticLastSuccess": {
+    "description": "Web path: features.dataTransfer.restic.lastSuccess",
+    "x-webPath": "features.dataTransfer.restic.lastSuccess"
+  },
+  "featuresDataTransferResticNextRun": "下次執行（臺北時間）",
+  "@featuresDataTransferResticNextRun": {
+    "description": "Web path: features.dataTransfer.restic.nextRun",
+    "x-webPath": "features.dataTransfer.restic.nextRun"
+  },
+  "featuresDataTransferResticNone": "—",
+  "@featuresDataTransferResticNone": {
+    "description": "Web path: features.dataTransfer.restic.none",
+    "x-webPath": "features.dataTransfer.restic.none"
+  },
+  "featuresDataTransferResticStatusQueued": "等待執行",
+  "@featuresDataTransferResticStatusQueued": {
+    "description": "Web path: features.dataTransfer.restic.status.queued",
+    "x-webPath": "features.dataTransfer.restic.status.queued"
+  },
+  "featuresDataTransferResticStatusRunning": "備份中",
+  "@featuresDataTransferResticStatusRunning": {
+    "description": "Web path: features.dataTransfer.restic.status.running",
+    "x-webPath": "features.dataTransfer.restic.status.running"
+  },
+  "featuresDataTransferResticStatusSuccess": "成功",
+  "@featuresDataTransferResticStatusSuccess": {
+    "description": "Web path: features.dataTransfer.restic.status.success",
+    "x-webPath": "features.dataTransfer.restic.status.success"
+  },
+  "featuresDataTransferResticStatusFailed": "失敗",
+  "@featuresDataTransferResticStatusFailed": {
+    "description": "Web path: features.dataTransfer.restic.status.failed",
+    "x-webPath": "features.dataTransfer.restic.status.failed"
+  },
+  "featuresDataTransferResticEnabled": "啟用自動備份",
+  "@featuresDataTransferResticEnabled": {
+    "description": "Web path: features.dataTransfer.restic.enabled",
+    "x-webPath": "features.dataTransfer.restic.enabled"
+  },
+  "featuresDataTransferResticInterval": "備份頻率（臺北時間）",
+  "@featuresDataTransferResticInterval": {
+    "description": "Web path: features.dataTransfer.restic.interval",
+    "x-webPath": "features.dataTransfer.restic.interval"
+  },
+  "featuresDataTransferResticHours": "每 {count} 小時",
+  "@featuresDataTransferResticHours": {
+    "description": "Web path: features.dataTransfer.restic.hours",
+    "x-webPath": "features.dataTransfer.restic.hours",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferResticRetention": "保留天數",
+  "@featuresDataTransferResticRetention": {
+    "description": "Web path: features.dataTransfer.restic.retention",
+    "x-webPath": "features.dataTransfer.restic.retention"
+  },
+  "featuresDataTransferResticMinimum": "最低保留份數",
+  "@featuresDataTransferResticMinimum": {
+    "description": "Web path: features.dataTransfer.restic.minimum",
+    "x-webPath": "features.dataTransfer.restic.minimum"
+  },
+  "featuresDataTransferResticSave": "儲存備份條件",
+  "@featuresDataTransferResticSave": {
+    "description": "Web path: features.dataTransfer.restic.save",
+    "x-webPath": "features.dataTransfer.restic.save"
+  },
+  "featuresDataTransferResticSaved": "已儲存備份條件。",
+  "@featuresDataTransferResticSaved": {
+    "description": "Web path: features.dataTransfer.restic.saved",
+    "x-webPath": "features.dataTransfer.restic.saved"
+  },
+  "featuresDataTransferResticStart": "立即備份",
+  "@featuresDataTransferResticStart": {
+    "description": "Web path: features.dataTransfer.restic.start",
+    "x-webPath": "features.dataTransfer.restic.start"
+  },
+  "featuresDataTransferResticEnqueued": "已排入備份。",
+  "@featuresDataTransferResticEnqueued": {
+    "description": "Web path: features.dataTransfer.restic.enqueued",
+    "x-webPath": "features.dataTransfer.restic.enqueued"
+  },
+  "featuresDataTransferResticKnownGaps": "最近成功的快照有 {count} 筆已知歷史缺件，詳情已寫入備份清單。",
+  "@featuresDataTransferResticKnownGaps": {
+    "description": "Web path: features.dataTransfer.restic.knownGaps",
+    "x-webPath": "features.dataTransfer.restic.knownGaps",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "featuresDataTransferResticMaintenanceFailed": "快照已備份，清理或檢查備份庫時發生錯誤。",
+  "@featuresDataTransferResticMaintenanceFailed": {
+    "description": "Web path: features.dataTransfer.restic.maintenanceFailed",
+    "x-webPath": "features.dataTransfer.restic.maintenanceFailed"
+  },
+  "featuresDataTransferResticRequestFailed": "備份操作失敗，請查看容器日誌。",
+  "@featuresDataTransferResticRequestFailed": {
+    "description": "Web path: features.dataTransfer.restic.requestFailed",
+    "x-webPath": "features.dataTransfer.restic.requestFailed"
+  },
+  "featuresDataTransferResticErrorsDatabase_connection_failed": "無法使用 PostgreSQL 維護連線，請確認 DIRECT_URL 可連線並使用一般連線或 Session pooler。",
+  "@featuresDataTransferResticErrorsDatabase_connection_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.database_connection_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.database_connection_failed"
+  },
+  "featuresDataTransferResticErrorsDatabase_export_failed": "資料庫匯出失敗，請檢查維護連線及匯出權限。",
+  "@featuresDataTransferResticErrorsDatabase_export_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.database_export_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.database_export_failed"
+  },
+  "featuresDataTransferResticErrorsApp_data_read_failed": "無法完整讀取應用資料目錄。",
+  "@featuresDataTransferResticErrorsApp_data_read_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.app_data_read_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.app_data_read_failed"
+  },
+  "featuresDataTransferResticErrorsAttachment_missing": "新發現的附件原檔缺失，這次快照未列為成功。",
+  "@featuresDataTransferResticErrorsAttachment_missing": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_missing",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_missing"
+  },
+  "featuresDataTransferResticErrorsAttachment_read_failed": "無法讀取附件原檔，請檢查照片儲存設定。",
+  "@featuresDataTransferResticErrorsAttachment_read_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_read_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_read_failed"
+  },
+  "featuresDataTransferResticErrorsAttachment_size_changed": "附件大小與資料庫紀錄不符，請確認來源檔案是否在備份期間變更。",
+  "@featuresDataTransferResticErrorsAttachment_size_changed": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_size_changed",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_size_changed"
+  },
+  "featuresDataTransferResticErrorsAttachment_decryption_failed": "新發現的照片無法解密，請檢查應用金鑰。",
+  "@featuresDataTransferResticErrorsAttachment_decryption_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.attachment_decryption_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.attachment_decryption_failed"
+  },
+  "featuresDataTransferResticErrorsInvalid_known_gaps": "已知歷史缺件的部署設定格式錯誤。",
+  "@featuresDataTransferResticErrorsInvalid_known_gaps": {
+    "description": "Web path: features.dataTransfer.restic.errors.invalid_known_gaps",
+    "x-webPath": "features.dataTransfer.restic.errors.invalid_known_gaps"
+  },
+  "featuresDataTransferResticErrorsRepository_unavailable": "無法完成 MEGA S4 備份庫操作。",
+  "@featuresDataTransferResticErrorsRepository_unavailable": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_unavailable",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_unavailable"
+  },
+  "featuresDataTransferResticErrorsRepository_locked": "備份庫正被其他工作鎖定。",
+  "@featuresDataTransferResticErrorsRepository_locked": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_locked",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_locked"
+  },
+  "featuresDataTransferResticErrorsRepository_credentials_invalid": "備份庫密語不正確。",
+  "@featuresDataTransferResticErrorsRepository_credentials_invalid": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_credentials_invalid",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_credentials_invalid"
+  },
+  "featuresDataTransferResticErrorsRepository_not_initialized": "MEGA S4 的 Restic 備份庫尚未初始化。",
+  "@featuresDataTransferResticErrorsRepository_not_initialized": {
+    "description": "Web path: features.dataTransfer.restic.errors.repository_not_initialized",
+    "x-webPath": "features.dataTransfer.restic.errors.repository_not_initialized"
+  },
+  "featuresDataTransferResticErrorsRestic_unavailable": "執行環境缺少 Restic。",
+  "@featuresDataTransferResticErrorsRestic_unavailable": {
+    "description": "Web path: features.dataTransfer.restic.errors.restic_unavailable",
+    "x-webPath": "features.dataTransfer.restic.errors.restic_unavailable"
+  },
+  "featuresDataTransferResticErrorsSnapshot_incomplete": "Restic 建立的快照不完整。",
+  "@featuresDataTransferResticErrorsSnapshot_incomplete": {
+    "description": "Web path: features.dataTransfer.restic.errors.snapshot_incomplete",
+    "x-webPath": "features.dataTransfer.restic.errors.snapshot_incomplete"
+  },
+  "featuresDataTransferResticErrorsSnapshot_verification_failed": "MEGA S4 上的快照或清單驗證失敗。",
+  "@featuresDataTransferResticErrorsSnapshot_verification_failed": {
+    "description": "Web path: features.dataTransfer.restic.errors.snapshot_verification_failed",
+    "x-webPath": "features.dataTransfer.restic.errors.snapshot_verification_failed"
+  },
+  "featuresDataTransferResticErrorsRestore_in_progress": "資料庫正在還原，請等還原完成後再備份。",
+  "@featuresDataTransferResticErrorsRestore_in_progress": {
+    "description": "Web path: features.dataTransfer.restic.errors.restore_in_progress",
+    "x-webPath": "features.dataTransfer.restic.errors.restore_in_progress"
+  },
+  "featuresDataTransferDatabaseDownload": "下載加密備份",
+  "@featuresDataTransferDatabaseDownload": {
+    "description": "Web path: features.dataTransfer.database.download",
+    "x-webPath": "features.dataTransfer.database.download"
+  },
+  "featuresDataTransferDatabasePassphraseLabel": "備份密語",
+  "@featuresDataTransferDatabasePassphraseLabel": {
+    "description": "Web path: features.dataTransfer.database.passphraseLabel",
+    "x-webPath": "features.dataTransfer.database.passphraseLabel"
+  },
+  "featuresDataTransferDatabasePassphraseConfirmation": "再次輸入密語",
+  "@featuresDataTransferDatabasePassphraseConfirmation": {
+    "description": "Web path: features.dataTransfer.database.passphraseConfirmation",
+    "x-webPath": "features.dataTransfer.database.passphraseConfirmation"
+  },
+  "featuresDataTransferDatabasePassphraseHelp": "請使用至少 16 個字元且不超過 1 KiB 的密語。還原時需要原密語，請與備份檔分開保管。",
+  "@featuresDataTransferDatabasePassphraseHelp": {
+    "description": "Web path: features.dataTransfer.database.passphraseHelp",
+    "x-webPath": "features.dataTransfer.database.passphraseHelp"
+  },
+  "featuresDataTransferDatabasePassphraseMismatch": "兩次輸入的密語不一致。",
+  "@featuresDataTransferDatabasePassphraseMismatch": {
+    "description": "Web path: features.dataTransfer.database.passphraseMismatch",
+    "x-webPath": "features.dataTransfer.database.passphraseMismatch"
+  },
+  "featuresDataTransferDatabaseLegacyPassphraseHelp": "請設定一組新密語，保護還原前建立的回復副本。",
+  "@featuresDataTransferDatabaseLegacyPassphraseHelp": {
+    "description": "Web path: features.dataTransfer.database.legacyPassphraseHelp",
+    "x-webPath": "features.dataTransfer.database.legacyPassphraseHelp"
+  },
+  "featuresDataTransferDatabaseInvalidBackup": "請選擇完整且支援的 AssetPilot .apb 或 .sql 備份檔。",
+  "@featuresDataTransferDatabaseInvalidBackup": {
+    "description": "Web path: features.dataTransfer.database.invalidBackup",
+    "x-webPath": "features.dataTransfer.database.invalidBackup"
+  },
+  "featuresDataTransferDatabaseUploadTooLarge": "備份大小超過上限。SQL 上限為 200 MiB，部署的上傳限制可能更低。",
+  "@featuresDataTransferDatabaseUploadTooLarge": {
+    "description": "Web path: features.dataTransfer.database.uploadTooLarge",
+    "x-webPath": "features.dataTransfer.database.uploadTooLarge"
+  },
+  "featuresDataTransferDatabaseSnapshotLocation": "還原前的加密副本位於 {path}。",
+  "@featuresDataTransferDatabaseSnapshotLocation": {
+    "description": "Web path: features.dataTransfer.database.snapshotLocation",
+    "x-webPath": "features.dataTransfer.database.snapshotLocation",
+    "placeholders": {
+      "path": {}
+    }
+  },
+  "featuresDataTransferMegaTitle": "MEGA S4 雲端備份",
+  "@featuresDataTransferMegaTitle": {
+    "description": "Web path: features.dataTransfer.mega.title",
+    "x-webPath": "features.dataTransfer.mega.title"
+  },
+  "featuresDataTransferMegaState": "狀態：",
+  "@featuresDataTransferMegaState": {
+    "description": "Web path: features.dataTransfer.mega.state",
+    "x-webPath": "features.dataTransfer.mega.state"
+  },
+  "featuresDataTransferMegaConfigured": "已設定",
+  "@featuresDataTransferMegaConfigured": {
+    "description": "Web path: features.dataTransfer.mega.configured",
+    "x-webPath": "features.dataTransfer.mega.configured"
+  },
+  "featuresDataTransferMegaNotConfigured": "尚未完整設定",
+  "@featuresDataTransferMegaNotConfigured": {
+    "description": "Web path: features.dataTransfer.mega.notConfigured",
+    "x-webPath": "features.dataTransfer.mega.notConfigured"
+  },
+  "featuresDataTransferMegaBucket": "Bucket：",
+  "@featuresDataTransferMegaBucket": {
+    "description": "Web path: features.dataTransfer.mega.bucket",
+    "x-webPath": "features.dataTransfer.mega.bucket"
+  },
+  "featuresDataTransferMegaConfigure": "設定",
+  "@featuresDataTransferMegaConfigure": {
+    "description": "Web path: features.dataTransfer.mega.configure",
+    "x-webPath": "features.dataTransfer.mega.configure"
+  },
+  "featuresDataTransferMegaFormHelp": "設定寫入伺服器持久化設定檔，立即生效。金鑰欄位請重新輸入，不會預填。",
+  "@featuresDataTransferMegaFormHelp": {
+    "description": "Web path: features.dataTransfer.mega.formHelp",
+    "x-webPath": "features.dataTransfer.mega.formHelp"
+  },
+  "featuresDataTransferMegaBucketName": "Bucket 名稱",
+  "@featuresDataTransferMegaBucketName": {
+    "description": "Web path: features.dataTransfer.mega.bucketName",
+    "x-webPath": "features.dataTransfer.mega.bucketName"
+  },
+  "featuresDataTransferMegaPrefix": "Prefix（選填）",
+  "@featuresDataTransferMegaPrefix": {
+    "description": "Web path: features.dataTransfer.mega.prefix",
+    "x-webPath": "features.dataTransfer.mega.prefix"
+  },
+  "featuresDataTransferMegaEndpoint": "Endpoint（選填，留空自動推算）",
+  "@featuresDataTransferMegaEndpoint": {
+    "description": "Web path: features.dataTransfer.mega.endpoint",
+    "x-webPath": "features.dataTransfer.mega.endpoint"
+  },
+  "featuresDataTransferMegaSaveSettings": "儲存設定",
+  "@featuresDataTransferMegaSaveSettings": {
+    "description": "Web path: features.dataTransfer.mega.saveSettings",
+    "x-webPath": "features.dataTransfer.mega.saveSettings"
+  },
   "featuresAccountsTypeLabelsSecurities": "證券帳戶",
   "@featuresAccountsTypeLabelsSecurities": {
     "description": "Web path: features.accounts.typeLabels.securities",
@@ -8727,6 +9476,11 @@
     "description": "Web path: ui.admin.undo",
     "x-webPath": "ui.admin.undo"
   },
+  "uiAdminHowTo": "怎麼設定",
+  "@uiAdminHowTo": {
+    "description": "Web path: ui.admin.howTo",
+    "x-webPath": "ui.admin.howTo"
+  },
   "uiAdminToTransfer": "到匯入匯出",
   "@uiAdminToTransfer": {
     "description": "Web path: ui.admin.toTransfer",
@@ -8856,6 +9610,11 @@
   "@uiAdminAboutPhotos": {
     "description": "Web path: ui.admin.about.photos",
     "x-webPath": "ui.admin.about.photos"
+  },
+  "uiAdminAboutBackup": "看上次備份是什麼時候、有沒有成功。",
+  "@uiAdminAboutBackup": {
+    "description": "Web path: ui.admin.about.backup",
+    "x-webPath": "ui.admin.about.backup"
   },
   "uiAdminAboutTime": "時鐘差太多，登入和 Passkey 可能會失敗。",
   "@uiAdminAboutTime": {
@@ -10185,6 +10944,11 @@
       "failed": {}
     }
   },
+  "uiAdminPhotosHowTo": "用下面的指令產生一組金鑰，填進主機的環境變數，再重新啟動。金鑰要另外備份，弄丟就打不開照片。",
+  "@uiAdminPhotosHowTo": {
+    "description": "Web path: ui.admin.photos.howTo",
+    "x-webPath": "ui.admin.photos.howTo"
+  },
   "uiAdminPhotosCompressTitle": "壓縮雲端上的照片",
   "@uiAdminPhotosCompressTitle": {
     "description": "Web path: ui.admin.photos.compressTitle",
@@ -10242,6 +11006,91 @@
       "failed": {},
       "size": {}
     }
+  },
+  "uiAdminBackupAuto": "自動備份",
+  "@uiAdminBackupAuto": {
+    "description": "Web path: ui.admin.backup.auto",
+    "x-webPath": "ui.admin.backup.auto"
+  },
+  "uiAdminBackupAutoHint": "用 Restic 定時把資料庫和照片加密，存到 MEGA S4。",
+  "@uiAdminBackupAutoHint": {
+    "description": "Web path: ui.admin.backup.autoHint",
+    "x-webPath": "ui.admin.backup.autoHint"
+  },
+  "uiAdminBackupAutoHidden": "自動備份的狀態只有超級管理員看得到。",
+  "@uiAdminBackupAutoHidden": {
+    "description": "Web path: ui.admin.backup.autoHidden",
+    "x-webPath": "ui.admin.backup.autoHidden"
+  },
+  "uiAdminBackupAutoOff": "已設定，但沒有打開",
+  "@uiAdminBackupAutoOff": {
+    "description": "Web path: ui.admin.backup.autoOff",
+    "x-webPath": "ui.admin.backup.autoOff"
+  },
+  "uiAdminBackupFailed": "{time} 那次備份失敗。",
+  "@uiAdminBackupFailed": {
+    "description": "Web path: ui.admin.backup.failed",
+    "x-webPath": "ui.admin.backup.failed",
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "uiAdminBackupState": "現在",
+  "@uiAdminBackupState": {
+    "description": "Web path: ui.admin.backup.state",
+    "x-webPath": "ui.admin.backup.state"
+  },
+  "uiAdminBackupEvery": "每 {hours} 小時一次",
+  "@uiAdminBackupEvery": {
+    "description": "Web path: ui.admin.backup.every",
+    "x-webPath": "ui.admin.backup.every",
+    "placeholders": {
+      "hours": {}
+    }
+  },
+  "uiAdminBackupKeep": "保留",
+  "@uiAdminBackupKeep": {
+    "description": "Web path: ui.admin.backup.keep",
+    "x-webPath": "ui.admin.backup.keep"
+  },
+  "uiAdminBackupKeepValue": "{days} 天，至少 {count} 份",
+  "@uiAdminBackupKeepValue": {
+    "description": "Web path: ui.admin.backup.keepValue",
+    "x-webPath": "ui.admin.backup.keepValue",
+    "placeholders": {
+      "days": {},
+      "count": {}
+    }
+  },
+  "uiAdminBackupManual": "自己下載或上傳",
+  "@uiAdminBackupManual": {
+    "description": "Web path: ui.admin.backup.manual",
+    "x-webPath": "ui.admin.backup.manual"
+  },
+  "uiAdminBackupManualHint": "把整個資料庫加密成一個檔案，自己收好，或上傳到 MEGA S4。",
+  "@uiAdminBackupManualHint": {
+    "description": "Web path: ui.admin.backup.manualHint",
+    "x-webPath": "ui.admin.backup.manualHint"
+  },
+  "uiAdminBackupLastManual": "最近一次",
+  "@uiAdminBackupLastManual": {
+    "description": "Web path: ui.admin.backup.lastManual",
+    "x-webPath": "ui.admin.backup.lastManual"
+  },
+  "uiAdminBackupNeverManual": "沒有紀錄",
+  "@uiAdminBackupNeverManual": {
+    "description": "Web path: ui.admin.backup.neverManual",
+    "x-webPath": "ui.admin.backup.neverManual"
+  },
+  "uiAdminBackupByMega": "上傳到 MEGA S4",
+  "@uiAdminBackupByMega": {
+    "description": "Web path: ui.admin.backup.byMega",
+    "x-webPath": "ui.admin.backup.byMega"
+  },
+  "uiAdminBackupByDownload": "下載",
+  "@uiAdminBackupByDownload": {
+    "description": "Web path: ui.admin.backup.byDownload",
+    "x-webPath": "ui.admin.backup.byDownload"
   },
   "uiAdminKeysPurposeJwt": "登入",
   "@uiAdminKeysPurposeJwt": {
@@ -12802,12 +13651,6 @@
   "@uiAppSettingsLedgerHasMembers": {
     "description": "Web path: ui.appSettings.ledgerHasMembers",
     "x-webPath": "ui.appSettings.ledgerHasMembers",
-    "x-only": "app"
-  },
-  "uiAppAdminPhotosHowTo": "要先在主機上設定照片金鑰，網頁版的「照片」有步驟。",
-  "@uiAppAdminPhotosHowTo": {
-    "description": "Web path: ui.appAdmin.photosHowTo",
-    "x-webPath": "ui.appAdmin.photosHowTo",
     "x-only": "app"
   },
   "uiAppAdminLoginsMore": "更多",

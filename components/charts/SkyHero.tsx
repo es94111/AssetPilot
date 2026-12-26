@@ -91,7 +91,7 @@ function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = fals
   const input: RouteInput = {
     days: data.daysInMonth, daily: data.daily, previousDaily: data.previousDaily, current,
     // 先記好的未來支出和固定支出一樣，還沒到那一天，但已經不能花了。
-    budget: budget && { ...budget, fixedLeft: budget.fixedLeft + (data.expenseAfterToday ?? 0) },
+    budget, later: data.expenseAfterToday,
     planned: data.upcoming?.items.filter((i) => i.kind === 'recurring' && i.type === 'expense' && i.date.startsWith(data.yearMonth)).map((i) => ({ day: Number(i.date.slice(8, 10)), amount: i.amount })),
   };
   const { status, excess } = budgetStatus(data);

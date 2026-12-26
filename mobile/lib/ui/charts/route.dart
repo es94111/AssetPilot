@@ -382,8 +382,13 @@ class _ApRouteState extends State<ApRoute> {
           (trKey('uiChartIncome'), _money(income), false),
       ] else ...[
         if (fixed > 0) (trKey('uiAppChartKept'), _money(fixed), false),
-        if (data.over)
-          (trKey('uiAppChartExceeded'), _money(data.spent - data.limit!), true)
+        // 包含先記好的，和主數字同一個判斷。
+        if (data.spent + data.later > data.limit!)
+          (
+            trKey('uiAppChartExceeded'),
+            _money(data.spent + data.later - data.limit!),
+            true,
+          )
         else if (left < 0)
           (trKey('uiAppChartWillExceed'), _money(-left), true)
         else if (wide || fixed <= 0)

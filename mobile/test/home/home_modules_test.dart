@@ -162,6 +162,28 @@ void main() {
     expect(find.text('還能花 4,763'), findsOneWidget);
   });
 
+  testWidgets('先記好的支出已經超出預算：圖上和主數字是同一個金額', (tester) async {
+    server.home['expense'] = 40237;
+    server.home['expenseAfterToday'] = 5000;
+    for (final total in [30000, 40000]) {
+      server.home['budget'] = {
+        'total': total,
+        'fixedLeft': 1200,
+        'left': total - 40237 - 1200,
+        'perDay': null,
+      };
+      await open(tester);
+      expect(find.text(trKey('uiRouteOverTitle')), findsOneWidget);
+      // 標在飛機旁邊，畫在圖上，所以看報讀的那句話。
+      final said = '超出預算 ${formatMoney(40237 - total)}';
+      expect(
+        find.bySemanticsLabel(RegExp('${RegExp.escape(said)}(，|\$)')),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('接下來 7 天只列三筆，其他寫還有幾筆', (tester) async {
     server.home['upcoming'] = {
       'days': 7,

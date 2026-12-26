@@ -62,6 +62,23 @@ test('先記好的未來支出會超過預算：說預計超出，不寫「還�
   await expect(main.getByText(/還能花/)).toHaveCount(0);
 });
 
+test('先記好的未來支出已經超過預算：圖上的標籤和主數字是同一個金額', async ({ authedPage: page }) => {
+  await page.route('**/api/home', async (route) => {
+    const reply = await route.fetch(), home = await reply.json();
+    Object.assign(home, {
+      yearMonth: '2026-12', current: true, daysInMonth: 31, daysLeft: 8, daily: Array(24).fill(100), expense: 9400, expenseAfterToday: 7000,
+      budget: { total: 9000, fixedLeft: 500, left: -900, perDay: null },
+    });
+    await route.fulfill({ response: reply, json: home });
+  });
+  await page.goto('/dashboard');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: '本月超出' })).toBeVisible();
+  await expect(main.getByText('NT$400', { exact: true })).toBeVisible();
+  await expect(main.getByText('超出 400', { exact: true })).toBeVisible();
+  await expect(main.getByText('超出 900')).toHaveCount(0);
+});
+
 test('整本帳都沒有紀錄時，交易頁只有一張大卡；別的月份有紀錄就說這個月沒有', async ({ authedPage: page, testUser }) => {
   await page.clock.setFixedTime(NOW);
   await page.goto('/finance/transactions');

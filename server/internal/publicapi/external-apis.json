@@ -45,6 +45,15 @@
     "category": "data"
   },
   {
+    "name": "發票存摺（Invos）",
+    "description": "您連上後，用您提供的唯讀金鑰取得電子發票。",
+    "url": "https://apps.apple.com/app/id1276986959",
+    "attribution": null,
+    "supportsFree": true,
+    "supportsPaid": false,
+    "category": "data"
+  },
+  {
     "name": "Google Identity Services",
     "description": "選用的 Google 登入與帳號綁定。",
     "url": "https://developers.google.com/identity/gsi/web",

@@ -71,7 +71,7 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
         type: "ul",
         items: [
           "輸入真實、準確的財務資料，並自行負責輸入資料的正確性。",
-          "可定期從設定頁匯出 CSV 或個人加密搬遷檔，留存自己可匯出的資料。",
+          "可定期從設定頁匯出 CSV、Excel 或個人資料包，留存自己可匯出的資料。個人資料包沒有加密，請妥善保管。",
           "遵守適用法律法規，不將本服務用於任何非法目的。",
           "不干擾其他使用者的正常使用。",
         ],
@@ -111,7 +111,7 @@ const zhTermsSections: LegalDocumentContent["sections"] = [
       { type: "h3", text: "資料可攜性" },
       {
         type: "p",
-        text: "可在資料匯出頁取得支援的 CSV 資料，或使用個人加密搬遷檔搬移個人資料。整庫備份由具備權限的管理員操作。",
+        text: "可在資料匯出頁取得支援的 CSV 與 Excel 資料，或使用個人資料包搬移個人資料。個人資料包沒有加密，請妥善保管。整庫備份由具備權限的管理員操作。",
       },
       { type: "h3", text: "資料刪除" },
       {
@@ -273,7 +273,7 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
           "帳號驗證：確認身份以保護帳號安全。",
           "功能運作：固定收支、股價同步、匯率更新等自動化功能。",
           "安全防護：偵測異常登入行為。",
-          "資料匯出：依您選擇產生支援的 CSV 或個人加密搬遷檔。具備權限的管理員可另匯出加密整庫備份。",
+          "資料匯出：依您選擇產生支援的 CSV、Excel 或個人資料包，這些檔案沒有加密，請妥善保管。具備權限的管理員可另匯出加密整庫備份。",
         ],
       },
       {
@@ -323,6 +323,7 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
         items: [
           "依市場向臺灣證券交易所、櫃買中心或 Yahoo Finance 查詢股票代號與相關公開市場資料。",
           "匯率同步時會向 exchangerate-api.com 查詢匯率。",
+          "您連上發票存摺後，本站會加密保存您提供的唯讀金鑰，並用它向發票存摺（Invos）取得您的發票。解除連線時刪除金鑰，已經取得的發票會留在帳本。",
           "獲您授權的 MCP 或 API Token 客戶端可依憑證權限讀取財務資料，包括憑證有權存取的共享帳本。",
           "啟用 Webhook 時，訂閱的交易事件會送往您設定的端點。事件資料可能包括金額、日期、帳戶與分類識別碼及備註。",
           "啟用瀏覽器推播後，本站會保存裝置的訂閱資訊，並透過訂閱所指定的推播服務傳送加密提醒。",
@@ -361,6 +362,7 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
           "桌面小工具要顯示的內容，登出時刪除。iPhone 只有本月收支，金額預設遮住；Android 另有帳戶與持股總額、最近幾筆交易和近期提醒。",
           "匯入、匯出與備份用到的檔案只會暫放，用完就刪除。您存到其他地方的檔案由您自行保管。",
           "外觀、排序等顯示偏好，以及目前選擇的帳本。",
+          "常用的分類與帳戶各用了幾次、對帳處理到哪裡，以及還不知道結果的匯入、還原或上傳（檔名、筆數或送出時間）。這些不含金額與備註，登出後仍留在手機。",
         ],
       },
     ],
@@ -373,6 +375,7 @@ const zhPrivacySections: LegalDocumentContent["sections"] = [
         items: [
           "Google Identity Services 用於選用的登入或帳號綁定；Passkey 由本站配合裝置或憑證管理器驗證。",
           "臺灣證券交易所、櫃買中心、Yahoo Finance、exchangerate-api.com 與 IPinfo 用於市場資料、匯率與登入位置查詢。",
+          "發票存摺（Invos）用於取得您連線後的電子發票。",
           "SMTP 與 Resend 用於帳本邀請、報表及測試信。",
           "Google Firebase Cloud Messaging 與 Apple Push Notification service 用於傳送手機 App 的通知。",
           "MEGA S4 用於管理員上傳已加密的整庫備份。",

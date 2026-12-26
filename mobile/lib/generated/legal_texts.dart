@@ -62,7 +62,7 @@ const LegalText legalPrivacy = (
         '帳號驗證：確認身份以保護帳號安全。',
         '功能運作：固定收支、股價同步、匯率更新等自動化功能。',
         '安全防護：偵測異常登入行為。',
-        '資料匯出：依您選擇產生支援的 CSV 或個人加密搬遷檔。具備權限的管理員可另匯出加密整庫備份。',
+        '資料匯出：依您選擇產生支援的 CSV、Excel 或個人資料包，這些檔案沒有加密，請妥善保管。具備權限的管理員可另匯出加密整庫備份。',
       ]),
       (type: 'p', text: '我們不會將您的資料用於廣告投放、行銷分析或任何與服務無關的商業目的。', items: []),
     ]),
@@ -85,6 +85,7 @@ const LegalText legalPrivacy = (
       (type: 'ul', text: '', items: [
         '依市場向臺灣證券交易所、櫃買中心或 Yahoo Finance 查詢股票代號與相關公開市場資料。',
         '匯率同步時會向 exchangerate-api.com 查詢匯率。',
+        '您連上發票存摺後，本站會加密保存您提供的唯讀金鑰，並用它向發票存摺（Invos）取得您的發票。解除連線時刪除金鑰，已經取得的發票會留在帳本。',
         '獲您授權的 MCP 或 API Token 客戶端可依憑證權限讀取財務資料，包括憑證有權存取的共享帳本。',
         '啟用 Webhook 時，訂閱的交易事件會送往您設定的端點。事件資料可能包括金額、日期、帳戶與分類識別碼及備註。',
         '啟用瀏覽器推播後，本站會保存裝置的訂閱資訊，並透過訂閱所指定的推播服務傳送加密提醒。',
@@ -108,12 +109,14 @@ const LegalText legalPrivacy = (
         '桌面小工具要顯示的內容，登出時刪除。iPhone 只有本月收支，金額預設遮住；Android 另有帳戶與持股總額、最近幾筆交易和近期提醒。',
         '匯入、匯出與備份用到的檔案只會暫放，用完就刪除。您存到其他地方的檔案由您自行保管。',
         '外觀、排序等顯示偏好，以及目前選擇的帳本。',
+        '常用的分類與帳戶各用了幾次、對帳處理到哪裡，以及還不知道結果的匯入、還原或上傳（檔名、筆數或送出時間）。這些不含金額與備註，登出後仍留在手機。',
       ]),
     ]),
     (title: '第三方服務整合', blocks: [
       (type: 'ul', text: '', items: [
         'Google Identity Services 用於選用的登入或帳號綁定；Passkey 由本站配合裝置或憑證管理器驗證。',
         '臺灣證券交易所、櫃買中心、Yahoo Finance、exchangerate-api.com 與 IPinfo 用於市場資料、匯率與登入位置查詢。',
+        '發票存摺（Invos）用於取得您連線後的電子發票。',
         'SMTP 與 Resend 用於帳本邀請、報表及測試信。',
         'Google Firebase Cloud Messaging 與 Apple Push Notification service 用於傳送手機 App 的通知。',
         'MEGA S4 用於管理員上傳已加密的整庫備份。',
@@ -153,7 +156,7 @@ const LegalText legalTerms = (
   title: '服務條款',
   subtitle: '使用本服務前，請詳細閱讀以下條款。繼續使用即表示您同意本條款之內容。',
   contents: '目錄',
-  updated: '最後更新日期：2026 年 12 月 24 日',
+  updated: '最後更新日期：2026 年 12 月 26 日',
   sections: [
     (title: '服務說明', blocks: [
       (type: 'p', text: '「AssetPilot」是一款個人財務管理應用程式，提供記帳、預算管理、股票紀錄、報表分析等功能，並以網頁、Android 與 iOS 行動應用程式形式提供。', items: []),
@@ -176,7 +179,7 @@ const LegalText legalTerms = (
       (type: 'p', text: '使用本服務時，您同意：', items: []),
       (type: 'ul', text: '', items: [
         '輸入真實、準確的財務資料，並自行負責輸入資料的正確性。',
-        '可定期從設定頁匯出 CSV 或個人加密搬遷檔，留存自己可匯出的資料。',
+        '可定期從設定頁匯出 CSV、Excel 或個人資料包，留存自己可匯出的資料。個人資料包沒有加密，請妥善保管。',
         '遵守適用法律法規，不將本服務用於任何非法目的。',
         '不干擾其他使用者的正常使用。',
       ]),
@@ -198,7 +201,7 @@ const LegalText legalTerms = (
       (type: 'h3', text: '您的資料', items: []),
       (type: 'p', text: '本服務不主張擁有您提供的財務資料。個人帳本由帳號本人管理；共享帳本的存取、管理及移交依帳本角色與權限而定。', items: []),
       (type: 'h3', text: '資料可攜性', items: []),
-      (type: 'p', text: '可在資料匯出頁取得支援的 CSV 資料，或使用個人加密搬遷檔搬移個人資料。整庫備份由具備權限的管理員操作。', items: []),
+      (type: 'p', text: '可在資料匯出頁取得支援的 CSV 與 Excel 資料，或使用個人資料包搬移個人資料。個人資料包沒有加密，請妥善保管。整庫備份由具備權限的管理員操作。', items: []),
       (type: 'h3', text: '資料刪除', items: []),
       (type: 'p', text: '刪除帳號會移除帳號與個人帳本資料。若您擁有共享帳本，須先將其移交給其他成員；共享帳本及其活動紀錄可供其餘成員依權限存取。請在刪除前匯出所需資料。', items: []),
       (type: 'h3', text: '伺服器儲存', items: []),
@@ -244,6 +247,7 @@ const List<OutsideService> outsideServices = [
   (name: 'TWSE 臺灣證券交易所', description: '查詢上市股價、除權息資料與股票名稱。', url: 'https://openapi.twse.com.tw', attribution: null, category: 'data'),
   (name: 'TPEx 證券櫃檯買賣中心', description: '查詢上櫃股票的報價及歷史行情。', url: 'https://www.tpex.org.tw/', attribution: null, category: 'data'),
   (name: 'Yahoo Finance', description: '查詢美股報價、公司名稱與現金股利。', url: 'https://finance.yahoo.com', attribution: null, category: 'data'),
+  (name: '發票存摺（Invos）', description: '您連上後，用您提供的唯讀金鑰取得電子發票。', url: 'https://apps.apple.com/app/id1276986959', attribution: null, category: 'data'),
   (name: 'Google Identity Services', description: '選用的 Google 登入與帳號綁定。', url: 'https://developers.google.com/identity/gsi/web', attribution: null, category: 'auth'),
   (name: 'SMTP（Nodemailer）', description: '使用部署者設定的 SMTP 伺服器寄送邀請、報表及測試信。', url: 'https://nodemailer.com', attribution: null, category: 'email'),
   (name: 'Resend', description: '透過 Resend 寄送邀請、報表及測試信。', url: 'https://resend.com', attribution: null, category: 'email'),

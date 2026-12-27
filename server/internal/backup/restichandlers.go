@@ -10,6 +10,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/sealed"
 )
 
 type runSummary struct {
@@ -31,6 +32,8 @@ type resticStatus struct {
 	NextRunAt   *int64         `json:"nextRunAt"`
 	LastRun     *runSummary    `json:"lastRun"`
 	LastSuccess *runSummary    `json:"lastSuccess"`
+	// SecretsSealed 代表之後的備份會用備份公鑰替密鑰上鎖，不代表以前的快照也有。
+	SecretsSealed bool `json:"secretsSealed"`
 }
 
 func summaryOf(r *dbq.ResticBackupRun) *runSummary {
@@ -55,6 +58,8 @@ func (s *Service) status(ctx context.Context) (*resticStatus, error) {
 		return nil, err
 	}
 	out := &resticStatus{Configured: s.ResticConfigured(), Settings: settingsOf(row), LastRun: summaryOf(last), LastSuccess: summaryOf(success)}
+	recipient, err := sealed.Recipient(s.d.Env)
+	out.SecretsSealed = recipient != nil && err == nil
 	if out.Configured && row.Enabled {
 		_, next := resticWindow(s.d.NowMS(), row.IntervalHours)
 		out.NextRunAt = &next

@@ -5057,6 +5057,12 @@ abstract class AppLocalizations {
   /// **'已知歷史缺件的部署設定格式錯誤。'**
   String get featuresDataTransferResticErrorsInvalid_known_gaps;
 
+  /// Web path: features.dataTransfer.restic.errors.invalid_backup_recipient
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份公鑰無效，密鑰無法上鎖，所以這次沒有備份。請檢查 ASSETPILOT_BACKUP_RECIPIENT。'**
+  String get featuresDataTransferResticErrorsInvalid_backup_recipient;
+
   /// Web path: features.dataTransfer.restic.errors.repository_unavailable
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -13496,6 +13502,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'{days} 天，至少 {count} 份'**
   String uiAdminBackupKeepValue(Object days, Object count);
+
+  /// Web path: ui.admin.backup.secrets
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'備份裡的密鑰'**
+  String get uiAdminBackupSecrets;
+
+  /// Web path: ui.admin.backup.sealed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'之後的備份會上鎖，要用離線保存的私鑰才打得開'**
+  String get uiAdminBackupSealed;
+
+  /// Web path: ui.admin.backup.unsealed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'不會另外上鎖，知道備份密語就看得到'**
+  String get uiAdminBackupUnsealed;
 
   /// Web path: ui.admin.backup.manual
   ///

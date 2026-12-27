@@ -1,6 +1,35 @@
 {
-  "currentVersion": "8.3.0",
+  "currentVersion": "8.4.0",
   "releases": [
+    {
+      "version": "8.4.0",
+      "date": "2026-12-27",
+      "title": "備份裡的密鑰可以另外上鎖",
+      "type": "improved",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "new",
+          "text": "自動備份可以把網站的密鑰另外上鎖，只有離線保存的私鑰打得開。備份和備份密語一起外流時，對方也拿不到這些密鑰。資料庫的內容仍然由備份密語保護。"
+        },
+        {
+          "tag": "improved",
+          "text": "管理後台的「備份」會說明之後的備份會不會替密鑰上鎖。"
+        },
+        {
+          "tag": "improved",
+          "text": "備份公鑰填錯時，備份會失敗並說明原因，不會改存成沒有上鎖的。"
+        },
+        {
+          "tag": "fixed",
+          "text": "備份被強制中斷以後留在主機上的暫存檔，下一次備份會清掉。"
+        },
+        {
+          "tag": "improved",
+          "text": "自行架設的使用者：沒有設定時，備份和以前一樣。建議設定 ASSETPILOT_BACKUP_RECIPIENT，步驟寫在 README 的環境變數與 Restic 備份說明。"
+        }
+      ]
+    },
     {
       "version": "8.3.0",
       "date": "2026-12-27",

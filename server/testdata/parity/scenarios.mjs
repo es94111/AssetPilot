@@ -293,6 +293,7 @@ const additions = [
   [/^\/api\/goals(\/|$)/, ['/*/savedAtStart', '/savedAtStart']],
   [/^\/api\/(v1\/)?invoices$/, ['/invoices/*/ignored', '/counts/pending']],
   [/^\/api\/(v1\/)?invoices\/[^/]+$/, ['/ignored']],
+  [/^\/api\/database\/restic$/, ['/secretsSealed']],
 ];
 
 // 刻意改變算法的金額，見 PARITY.md。年度月表的資產（0）與負債（2）和首頁的總資產相同，內容由 internal/consistency 核對。

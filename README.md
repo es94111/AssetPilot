@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-8.3.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-8.4.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
@@ -143,6 +143,7 @@ docker compose exec assetpilot assetpilot migrate:export --output=/app/data/asse
 | `rootkek:openbao` | 檢查或更新由 OpenBao 包裝的 Root KEK |
 | `migrate:export`、`migrate:import` | 更換所有金鑰的加密搬遷包，匯入前的副本放在 `/app/data/backups` |
 | `rotate-photo-master-key` | 沒有啟用金鑰環時更換 `PHOTO_MASTER_KEY` |
+| `backup:seal` | 用備份公鑰把資料夾上鎖，給自己寫的備份工作使用，見 [Restic 備份](docs/restic-backup.md#替備份裡的密鑰上鎖) |
 | `healthcheck` | 給 Docker 的健康檢查使用 |
 
 映像裡沒有 shell、Node.js 與套件管理工具。要查看磁碟區的內容時，用另一個容器掛載：`docker run --rm -it --volumes-from assetpilot alpine`。
@@ -377,6 +378,7 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 | `MEGA_S4_*` | 選配 | MEGA S4 雲端備份的 S3 相容 bucket 設定 | — |
 | `TRANSACTION_PHOTO_*` | 選配 | 交易照片本機或 S3 儲存設定 | — |
 | `RECEIPT_OCR_PROVIDER` / `RECEIPT_OCR_ENDPOINT` / `RECEIPT_OCR_API_KEY` | 選配 | 收據 OCR 自動帶入的供應商設定：`http`（自訂 OCR 端點；設定 API Key 時必須使用 HTTPS）或 `ocrspace`（[OCR.space](https://ocr.space/ocrapi)，只需 API Key，可用 `RECEIPT_OCR_LANGUAGE` 指定語言，預設 `cht`）。未設定供應商時維持手動輸入 | — |
+| `ASSETPILOT_BACKUP_RECIPIENT` | 建議 | 備份公鑰（`age1pq1` 開頭）。設定後，Restic 備份裡的密鑰會另外上鎖，只有離線保存的私鑰打得開。[設定步驟](docs/restic-backup.md#替備份裡的密鑰上鎖) | — |
 | `NOTIFICATION_AI_SETTINGS_KEY` | 選配 | 通知辨識 API Key 的加密金鑰。以 `openssl rand -hex 32` 產生，所有伺服器副本使用相同的值，還原資料庫時也需要這把金鑰 | — |
 | `FCM_SERVICE_ACCOUNT` / `FCM_APP_ID` / `FCM_API_KEY` | 選配 | Android App 的通知，見[手機 App 通知](#手機-app-通知) | — |
 | `APNS_KEY` / `APNS_KEY_ID` / `APNS_TEAM_ID` / `APNS_TOPIC` | 選配 | iPhone App 的通知，見[手機 App 通知](#手機-app-通知) | — |

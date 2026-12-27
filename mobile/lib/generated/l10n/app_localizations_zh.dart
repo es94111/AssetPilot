@@ -2808,6 +2808,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '已知歷史缺件的部署設定格式錯誤。';
 
   @override
+  String get featuresDataTransferResticErrorsInvalid_backup_recipient =>
+      '備份公鑰無效，密鑰無法上鎖，所以這次沒有備份。請檢查 ASSETPILOT_BACKUP_RECIPIENT。';
+
+  @override
   String get featuresDataTransferResticErrorsRepository_unavailable =>
       '無法完成 MEGA S4 備份庫操作。';
 
@@ -7723,6 +7727,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String uiAdminBackupKeepValue(Object days, Object count) {
     return '$days 天，至少 $count 份';
   }
+
+  @override
+  String get uiAdminBackupSecrets => '備份裡的密鑰';
+
+  @override
+  String get uiAdminBackupSealed => '之後的備份會上鎖，要用離線保存的私鑰才打得開';
+
+  @override
+  String get uiAdminBackupUnsealed => '不會另外上鎖，知道備份密語就看得到';
 
   @override
   String get uiAdminBackupManual => '自己下載或上傳';
@@ -18123,6 +18136,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '已知歷史缺件的部署設定格式錯誤。';
 
   @override
+  String get featuresDataTransferResticErrorsInvalid_backup_recipient =>
+      '備份公鑰無效，密鑰無法上鎖，所以這次沒有備份。請檢查 ASSETPILOT_BACKUP_RECIPIENT。';
+
+  @override
   String get featuresDataTransferResticErrorsRepository_unavailable =>
       '無法完成 MEGA S4 備份庫操作。';
 
@@ -23038,6 +23055,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String uiAdminBackupKeepValue(Object days, Object count) {
     return '$days 天，至少 $count 份';
   }
+
+  @override
+  String get uiAdminBackupSecrets => '備份裡的密鑰';
+
+  @override
+  String get uiAdminBackupSealed => '之後的備份會上鎖，要用離線保存的私鑰才打得開';
+
+  @override
+  String get uiAdminBackupUnsealed => '不會另外上鎖，知道備份密語就看得到';
 
   @override
   String get uiAdminBackupManual => '自己下載或上傳';

@@ -36,8 +36,8 @@ type command struct {
 	usage string
 	// prepare 只檢查參數，回傳要做的事。參數寫錯時還沒有讀設定，也沒有連上資料庫。
 	prepare func(args []string) (action, error)
-	// bare 給不需要設定檔、金鑰與資料庫的指令，有設定時不使用 prepare。沒有參數。
-	bare func(context.Context, config.Env) error
+	// bare 給不需要設定檔、金鑰與資料庫的指令，有設定時不使用 prepare。
+	bare func(ctx context.Context, env config.Env, args []string) error
 }
 
 type action func(context.Context, *terminal) error
@@ -49,6 +49,7 @@ var commands = map[string]command{
 	"rootkek:openbao":         {usage: rootKEKUsage, prepare: rootKEK},
 	"rotate-photo-master-key": {usage: masterKeyUsage, prepare: rotateMasterKey},
 	"healthcheck":             {usage: healthcheckUsage, bare: healthcheck},
+	"backup:seal":             {usage: sealUsage, bare: seal},
 }
 
 // terminal 是指令執行時用到的東西。
@@ -82,13 +83,7 @@ func runCommand(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		return 2
 	}
 	if cmd.bare != nil {
-		var err error
-		if len(args) > 1 {
-			err = errors.New(cmd.usage)
-		} else {
-			err = cmd.bare(ctx, config.FromOS())
-		}
-		if err != nil {
+		if err := cmd.bare(ctx, config.FromOS(), args[1:]); err != nil {
 			_, _ = fmt.Fprintln(stderr, err)
 			return 1
 		}

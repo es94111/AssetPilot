@@ -33,7 +33,7 @@ func TestHealthcheck(t *testing.T) {
 		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 		defer cancel()
 		// 有設定代理伺服器時也要直接連本機。
-		return healthcheck(ctx, config.FromMap(map[string]string{"HOSTNAME": host, "PORT": port, "HTTP_PROXY": "http://127.0.0.1:1"}))
+		return healthcheck(ctx, config.FromMap(map[string]string{"HOSTNAME": host, "PORT": port, "HTTP_PROXY": "http://127.0.0.1:1"}), nil)
 	}
 	for _, host := range []string{"", "0.0.0.0", "127.0.0.1"} {
 		if err := check(host); err != nil {

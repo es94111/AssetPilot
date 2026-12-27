@@ -126,6 +126,9 @@ String resticErrorWords(Object? code) => switch (code) {
   'invalid_known_gaps' => trKey(
     'featuresDataTransferResticErrorsInvalid_known_gaps',
   ),
+  'invalid_backup_recipient' => trKey(
+    'featuresDataTransferResticErrorsInvalid_backup_recipient',
+  ),
   'repository_unavailable' => trKey(
     'featuresDataTransferResticErrorsRepository_unavailable',
   ),

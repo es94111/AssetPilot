@@ -3,6 +3,7 @@ module github.com/es94111/AssetPilot/server
 go 1.27.5
 
 require (
+	filippo.io/age v1.4.0
 	github.com/cockroachdb/apd/v3 v3.2.3
 	github.com/getsentry/sentry-go v0.50.1
 	github.com/golang-jwt/jwt/v5 v5.4.0
@@ -21,6 +22,7 @@ require (
 )
 
 require (
+	filippo.io/hpke v0.4.0 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
 	github.com/basgys/goxml2json v1.1.1-0.20231018121955-e66ee54ceaad // indirect
 	github.com/buger/jsonparser v1.6.1 // indirect

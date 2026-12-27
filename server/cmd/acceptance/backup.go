@@ -1,16 +1,25 @@
 package main
 
 import (
+	"archive/tar"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"filippo.io/age"
+
+	"github.com/es94111/AssetPilot/server/internal/sealed"
 )
 
 // station 是一套有資料、設定好備份與 S3 照片的網站。
@@ -22,13 +31,29 @@ type station struct {
 	notes  []string
 	mounts []string
 	temp   string // /tmp 用的磁碟區，看得到有沒有殘留的暫存檔
+	// backupKey 是離線保存的備份私鑰，網站只拿得到公鑰。
+	backupKey *age.HybridIdentity
 }
+
+// easyToMiss 是資料目錄裡容易被忘記的機密檔案，內容都是 leftoverSecret。
+var easyToMiss = []string{"SSL/Origin Certificates/server.key", ".env.bak", "assetpilot.apm.key"}
+
+const leftoverSecret = "synthetic-leftover-secret"
 
 func (l *lab) startStation(image string, extra ...string) *station {
 	st := &station{s3: l.startS3(), photos: map[string][]byte{}, temp: l.volume("tmp")}
+	key, err := age.GenerateHybridIdentity()
+	l.must(err, "產生備份私鑰")
+	st.backupKey = key
 	db := l.postgres("postgres", image)
-	st.mounts = []string{"--volume", l.volume("data") + ":/app/data", "--volume", l.volume("uploads") + ":/app/uploads", "--volume", st.temp + ":/tmp"}
-	st.app = l.startApp("app", l.image, db, slices.Concat(st.mounts, st.s3.environment(), extra)...)
+	data := l.volume("data")
+	var plant strings.Builder
+	for _, name := range easyToMiss {
+		fmt.Fprintf(&plant, "mkdir -p \"$(dirname '/data/%[1]s')\" && printf %%s %[2]s > '/data/%[1]s' && ", name, leftoverSecret)
+	}
+	l.docker("run", "--rm", "--network", "none", "--volume", data+":/data", "--entrypoint", "sh", postgres17, "-c", plant.String()+"chown -R 1001:1001 /data")
+	st.mounts = []string{"--volume", data + ":/app/data", "--volume", l.volume("uploads") + ":/app/uploads", "--volume", st.temp + ":/tmp"}
+	st.app = l.startApp("app", l.image, db, slices.Concat(st.mounts, st.s3.environment(), []string{"--env", sealed.RecipientVar + "=" + key.Recipient().String()}, extra)...)
 	st.key = st.setup()
 	st.login(st.key)
 	picture := photo(400)
@@ -266,11 +291,13 @@ func (st *station) restore(snapshotID, image, major string, want map[string]stri
 	tables, rows := l.same("還原後", db.contents("assetpilot"), want, "restic_backup_runs", "restic_backup_settings", "keyring_rotation_instances")
 	l.say("用 %s 還原到空的 PostgreSQL %s，%d 張資料表、%d 筆資料逐表相同", tool, major, tables, rows)
 
-	// 3. 還原應用程式的資料與設定。.env 的內容另外存在 deployment.json。
+	// 3. 解開上鎖的部分，放回同一個資料夾，再還原應用程式的資料與設定。
+	settings := st.unlock(dir)
 	var deployment struct {
 		FileEnvironment map[string]string `json:"fileEnvironment"`
 	}
-	l.must(json.Unmarshal(l.read(filepath.Join(dir, "deployment.json")), &deployment), "解析 deployment.json")
+	l.must(json.Unmarshal(settings, &deployment), "解析 deployment.json")
+	l.check(deployment.FileEnvironment["JWT_SECRET"] != "", "上鎖的設定裡沒有 JWT_SECRET")
 	var env strings.Builder
 	for name, value := range deployment.FileEnvironment {
 		fmt.Fprintf(&env, "%s=%s\n", name, value)
@@ -295,9 +322,77 @@ func (st *station) restore(snapshotID, image, major string, want map[string]stri
 	l.docker("run", "--rm", "--network", "none", "--volume", dir+":/from:ro", "--volume", data+":/data", "--volume", uploads+":/uploads", "--entrypoint", "sh", postgres17,
 		"-c", "cp -a /from/data/. /data/ && mkdir -p /uploads/transaction-photos && cp -a /from/photos/. /uploads/transaction-photos/ && chown -R 1001:1001 /data /uploads")
 	args := append([]string{"--volume", data + ":/app/data", "--volume", uploads + ":/app/uploads"}, st.s3.environment()...)
-	restored := l.startApp("app-restored", l.image, db, append(args, "--env", "MEGA_S4_BUCKET="+isolated)...)
+	args = append(args, "--env", "MEGA_S4_BUCKET="+isolated, "--env", sealed.RecipientVar+"="+st.backupKey.Recipient().String())
+	restored := l.startApp("app-restored", l.image, db, args...)
 	restored.cookie = st.cookie
 	return restored
+}
+
+// unlock 用離線保存的私鑰打開快照裡上鎖的部分，放回同一個資料夾，回傳完整的 deployment.json。
+// 打開之前先確認只有備份密語的人，在整份快照裡都找不到網站的密鑰。
+func (st *station) unlock(dir string) []byte {
+	l, archive := st.l, filepath.Join(dir, "secrets.tar.age")
+	locked, err := age.Decrypt(bytes.NewReader(l.read(archive)), st.backupKey)
+	l.must(err, "打開上鎖的檔案")
+	opened := l.tempDir()
+	for files := tar.NewReader(locked); ; {
+		h, err := files.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		l.must(err, "讀取上鎖的檔案")
+		l.check(filepath.IsLocal(h.Name), "上鎖的檔案有不安全的路徑 %q", h.Name)
+		target := filepath.Join(opened, h.Name)
+		if h.Typeflag == tar.TypeDir {
+			l.must(os.MkdirAll(target, 0o755), "解開資料夾")
+			continue
+		}
+		b, err := io.ReadAll(files)
+		l.must(err, "讀取上鎖的檔案")
+		l.must(errors.Join(os.MkdirAll(filepath.Dir(target), 0o755), os.WriteFile(target, b, 0o644)), "解開檔案")
+	}
+	settings := l.read(filepath.Join(opened, "deployment.json"))
+	var full struct {
+		FileEnvironment map[string]string `json:"fileEnvironment"`
+	}
+	l.must(json.Unmarshal(settings, &full), "解析 deployment.json")
+
+	secrets := []string{leftoverSecret}
+	for _, name := range []string{"JWT_SECRET", "API_TOKEN_ENCRYPTION_KEY", "VAPID_PRIVATE_KEY"} {
+		l.check(full.FileEnvironment[name] != "", "上鎖的設定裡沒有 %s", name)
+		secrets = append(secrets, full.FileEnvironment[name])
+	}
+	count := 0
+	l.must(filepath.WalkDir(dir, func(file string, e fs.DirEntry, err error) error {
+		if err != nil || !e.Type().IsRegular() {
+			return err
+		}
+		count++
+		b := l.read(file)
+		for _, secret := range secrets {
+			l.check(!bytes.Contains(b, []byte(secret)), "%s 看得到密鑰", file)
+		}
+		return nil
+	}), "檢查快照的內容")
+	for _, name := range easyToMiss {
+		l.check(string(l.read(filepath.Join(opened, "data", name))) == leftoverSecret, "解開後的 %s 不對", name)
+	}
+	l.must(filepath.WalkDir(opened, func(file string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		relative, err := filepath.Rel(opened, file)
+		if err != nil {
+			return err
+		}
+		if target := filepath.Join(dir, relative); e.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		} else {
+			return os.WriteFile(target, l.read(file), 0o644)
+		}
+	}), "放回解開的檔案")
+	l.say("沒有私鑰時，快照的 %d 個檔案都看不到登入、API、推播金鑰，也看不到憑證私鑰與舊的設定檔", count)
+	return settings
 }
 
 func (l *lab) read(file string) []byte {

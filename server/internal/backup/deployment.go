@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/sealed"
 	"github.com/es94111/AssetPilot/server/internal/store"
 )
 
@@ -30,7 +31,7 @@ var (
 	deploymentFields = []string{
 		"API_TOKEN_ENCRYPTION_KEY", "RECOVERY_CODE_LEGACY_PEPPER", "NOTIFICATION_AI_SETTINGS_KEY",
 		"INVOS_CONNECTION_ENCRYPTION_KEY",
-		"DIRECT_URL", "ENV_PATH", "SSL_PATH", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS",
+		sealed.RecipientVar, "DIRECT_URL", "ENV_PATH", "SSL_PATH", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS",
 		"ALLOWED_ORIGINS", "ADMIN_EMAIL", "ADMIN_IP_ALLOWLIST", "TRUST_PROXY", "SESSION_IDLE_TIMEOUT_DAYS",
 		"EXCHANGE_RATE_API_KEY", "IPINFO_TOKEN", "TWSE_MAX_CONCURRENCY", "PORT", "LOG_LEVEL",
 	}
@@ -59,13 +60,28 @@ type deployment struct {
 	FileEnvironment    map[string]string `json:"fileEnvironment"`
 	RuntimeEnvironment map[string]string `json:"runtimeEnvironment"`
 	ExternalTLSFiles   []tlsFile         `json:"externalTlsFiles"`
+	// Sealed 只在設定了備份公鑰時才有，這時設定值都在上鎖的檔案裡。
+	Sealed *sealedSettings `json:"sealed,omitzero"`
 }
 
 func absEnv(env config.Env, name, fallback string) (string, error) {
 	return filepath.Abs(orDefault(env.Get(name), fallback))
 }
 
+// captureDeployment 設定了備份公鑰時，先把所有內容放進 secretsDir，最後整個上鎖。
+// 公鑰無效就失敗，不能照舊寫成明文，管理員會以為已經上鎖。
 func captureDeployment(ctx context.Context, env config.Env, dir string) error {
+	recipient, err := sealed.Recipient(env)
+	if err != nil {
+		return errBackupRecipient
+	}
+	plain := dir
+	if recipient != nil {
+		dir = filepath.Join(plain, secretsDir)
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			return err
+		}
+	}
 	envPath, err := absEnv(env, "ENV_PATH", "/app/data/.env")
 	if err != nil {
 		return err
@@ -113,6 +129,13 @@ func captureDeployment(ctx context.Context, env config.Env, dir string) error {
 	if d.ExternalTLSFiles, err = captureTLSFiles(ctx, env, dir, []string{dataRoot, sslRoot}, envPath); err != nil {
 		return err
 	}
+	if err := writeDeployment(dir, d); err != nil || recipient == nil {
+		return err
+	}
+	return sealDeployment(ctx, plain, d, recipient, env)
+}
+
+func writeDeployment(dir string, d deployment) error {
 	b, err := json.Marshal(d, json.Deterministic(true))
 	if err != nil {
 		return err
@@ -225,19 +248,31 @@ func copyTo(in *os.File, target string, mode fs.FileMode) error {
 	return errors.Join(err, out.Close())
 }
 
-// captureTLSFiles 對應 captureExternalTlsFiles：資料目錄以外的憑證檔也要保存，否則還原後連不上資料庫。
-func captureTLSFiles(ctx context.Context, env config.Env, dir string, covered []string, envPath string) ([]tlsFile, error) {
-	references := slices.Concat([]string{env.Get("NODE_EXTRA_CA_CERTS"), env.Get("SSL_CERT_FILE")},
-		store.TLSFiles(env.Get("DATABASE_URL")), store.TLSFiles(env.Get("DIRECT_URL")))
-	files, seen := []tlsFile{}, map[string]bool{}
-	for _, reference := range references {
+// tlsReferences 列出設定指到的憑證與私鑰檔，都是絕對路徑。
+func tlsReferences(env config.Env) ([]string, error) {
+	var files []string
+	for _, reference := range slices.Concat([]string{env.Get("NODE_EXTRA_CA_CERTS"), env.Get("SSL_CERT_FILE")},
+		store.TLSFiles(env.Get("DATABASE_URL")), store.TLSFiles(env.Get("DIRECT_URL"))) {
 		if reference == "" {
 			continue
 		}
-		original, err := filepath.Abs(reference)
+		file, err := filepath.Abs(reference)
 		if err != nil {
 			return nil, err
 		}
+		files = append(files, file)
+	}
+	return files, nil
+}
+
+// captureTLSFiles 對應 captureExternalTlsFiles：資料目錄以外的憑證檔也要保存，否則還原後連不上資料庫。
+func captureTLSFiles(ctx context.Context, env config.Env, dir string, covered []string, envPath string) ([]tlsFile, error) {
+	references, err := tlsReferences(env)
+	if err != nil {
+		return nil, err
+	}
+	files, seen := []tlsFile{}, map[string]bool{}
+	for _, original := range references {
 		if seen[original] || slices.ContainsFunc(covered, func(root string) bool { return within(root, original) }) {
 			continue
 		}

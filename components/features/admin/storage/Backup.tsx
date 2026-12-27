@@ -23,7 +23,7 @@ export function BackupSection({ canWrite }: SectionProps) {
       <Panel title={t('ui.admin.backup.auto')} hint={t('ui.admin.backup.autoHint')}>
         {!canWrite ? <Note>{t('ui.admin.backup.autoHidden')}</Note> : (
           <Loaded from={restic} lines={4}>
-            {({ configured, settings, lastRun, lastSuccess, nextRunAt }) => {
+            {({ configured, settings, lastRun, lastSuccess, nextRunAt, secretsSealed }) => {
               const failed = lastRun?.status === 'failed';
               const code = lastRun?.errorCode ? `features.dataTransfer.restic.errors.${lastRun.errorCode}` : '', reason = code && t(code);
               return (
@@ -38,6 +38,7 @@ export function BackupSection({ canWrite }: SectionProps) {
                     { label: t('ui.admin.backup.lastRun'), value: lastRun ? t(`features.dataTransfer.restic.status.${lastRun.status}`) : t('ui.admin.backup.never') },
                     !!nextRunAt && { label: t('ui.admin.backup.next'), value: when(nextRunAt) },
                     configured && { label: t('ui.admin.backup.keep'), value: t('ui.admin.backup.keepValue', { days: settings.retentionDays, count: settings.minimumSnapshots }) },
+                    configured && { label: t('ui.admin.backup.secrets'), value: t(secretsSealed ? 'ui.admin.backup.sealed' : 'ui.admin.backup.unsealed') },
                   ]} />
                   {go('ui.admin.backup.goAuto')}
                 </>

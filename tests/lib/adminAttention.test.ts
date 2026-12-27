@@ -6,7 +6,7 @@ import { attention, CLOCK_LIMIT, failedLogins, lastBackupAt, type Snapshot } fro
 
 const NOW = Date.parse('2026-12-25T04:00:00Z'), HOUR = 3_600_000, DAY = 24 * HOUR;
 const run = (status: 'success' | 'failed' | 'running', hoursAgo: number) => ({ id: 'r', source: 'scheduled' as const, status, requestedAt: NOW - hoursAgo * HOUR, startedAt: null, finishedAt: status === 'running' ? null : NOW - hoursAgo * HOUR, snapshotId: null, knownGaps: 0, errorCode: null, maintenanceError: false });
-const restic = (extra: object = {}) => ({ configured: true, settings: { enabled: true, intervalHours: 6 as const, retentionDays: 14, minimumSnapshots: 8 }, nextRunAt: null, lastRun: run('success', 3), lastSuccess: run('success', 3), ...extra });
+const restic = (extra: object = {}) => ({ configured: true, settings: { enabled: true, intervalHours: 6 as const, retentionDays: 14, minimumSnapshots: 8 }, nextRunAt: null, lastRun: run('success', 3), lastSuccess: run('success', 3), secretsSealed: true, ...extra });
 const audit = (daysAgo?: number) => ({ data: daysAgo === undefined ? [] : [{ id: 'a', user_id: '', role: '', action: 'download_backup', ip_address: '', user_agent: '', timestamp: new Date(NOW - daysAgo * DAY).toISOString(), result: 'success', metadata: {} }], total: 0, page: 1, totalPages: 1 });
 const keys = (extra: Partial<KeyStatus> = {}): KeyStatus => ({ keyringEnabled: true, keyringErrorCode: '', expectedInstanceCount: 1, backupConfirmedAt: 1, freshInstanceCount: 1, instances: [], schedules: [], activeKeys: [], rotations: [], readiness: [], ...extra });
 const fine: Snapshot = {

@@ -335,21 +335,23 @@ func (st *station) unlock(dir string) []byte {
 	locked, err := age.Decrypt(bytes.NewReader(l.read(archive)), st.backupKey)
 	l.must(err, "打開上鎖的檔案")
 	opened := l.tempDir()
+	root, err := os.OpenRoot(opened) // 檔名帶有 .. 或經過捷徑時，寫不到這個資料夾外面
+	l.must(err, "準備解開的資料夾")
+	defer func() { _ = root.Close() }()
 	for files := tar.NewReader(locked); ; {
 		h, err := files.Next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		l.must(err, "讀取上鎖的檔案")
-		l.check(filepath.IsLocal(h.Name), "上鎖的檔案有不安全的路徑 %q", h.Name)
-		target := filepath.Join(opened, h.Name)
+		name := filepath.Clean(h.Name)
 		if h.Typeflag == tar.TypeDir {
-			l.must(os.MkdirAll(target, 0o755), "解開資料夾")
+			l.must(root.MkdirAll(name, 0o755), "解開資料夾")
 			continue
 		}
 		b, err := io.ReadAll(files)
 		l.must(err, "讀取上鎖的檔案")
-		l.must(errors.Join(os.MkdirAll(filepath.Dir(target), 0o755), os.WriteFile(target, b, 0o644)), "解開檔案")
+		l.must(errors.Join(root.MkdirAll(filepath.Dir(name), 0o755), root.WriteFile(name, b, 0o644)), "解開檔案")
 	}
 	settings := l.read(filepath.Join(opened, "deployment.json"))
 	var full struct {

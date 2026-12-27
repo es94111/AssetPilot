@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 )
 
 type step struct {
@@ -324,6 +325,9 @@ func (p *phone) widget() {
 	p.raw("Android 桌面小工具：登入過期", "GET", "/api/dashboard?ym=2026-12", http.Header{"Accept": {"application/json"}, "Cookie": {"authToken=expired"}, "User-Agent": {"AssetPilotApp (Android Widget)"}}, nil)
 }
 
+// noticeTime 是剛收到的通知。超過 7 天的不會辨識，不能寫死日期；兩個版本要用同一個時間。
+var noticeTime = time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
+
 // notifications 是 iPhone 在背景擷取付款通知的流程，見 NotificationCaptureService.swift。
 func (p *phone) notifications() {
 	p.send("通知擷取的設定", "GET", "/api/app/notification-capture", nil)
@@ -334,7 +338,7 @@ func (p *phone) notifications() {
 		h := http.Header{"Content-Type": {"application/json"}, "Authorization": {"Bearer " + token}, "Accept": {"*/*"}, "User-Agent": {"Runner/1 CFNetwork/1568 Darwin/24.0.0"}}
 		p.raw(name, "POST", "/api/app/notification-capture/parse", h, bytes.NewReader(encode(p.l, notice)))
 	}
-	notice := fields{"sourceId": "line-pay", "title": "LINE Pay", "subtitle": "", "body": "付款完成 NT$75 測試商店", "receivedAt": "2026-12-20T04:00:00Z"}
+	notice := fields{"sourceId": "line-pay", "title": "LINE Pay", "subtitle": "", "body": "付款完成 NT$75 測試商店", "receivedAt": noticeTime}
 	submit("背景通知：付款", p.saved["capture"], notice)
 	submit("背景通知：憑證無效", "ap_notice_invalid", notice)
 	submit("背景通知：格式錯誤", p.saved["capture"], fields{"title": 1})

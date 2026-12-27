@@ -42,6 +42,7 @@ Json resticReply({
   Json settings = const {},
   Json? last,
   Json? good,
+  bool? sealed,
 }) => {
   'configured': configured,
   'settings': <String, dynamic>{
@@ -54,6 +55,7 @@ Json resticReply({
   'nextRunAt': DateTime.utc(2026, 12, 24, 16).millisecondsSinceEpoch,
   'lastRun': last,
   'lastSuccess': good,
+  'secretsSealed': ?sealed,
 };
 
 Json resticRun(String id, String status, [Json more = const {}]) => {

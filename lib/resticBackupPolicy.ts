@@ -36,6 +36,8 @@ export interface ResticBackupStatus {
   nextRunAt: number | null;
   lastRun: ResticRunSummary | null;
   lastSuccess: ResticRunSummary | null;
+  /** 之後的備份會用備份公鑰替密鑰上鎖。以前的快照不會改變。 */
+  secretsSealed: boolean;
 }
 
 export function parseResticBackupSettings(input: unknown): ResticBackupSettings | null {

@@ -53,6 +53,26 @@ void main() {
     expect(find.text('2026/12/25 00:00'), findsOneWidget);
     expect(find.text('14 天，至少 8 份'), findsOneWidget);
     expect(has('　下載'), findsOneWidget);
+    // 舊的伺服器沒有說密鑰有沒有上鎖，不能替它猜。
+    expect(find.text('備份裡的密鑰'), findsNothing);
+  });
+
+  testWidgets('Restic 說明備份裡的密鑰有沒有上鎖', (tester) async {
+    server.restic = resticReply(
+      last: resticRun('r1', 'failed', {
+        'errorCode': 'invalid_backup_recipient',
+      }),
+      sealed: false,
+    );
+    await open(tester);
+    expect(find.text('不會另外上鎖，知道備份密語就看得到'), findsOneWidget);
+    expect(has('備份公鑰無效，密鑰無法上鎖'), findsOneWidget);
+  });
+
+  testWidgets('Restic 之後的備份會替密鑰上鎖', (tester) async {
+    server.restic = resticReply(sealed: true);
+    await open(tester);
+    expect(find.text('之後的備份會上鎖，要用離線保存的私鑰才打得開'), findsOneWidget);
   });
 
   testWidgets('Restic 改條件：範圍、沒收到回應時看伺服器', (tester) async {

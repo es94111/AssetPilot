@@ -4697,6 +4697,11 @@
     "description": "Web path: features.dataTransfer.restic.errors.invalid_known_gaps",
     "x-webPath": "features.dataTransfer.restic.errors.invalid_known_gaps"
   },
+  "featuresDataTransferResticErrorsInvalid_backup_recipient": "備份公鑰無效，密鑰無法上鎖，所以這次沒有備份。請檢查 ASSETPILOT_BACKUP_RECIPIENT。",
+  "@featuresDataTransferResticErrorsInvalid_backup_recipient": {
+    "description": "Web path: features.dataTransfer.restic.errors.invalid_backup_recipient",
+    "x-webPath": "features.dataTransfer.restic.errors.invalid_backup_recipient"
+  },
   "featuresDataTransferResticErrorsRepository_unavailable": "無法完成 MEGA S4 備份庫操作。",
   "@featuresDataTransferResticErrorsRepository_unavailable": {
     "description": "Web path: features.dataTransfer.restic.errors.repository_unavailable",
@@ -13594,6 +13599,21 @@
       "days": {},
       "count": {}
     }
+  },
+  "uiAdminBackupSecrets": "備份裡的密鑰",
+  "@uiAdminBackupSecrets": {
+    "description": "Web path: ui.admin.backup.secrets",
+    "x-webPath": "ui.admin.backup.secrets"
+  },
+  "uiAdminBackupSealed": "之後的備份會上鎖，要用離線保存的私鑰才打得開",
+  "@uiAdminBackupSealed": {
+    "description": "Web path: ui.admin.backup.sealed",
+    "x-webPath": "ui.admin.backup.sealed"
+  },
+  "uiAdminBackupUnsealed": "不會另外上鎖，知道備份密語就看得到",
+  "@uiAdminBackupUnsealed": {
+    "description": "Web path: ui.admin.backup.unsealed",
+    "x-webPath": "ui.admin.backup.unsealed"
   },
   "uiAdminBackupManual": "自己下載或上傳",
   "@uiAdminBackupManual": {

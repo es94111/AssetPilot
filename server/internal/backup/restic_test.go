@@ -426,7 +426,7 @@ func TestResticSchedule(t *testing.T) {
 	want(t, "份數太少", r.json("super", "PUT", "/api/database/restic", `{"enabled":true,"intervalHours":8,"retentionDays":14,"minimumSnapshots":7}`), 400, "invalid_settings")
 	got := put(`{"enabled":true,"intervalHours":8,"retentionDays":14,"minimumSnapshots":8}`)
 	current, next := resticWindow(fixedNow.UnixMilli(), 8) // 現在是臺北 12:00，時段是 08:00 與 16:00
-	if got != fmt.Sprintf(`{"configured":true,"settings":{"enabled":true,"intervalHours":8,"retentionDays":14,"minimumSnapshots":8},"nextRunAt":%d,"lastRun":null,"lastSuccess":null}`, next) {
+	if got != fmt.Sprintf(`{"configured":true,"settings":{"enabled":true,"intervalHours":8,"retentionDays":14,"minimumSnapshots":8},"nextRunAt":%d,"lastRun":null,"lastSuccess":null,"secretsSealed":false}`, next) {
 		t.Error(got)
 	}
 	runs := func(now int64) int {

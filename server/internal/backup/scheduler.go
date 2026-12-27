@@ -255,12 +255,37 @@ func (s *Service) execute(parent context.Context, repo *resticRepo, run *dbq.Res
 	return nil
 }
 
+const stagePrefix = "assetpilot-restic-"
+
+// clearFinished 清掉已經結束的備份留下的暫存資料夾。備份被強制結束、之後又記為失敗時，不會有人再清它，
+// 裡面可能有還沒上鎖的設定。只清這個資料庫查得到結果的，同一台主機的其他網站可能正在備份。
+func (s *Service) clearFinished(ctx context.Context) {
+	found, err := filepath.Glob(filepath.Join(os.TempDir(), stagePrefix+"*"))
+	var ids []string
+	for _, folder := range found {
+		if id := strings.TrimPrefix(filepath.Base(folder), stagePrefix); runID.MatchString(id) {
+			ids = append(ids, id)
+		}
+	}
+	if err == nil && len(ids) > 0 {
+		var finished map[string]runRecord
+		finished, err = finishedRuns(ctx, s.queries(), ids)
+		for id := range finished {
+			err = errors.Join(err, os.RemoveAll(filepath.Join(os.TempDir(), stagePrefix+id)))
+		}
+	}
+	if err != nil && ctx.Err() == nil {
+		s.d.Log.Warn("無法清除以前備份的暫存資料夾", "event", "restic_staging_cleanup_failed", "err", err)
+	}
+}
+
 // snapshot 對應 createSnapshot。上次中斷前已經驗證過的快照直接沿用。
 func (s *Service) snapshot(ctx context.Context, repo *resticRepo, run *dbq.ResticBackupRun, conn *pgx.Conn, watch func() (stop func())) (*savedSnapshot, error) {
 	if !runID.MatchString(run.ID) { // 會用在資料夾名稱
 		return nil, resticError("backup_failed")
 	}
-	stage := filepath.Join(os.TempDir(), "assetpilot-restic-"+run.ID)
+	s.clearFinished(ctx)
+	stage := filepath.Join(os.TempDir(), stagePrefix+run.ID)
 	stop := watch()
 	saved, err := repo.recover(ctx, run.ID)
 	if err == nil {

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -22,7 +23,10 @@ const healthcheckUsage = `用法：
 //
 // 問的是同一個容器裡的 /api/health，意義也相同：程式還能回應就算正常，資料庫離線不影響結果。
 // 離線時需要登入的功能會回 503 並自動重試，重新啟動容器沒有幫助，只會讓還能用的部分一起中斷。
-func healthcheck(ctx context.Context, env config.Env) error {
+func healthcheck(ctx context.Context, env config.Env, args []string) error {
+	if len(args) > 0 {
+		return errors.New(healthcheckUsage)
+	}
 	host, port := env.Get("HOSTNAME"), env.Get("PORT")
 	if addr, err := netip.ParseAddr(host); host == "" || err == nil && addr.IsUnspecified() {
 		host = "127.0.0.1" // 監聽所有位址時，從本機連

@@ -14,7 +14,7 @@ const HOUR = 3_600_000;
 async function answers(page: Page, change: Record<string, unknown> = {}) {
   const now = Date.now(), run = { id: 'r', source: 'scheduled', status: 'success', requestedAt: now - HOUR, startedAt: now - HOUR, finishedAt: now - HOUR, snapshotId: 'abc', knownGaps: 0, errorCode: null, maintenanceError: false };
   const all: Record<string, unknown> = {
-    '/api/database/restic': { configured: true, settings: { enabled: true, intervalHours: 6, retentionDays: 14, minimumSnapshots: 8 }, nextRunAt: now + HOUR, lastRun: run, lastSuccess: run },
+    '/api/database/restic': { configured: true, settings: { enabled: true, intervalHours: 6, retentionDays: 14, minimumSnapshots: 8 }, nextRunAt: now + HOUR, lastRun: run, lastSuccess: run, secretsSealed: true },
     '/api/admin/email-providers': { primary: 'smtp', fallback: '', configured: { smtp: true, resend: false } }, '/api/admin/login-audit': { logs: [] }, '/api/admin/report-schedules': [], '/api/push/public-key': { enabled: true, publicKey: 'x' },
     '/api/admin/certs': { originCert: null, originKeyExists: false, originCa: null }, ...change,
   };
@@ -72,7 +72,7 @@ test('the admin home says whether anything needs attention before listing the se
   const { run } = await answers(page);
   const failed = { ...run, status: 'failed', errorCode: 'repository_unavailable' };
   await answers(page, {
-    '/api/database/restic': { configured: true, settings: { enabled: true, intervalHours: 6, retentionDays: 14, minimumSnapshots: 8 }, nextRunAt: null, lastRun: failed, lastSuccess: run },
+    '/api/database/restic': { configured: true, settings: { enabled: true, intervalHours: 6, retentionDays: 14, minimumSnapshots: 8 }, nextRunAt: null, lastRun: failed, lastSuccess: run, secretsSealed: false },
     '/api/admin/email-providers': { primary: '', fallback: '', configured: { smtp: false, resend: false } },
     '/api/admin/server-time': { realNow: now + 5 * 60_000, offsetMs: 0, timezone: 'UTC', uptimeSeconds: 5 },
     '/api/admin/login-audit': { logs: Array.from({ length: 6 }, (_, index) => ({ id: `l${index}`, loginAt: now - index * 1000, ipAddress: '203.0.113.9', country: 'TW', loginMethod: 'passkey', device: 'Chrome', userAgent: '', email: 'a@example.com', isSuccess: false, failureReason: 'verification_failed' })) },
@@ -84,6 +84,7 @@ test('the admin home says whether anything needs attention before listing the se
   await expect(page).toHaveURL(section('backup'));
   await expect(page.getByRole('heading', { name: '備份', exact: true })).toBeVisible();
   await expect(page.getByText('無法完成 MEGA S4 備份庫操作')).toBeVisible();
+  await expect(page.getByText('不會另外上鎖，知道備份密語就看得到')).toBeVisible();
 });
 
 test('a read-only admin sees every section without any button that would be refused', async ({ authedPage: page, testUser }) => {

@@ -88,7 +88,9 @@ func (s *Service) capture(ctx context.Context, conn *pgx.Conn, watch func() (sto
 		return nil, resticError("database_export_failed")
 	}
 	defer watch()()
-	if err := captureDeployment(ctx, s.d.Env, dir); err != nil {
+	if err := captureDeployment(ctx, s.d.Env, dir); errors.Is(err, errBackupRecipient) {
+		return nil, err
+	} else if err != nil {
 		return nil, resticError("app_data_read_failed")
 	}
 	if err := os.Mkdir(filepath.Join(dir, "attachments"), 0o700); err != nil {

@@ -221,6 +221,18 @@ class _ResticCardState extends State<ResticCard> with AskEveryTen<ResticCard> {
               }),
             ),
           ),
+          // 舊的伺服器沒有這一項。
+          if (configured && data['secretsSealed'] is bool)
+            PlanFact(
+              trKey('uiAdminBackupSecrets'),
+              Text(
+                trKey(
+                  data['secretsSealed'] == true
+                      ? 'uiAdminBackupSealed'
+                      : 'uiAdminBackupUnsealed',
+                ),
+              ),
+            ),
         ],
       ),
       if (_working(data))

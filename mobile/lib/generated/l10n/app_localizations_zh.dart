@@ -7156,6 +7156,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
 
   @override
+  String get uiAdminLoginsReasonAccountMismatch => '確認身分時用的 Apple 帳號不同';
+
+  @override
+  String get uiAdminLoginsReasonAppleDuplicateLink => '這個 Apple 帳號已有另一筆綁定';
+
+  @override
+  String get uiAdminLoginsReasonAppleEmailUnverified => 'Apple 未提供已驗證的信箱';
+
+  @override
+  String get uiAdminLoginsReasonAppleExplicitLinkRequired =>
+      '這個信箱已有帳號，請先在帳號設定綁定 Apple';
+
+  @override
   String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
 
   @override
@@ -8115,6 +8128,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminAuditMetaUnlinkedGoogle => '解除 Google';
+
+  @override
+  String get uiAdminAuditMetaUnlinkedApple => '解除 Apple';
 
   @override
   String get uiAdminAuditMetaDisabledWebhookCount => '停用的 Webhook';
@@ -22482,6 +22498,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
 
   @override
+  String get uiAdminLoginsReasonAccountMismatch => '確認身分時用的 Apple 帳號不同';
+
+  @override
+  String get uiAdminLoginsReasonAppleDuplicateLink => '這個 Apple 帳號已有另一筆綁定';
+
+  @override
+  String get uiAdminLoginsReasonAppleEmailUnverified => 'Apple 未提供已驗證的信箱';
+
+  @override
+  String get uiAdminLoginsReasonAppleExplicitLinkRequired =>
+      '這個信箱已有帳號，請先在帳號設定綁定 Apple';
+
+  @override
   String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
 
   @override
@@ -23441,6 +23470,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminAuditMetaUnlinkedGoogle => '解除 Google';
+
+  @override
+  String get uiAdminAuditMetaUnlinkedApple => '解除 Apple';
 
   @override
   String get uiAdminAuditMetaDisabledWebhookCount => '停用的 Webhook';

@@ -12475,6 +12475,30 @@ abstract class AppLocalizations {
   /// **'信箱綁定的是另一個 Google 帳號'**
   String get uiAdminLoginsReasonGoogleAccountMismatch;
 
+  /// Web path: ui.admin.logins.reason.account_mismatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認身分時用的 Apple 帳號不同'**
+  String get uiAdminLoginsReasonAccountMismatch;
+
+  /// Web path: ui.admin.logins.reason.apple_duplicate_link
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個 Apple 帳號已有另一筆綁定'**
+  String get uiAdminLoginsReasonAppleDuplicateLink;
+
+  /// Web path: ui.admin.logins.reason.apple_email_unverified
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Apple 未提供已驗證的信箱'**
+  String get uiAdminLoginsReasonAppleEmailUnverified;
+
+  /// Web path: ui.admin.logins.reason.apple_explicit_link_required
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個信箱已有帳號，請先在帳號設定綁定 Apple'**
+  String get uiAdminLoginsReasonAppleExplicitLinkRequired;
+
   /// Web path: ui.admin.logins.reason.other_account
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -14240,6 +14264,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'解除 Google'**
   String get uiAdminAuditMetaUnlinkedGoogle;
+
+  /// Web path: ui.admin.audit.meta.unlinked_apple
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除 Apple'**
+  String get uiAdminAuditMetaUnlinkedApple;
 
   /// Web path: ui.admin.audit.meta.disabled_webhook_count
   ///

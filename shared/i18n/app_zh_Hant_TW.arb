@@ -19466,6 +19466,26 @@
     "description": "Web path: ui.admin.logins.reason.google_account_mismatch",
     "x-webPath": "ui.admin.logins.reason.google_account_mismatch"
   },
+  "uiAdminLoginsReasonAccountMismatch": "確認身分時用的 Apple 帳號不同",
+  "@uiAdminLoginsReasonAccountMismatch": {
+    "description": "Web path: ui.admin.logins.reason.account_mismatch",
+    "x-webPath": "ui.admin.logins.reason.account_mismatch"
+  },
+  "uiAdminLoginsReasonAppleDuplicateLink": "這個 Apple 帳號已有另一筆綁定",
+  "@uiAdminLoginsReasonAppleDuplicateLink": {
+    "description": "Web path: ui.admin.logins.reason.apple_duplicate_link",
+    "x-webPath": "ui.admin.logins.reason.apple_duplicate_link"
+  },
+  "uiAdminLoginsReasonAppleEmailUnverified": "Apple 未提供已驗證的信箱",
+  "@uiAdminLoginsReasonAppleEmailUnverified": {
+    "description": "Web path: ui.admin.logins.reason.apple_email_unverified",
+    "x-webPath": "ui.admin.logins.reason.apple_email_unverified"
+  },
+  "uiAdminLoginsReasonAppleExplicitLinkRequired": "這個信箱已有帳號，請先在帳號設定綁定 Apple",
+  "@uiAdminLoginsReasonAppleExplicitLinkRequired": {
+    "description": "Web path: ui.admin.logins.reason.apple_explicit_link_required",
+    "x-webPath": "ui.admin.logins.reason.apple_explicit_link_required"
+  },
   "uiAdminLoginsReasonOtherAccount": "確認身分時選了別的 Google 帳號",
   "@uiAdminLoginsReasonOtherAccount": {
     "description": "Web path: ui.admin.logins.reason.other_account",
@@ -21137,6 +21157,11 @@
   "@uiAdminAuditMetaUnlinkedGoogle": {
     "description": "Web path: ui.admin.audit.meta.unlinked_google",
     "x-webPath": "ui.admin.audit.meta.unlinked_google"
+  },
+  "uiAdminAuditMetaUnlinkedApple": "解除 Apple",
+  "@uiAdminAuditMetaUnlinkedApple": {
+    "description": "Web path: ui.admin.audit.meta.unlinked_apple",
+    "x-webPath": "ui.admin.audit.meta.unlinked_apple"
   },
   "uiAdminAuditMetaDisabledWebhookCount": "停用的 Webhook",
   "@uiAdminAuditMetaDisabledWebhookCount": {

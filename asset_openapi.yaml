@@ -3072,6 +3072,16 @@ components:
             required: [url]
             properties:
               url: { type: string, format: uri }
+    AppleSignInUnavailable:
+      description: 伺服器尚未啟用 Apple 登入，或暫時無法儲存 Apple 授權。
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, code]
+            properties:
+              error: { type: string }
+              code: { type: string, enum: [apple_not_configured, apple_grant_unavailable] }
     McpTransportError:
       description: MCP 傳輸層的錯誤，還沒開始處理訊息
       content:
@@ -11019,7 +11029,7 @@ paths:
         '410':
           $ref: '#/components/responses/Gone'
         '503':
-          description: 暫時無法儲存 Apple 授權
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/account/link-apple/start:
     post:
@@ -11042,7 +11052,7 @@ paths:
         '403':
           $ref: '#/components/responses/ReauthRequired'
         '503':
-          description: 伺服器未啟用 Web 的 Apple 登入
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/account/link-line:
     post:
@@ -11983,7 +11993,7 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':
-          description: 暫時無法儲存 Apple 授權
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/auth/apple/state:
     get:
@@ -12020,6 +12030,8 @@ paths:
           $ref: '#/components/responses/ReauthRequired'
         '410':
           $ref: '#/components/responses/Gone'
+        '503':
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/auth/apple/start:
     post:
@@ -12043,7 +12055,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '503':
-          description: 伺服器未啟用 Web 的 Apple 登入
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/auth/apple/callback:
     post:
@@ -12071,7 +12083,7 @@ paths:
             Location:
               schema: { type: string }
         '503':
-          description: 伺服器未啟用 Web 的 Apple 登入
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/auth/line:
     post:

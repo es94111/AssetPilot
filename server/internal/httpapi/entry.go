@@ -46,7 +46,6 @@ var (
 		"/api/auth/recovery/verify", "/api/auth/recovery/complete",
 		"/api/setup/passkey/challenge", "/api/setup/passkey/register",
 		"/api/auth/login", "/api/auth/register", "/api/auth/google",
-		"/api/auth/apple", "/api/auth/apple/state", "/api/auth/apple/start", "/api/auth/apple/callback",
 		"/api/auth/passkey/challenge", "/api/auth/passkey/login",
 	)
 	oauthLimitedPaths = set("/api/oauth/authorize", "/api/oauth/token", "/api/oauth/revoke")
@@ -126,6 +125,19 @@ func newGate(o EntryOptions, next http.Handler) *gate {
 		return pathLimit{applies, l, body}
 	}
 	in := func(paths map[string]bool) func(string) bool { return func(p string) bool { return paths[p] } }
+	apple := config.AppleLogin(o.Env)
+	appleNative, appleWeb := apple.NativeEnabled(), apple.WebEnabled()
+	appleAuth := func(path string) bool {
+		switch path {
+		case "/api/auth/apple", "/api/auth/apple/state", "/api/account/link-apple":
+			return appleNative
+		case "/api/auth/apple/start", "/api/auth/apple/callback", "/api/account/link-apple/start":
+			return appleWeb
+		default:
+			return false
+		}
+	}
+	const loginLimit = `{"error":"登入嘗試次數過多，請 15 分鐘後再試"}`
 	// 公開 API 在驗證憑證以前就有自己的額度（APIRules），比這裡細。
 	open := func(p string) bool {
 		return strings.HasPrefix(p, "/api/") && !strings.HasPrefix(p, "/api/v1/") && isPublic(p)
@@ -134,7 +146,8 @@ func newGate(o EntryOptions, next http.Handler) *gate {
 		origins: NewOriginRules(o.Env), clientIP: o.ClientIP, next: next,
 		// 順序與 proxy.ts 相同：被前一項擋下的請求不會消耗後面的額度。
 		limits: []pathLimit{
-			limit(in(authLimitedPaths), 20, quarter, `{"error":"登入嘗試次數過多，請 15 分鐘後再試"}`),
+			limit(in(authLimitedPaths), 20, quarter, loginLimit),
+			limit(appleAuth, 20, quarter, loginLimit),
 			limit(in(oauthLimitedPaths), 100, quarter, `{"error":"too_many_requests","error_description":"OAuth 請求過於頻繁，請稍後再試"}`),
 			limit(in(authorizePage), 30, quarter, `{"error":"too_many_requests","error_description":"OAuth 授權請求過於頻繁，請稍後再試"}`),
 			limit(in(registerPath), 20, time.Hour, `{"error":"too_many_requests","error_description":"MCP client 註冊請求過於頻繁，請稍後再試"}`),

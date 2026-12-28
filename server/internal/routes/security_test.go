@@ -51,6 +51,9 @@ func TestLoginLimit(t *testing.T) {
 	if limited != 5 {
 		t.Errorf("送 25 次，被限流 %d 次，應為 5 次", limited)
 	}
+	if code := send("/api/auth/apple"); code != http.StatusGone {
+		t.Errorf("Google 達到限流後，停用的 Apple 應回 410，得到 %d", code)
+	}
 }
 
 // 登出所有裝置（復原帳號時也是）之後，兩分鐘內還能用先前發出的 App 票券換到新的登入。

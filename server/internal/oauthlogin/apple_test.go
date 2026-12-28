@@ -344,7 +344,9 @@ func TestAppleReturnToIsSameSite(t *testing.T) {
 			t.Errorf("允許錯誤網址 %q → %q", value, actual)
 		}
 	}
-	var reply struct{ User auth.PublicUser }
+	var reply struct {
+		User auth.PublicUser `json:"user"`
+	}
 	if err := json.Unmarshal([]byte(`{"user":{"appleLinked":true}}`), &reply); err != nil || !reply.User.AppleLinked {
 		t.Fatal("回應契約缺少 appleLinked")
 	}

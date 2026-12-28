@@ -37,7 +37,7 @@ func subjectHash(subject string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-var ErrSubjectBusy = errors.New("Apple 正在處理前一次授權，請稍後再試")
+var ErrSubjectBusy = errors.New("正在處理前一次 Apple 授權，請稍後再試")
 
 // HoldSubject 防止授權碼交換與同一 Apple 主體的撤銷交錯。租約透過 DB 協調，不持有交易或連線。
 func (s *Service) HoldSubject(ctx context.Context, subject string) (func(), error) {

@@ -27,7 +27,7 @@ const (
 	responseLimit  = 1 << 20
 )
 
-var ErrProvider = errors.New("Apple 身分服務暫時無法完成操作")
+var ErrProvider = errors.New("暫時無法透過 Apple 身分服務完成操作")
 
 type Service struct {
 	d         *core.Deps
@@ -144,7 +144,7 @@ func (s *Service) request(ctx context.Context, path, body string, out any) error
 	if err != nil {
 		return ErrProvider
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return ErrProvider
 	}

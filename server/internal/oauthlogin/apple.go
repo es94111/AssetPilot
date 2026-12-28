@@ -297,7 +297,10 @@ func (s *Service) appleCallback(r *http.Request) (*httpapi.Response, error) {
 
 	// Apple 只會在第一次同意時附帶姓名，作為可修改的顯示名稱。
 	var appleUser struct {
-		Name struct{ FirstName, LastName string }
+		Name struct {
+			FirstName string `json:"firstName"`
+			LastName  string `json:"lastName"`
+		} `json:"name"`
 	}
 	_ = json.Unmarshal([]byte(r.PostForm.Get("user")), &appleUser)
 	name := strings.TrimSpace(appleUser.Name.FirstName + " " + appleUser.Name.LastName)
@@ -333,7 +336,9 @@ func appleWebError(err error) string {
 	if !errors.As(err, &problem) {
 		return "failed"
 	}
-	var body struct{ Code string }
+	var body struct {
+		Code string `json:"code"`
+	}
 	if json.Unmarshal(problem.Response.Body, &body) != nil {
 		return "failed"
 	}

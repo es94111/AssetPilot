@@ -58,7 +58,7 @@ func (c AppleSignIn) configured() bool {
 func (c AppleSignIn) SigningKey() (*ecdsa.PrivateKey, error) {
 	key, err := jwt.ParseECPrivateKeyFromPEM([]byte(strings.ReplaceAll(c.PrivateKey, "\\n", "\n")))
 	if err != nil || key.Curve.Params().BitSize != 256 {
-		return nil, errors.New("Apple 登入簽章私鑰格式不正確")
+		return nil, errors.New("用於 Apple 登入的簽章私鑰格式不正確")
 	}
 	return key, nil
 }

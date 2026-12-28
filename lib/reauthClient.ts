@@ -69,4 +69,4 @@ export async function mustSignInAgain(): Promise<boolean> {
 }
 
 /** 重新登入之後回到 returnTo，路徑要在 lib/loginReturn.ts 的清單內。 */
-export const reloginUrl = (returnTo: string) => `/login?returnTo=${encodeURIComponent(returnTo)}`;
+export const reloginUrl = (returnTo: string) => `/login?returnTo=${encodeURIComponent(returnTo)}&renew=1`;

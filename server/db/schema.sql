@@ -3078,3 +3078,26 @@ ALTER TABLE ONLY public.web_push_subscriptions
 --
 -- PostgreSQL database dump complete
 --
+
+CREATE TABLE public.apple_grants (
+    id text NOT NULL,
+    user_id text,
+    client_id text NOT NULL,
+    refresh_secret text NOT NULL,
+    subject_hash text DEFAULT '' NOT NULL,
+    revoke_after bigint DEFAULT 0 NOT NULL,
+    revoke_deadline bigint DEFAULT 0 NOT NULL
+);
+
+ALTER TABLE ONLY public.apple_grants
+    ADD CONSTRAINT apple_grants_pkey PRIMARY KEY (id);
+
+CREATE UNIQUE INDEX idx_apple_grants_user_client ON public.apple_grants USING btree (user_id, client_id);
+
+CREATE TABLE public.apple_grant_flights (
+    subject_hash text NOT NULL,
+    holder text NOT NULL,
+    expires_at bigint NOT NULL
+);
+ALTER TABLE ONLY public.apple_grant_flights
+    ADD CONSTRAINT apple_grant_flights_pkey PRIMARY KEY (subject_hash);

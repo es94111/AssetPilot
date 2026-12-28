@@ -1,8 +1,9 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
-import '../api_client.dart';
-import '../l10n.dart';
-import '../platform/platform_info.dart';
+import 'api_client.dart';
+import 'l10n.dart';
+import 'platform/platform_info.dart';
 
 /// Sign in with Apple 的 App 端流程。
 ///
@@ -26,14 +27,18 @@ class AppleAuth {
     required String baseUrl,
     String? turnstileToken,
     Future<void>? cancelled,
+    LoginRenewal? renewal,
   }) async {
     var dropped = false;
     cancelled?.then((_) => dropped = true);
     if (!isSupported) {
-      throw ApiException(0, trKey('mobileDynamicProviderLoginFailed', {
-        'provider': 'Apple',
-        'error': 'Sign in with Apple 目前僅支援 iOS 版本',
-      }));
+      throw ApiException(
+        0,
+        trKey('mobileDynamicProviderLoginFailed', {
+          'provider': 'Apple',
+          'error': 'Sign in with Apple 目前僅支援 iOS 版本',
+        }),
+      );
     }
 
     // 先向後端取得 state / bindingToken / nonce，nonce 必須嵌入身分令牌。
@@ -47,21 +52,27 @@ class AppleAuth {
 
     final result = await _authorize(clientId: clientId, nonce: nonce);
     final identityToken = '${result['identityToken'] ?? ''}';
-    if (identityToken.isEmpty) {
-      throw ApiException(0, trKey('mobileDynamicProviderLoginFailed', {
-        'provider': 'Apple',
-        'error': '未取得 Apple 身分令牌',
-      }));
+    final authorizationCode = '${result['authorizationCode'] ?? ''}';
+    if (identityToken.isEmpty || authorizationCode.isEmpty) {
+      throw ApiException(
+        0,
+        trKey('mobileDynamicProviderLoginFailed', {
+          'provider': 'Apple',
+          'error': '未取得完整的 Apple 授權資料',
+        }),
+      );
     }
     final fullName = result['fullName'] as String?;
 
     await ApiClient.instance.appleLogin(
       identityToken: identityToken,
+      authorizationCode: authorizationCode,
       state: state,
       bindingToken: bindingToken,
       fullName: fullName,
       turnstileToken: turnstileToken,
       abandoned: () => dropped,
+      renewal: renewal,
     );
   }
 
@@ -75,10 +86,13 @@ class AppleAuth {
     required String baseUrl,
   }) async {
     if (!isSupported) {
-      throw ApiException(0, trKey('mobileDynamicProviderLoginFailed', {
-        'provider': 'Apple',
-        'error': 'Sign in with Apple 目前僅支援 iOS 版本',
-      }));
+      throw ApiException(
+        0,
+        trKey('mobileDynamicProviderLoginFailed', {
+          'provider': 'Apple',
+          'error': 'Sign in with Apple 目前僅支援 iOS 版本',
+        }),
+      );
     }
 
     final stateData = await ApiClient.instance.appleState(flow: 'link');
@@ -91,15 +105,20 @@ class AppleAuth {
 
     final result = await _authorize(clientId: clientId, nonce: nonce);
     final identityToken = '${result['identityToken'] ?? ''}';
-    if (identityToken.isEmpty) {
-      throw ApiException(0, trKey('mobileDynamicProviderLoginFailed', {
-        'provider': 'Apple',
-        'error': '未取得 Apple 身分令牌',
-      }));
+    final authorizationCode = '${result['authorizationCode'] ?? ''}';
+    if (identityToken.isEmpty || authorizationCode.isEmpty) {
+      throw ApiException(
+        0,
+        trKey('mobileDynamicProviderLoginFailed', {
+          'provider': 'Apple',
+          'error': '未取得完整的 Apple 授權資料',
+        }),
+      );
     }
 
     await ApiClient.instance.appleLink(
       identityToken: identityToken,
+      authorizationCode: authorizationCode,
       state: state,
       bindingToken: bindingToken,
     );
@@ -111,10 +130,10 @@ class AppleAuth {
     required String nonce,
   }) async {
     try {
-      final result = await _channel.invokeMapMethod<Object?, Object?>('signIn', {
-        'clientId': clientId,
-        'nonce': nonce,
-      });
+      final result = await _channel.invokeMapMethod<Object?, Object?>(
+        'signIn',
+        {'clientId': clientId, 'nonce': nonce},
+      );
       if (result == null) {
         throw ApiException(
           0,
@@ -125,10 +144,13 @@ class AppleAuth {
     } on PlatformException catch (e) {
       throw ApiException(0, _messageForErrorCode(e.code, e.message));
     } on MissingPluginException {
-      throw ApiException(0, trKey('mobileDynamicProviderLoginFailed', {
-        'provider': 'Apple',
-        'error': '原生 Apple 登入模組未就緒，請更新 App 後再試',
-      }));
+      throw ApiException(
+        0,
+        trKey('mobileDynamicProviderLoginFailed', {
+          'provider': 'Apple',
+          'error': '原生 Apple 登入模組未就緒，請更新 App 後再試',
+        }),
+      );
     }
   }
 
@@ -164,4 +186,54 @@ class AppleAuth {
         });
     }
   }
+}
+
+/// 按鈕的樣式、文字與 VoiceOver 標籤由 Apple 系統提供。
+class AppleSignInButton extends StatefulWidget {
+  const AppleSignInButton({
+    super.key,
+    required this.onPressed,
+    this.busy = false,
+  });
+  final VoidCallback onPressed;
+  final bool busy;
+
+  @override
+  State<AppleSignInButton> createState() => _AppleSignInButtonState();
+}
+
+class _AppleSignInButtonState extends State<AppleSignInButton> {
+  MethodChannel? _button;
+
+  @override
+  void dispose() {
+    _button?.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  void _onCreated(int id) {
+    if (!mounted) return;
+    _button?.setMethodCallHandler(null);
+    _button = MethodChannel('assetpilot/apple_sign_in_button/$id')
+      ..setMethodCallHandler((call) async {
+        if (call.method == 'pressed' && mounted && !widget.busy) {
+          widget.onPressed();
+        }
+      });
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 56,
+    child: Opacity(
+      opacity: widget.busy ? .6 : 1,
+      child: IgnorePointer(
+        ignoring: widget.busy,
+        child: UiKitView(
+          viewType: 'assetpilot/apple_sign_in_button',
+          onPlatformViewCreated: _onCreated,
+        ),
+      ),
+    ),
+  );
 }

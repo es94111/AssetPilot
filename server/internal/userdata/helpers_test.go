@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapp"
@@ -144,7 +145,7 @@ var impersonal = []string{
 	"keyring_control", "keyring_keys", "keyring_rotation_instances", "keyring_rotation_readiness", "keyring_rotation_schedules",
 	"keyring_rotation_settings", "keyring_rotations", "mcp_oauth_client_assertions", "mcp_oauth_clients", "notification_ai_settings",
 	"restic_backup_runs", "restic_backup_settings", "stock_month_close_prices", "system_bootstrap", "system_settings",
-	"web_push_scheduler_locks", "web_push_vapid_config", "exchange_rates_global",
+	"web_push_scheduler_locks", "web_push_vapid_config", "exchange_rates_global", "apple_grant_flights",
 }
 
 type column struct {
@@ -176,6 +177,12 @@ func fill(t testing.TB, s *store.Store, user string) {
 			return v
 		}
 		switch {
+		case c.Table == "apple_grants" && c.Name == "id":
+			return ids.New()
+		case c.Table == "apple_grants" && c.Name == "client_id":
+			return "stub-client"
+		case c.Table == "apple_grants" && (c.Name == "refresh_secret" || c.Name == "subject_hash"):
+			return "stub-encrypted-grant"
 		case c.RefTable != "":
 			for _, ref := range columns {
 				if ref.Table == c.RefTable && ref.Name == c.RefName {

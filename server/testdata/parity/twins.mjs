@@ -66,7 +66,7 @@ async function seed() {
   await grants.connect();
   try {
     // 之後的升級，和 db/embed.go 的 Upgrades 相同。
-    for (const name of ['grants', 'push_devices']) await grants.query(readFileSync(new URL(`../../db/${name}.sql`, import.meta.url), 'utf8'));
+    for (const name of ['grants', 'push_devices', 'apple_grants']) await grants.query(readFileSync(new URL(`../../db/${name}.sql`, import.meta.url), 'utf8'));
     if (process.env.PARITY_SUITE === 'storage' && go?.groups.split(',').some((group) => group === 'all' || group === 'admin')) {
       // 複製 Node postgresBackup.ts 的 SQL 排版，依實際資料表計算重複的 NOT NULL 位元組數。
       const { rows } = await grants.query(`SELECT COALESCE(SUM(octet_length(

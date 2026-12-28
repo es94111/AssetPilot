@@ -21,6 +21,8 @@ final class AppleAuthChannel: NSObject, FlutterPlugin {
     )
     let instance = AppleAuthChannel()
     registrar.addMethodCallDelegate(instance, channel: channel)
+    registrar.register(AppleSignInButtonFactory(messenger: registrar.messenger()),
+                       withId: "assetpilot/apple_sign_in_button")
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -47,13 +49,7 @@ final class AppleAuthChannel: NSObject, FlutterPlugin {
     let request = ASAuthorizationAppleIDProvider().createRequest()
     request.requestedScopes = [.fullName, .email]
     if !nonce.isEmpty {
-      // Apple 要求把 nonce 以 SHA-256 雜湊後交給系統，避免原始值在授權
-      // 視窗中被截聽。
-      //
-      // **注意**：回傳的 identity token 中的 `nonce` claim 是「未雜湊的
-      // 原始值」，因此伺服器端（lib/appleOAuth.ts）要拿 state 記錄的
-      // **原始 nonce** 去比對，而不是雜湊值。這是 Apple 平台的既定行為，
-      // 不要在伺服器端改成比對雜湊值。
+      // Go 會用相同的 SHA-256 十六進位值驗證 identity token 的 nonce。
       request.nonce = AppleAuthChannel.sha256Hex(nonce)
     }
 
@@ -65,11 +61,15 @@ final class AppleAuthChannel: NSObject, FlutterPlugin {
       switch outcome {
       case .success(let credential):
         guard let token = credential.identityToken,
-              let tokenString = String(data: token, encoding: .utf8) else {
-        result(FlutterError(code: "failed", message: "missing identity token", details: nil))
-        return
+              let tokenString = String(data: token, encoding: .utf8),
+              let code = credential.authorizationCode,
+              let codeString = String(data: code, encoding: .utf8) else {
+          result(FlutterError(code: "failed", message: "missing Apple credential", details: nil))
+          return
         }
-        var payload: [String: Any] = ["identityToken": tokenString]
+        var payload: [String: Any] = [
+          "identityToken": tokenString, "authorizationCode": codeString,
+        ]
         if let fullName = credential.fullName {
           // Apple 只在首次授權時提供姓名；之後以「姓 名」或「名」組裝。
           // givenName／familyName 皆為選填，故先攤平 nil 再去除空白項。
@@ -155,4 +155,36 @@ enum AppleAuthError: LocalizedError {
       return "Apple 授權未回傳身分憑證"
     }
   }
+}
+
+/// 以系統提供的樣式及無障礙標籤呈現 Apple 登入。
+private final class AppleSignInButtonFactory: NSObject, FlutterPlatformViewFactory {
+  let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) {
+    self.messenger = messenger
+  }
+
+  func create(withFrame frame: CGRect, viewIdentifier id: Int64, arguments args: Any?)
+      -> FlutterPlatformView {
+    AppleSignInButtonView(frame: frame, id: id, messenger: messenger)
+  }
+}
+
+private final class AppleSignInButtonView: NSObject, FlutterPlatformView {
+  let button = ASAuthorizationAppleIDButton(type: .signIn, style: .black)
+  let channel: FlutterMethodChannel
+
+  init(frame: CGRect, id: Int64, messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: "assetpilot/apple_sign_in_button/\(id)", binaryMessenger: messenger)
+    super.init()
+    button.frame = frame
+    button.cornerRadius = 16
+    button.addTarget(self, action: #selector(pressed), for: .touchUpInside)
+  }
+
+  func view() -> UIView { button }
+
+  @objc private func pressed() { channel.invokeMethod("pressed", arguments: nil) }
 }

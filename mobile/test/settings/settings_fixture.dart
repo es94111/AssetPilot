@@ -48,6 +48,8 @@ class SettingsServer with PushAnswers {
   List<String> pinned = ['TWD', 'USD'];
   bool smartAssist = true;
   bool googleOpen = true;
+  bool appleOpen = false;
+  bool appleWebOpen = false;
   List<Json> passkeys = [
     {'id': 'k1', 'deviceName': 'iPhone', 'createdAt': '2026-11-14'},
     {'id': 'k2', 'deviceName': 'Windows', 'createdAt': '2026-12-21'},
@@ -263,8 +265,9 @@ class SettingsServer with PushAnswers {
         return reply({
           'googleClientId': googleOpen ? 'client.apps' : null,
           'googleCodeFlow': googleOpen,
-          'appleClientId': null,
-          'appleEnabled': false,
+          'appleClientId': appleOpen ? 'test.bundle' : null,
+          'appleEnabled': appleOpen,
+          'appleWebEnabled': appleWebOpen,
         });
       case 'GET /api/account/passkeys':
         return reply({'passkeys': passkeys});
@@ -280,6 +283,10 @@ class SettingsServer with PushAnswers {
         return reply({'logs': logins});
       case 'DELETE /api/account/settings/google':
         user = {...user, 'googleLinked': false};
+        return okReply;
+      case 'POST /api/account/unlink-apple':
+        if ((appleOpen || appleWebOpen) && staleLogin) return _reauth;
+        user = {...user, 'appleLinked': false};
         return okReply;
       case 'DELETE /api/account/settings/delete':
         if (staleLogin) return _reauth;

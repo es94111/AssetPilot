@@ -222,9 +222,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authPasskeyButton => '使用 Passkey 登入';
 
   @override
-  String get authAppleButton => '使用 Apple 登入';
-
-  @override
   String get offlineDraftsTitle => '離線草稿';
 
   @override
@@ -1073,10 +1070,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiEntryLoginFirstTitle => '第一次來';
 
   @override
-  String get uiEntryLoginFirstOpen => '用 Google 登入，就會幫你建立帳號。';
+  String get uiEntryLoginFirstOpen => '首次使用支援註冊的登入方式，就會幫你建立帳號。';
 
   @override
-  String get uiEntryLoginFirstList => '請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。';
+  String get uiEntryLoginFirstList =>
+      '請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。';
 
   @override
   String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號，請聯絡管理員。';
@@ -7131,7 +7129,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminLoginsMethodPassword => '密碼（已停用）';
 
   @override
-  String get uiAdminLoginsMethodApple => 'Apple（已停用）';
+  String get uiAdminLoginsMethodApple => 'Apple';
 
   @override
   String get uiAdminLoginsMethodRecovery => '復原碼';
@@ -15550,9 +15548,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get authPasskeyButton => '使用 Passkey 登入';
 
   @override
-  String get authAppleButton => '使用 Apple 登入';
-
-  @override
   String get offlineDraftsTitle => '離線草稿';
 
   @override
@@ -16401,10 +16396,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiEntryLoginFirstTitle => '第一次來';
 
   @override
-  String get uiEntryLoginFirstOpen => '用 Google 登入，就會幫你建立帳號。';
+  String get uiEntryLoginFirstOpen => '首次使用支援註冊的登入方式，就會幫你建立帳號。';
 
   @override
-  String get uiEntryLoginFirstList => '請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。';
+  String get uiEntryLoginFirstList =>
+      '請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。';
 
   @override
   String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號，請聯絡管理員。';
@@ -22459,7 +22455,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminLoginsMethodPassword => '密碼（已停用）';
 
   @override
-  String get uiAdminLoginsMethodApple => 'Apple（已停用）';
+  String get uiAdminLoginsMethodApple => 'Apple';
 
   @override
   String get uiAdminLoginsMethodRecovery => '復原碼';

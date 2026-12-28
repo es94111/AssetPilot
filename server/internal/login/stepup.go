@@ -40,7 +40,7 @@ type Reauth string
 const (
 	ReauthNone    Reauth = "none"    // 不必驗證
 	ReauthPasskey Reauth = "passkey" // 用既有的 Passkey 驗證
-	ReauthLogin   Reauth = "login"   // 只有 Google，要重新登入
+	ReauthLogin   Reauth = "login"   // 只有 Google 或 Apple，要重新登入
 )
 
 // 舊版 App 會直接顯示這些文字，所以要說明下一步。沒有登入方式的人登出就進不來了，不能請他重新登入。
@@ -75,7 +75,7 @@ func (s *Service) usableMethod(ctx context.Context, q *dbq.Queries, userID strin
 	if err != nil {
 		return ReauthLogin, err
 	}
-	if s.googleUsable(user) {
+	if s.googleUsable(user) || s.appleUsable(user) {
 		return ReauthLogin, nil
 	}
 	return ReauthNone, nil

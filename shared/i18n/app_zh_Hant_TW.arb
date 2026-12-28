@@ -474,7 +474,7 @@
   "@authAppleButton": {
     "description": "Web path: auth.appleButton",
     "x-webPath": "auth.appleButton",
-    "x-only": "app"
+    "x-only": "web"
   },
   "offlineDraftsTitle": "離線草稿",
   "@offlineDraftsTitle": {
@@ -2726,12 +2726,12 @@
     "description": "Web path: ui.entry.login.firstTitle",
     "x-webPath": "ui.entry.login.firstTitle"
   },
-  "uiEntryLoginFirstOpen": "用 Google 登入，就會幫你建立帳號。",
+  "uiEntryLoginFirstOpen": "首次使用支援註冊的登入方式，就會幫你建立帳號。",
   "@uiEntryLoginFirstOpen": {
     "description": "Web path: ui.entry.login.firstOpen",
     "x-webPath": "ui.entry.login.firstOpen"
   },
-  "uiEntryLoginFirstList": "請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。",
+  "uiEntryLoginFirstList": "請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。",
   "@uiEntryLoginFirstList": {
     "description": "Web path: ui.entry.login.firstList",
     "x-webPath": "ui.entry.login.firstList"
@@ -3290,7 +3290,7 @@
     "x-webPath": "ui.entry.recovery.effectDevices",
     "x-only": "web"
   },
-  "uiEntryRecoveryEffectLinks": "解除 Google 連結，停用 API Token、AI 工具連線、Webhook 和推播通知。需要時可以重新設定。",
+  "uiEntryRecoveryEffectLinks": "解除 Google 和 Apple 連結，停用 API Token、AI 工具連線、Webhook 和推播通知。需要時可以重新設定。",
   "@uiEntryRecoveryEffectLinks": {
     "description": "Web path: ui.entry.recovery.effectLinks",
     "x-webPath": "ui.entry.recovery.effectLinks",
@@ -3399,6 +3399,18 @@
   "@uiEntryRecoveryDoneGoogleHint": {
     "description": "Web path: ui.entry.recovery.doneGoogleHint",
     "x-webPath": "ui.entry.recovery.doneGoogleHint",
+    "x-only": "web"
+  },
+  "uiEntryRecoveryDoneApple": "已解除 Apple 連結",
+  "@uiEntryRecoveryDoneApple": {
+    "description": "Web path: ui.entry.recovery.doneApple",
+    "x-webPath": "ui.entry.recovery.doneApple",
+    "x-only": "web"
+  },
+  "uiEntryRecoveryDoneAppleHint": "需要時，請到帳號設定重新綁定自己的 Apple 帳號。",
+  "@uiEntryRecoveryDoneAppleHint": {
+    "description": "Web path: ui.entry.recovery.doneAppleHint",
+    "x-webPath": "ui.entry.recovery.doneAppleHint",
     "x-only": "web"
   },
   "uiEntryRecoveryDoneWebhooks": "已停用 {count} 個 Webhook",
@@ -19409,7 +19421,7 @@
     "description": "Web path: ui.admin.logins.method.password",
     "x-webPath": "ui.admin.logins.method.password"
   },
-  "uiAdminLoginsMethodApple": "Apple（已停用）",
+  "uiAdminLoginsMethodApple": "Apple",
   "@uiAdminLoginsMethodApple": {
     "description": "Web path: ui.admin.logins.method.apple",
     "x-webPath": "ui.admin.logins.method.apple"
@@ -39171,6 +39183,132 @@
   "@uiCoreTryAgain": {
     "description": "Web path: ui.core.tryAgain",
     "x-webPath": "ui.core.tryAgain",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleTitle": "Apple 登入沒有成功",
+  "@uiEntryProblemAppleTitle": {
+    "description": "Web path: ui.entry.problem.apple.title",
+    "x-webPath": "ui.entry.problem.apple.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleHint": "請重試，或選擇其他已設定的登入方式。",
+  "@uiEntryProblemAppleHint": {
+    "description": "Web path: ui.entry.problem.apple.hint",
+    "x-webPath": "ui.entry.problem.apple.hint",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleCancelledTitle": "已取消 Apple 登入",
+  "@uiEntryProblemAppleCancelledTitle": {
+    "description": "Web path: ui.entry.problem.appleCancelled.title",
+    "x-webPath": "ui.entry.problem.appleCancelled.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleCancelledHint": "要使用 Apple 登入時，可以再試一次。",
+  "@uiEntryProblemAppleCancelledHint": {
+    "description": "Web path: ui.entry.problem.appleCancelled.hint",
+    "x-webPath": "ui.entry.problem.appleCancelled.hint",
+    "x-only": "web"
+  },
+  "uiEntryLoginAppleWaiting": "請在 Apple 頁面完成登入…",
+  "@uiEntryLoginAppleWaiting": {
+    "description": "Web path: ui.entry.login.appleWaiting",
+    "x-webPath": "ui.entry.login.appleWaiting",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsLinkApple": "連結 Apple",
+  "@uiSettingsMethodsLinkApple": {
+    "description": "Web path: ui.settings.methods.linkApple",
+    "x-webPath": "ui.settings.methods.linkApple",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleOn": "已連結，可以登入。",
+  "@uiSettingsMethodsAppleOn": {
+    "description": "Web path: ui.settings.methods.appleOn",
+    "x-webPath": "ui.settings.methods.appleOn",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleIdle": "已連結，Apple 登入目前停用。",
+  "@uiSettingsMethodsAppleIdle": {
+    "description": "Web path: ui.settings.methods.appleIdle",
+    "x-webPath": "ui.settings.methods.appleIdle",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleOff": "連結後可以使用 Apple 登入。",
+  "@uiSettingsMethodsAppleOff": {
+    "description": "Web path: ui.settings.methods.appleOff",
+    "x-webPath": "ui.settings.methods.appleOff",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsUnlinkAppleTitle": "解除 Apple 連結？",
+  "@uiSettingsMethodsUnlinkAppleTitle": {
+    "description": "Web path: ui.settings.methods.unlinkAppleTitle",
+    "x-webPath": "ui.settings.methods.unlinkAppleTitle",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsUnlinkAppleEffect": "解除後，請使用其他登入方式進入這個帳號。",
+  "@uiSettingsMethodsUnlinkAppleEffect": {
+    "description": "Web path: ui.settings.methods.unlinkAppleEffect",
+    "x-webPath": "ui.settings.methods.unlinkAppleEffect",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleUnlinked": "已解除 Apple 連結。",
+  "@uiSettingsMethodsAppleUnlinked": {
+    "description": "Web path: ui.settings.methods.appleUnlinked",
+    "x-webPath": "ui.settings.methods.appleUnlinked",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleLinked": "已連結 Apple 帳號。",
+  "@uiSettingsMethodsAppleLinked": {
+    "description": "Web path: ui.settings.methods.appleLinked",
+    "x-webPath": "ui.settings.methods.appleLinked",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsUnlinkAppleBlocked": "Apple 是你唯一的登入方式。請先設定另一種登入方式。",
+  "@uiSettingsMethodsUnlinkAppleBlocked": {
+    "description": "Web path: ui.settings.methods.unlinkAppleBlocked",
+    "x-webPath": "ui.settings.methods.unlinkAppleBlocked",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleLinkRequiredTitle": "請先連結 Apple 帳號",
+  "@uiEntryProblemAppleLinkRequiredTitle": {
+    "description": "Web path: ui.entry.problem.appleLinkRequired.title",
+    "x-webPath": "ui.entry.problem.appleLinkRequired.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleLinkRequiredHint": "請用原本的方式登入，再到「帳號與安全」連結 Apple。",
+  "@uiEntryProblemAppleLinkRequiredHint": {
+    "description": "Web path: ui.entry.problem.appleLinkRequired.hint",
+    "x-webPath": "ui.entry.problem.appleLinkRequired.hint",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleWrongAccountTitle": "Apple 帳號與目前帳號不符",
+  "@uiEntryProblemAppleWrongAccountTitle": {
+    "description": "Web path: ui.entry.problem.appleWrongAccount.title",
+    "x-webPath": "ui.entry.problem.appleWrongAccount.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleWrongAccountHint": "請重新驗證，並使用目前帳號原本連結的 Apple 帳號。",
+  "@uiEntryProblemAppleWrongAccountHint": {
+    "description": "Web path: ui.entry.problem.appleWrongAccount.hint",
+    "x-webPath": "ui.entry.problem.appleWrongAccount.hint",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleRegistrationUnavailableTitle": "目前無法用 Apple 建立帳號",
+  "@uiEntryProblemAppleRegistrationUnavailableTitle": {
+    "description": "Web path: ui.entry.problem.appleRegistrationUnavailable.title",
+    "x-webPath": "ui.entry.problem.appleRegistrationUnavailable.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleRegistrationUnavailableHint": "請向管理員確認註冊設定。若使用 Apple 私密轉寄信箱，請確認該地址已加入允許清單。",
+  "@uiEntryProblemAppleRegistrationUnavailableHint": {
+    "description": "Web path: ui.entry.problem.appleRegistrationUnavailable.hint",
+    "x-webPath": "ui.entry.problem.appleRegistrationUnavailable.hint",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleNative": "已連結，可在支援 Apple 登入的 App 上使用。",
+  "@uiSettingsMethodsAppleNative": {
+    "description": "Web path: ui.settings.methods.appleNative",
+    "x-webPath": "ui.settings.methods.appleNative",
     "x-only": "web"
   }
 }

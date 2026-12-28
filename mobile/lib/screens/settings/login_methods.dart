@@ -7,6 +7,7 @@ import '../../models.dart';
 import '../../ui/ui.dart';
 import 'account_safety.dart';
 import 'confirm_dialog.dart';
+import 'confirm_identity.dart';
 import 'edit_sheet.dart';
 import 'settings_act.dart';
 import 'settings_feed.dart';
@@ -35,7 +36,11 @@ class LoginMethods extends StatelessWidget {
     String provider,
     Future<void> Function() unlink, {
     required bool only,
+    bool verifyIdentity = false,
   }) async {
+    if (!only && verifyIdentity) {
+      if (!await confirmIdentity(context) || !context.mounted) return;
+    }
     final google = provider == 'Google';
     final done = await askAndRun(
       context,
@@ -54,7 +59,13 @@ class LoginMethods extends StatelessWidget {
                   'provider': provider,
                 }),
               ],
-        blocked: only ? trKey('uiSettingsMethodsUnlinkBlocked') : null,
+        blocked: only
+            ? trKey(
+                google
+                    ? 'uiSettingsMethodsUnlinkBlocked'
+                    : 'uiSettingsPasskeyLastBlocked',
+              )
+            : null,
         action: trKey('uiSettingsMethodsUnlink'),
         run: unlink,
         onUnsure: _refresh,
@@ -75,6 +86,7 @@ class LoginMethods extends StatelessWidget {
   /// iPhone 可以直接用系統的視窗綁定 Apple，不必離開 App。
   Future<void> _linkApple(BuildContext context) async {
     try {
+      if (!await confirmIdentity(context) || !context.mounted) return;
       final clientId = await ApiClient.instance.appleClientId();
       if (clientId == null) throw ApiException(400, trKey('uiSettingsFailed'));
       await AppleAuth.link(
@@ -96,7 +108,7 @@ class LoginMethods extends StatelessWidget {
     final open = feeds.options.data;
     final googleLinked = user?.googleLinked ?? false;
     // Google 是唯一的登入方式，解除後就進不來了。
-    final onlyGoogle = feeds.methods != null && keys!.isEmpty;
+    final onlyGoogle = open?.google == true && feeds.methods == 1;
     final status = googleLinked
         ? trKey(
             open?.google == false
@@ -110,7 +122,8 @@ class LoginMethods extends StatelessWidget {
         : trKey('uiSettingsMethodsGoogleOff');
     final apple =
         user != null &&
-        (user.appleLinked || (AppleAuth.isSupported && open?.apple == true));
+        (user.appleLinked ||
+            (AppleAuth.isSupported && open?.appleNative == true));
     return SettingGroup(
       title: trKey('uiSettingsMethodsTitle'),
       hint: trKey('uiSettingsMethodsHint'),
@@ -153,7 +166,8 @@ class LoginMethods extends StatelessWidget {
                       context,
                       'Apple',
                       ApiClient.instance.appleUnlink,
-                      only: false,
+                      only: open?.apple == true && feeds.methods == 1,
+                      verifyIdentity: open?.apple == true,
                     )
                   : () => _linkApple(context),
             ),

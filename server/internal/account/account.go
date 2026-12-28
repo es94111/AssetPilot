@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -127,6 +128,14 @@ func (h handlers) me(r *http.Request, id auth.Identity) (*httpapi.Response, erro
 	if err != nil {
 		return nil, err
 	}
+	var appleID *string
+	apple := config.AppleLogin(h.d.Env)
+	if apple.NativeEnabled() || apple.WebEnabled() {
+		appleID, err = dbq.New(h.d.Store.Pool).AppleSubject(r.Context(), id.ActorID)
+		if err != nil {
+			return nil, notFound(err)
+		}
+	}
 	type user struct {
 		auth.PublicUser
 		DefaultCurrency string `json:"defaultCurrency"`
@@ -134,9 +143,8 @@ func (h handlers) me(r *http.Request, id auth.Identity) (*httpapi.Response, erro
 	return httpapi.JSON(http.StatusOK, struct {
 		User user `json:"user"`
 	}{user{
-		// Node 的查詢沒有取 apple_id，所以這裡的 appleLinked 一律是 false。
 		auth.FormatUser(dbq.User{
-			ID: u.ID, Email: u.Email, DisplayName: u.DisplayName, GoogleID: u.GoogleID, AvatarUrl: u.AvatarUrl,
+			ID: u.ID, Email: u.Email, DisplayName: u.DisplayName, GoogleID: u.GoogleID, AppleID: appleID, AvatarUrl: u.AvatarUrl,
 			ThemeMode: u.ThemeMode, IsAdmin: u.IsAdmin, AdminRole: u.AdminRole,
 		}),
 		currency.Default,

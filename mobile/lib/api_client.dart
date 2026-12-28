@@ -707,18 +707,12 @@ class ApiClient {
   /// 後端公開設定（是否開放註冊、是否啟用 Turnstile、site key…）。
   Future<Map<String, dynamic>> config() => _getMap('/api/config');
 
-  String? _appleClientId;
-
   /// 後端設定的 Apple Service ID（`aud`）；後端未設定時回傳 null。
-  ///
-  /// 取得後會快取，避免每次綁定都重新請求 `/api/config`。
   Future<String?> appleClientId() async {
-    if (_appleClientId != null) return _appleClientId;
     try {
       final cfg = await config();
       final id = cfg['appleClientId'];
-      if (id is String && id.isNotEmpty) {
-        _appleClientId = id;
+      if (cfg['appleEnabled'] == true && id is String && id.isNotEmpty) {
         return id;
       }
     } catch (_) {
@@ -827,79 +821,72 @@ class ApiClient {
   /// 把 Apple 身分綁定到目前已登入的帳號。
   Future<void> appleLink({
     required String identityToken,
+    required String authorizationCode,
     required String state,
     required String bindingToken,
   }) async {
-    late http.Response res;
-    try {
-      res = await http
-          .post(
-            _uri('/api/account/link-apple'),
-            headers: _headers(json: true),
-            body: jsonEncode({
-              'identityToken': identityToken,
-              'state': state,
-              'bindingToken': bindingToken,
-            }),
-          )
-          .timeout(_timeout);
-    } catch (e) {
-      throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
-    }
-    if (res.statusCode == 200) return;
-    throw ApiException(res.statusCode, _errorMessage(res));
+    await _send(
+      'POST',
+      '/api/account/link-apple',
+      body: {
+        'identityToken': identityToken,
+        'authorizationCode': authorizationCode,
+        'state': state,
+        'bindingToken': bindingToken,
+      },
+    );
   }
 
   /// 解除 Apple 登入綁定。
   Future<void> appleUnlink() async {
-    late http.Response res;
-    try {
-      res = await http
-          .post(
-            _uri('/api/account/unlink-apple'),
-            headers: _headers(json: true),
-          )
-          .timeout(_timeout);
-    } catch (e) {
-      throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
-    }
-    if (res.statusCode == 200) return;
-    throw ApiException(res.statusCode, _errorMessage(res));
+    await _send('POST', '/api/account/unlink-apple');
   }
 
   /// 以 Apple 身分令牌換取登入 session。
   Future<void> appleLogin({
     required String identityToken,
+    required String authorizationCode,
     required String state,
     required String bindingToken,
     String? fullName,
     String? turnstileToken,
     bool Function()? abandoned,
+    LoginRenewal? renewal,
   }) async {
+    if (abandoned?.call() ?? false) throw const SignInCancelled();
+    final client = testClientFactory?.call() ?? http.Client();
     late http.Response res;
     try {
-      res = await http
+      res = await client
           .post(
             _uri('/api/auth/apple'),
             headers: _headers(json: true),
             body: jsonEncode({
               'identityToken': identityToken,
+              'authorizationCode': authorizationCode,
               'state': state,
               'bindingToken': bindingToken,
               if (fullName != null && fullName.isNotEmpty) 'fullName': fullName,
               'turnstileToken': ?turnstileToken,
+              if (renewal != null) 'sameUser': renewal.userId,
             }),
           )
           .timeout(_timeout);
     } catch (e) {
       throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
+    } finally {
+      client.close();
     }
     if (res.statusCode == 200) {
       return _acceptLogin(
         res,
-        missing: trKey('mobileLegacyTheGoogleSignInResponseDidNotInclude'),
+        missing: trKey('authErrorsLoginFailed'),
         abandoned: abandoned,
+        renewal: renewal,
       );
+    }
+    if (renewal != null && res.body.contains('"other_account"')) {
+      throw const OtherAccount();
     }
     throw ApiException(res.statusCode, _errorMessage(res));
   }

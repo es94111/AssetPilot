@@ -19,8 +19,8 @@ var (
 		"/api/auth/google", "/api/auth/google/state", "/api/app/auth-ticket/exchange",
 		"/api/app/integrity/nonce",
 		"/api/config", "/api/sentry-config",
+		"/api/auth/apple", "/api/auth/apple/state", "/api/auth/apple/start", "/api/auth/apple/callback", "/api/account/link-apple",
 		// 已退役，不必登入就回 410。
-		"/api/auth/apple", "/api/auth/apple/state", "/api/account/link-apple",
 		"/api/auth/line", "/api/auth/line/authorize", "/api/auth/line/state",
 		"/api/line/webhook", "/api/account/link-line", "/api/account/settings/line",
 		"/api/admin/line-expense-reminders",
@@ -46,6 +46,7 @@ var (
 		"/api/auth/recovery/verify", "/api/auth/recovery/complete",
 		"/api/setup/passkey/challenge", "/api/setup/passkey/register",
 		"/api/auth/login", "/api/auth/register", "/api/auth/google",
+		"/api/auth/apple", "/api/auth/apple/state", "/api/auth/apple/start", "/api/auth/apple/callback",
 		"/api/auth/passkey/challenge", "/api/auth/passkey/login",
 	)
 	oauthLimitedPaths = set("/api/oauth/authorize", "/api/oauth/token", "/api/oauth/revoke")

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 export function createProviders() {
+  // Node 參考站的 Apple 登入已退役。此雙站測試保留 Google 提供者，Apple 由 Go 專項驗證。
   return {
     PARITY_PROVIDERS: '1',
     CLOUDFLARE_TURNSTILE_SITE_KEY: 'local-site', CLOUDFLARE_TURNSTILE_SECRET_KEY: randomBytes(24).toString('hex'),

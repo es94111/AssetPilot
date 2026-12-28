@@ -72,7 +72,7 @@ function useSafety() {
   const codes = useHomeData<CodeStatus>('/api/account/recovery-codes').data;
   const config = useHomeData<LoginConfig>('/api/config').data;
   if (!me || !passkeys || !codes || !config) return undefined;
-  return judge(countMethods(Boolean(me.googleLinked), config, passkeys.passkeys?.length ?? 0), codes.remaining);
+  return judge(countMethods(Boolean(me.googleLinked), config, passkeys.passkeys?.length ?? 0, me.appleLinked), codes.remaining);
 }
 
 /** 按了馬上生效，只記在這台裝置。 */

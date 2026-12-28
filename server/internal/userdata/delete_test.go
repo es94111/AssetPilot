@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -83,7 +84,7 @@ func TestDeleteLeavesNothingBehind(t *testing.T) {
 			t.Errorf("刪掉別人的資料：%s", row)
 		}
 	}
-	if got := strings.Join(added, "\n"); len(added) != 4 || !strings.Contains(got, `ledger_invitations {"id": "i"`) || !strings.Contains(got, "login_attempt_logs {") ||
+	if got := strings.Join(added, "\n"); len(added) != 5 || !strings.Contains(got, "apple_grants {") || !strings.Contains(got, `ledger_invitations {"id": "i"`) || !strings.Contains(got, "login_attempt_logs {") ||
 		!strings.Contains(got, `"report_schedule_user_ids": "[\"friend\",\"x\"]"`) {
 		t.Errorf("更動的資料列：\n%s", got)
 	}
@@ -111,7 +112,12 @@ func TestDeleteMatchesNode(t *testing.T) {
 	if out := <-done; out[0].Error != "" {
 		t.Fatal(out[0].Error)
 	}
-	onlyNode, onlyGo := diff(dump(t, byNode), dump(t, byGo))
+	// Apple 的撤銷佇列由 Go 實作，交由 TestDeleteQueuesAppleGrants 核對。
+	withoutApple := func(store *store.Store) []string {
+		rows := dump(t, store)
+		return slices.DeleteFunc(rows, func(row string) bool { return strings.HasPrefix(row, "apple_grants ") })
+	}
+	onlyNode, onlyGo := diff(withoutApple(byNode), withoutApple(byGo))
 	missed := map[string]int{}
 	for _, row := range onlyNode {
 		table, _, _ := strings.Cut(row, " ")
@@ -119,6 +125,25 @@ func TestDeleteMatchesNode(t *testing.T) {
 	}
 	if len(onlyGo) > 0 || len(missed) != 4 || missed["push_devices"] != 1 || missed["api_tokens"] != 1 || missed["webhook_subscriptions"] != 1 || missed["webhook_deliveries"] != 1 {
 		t.Errorf("只在 Node：%v\n只在 Go：%v", onlyNode, onlyGo)
+	}
+}
+
+func TestDeleteQueuesAppleGrants(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	testapp.User(t, s, "owner", "")
+	testapp.User(t, s, "another-owner", "")
+	testdb.Exec(t, s, `INSERT INTO apple_grants (id, user_id, client_id, refresh_secret) VALUES
+		('g1', 'owner', 'native', 'stub-cipher-one'),
+		('g2', 'owner', 'web', 'stub-cipher-two'),
+		('g3', 'another-owner', 'web', 'stub-cipher-three')`)
+	a := testapp.New(t, s, testapp.Options{})
+	a.Want("owner", "POST", "/api/account/delete", map[string]string{"confirmEmail": "owner@example.test"}, 200, `{"success":true}`)
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM apple_grants WHERE user_id IS NULL AND revoke_deadline > 0 AND ((client_id = 'native' AND refresh_secret = 'stub-cipher-one') OR (client_id = 'web' AND refresh_secret = 'stub-cipher-two'))"); n != 2 {
+		t.Fatalf("原生和網頁授權都需保留撤銷所需密文，得到 %d 筆", n)
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM apple_grants WHERE user_id = 'another-owner' AND revoke_deadline = 0"); n != 1 {
+		t.Fatalf("別人的授權應保留，得到 %d 筆", n)
 	}
 }
 

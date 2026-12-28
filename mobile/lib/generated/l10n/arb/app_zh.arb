@@ -398,12 +398,6 @@
     "description": "Web path: auth.passkeyButton",
     "x-webPath": "auth.passkeyButton"
   },
-  "authAppleButton": "使用 Apple 登入",
-  "@authAppleButton": {
-    "description": "Web path: auth.appleButton",
-    "x-webPath": "auth.appleButton",
-    "x-only": "app"
-  },
   "offlineDraftsTitle": "離線草稿",
   "@offlineDraftsTitle": {
     "description": "Web path: offlineDrafts.title",
@@ -1809,12 +1803,12 @@
     "description": "Web path: ui.entry.login.firstTitle",
     "x-webPath": "ui.entry.login.firstTitle"
   },
-  "uiEntryLoginFirstOpen": "用 Google 登入，就會幫你建立帳號。",
+  "uiEntryLoginFirstOpen": "首次使用支援註冊的登入方式，就會幫你建立帳號。",
   "@uiEntryLoginFirstOpen": {
     "description": "Web path: ui.entry.login.firstOpen",
     "x-webPath": "ui.entry.login.firstOpen"
   },
-  "uiEntryLoginFirstList": "請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。",
+  "uiEntryLoginFirstList": "請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。",
   "@uiEntryLoginFirstList": {
     "description": "Web path: ui.entry.login.firstList",
     "x-webPath": "ui.entry.login.firstList"
@@ -12628,7 +12622,7 @@
     "description": "Web path: ui.admin.logins.method.password",
     "x-webPath": "ui.admin.logins.method.password"
   },
-  "uiAdminLoginsMethodApple": "Apple（已停用）",
+  "uiAdminLoginsMethodApple": "Apple",
   "@uiAdminLoginsMethodApple": {
     "description": "Web path: ui.admin.logins.method.apple",
     "x-webPath": "ui.admin.logins.method.apple"

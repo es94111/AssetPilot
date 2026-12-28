@@ -97,8 +97,8 @@ group('createSystemUpdateApp', 'POST', '/api/system/update-app', {
   invalid: { body: { version: [] }, status: 501 },
 });
 
-// Keep retired login, Apple and LINE checks with identity. They do not need the core
-// ledger fixtures. Both suites must stay below the per-IP request budget.
+// Keep retired login and LINE checks, and the disabled Apple configuration, with identity.
+// Neither group needs the core ledger fixtures. Both suites stay below the per-IP request budget.
 const accounts = [];
 const authGroup = addGroup.bind(null, accounts);
 for (const [operation, method, path, body] of [

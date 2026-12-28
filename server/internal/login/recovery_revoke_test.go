@@ -119,7 +119,7 @@ func TestRecoveryRevokesGrants(t *testing.T) {
 	// 再復原一次時已經沒有東西可以處理。
 	recovery = f.beginRecovery(t, "u1@example.test", f.codes(t, f.session(t, "u1"))[0])
 	w = f.do(t, "POST", completePath, recovery, f.completeBody(t, recovery, newDevice(t)))
-	if out := decode(t, w); out["revokedApiTokens"] != 0.0 || out["unlinkedGoogle"] != false || out["disabledWebhooks"] != 0.0 || out["removedPushSubscriptions"] != 0.0 {
+	if out := decode(t, w); out["revokedApiTokens"] != 0.0 || out["unlinkedGoogle"] != false || out["unlinkedApple"] != nil || out["disabledWebhooks"] != 0.0 || out["removedPushSubscriptions"] != 0.0 {
 		t.Errorf("第二次得到 %s", w.Body)
 	}
 }
@@ -425,4 +425,33 @@ func wait(t *testing.T, s *store.Store, n int) {
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Errorf("只有 %d 條在等，應為 %d", testdb.Waiting(t, s), n)
+}
+
+func TestRecoveryUnlinksAppleAndQueuesOnlyOwnGrants(t *testing.T) {
+	t.Parallel()
+	f := setup(t, nil, nil)
+	for _, user := range []string{"u1", "u2"} {
+		testdb.User(t, f.db, user)
+		testdb.Exec(t, f.db, "UPDATE users SET apple_id = $1 || '-apple' WHERE id = $1", user)
+		testdb.Exec(t, f.db, `INSERT INTO apple_grants (id, user_id, client_id, refresh_secret, subject_hash)
+			SELECT $1 || client, $1, client, 'stub', $1 || '-hash' FROM unnest(ARRAY['native', 'web']) client`, user)
+	}
+	cookie := f.session(t, "u1")
+	recovery := f.beginRecovery(t, "u1@example.test", f.codes(t, cookie)[0])
+	w := f.do(t, "POST", completePath, recovery, f.completeBody(t, recovery, newDevice(t)))
+	out := decode(t, w)
+	if w.Code != http.StatusOK || out["unlinkedApple"] != true || out["user"].(fields)["appleLinked"] != false {
+		t.Fatalf("復原回應：%d %s", w.Code, w.Body)
+	}
+	if count(t, f.db, "users WHERE id = 'u1' AND apple_id = ''") != 1 ||
+		count(t, f.db, "apple_grants WHERE id IN ('u1native', 'u1web') AND user_id IS NULL AND revoke_deadline > 0") != 2 {
+		t.Fatal("復原應解除本人的 Apple 綁定，並把兩個平台的授權排入撤銷")
+	}
+	if count(t, f.db, "users WHERE id = 'u2' AND apple_id = 'u2-apple'") != 1 ||
+		count(t, f.db, "apple_grants WHERE user_id = 'u2' AND revoke_deadline = 0") != 2 {
+		t.Fatal("別人的 Apple 綁定和授權應維持有效")
+	}
+	if !strings.Contains(actions(t, f.db), `"unlinked_apple":true`) {
+		t.Fatal("稽核紀錄缺少解除 Apple 綁定")
+	}
 }

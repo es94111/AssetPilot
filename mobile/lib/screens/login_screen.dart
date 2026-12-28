@@ -20,7 +20,7 @@ import 'entry/problem_note.dart';
 import 'entry/provider_button.dart';
 import 'about/legal_screen.dart';
 
-/// 登入。天空跟著時段變，只有 Google 與 Passkey 兩條路。
+/// 登入。天空跟著時段變，第三方登入方式依伺服器設定顯示。
 
 class LoginScreen extends StatefulWidget {
   /// 登入成功後呼叫，由 AuthGate 切換到主畫面。
@@ -85,7 +85,9 @@ class _LoginScreenState extends State<LoginScreen> {
             (cfg['appleClientId'] as String).isNotEmpty;
         _appleClientId = cfg['appleClientId'] as String?;
         _configFailed = false;
-        _firstTime = !_googleEnabled || cfg['oauthRegistrationEnabled'] == false
+        _firstTime =
+            !(_googleEnabled || _appleEnabled) ||
+                cfg['oauthRegistrationEnabled'] == false
             ? LoginFirstTime.closed
             : cfg['publicRegistration'] == true
             ? LoginFirstTime.open
@@ -243,9 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
             // Apple 規範要求使用 Sign in with Apple 時，該按鈕在畫面上的
             // 優先順序不得低於其他第三方登入按鈕，因此放在最上方。
             if (_appleEnabled) ...[
-              ProviderButton(
-                label: trKey('authAppleButton'),
-                icon: Icons.apple_rounded,
+              AppleSignInButton(
                 busy: _waitingFor == LoginTrouble.apple,
                 onPressed: _appleSignIn,
               ),
@@ -321,7 +321,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _loadConfig,
                 ),
               ),
-            ] else if (!_configLoading && !_googleEnabled) ...[
+            ] else if (!_configLoading &&
+                !_googleEnabled &&
+                !_appleEnabled) ...[
               const SizedBox(height: 12),
               Text(
                 trKey('uiEntryLoginNoGoogle'),

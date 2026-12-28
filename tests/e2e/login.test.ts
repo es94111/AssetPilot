@@ -11,6 +11,9 @@ import { test, expect } from './support/fixtures';
 import { forceTheme } from './support/theme';
 
 test.describe('login', () => {
+  // 這組用路由模擬認證服務。WebKit 的頁面攔截抓不到 Service Worker 發出的 fetch。
+  test.use({ serviceWorkers: 'block' });
+
   test('unauthenticated users are redirected to /login', async ({ page, testUser }) => {
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login(\?.*)?$/);
@@ -26,6 +29,111 @@ test.describe('login', () => {
     await expect(page.getByText('登入後繼續記帳')).toBeVisible();
     // Passkey 登入在未設定 Google 的測試環境下必定渲染。
     await expect(page.getByRole('button', { name: '使用 Passkey 登入' })).toBeVisible();
+  });
+
+  test('Apple uses the server authorization URL and preserves the allowed return path', async ({ page, testUser }) => {
+    const returnTo = '/settings/account?open=security';
+    const authorizationURL = 'https://appleid.apple.com/auth/authorize?state=mock-state';
+    await page.route('**/api/config', route => route.fulfill({ json: { appleWebEnabled: true } }));
+    await page.route('**/api/auth/apple/start', async route => {
+      expect(route.request().postDataJSON().returnTo).toBe(returnTo);
+      expect(route.request().postDataJSON()).not.toHaveProperty('renew');
+      await route.fulfill({ json: { url: authorizationURL } });
+    });
+    await page.route(url => url.href === authorizationURL, route => route.fulfill({ body: 'Apple authorization fixture' }));
+
+    await page.goto('/login?' + new URLSearchParams({ returnTo }));
+    const button = page.getByRole('button', { name: '使用 Apple 登入' });
+    await expect(button.locator('img[src="/icons/apple-sign-in-black.png"]')).toHaveJSProperty('naturalWidth', 640);
+    await button.click();
+    await expect(page).toHaveURL(authorizationURL);
+  });
+
+  test('Apple cancellation restores the login page without leaving a stale error URL', async ({ page, testUser }) => {
+    await page.route('**/api/config', route => route.fulfill({ json: { appleWebEnabled: false } }));
+    await page.goto('/login?' + new URLSearchParams({ appleError: 'cancelled', returnTo: '/settings/account?open=security' }));
+    await expect(page.getByRole('alert').filter({ hasText: '已取消 Apple 登入' })).toBeVisible();
+    await expect(page).toHaveURL(url => !url.searchParams.has('appleError') && url.searchParams.get('returnTo') === '/settings/account?open=security');
+    await expect(page.getByRole('button', { name: '使用 Apple 登入' })).toHaveCount(0);
+  });
+
+  test('Apple settings use the link start endpoint and support callback feedback', async ({ authedPage }) => {
+    const authorizationURL = 'https://appleid.apple.com/auth/authorize?state=link-fixture';
+    await authedPage.route('**/api/config', route => route.fulfill({ json: { appleWebEnabled: true } }));
+    await authedPage.route('**/api/account/link-apple/start', async route => {
+      expect(route.request().method()).toBe('POST');
+      expect(route.request().postDataJSON()).toEqual({});
+      await route.fulfill({ json: { url: authorizationURL } });
+    });
+    await authedPage.route(url => url.href === authorizationURL, route => route.fulfill({ body: 'Apple link fixture' }));
+
+    await authedPage.goto('/settings/account?open=security');
+    await authedPage.getByRole('button', { name: '連結 Apple' }).click();
+    await expect(authedPage).toHaveURL(authorizationURL);
+    await authedPage.goto('/settings/account?open=security&appleLinked=1');
+    await expect(authedPage.getByRole('status').filter({ hasText: '已連結 Apple 帳號。' })).toBeVisible();
+    await expect(authedPage).toHaveURL(url => !url.searchParams.has('appleLinked'));
+  });
+
+  test('Apple unlink requests identity confirmation and carries the renewal intent', async ({ authedPage }) => {
+    const returnTo = '/settings/account?open=security';
+    const authorizationURL = 'https://appleid.apple.com/auth/authorize?state=renew-fixture';
+    await authedPage.route('**/api/config', route => route.fulfill({ json: { appleWebEnabled: true } }));
+    await authedPage.route('**/api/auth/me', async route => {
+      const response = await route.fetch();
+      const data = await response.json();
+      await route.fulfill({ response, json: { ...data, user: { ...data.user, appleLinked: true } } });
+    });
+    await authedPage.route('**/api/account/passkeys', route => route.fulfill({
+      json: { passkeys: [{ id: 'fixture-passkey', deviceName: 'Test device' }] },
+    }));
+    await authedPage.route('**/api/account/unlink-apple', route => route.fulfill({
+      status: 403, json: { reauthRequired: true },
+    }));
+    await authedPage.route('**/api/account/passkey/challenge', route => route.fulfill({ json: { reauth: 'login' } }));
+    await authedPage.route('**/api/auth/apple/start', async route => {
+      expect(route.request().postDataJSON()).toMatchObject({ renew: true, returnTo });
+      await route.fulfill({ json: { url: authorizationURL } });
+    });
+    await authedPage.route(url => url.href === authorizationURL, route => route.fulfill({ body: 'Apple renewal fixture' }));
+
+    await authedPage.goto(returnTo);
+    await authedPage.getByRole('button', { name: '解除綁定' }).click();
+    const dialog = authedPage.getByRole('dialog', { name: '解除 Apple 連結？' });
+    await dialog.getByRole('button', { name: '解除綁定' }).click();
+    await dialog.getByRole('button', { name: '重新登入' }).click();
+    await expect(authedPage).toHaveURL(url => url.searchParams.get('renew') === '1' && url.searchParams.get('returnTo') === returnTo);
+    await authedPage.getByRole('button', { name: '使用 Apple 登入' }).click();
+    await expect(authedPage).toHaveURL(authorizationURL);
+  });
+
+  test('native-only Apple stays protected and a disabled legacy link can be removed', async ({ authedPage }) => {
+    let nativeEnabled = true;
+    await authedPage.route('**/api/config', route => route.fulfill({
+      json: { appleEnabled: nativeEnabled, appleWebEnabled: false },
+    }));
+    await authedPage.route('**/api/auth/me', async route => {
+      const response = await route.fetch();
+      const data = await response.json();
+      await route.fulfill({ response, json: { ...data, user: { ...data.user, appleLinked: true, googleLinked: false } } });
+    });
+    await authedPage.route('**/api/account/passkeys', route => route.fulfill({ json: { passkeys: [] } }));
+    await authedPage.route('**/api/account/unlink-apple', route => route.fulfill({ json: { success: true } }));
+
+    await authedPage.goto('/settings/account?open=security');
+    await expect(authedPage.getByText('已連結，可在支援 Apple 登入的 App 上使用。')).toBeVisible();
+    await authedPage.getByRole('button', { name: '解除綁定' }).click();
+    const dialog = authedPage.getByRole('dialog', { name: '解除 Apple 連結？' });
+    await expect(dialog).toContainText('Apple 是你唯一的登入方式。');
+    await expect(dialog.getByRole('button', { name: '解除綁定' })).toHaveCount(0);
+
+    nativeEnabled = false;
+    await authedPage.reload();
+    await expect(authedPage.getByText('已連結，Apple 登入目前停用。')).toBeVisible();
+    await authedPage.getByRole('button', { name: '解除綁定' }).click();
+    await dialog.getByRole('button', { name: '解除綁定' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(authedPage.getByText('已解除 Apple 連結。')).toBeVisible();
   });
 
   test('Passkey still works when the login settings cannot be loaded', async ({ page, testUser }) => {

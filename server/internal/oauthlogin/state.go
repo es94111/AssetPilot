@@ -33,6 +33,8 @@ const (
 type state struct {
 	binding, userID, sessionID string
 	fresh                      bool
+	nonce, returnTo            string
+	web, renew                 bool
 }
 
 // states 把登入用和綁定用的分開計算上限。登入用的不必登入就能索取，大量索取時只會擠掉登入用的，
@@ -73,7 +75,11 @@ func (s *states) take(v any) (state, bool) {
 
 // boundTo 只給登入使用，綁定用的 state 一律不通過。
 func (s state) boundTo(token string) bool {
-	return s.userID == "" && s.binding != "" && subtle.ConstantTimeCompare([]byte(s.binding), []byte(token)) == 1
+	return s.userID == "" && s.matchesBinding(token)
+}
+
+func (s state) matchesBinding(token string) bool {
+	return s.binding != "" && subtle.ConstantTimeCompare([]byte(s.binding), []byte(token)) == 1
 }
 
 func (s state) linksFor(id auth.Identity) bool {

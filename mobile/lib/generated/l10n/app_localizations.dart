@@ -509,12 +509,6 @@ abstract class AppLocalizations {
   /// **'使用 Passkey 登入'**
   String get authPasskeyButton;
 
-  /// Web path: auth.appleButton
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'使用 Apple 登入'**
-  String get authAppleButton;
-
   /// Web path: offlineDrafts.title
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -2048,13 +2042,13 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.login.firstOpen
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'用 Google 登入，就會幫你建立帳號。'**
+  /// **'首次使用支援註冊的登入方式，就會幫你建立帳號。'**
   String get uiEntryLoginFirstOpen;
 
   /// Web path: ui.entry.login.firstList
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。'**
+  /// **'請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。'**
   String get uiEntryLoginFirstList;
 
   /// Web path: ui.entry.login.firstClosed
@@ -12430,7 +12424,7 @@ abstract class AppLocalizations {
   /// Web path: ui.admin.logins.method.apple
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Apple（已停用）'**
+  /// **'Apple'**
   String get uiAdminLoginsMethodApple;
 
   /// Web path: ui.admin.logins.method.recovery

@@ -3,6 +3,7 @@ import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/app.dart' show themeMode;
 import 'package:assetpilot/screens/security_screens.dart';
 import 'package:assetpilot/screens/settings/account_safety.dart';
+import 'package:assetpilot/screens/settings/confirm_identity.dart';
 import 'package:assetpilot/screens/settings/settings_words.dart';
 import 'package:assetpilot/screens/settings_screen.dart';
 import 'package:assetpilot/ui/ui.dart';
@@ -115,6 +116,53 @@ void main() {
     expect(has('Google 是你唯一的登入方式'), findsOneWidget);
     await press(tester, '關閉');
     expect(server.writes, isEmpty);
+  });
+
+  testWidgets('Apple 是唯一登入方式時保留綁定', (tester) async {
+    server
+      ..user = {...server.user, 'googleLinked': false, 'appleLinked': true}
+      ..appleWebOpen = true
+      ..passkeys = [];
+    await account(tester);
+    await press(tester, '解除綁定');
+    expect(has('這是你唯一的登入方式'), findsOneWidget);
+    await press(tester, '關閉');
+    expect(server.writes, isEmpty);
+  });
+
+  testWidgets('解除啟用中的 Apple 須重新確認，停用中的歷史綁定可直接解除', (tester) async {
+    final original = confirmIdentity;
+    addTearDown(() => confirmIdentity = original);
+    var checks = 0;
+    confirmIdentity = (_) async {
+      checks++;
+      if (checks == 1) return false;
+      server.staleLogin = false;
+      return true;
+    };
+    server
+      ..user = {...server.user, 'googleLinked': false, 'appleLinked': true}
+      ..appleWebOpen = true
+      ..staleLogin = true;
+    await account(tester);
+    await press(tester, '解除綁定');
+    expect(checks, 1);
+    expect(server.writes, isEmpty);
+
+    await press(tester, '解除綁定');
+    expect(checks, 2);
+    await press(tester, '解除綁定');
+    expect(server.to('POST /api/account/unlink-apple'), hasLength(1));
+
+    server
+      ..user = {...server.user, 'appleLinked': true}
+      ..appleWebOpen = false
+      ..staleLogin = true;
+    await account(tester);
+    await press(tester, '解除綁定');
+    await press(tester, '解除綁定');
+    expect(checks, 2);
+    expect(server.to('POST /api/account/unlink-apple'), hasLength(2));
   });
 
   testWidgets('改 Passkey 名稱、解除 Google、登出別台裝置', (tester) async {

@@ -69,6 +69,26 @@ void main() {
       expect(await AppGroupStore.readSnapshot(), isNull);
     });
 
+    test('清除會取消排隊中的舊快照，之後的新快照仍可寫入', () async {
+      final old = AppGroupStore.writeSnapshot({'income': 1200.0});
+      final clearing = AppGroupStore.clearSnapshot();
+      expect(await old, isFalse);
+      expect(await clearing, isTrue);
+      expect(await AppGroupStore.readSnapshot(), isNull);
+      expect(await AppGroupStore.writeSnapshot({'income': 80.0}), isTrue);
+      expect((await AppGroupStore.readSnapshot())!['income'], 80.0);
+    });
+
+    test('解析儲存位置時登入已改變，不能寫入舊的資料', () async {
+      var current = true;
+      final old = AppGroupStore.writeSnapshot({
+        'income': 1200.0,
+      }, isCurrent: () => current);
+      current = false;
+      expect(await old, isFalse);
+      expect(await AppGroupStore.readSnapshot(), isNull);
+    });
+
     test('版本高於目前支援版本時視為無資料（避免解碼錯位）', () async {
       await snapshotFile.writeAsString(
         jsonEncode({'version': AppGroupStore.snapshotVersion + 1}),
@@ -95,10 +115,10 @@ void main() {
       final source = file.readAsStringSync();
       final body = source.split('struct WidgetSnapshot')[1];
       final fields = body.split('static let')[0];
-      return RegExp(r'^\s*let\s+(\w+)\s*:', multiLine: true)
-          .allMatches(fields)
-          .map((m) => m.group(1)!)
-          .toList();
+      return RegExp(
+        r'^\s*let\s+(\w+)\s*:',
+        multiLine: true,
+      ).allMatches(fields).map((m) => m.group(1)!).toList();
     }
 
     test('Dart 寫入的欄位與 Swift struct 的屬性完全一致', () {
@@ -226,7 +246,8 @@ void main() {
         expect(
           plist,
           contains('<string>$id</string>'),
-          reason: 'Info.plist 缺少語系 $id；'
+          reason:
+              'Info.plist 缺少語系 $id；'
               '該語系不會出現在 iOS 逐 App 語言清單。',
         );
       }
@@ -253,12 +274,13 @@ void main() {
         matches(RegExp(r'<key>FlutterDeepLinkingEnabled</key>\s*<false/>')),
       );
       // Android 只看 <activity> 裡面的，寫在 <application> 底下沒有用。
-      final activity = RegExp(
-        r'<activity\s[^>]*android:name="\.MainActivity".*?</activity>',
-        dotAll: true,
-      ).stringMatch(
-        File('android/app/src/main/AndroidManifest.xml').readAsStringSync(),
-      );
+      final activity =
+          RegExp(
+            r'<activity\s[^>]*android:name="\.MainActivity".*?</activity>',
+            dotAll: true,
+          ).stringMatch(
+            File('android/app/src/main/AndroidManifest.xml').readAsStringSync(),
+          );
       expect(
         activity,
         matches(
@@ -272,14 +294,15 @@ void main() {
 
     test('Android 還原被收掉的畫面時，先換掉點過的通知才交給 Flutter', () {
       // app_links 在 super.onCreate 裡就讀走 intent，換得太晚會再跳到那一頁。
-      final create = RegExp(
-        r'override fun onCreate\(.*?super\.onCreate\(',
-        dotAll: true,
-      ).stringMatch(
-        File(
-          'android/app/src/main/kotlin/com/assetpilot/assetpilot/MainActivity.kt',
-        ).readAsStringSync(),
-      );
+      final create =
+          RegExp(
+            r'override fun onCreate\(.*?super\.onCreate\(',
+            dotAll: true,
+          ).stringMatch(
+            File(
+              'android/app/src/main/kotlin/com/assetpilot/assetpilot/MainActivity.kt',
+            ).readAsStringSync(),
+          );
       expect(
         create,
         matches(
@@ -293,9 +316,7 @@ void main() {
 
     test('擴充的 Info.plist 沒有憑證或網路權限', () {
       // 擴充不應持有憑證；Widget 只讀 App Group 快照。
-      for (final path in [
-        'ios/AssetPilotWidget/Info.plist',
-      ]) {
+      for (final path in ['ios/AssetPilotWidget/Info.plist']) {
         final plist = File(path).readAsStringSync();
         expect(plist, isNot(contains('NSCameraUsageDescription')));
         expect(plist, isNot(contains('NSPhotoLibraryUsageDescription')));
@@ -313,10 +334,7 @@ void main() {
         File('ios/Runner/RecordTransactionIntent.swift').existsSync(),
         isTrue,
       );
-      expect(
-        File('ios/Runner/AssetPilotShortcuts.swift').existsSync(),
-        isTrue,
-      );
+      expect(File('ios/Runner/AssetPilotShortcuts.swift').existsSync(), isTrue);
     });
 
     test('不存在舊的 App Intents 擴充目錄', () {
@@ -328,8 +346,8 @@ void main() {
     });
 
     test('Xcode 專案中沒有 AssetPilotIntents 擴充 target', () {
-      final pbxproj =
-          File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+      final pbxproj = File('ios/Runner.xcodeproj/project.pbxproj')
+          .readAsStringSync();
       expect(
         pbxproj,
         isNot(contains('AssetPilotIntents')),
@@ -338,8 +356,8 @@ void main() {
     });
 
     test('主 App 的 Runner target 內含 App Intents 原始檔', () {
-      final pbxproj =
-          File('ios/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+      final pbxproj = File('ios/Runner.xcodeproj/project.pbxproj')
+          .readAsStringSync();
       expect(pbxproj, contains('RecordTransactionIntent.swift'));
       expect(pbxproj, contains('AssetPilotShortcuts.swift'));
     });

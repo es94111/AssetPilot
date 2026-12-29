@@ -25,7 +25,7 @@ import (
 type smtpSettings struct {
 	host           string
 	port           int
-	secure         bool // 一連線就加密。false 時若伺服器支援 STARTTLS 也會加密
+	secure         bool // 一連線就加密。false 時正式環境必須使用 STARTTLS
 	user, password string
 	from           string
 }
@@ -47,8 +47,14 @@ func (s *Service) sendSMTP(ctx context.Context, m Message) (string, error) {
 	// 讀不到額外憑證時主程式啟動已經警告過，這裡照樣只信任系統憑證。
 	roots, _ := config.ExtraCAs(s.d.Env)
 	secure := &tls.Config{ServerName: s.smtp.host, RootCAs: roots, MinVersion: tls.VersionTLS12}
+	policy := mail.TLSOpportunistic
+	if s.d.Env.Production() {
+		// SMTP_SECURE=false 選的是 STARTTLS，不能因為對方省略 STARTTLS 就把
+		// 登入密碼與私人報表改成明文送出。開發環境仍可使用本機郵件替身。
+		policy = mail.TLSMandatory
+	}
 	options := []mail.Option{
-		mail.WithTLSPolicy(mail.TLSOpportunistic), mail.WithTLSConfig(secure), mail.WithHELO(heloName()),
+		mail.WithTLSPolicy(policy), mail.WithTLSConfig(secure), mail.WithHELO(heloName()),
 		mail.WithTimeout(s.timeouts.connect), mail.WithDialContextFunc(s.dialer(secure)),
 		// nodemailer 不送這兩個指令，有些伺服器也不支援。
 		mail.WithoutNoop(), mail.WithoutRset(),
@@ -119,7 +125,8 @@ func (s *Service) login(session *smtp.Client) error {
 		offered[name] = true
 	}
 	user, password, host := s.smtp.user, s.smtp.password, s.smtp.host
-	// 最後的 true 允許在沒有加密的連線登入，和 Node 相同，內部網路的郵件伺服器需要。
+	// 最後的 true 允許開發環境的本機替身不加密；正式環境已由 TLSMandatory
+	// 或 implicit TLS 確認加密後，才會走到這裡。
 	auth := smtp.PlainAuth("", user, password, host, true)
 	switch {
 	case offered["PLAIN"]:

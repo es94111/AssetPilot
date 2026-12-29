@@ -341,6 +341,10 @@ void main() {
 
   testWidgets('換到共享帳本再選回個人帳本，桌面小工具要繼續更新', (tester) async {
     prepare(tester);
+    FlutterSecureStorage.setMockInitialValues({
+      'authCookie': 'authToken=test-only',
+    });
+    await ApiClient.instance.init();
     // 切換帳本時，個人帳本的識別碼是 personal:<使用者>，不是空字串。
     await ApiClient.instance.setActiveLedgerId('personal:evan');
     syncHomeWidgets(HomeData.fromJson(demo('home')));

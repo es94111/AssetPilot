@@ -24,6 +24,16 @@ class AppGroupStore {
 
   static File? _overrideFile; // 測試用注入
 
+  static Future<void> _pending = Future.value();
+  static int _generation = 0;
+
+  // 清除必須排在已經開始的寫入之後，否則舊寫入可能在登出清除後才完成。
+  static Future<bool> _mutate(Future<bool> Function() action) {
+    final result = _pending.then((_) => action());
+    _pending = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   /// 覆寫快照存放位置（僅測試使用）。
   @visibleForTesting
   static set overrideFile(File? file) => _overrideFile = file;
@@ -67,19 +77,27 @@ class AppGroupStore {
   }
 
   /// 寫入快照。寫入失敗不應中斷主流程（例如 Widget 尚未加入桌面）。
-  static Future<bool> writeSnapshot(Map<String, dynamic> snapshot) async {
-    try {
-      final file = await _resolveFile();
-      final payload = <String, dynamic>{
-        'version': snapshotVersion,
-        ...snapshot,
-        'updatedAt': DateTime.now().toUtc().toIso8601String(),
-      };
-      await file.writeAsString(jsonEncode(payload), flush: true);
-      return true;
-    } catch (_) {
-      return false;
-    }
+  static Future<bool> writeSnapshot(
+    Map<String, dynamic> snapshot, {
+    bool Function()? isCurrent,
+  }) {
+    final generation = _generation;
+    return _mutate(() async {
+      try {
+        final file = await _resolveFile();
+        if (generation != _generation || (isCurrent != null && !isCurrent()))
+          return false;
+        final payload = <String, dynamic>{
+          'version': snapshotVersion,
+          ...snapshot,
+          'updatedAt': DateTime.now().toUtc().toIso8601String(),
+        };
+        await file.writeAsString(jsonEncode(payload), flush: true);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    });
   }
 
   /// 讀取快照；不存在或格式過舊時回傳 null。
@@ -101,15 +119,18 @@ class AppGroupStore {
   }
 
   /// 清除快照（登出、帳號切換時呼叫，避免殘留其他帳號的金額）。
-  static Future<bool> clearSnapshot() async {
-    try {
-      final file = await _resolveFile();
-      if (file.existsSync()) {
-        await file.delete();
+  static Future<bool> clearSnapshot() {
+    _generation++;
+    return _mutate(() async {
+      try {
+        final file = await _resolveFile();
+        if (file.existsSync()) {
+          await file.delete();
+        }
+        return true;
+      } catch (_) {
+        return false;
       }
-      return true;
-    } catch (_) {
-      return false;
-    }
+    });
   }
 }

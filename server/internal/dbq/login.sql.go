@@ -54,18 +54,30 @@ func (q *Queries) LoginDeletePasskey(ctx context.Context, arg LoginDeletePasskey
 	return result.RowsAffected(), nil
 }
 
-const loginFinishRecoverySession = `-- name: LoginFinishRecoverySession :exec
-UPDATE account_recovery_sessions SET consumed_at = $1::bigint WHERE id = $2 AND consumed_at = 0
+const loginFinishRecoverySession = `-- name: LoginFinishRecoverySession :execrows
+UPDATE account_recovery_sessions SET consumed_at = $1::bigint
+WHERE id = $2 AND user_id = $3 AND code_id = $4
+  AND consumed_at = 0 AND revoked_at = 0 AND expires_at > $1::bigint
 `
 
 type LoginFinishRecoverySessionParams struct {
-	Now int64
-	ID  string
+	Now    int64
+	ID     string
+	UserID string
+	CodeID string
 }
 
-func (q *Queries) LoginFinishRecoverySession(ctx context.Context, arg LoginFinishRecoverySessionParams) error {
-	_, err := q.db.Exec(ctx, loginFinishRecoverySession, arg.Now, arg.ID)
-	return err
+func (q *Queries) LoginFinishRecoverySession(ctx context.Context, arg LoginFinishRecoverySessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, loginFinishRecoverySession,
+		arg.Now,
+		arg.ID,
+		arg.UserID,
+		arg.CodeID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const loginFinishSetup = `-- name: LoginFinishSetup :execrows

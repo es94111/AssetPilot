@@ -11,6 +11,7 @@ import 'package:assetpilot/screens/home/home_data.dart';
 import 'package:assetpilot/screens/home/home_widgets_sync.dart';
 import 'package:assetpilot/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -215,6 +216,10 @@ void main() {
 
   testWidgets('桌面小工具只用個人帳本，月份用帳本時區', (tester) async {
     prepare(tester);
+    FlutterSecureStorage.setMockInitialValues({
+      'authCookie': 'authToken=test-only',
+    });
+    await api.init();
     at(DateTime.utc(2026, 12, 31, 20));
     // 帳本時區已經是 1 月 1 日，手機還在 12 月。
     server.home

@@ -11,11 +11,13 @@ import '../../offline/offline_draft_service.dart';
 class LedgerPin {
   LedgerPin()
     : ledgerId = ApiClient.instance.activeLedgerId,
+      _session = ApiClient.instance.captureSession(),
       _readOnly = ApiClient.instance.activeLedgerReadOnly,
       knownUser = OfflineDraftService.instance.userId,
       _owner = OfflineDraftService.instance.ownerKey();
 
   final String ledgerId;
+  final ApiSession _session;
 
   /// 打開時已經知道的使用者，還不知道時是空字串。
   final String knownUser;
@@ -65,5 +67,5 @@ class LedgerPin {
 
   /// [action] 裡的請求都送到這本帳。
   T run<T>(T Function() action) =>
-      ApiClient.instance.inLedger(ledgerId, action);
+      ApiClient.instance.inLedger(ledgerId, action, session: _session);
 }

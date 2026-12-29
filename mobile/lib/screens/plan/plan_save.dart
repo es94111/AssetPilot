@@ -14,8 +14,9 @@ class PlanLedger {
 
   final String id;
   final api = ApiClient.instance;
+  final _session = ApiClient.instance.captureSession();
 
-  T run<T>(T Function() action) => api.inLedger(id, action);
+  T run<T>(T Function() action) => api.inLedger(id, action, session: _session);
 }
 
 /// 存了以後怎麼樣。

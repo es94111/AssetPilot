@@ -73,7 +73,10 @@ class AccountsStore extends ChangeNotifier {
       TxRefs(accounts: accounts ?? const [], categories: _categories);
 
   /// 請求都送到手上資料的那本帳，就算 App 剛換到別本。
-  T run<T>(T Function() action) => _api.inLedger(ledgerId, action);
+  final _session = ApiClient.instance.captureSession();
+
+  T run<T>(T Function() action) =>
+      _api.inLedger(ledgerId, action, session: _session);
 
   Future<bool> load() async {
     final request = ++_request;

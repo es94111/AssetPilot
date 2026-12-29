@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryFlight, EntryPage, EntrySky } from "@/components/public/EntrySky";
@@ -9,12 +9,9 @@ import { getTranslator } from "@/lib/i18n/getDictionary";
 type T = ReturnType<typeof getTranslator>;
 
 const SOURCE = "https://github.com/es94111/AssetPilot";
-const START = "git clone https://github.com/es94111/AssetPilot.git\ncd AssetPilot\nAPP_URL=https://your-domain.example docker compose up -d";
 const CAN = ["canMoney", "canInvoice", "canStock", "canFamily", "canApp"] as const;
-const DATA = ["dataLedger", "dataBackup", "dataOut", "dataMove"] as const;
-const TECH = ["server", "database", "web", "login", "backup", "api", "license"] as const;
 
-/** 介紹首頁，給自架的人和被邀請的家人看。已經登入的人由 Go 直接帶到帳本（server/internal/web/site.go）。 */
+/** 已經登入的人由 Go 直接帶到帳本（server/internal/web/site.go）。 */
 export default function Home() {
   const t = getTranslator();
   return (
@@ -37,9 +34,8 @@ export default function Home() {
           <div className="mx-auto max-w-content px-4 pt-8 tablet:px-8 tablet:pt-14">
             <h1 className="entry-headline"><span className="inline-block">{t("ui.entry.home.title1")}</span><span className="inline-block">{t("ui.entry.home.title2")}</span></h1>
             <p className="entry-lead mt-4 max-w-[34em] text-pretty text-sky-text2">{t("ui.entry.home.lead")}</p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-3">
+            <div className="mt-6">
               <Link href="/login" className={buttonVariants({ size: "lg" })}>{t("ui.entry.home.start")}</Link>
-              <a href="#self-host" className="type-row inline-flex min-h-12 items-center rounded-control px-3 underline-offset-4 hover:underline">{t("ui.entry.home.selfHost")} ›</a>
             </div>
           </div>
           <EntryFlight />
@@ -51,7 +47,7 @@ export default function Home() {
           <Facts t={t} names={CAN} />
         </Section>
         <Section id="data" title={t("ui.entry.home.dataTitle")}>
-          <Facts t={t} names={DATA} />
+          <dl><Fact title={t("ui.entry.home.dataMoveTitle")}>{t("ui.entry.home.dataMove")}</Fact></dl>
           <TextLink href="/api-credits">{t("ui.entry.home.dataMore")}</TextLink>
         </Section>
 
@@ -59,24 +55,6 @@ export default function Home() {
           <h3 className="type-section">{t("ui.entry.home.familyTitle")}</h3>
           <Stops items={[t("ui.entry.home.family1"), t("ui.entry.home.family2"), t("ui.entry.home.family3")]} />
           <TextLink href="/login">{t("ui.entry.home.familyAction")}</TextLink>
-
-          <h3 id="self-host" className="type-section mt-10 scroll-mt-6">{t("ui.entry.home.hostTitle")}</h3>
-          <p className="type-row mt-1.5 max-w-[38em] font-normal text-pretty text-text2">{t("ui.entry.home.hostNeed")}</p>
-          <Stops items={[
-            <>{t("ui.entry.home.host1")}<Code label={t("ui.entry.home.commands")}>{START}</Code></>,
-            <>{t("ui.entry.home.host2")}<Code label={t("ui.entry.home.commandsLog")}>docker compose logs assetpilot</Code></>,
-            t("ui.entry.home.host3"),
-          ]} />
-          <TextLink href={`${SOURCE}#部署教學`}>{t("ui.entry.home.hostDocs")}</TextLink>
-          <details className="group/tech mt-6 rounded-card bg-surface shadow-card dark:border dark:border-line forced-colors:border">
-            <summary className="type-row flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 rounded-card px-5 font-semibold [&::-webkit-details-marker]:hidden">
-              <h3>{t("ui.entry.home.techTitle")}</h3>
-              <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-text2 transition-transform duration-[var(--m-expand)] group-open/tech:rotate-180" />
-            </summary>
-            <dl className="px-5 pb-3">
-              {TECH.map((name) => <Fact key={name} title={t(`ui.entry.home.tech.${name}`)}>{t(`ui.entry.home.tech.${name}Text`)}</Fact>)}
-            </dl>
-          </details>
         </Section>
       </main>
       <footer className="mx-auto mt-16 w-full max-w-content px-4 pb-6 tablet:px-8">
@@ -84,6 +62,7 @@ export default function Home() {
           <Link href="/privacy">{t("public.common.privacy")}</Link>
           <Link href="/terms">{t("public.common.terms")}</Link>
           <Link href="/api-credits">{t("public.common.apiCredits")}</Link>
+          <Link href="/account-deletion">{t("ui.entry.home.accountDeletion")}</Link>
           <a href={SOURCE}>{t("ui.entry.home.source")}</a>
         </nav>
       </footer>
@@ -117,10 +96,6 @@ function Fact({ title, children }: { title: string; children: ReactNode }) {
 /** 一步一步來，用航線的點線串起來。 */
 function Stops({ items }: { items: ReactNode[] }) {
   return <ol className="entry-stops mt-4">{items.map((item, index) => <li key={index} className="type-row font-normal">{item}</li>)}</ol>;
-}
-
-function Code({ label, children }: { label: string; children: string }) {
-  return <pre tabIndex={0} role="region" aria-label={label} className="mt-2 overflow-x-auto rounded-control bg-surface2 px-4 py-3 text-sm leading-6"><code>{children}</code></pre>;
 }
 
 function TextLink({ href, children }: { href: string; children: ReactNode }) {

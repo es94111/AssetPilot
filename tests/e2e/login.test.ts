@@ -129,7 +129,7 @@ test.describe('login', () => {
 
     nativeEnabled = false;
     await authedPage.reload();
-    await expect(authedPage.getByText('已連結，Apple 登入目前停用。')).toBeVisible();
+    await expect(authedPage.getByText('Apple 帳號仍已連結。此服務目前未開放 Apple 登入。')).toBeVisible();
     await authedPage.getByRole('button', { name: '解除綁定' }).click();
     await dialog.getByRole('button', { name: '解除綁定' }).click();
     await expect(dialog).toBeHidden();
@@ -149,7 +149,7 @@ test.describe('login', () => {
     }));
 
     await page.goto('/');
-    await page.getByRole('link', { name: '開始使用', exact: true }).click();
+    await page.getByRole('link', { name: '登入網頁版', exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
     const failure = page.getByRole('alert').filter({ hasText: '登入方式沒有全部載入' });
     await expect(failure).toBeVisible();

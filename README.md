@@ -5,15 +5,15 @@
 </p>
 
 <p align="center">
-  自架的開源個人資產管理平台，包含 Web、Android 與 iOS 用戶端。<br>
-  整理收支、預算、臺股與美股投資，並在自有伺服器管理報表、備份和稽核紀錄。
+  記錄日常收支、安排每月預算，並在同一處查看帳戶、持股與股利。<br>
+  現可使用網頁版，iPhone 與 Android 商店版正在準備。
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-8.4.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
-  <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
+  <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
   <img src="https://img.shields.io/badge/openapi-3.2.0-6BA539" alt="openapi">
   <img src="https://img.shields.io/badge/docker-ready-2496ED" alt="docker">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="license">
@@ -41,7 +41,7 @@
 
 ## 專案優勢
 
-> 為什麼要自托管一個資產管理平台，而不是用現成的記帳 App？因為 **你的財務資料，應該由你自己掌控。**
+AssetPilot 把記帳、每月預算和資產追蹤放在一起，也可透過共用帳本和家人分工記錄。
 
 | 優勢 | 說明 |
 | ---- | ---- |

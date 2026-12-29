@@ -167,6 +167,7 @@ func nodePages(t *testing.T) (protected, public []string, moved map[string]strin
 func TestPagesMatchNode(t *testing.T) {
 	t.Parallel()
 	protected, public, moved := nodePages(t)
+	public = append(public, "/account-deletion") // Go 版新增的公開刪帳說明。
 	s := newSite(t, export(t, append(append([]string{"/brand-new", "/brand/new", "/settings"}, protected...), public...), map[string]string{"notes.json": "{}"}))
 	token := s.signIn(t)
 	for _, page := range append(protected, "/brand-new", "/brand/new") {

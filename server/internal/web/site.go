@@ -27,7 +27,7 @@ const ledgersPage, authorizePath = "/settings/ledgers", "/oauth/authorize"
 
 // publicPages 是不必登入的頁面，沒列出來的一律要登入。TestPagesMatchNode 會和 app/ 逐頁核對。
 var publicPages = map[string]string{
-	"/": private, "/privacy": private, "/terms": private, "/api-credits": private,
+	"/": private, "/privacy": private, "/terms": private, "/api-credits": private, "/account-deletion": private,
 	"/login": shared, "/login/recovery": shared, "/setup": shared, "/mcp": shared, "/offline": shared,
 	"/app/google-callback": shared, "/app/passkey-login": shared,
 }

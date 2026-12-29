@@ -216,7 +216,6 @@ function Stuck({ firstTime }: { firstTime: "firstOpen" | "firstList" | "firstClo
         <dl className="divide-y divide-line [&_dt]:type-row [&_dt]:text-text [&>div]:py-3.5">
           {firstTime && <div><dt>{t("ui.entry.login.firstTitle")}</dt><dd>{t(`ui.entry.login.${firstTime}`)}</dd></div>}
           <div><dt>{t("ui.entry.login.passkeyTitle")}</dt><dd>{t("ui.entry.login.passkeyHint")}</dd></div>
-          <div><dt>{t("ui.entry.login.askTitle")}</dt><dd>{t("ui.entry.login.askHint")}</dd></div>
         </dl>
       </div>
     </details>

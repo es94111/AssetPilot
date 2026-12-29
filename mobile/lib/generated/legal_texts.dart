@@ -251,7 +251,6 @@ const List<OutsideService> outsideServices = [
   (name: 'TPEx 證券櫃檯買賣中心', description: '查詢上櫃股票的報價及歷史行情。', url: 'https://www.tpex.org.tw/', attribution: null, category: 'data'),
   (name: 'Yahoo Finance', description: '查詢美股報價、公司名稱與現金股利。', url: 'https://finance.yahoo.com', attribution: null, category: 'data'),
   (name: 'Google Identity Services', description: '選用的 Google 登入與帳號綁定。', url: 'https://developers.google.com/identity/gsi/web', attribution: null, category: 'auth'),
-  (name: '使用 Apple 登入', description: '部署者完成所需設定後，可用於網站或 iOS 的登入與帳號綁定。也用於撤銷 Apple 授權。', url: 'https://developer.apple.com/sign-in-with-apple/', attribution: null, category: 'auth'),
   (name: 'SMTP（Nodemailer）', description: '使用部署者設定的 SMTP 伺服器寄送邀請、報表及測試信。', url: 'https://nodemailer.com', attribution: null, category: 'email'),
   (name: 'Resend', description: '透過 Resend 寄送邀請、報表及測試信。', url: 'https://resend.com', attribution: null, category: 'email'),
   (name: 'MEGA S4 Object Storage', description: '管理員可將加密的 .apb PostgreSQL 整庫備份上傳至 MEGA S4。', url: 'https://mega.io/zh-hant/objectstorage', attribution: null, category: 'backup'),
@@ -261,4 +260,5 @@ const List<OutsideService> outsideServices = [
   (name: 'Cloudflare Turnstile', description: '啟用時，在登入和救回帳號前確認是真人操作。', url: 'https://www.cloudflare.com/products/turnstile/', attribution: null, category: 'protect'),
   (name: 'Google Play Integrity API', description: '確認 Android App 沒有被改過。', url: 'https://developer.android.com/google/play/integrity', attribution: null, category: 'protect'),
   (name: 'Sentry', description: '收集 App 的當機與效能診斷資料；部署者啟用時，也包含網站與伺服器。', url: 'https://sentry.io', attribution: null, category: 'protect'),
+  (name: '使用 Apple 登入', description: '部署者完成所需設定後，可用於網站或 iOS 的登入與帳號綁定。也用於撤銷 Apple 授權。', url: 'https://developer.apple.com/sign-in-with-apple/', attribution: null, category: 'auth'),
 ];

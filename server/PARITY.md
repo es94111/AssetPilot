@@ -117,7 +117,7 @@ Go 的使用者清單與角色異動回應包含 `appleLinked`，供管理員查
 | 固定收支入帳 | 帳本正在匯入或還原時，看畫面的請求最多等半秒，寫完之後的請求再補記 |
 | 現在補記 | `POST /api/recurring/process` 不再先自動補記，`generated` 就是這次補了幾筆。v6 驗證登入時會先補好，所以回 0，網頁說成「沒有需要補記的」 |
 | 貸款的說法 | 找不到時說「貸款不存在或無權限」，和畫面上的名稱相同，v6 說「還款計畫」。`code` 與狀態碼不變 |
-| 外部服務清單 | `GET /api/external-apis` 在最後多發票存摺、Firebase Cloud Messaging、APNs、Turnstile、Play Integrity 與 Sentry 六項，原本的九項不變 |
+| 外部服務清單 | `GET /api/external-apis` 在最後增加發票存摺、Firebase Cloud Messaging、APNs、Turnstile、Play Integrity、Sentry 和「使用 Apple 登入」，原本的九項不變 |
 | Google 重新確認身分 | `POST /api/auth/google` 接受 `sameUser`。選到別的帳號時回 409 `other_account`，不登入也不建立帳號。沒有送時和以前相同 |
 | 固定收支的切換（兩邊） | 同時接受 `PATCH` 與 `POST`，已上架的 App 才能使用 |
 | 共用帳本行事曆（兩邊） | 顯示帳本的股利，不是檢視者自己的 |

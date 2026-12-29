@@ -125,7 +125,7 @@ jobs:
         if: matrix.schema == 'fresh' && matrix.shard == 1 # 和資料庫無關，不必重複
         working-directory: server
         run: |
-          node --import ./testdata/reference-hooks.mjs --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs \
+          node --import ./testdata/reference-hooks.mjs --test testdata/parity/coverage.test.mjs testdata/parity/database.test.mjs testdata/parity/mail.test.mjs \
             testdata/parity/go-station.test.mjs testdata/parity/dividends.test.mjs testdata/parity/stock-files.test.mjs \
             testdata/benchmark/metrics.test.mjs testdata/benchmark/heap.test.mjs testdata/benchmark/live.test.mjs \
             testdata/benchmark/plans.test.mjs testdata/benchmark/waits.test.mjs \

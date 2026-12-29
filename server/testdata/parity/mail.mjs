@@ -1,7 +1,10 @@
 // Loopback SMTP sink. Never relay mail. Keep only the synthetic recipient
 // and the fingerprint of the single invitation in the local test.
 import { createHash } from 'node:crypto';
-import { createServer } from 'node:net';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createServer } from 'node:tls';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 
@@ -17,10 +20,20 @@ export function invitationDigest(lines) {
   return createHash('sha256').update(links[0][1]).digest('hex');
 }
 
-export async function localMail() {
+export async function localMail(directory) {
+  // Both stations run with production mail policy. Use real, verified TLS on
+  // loopback instead of weakening that policy for the local SMTP sink.
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const key = join(directory, 'smtp.key');
+  const cert = join(directory, 'smtp.pem');
+  execFileSync('openssl', [
+    'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+    '-keyout', key, '-out', cert, '-subj', '/CN=AssetPilot parity SMTP',
+    '-addext', 'subjectAltName=IP:127.0.0.1',
+  ], { stdio: 'ignore', timeout: 10000 });
   const messages = [];
   const invitations = [];
-  const server = createServer((socket) => {
+  const server = createServer({ key: readFileSync(key), cert: readFileSync(cert), minVersion: 'TLSv1.2' }, (socket) => {
     socket.setTimeout(10000, () => socket.destroy());
     const lines = createInterface({ input: socket, crlfDelay: Infinity });
     let data = false;
@@ -57,15 +70,17 @@ export async function localMail() {
       }
     });
   });
+  server.on('tlsClientError', (_, socket) => socket.destroy());
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   return {
     env: {
       EMAIL_PROVIDER_PRIMARY: 'smtp', SMTP_HOST: '127.0.0.1', SMTP_PORT: String(server.address().port),
       SMTP_FROM: 'test@example.test', APP_URL: 'https://example.test',
+      SMTP_SECURE: 'true', NODE_EXTRA_CA_CERTS: cert,
     },
     recipients: () => messages,
     invitations,
-    close: () => server.close(),
+    close: (callback) => server.close(callback),
   };
 }

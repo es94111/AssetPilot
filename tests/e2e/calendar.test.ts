@@ -10,33 +10,44 @@ const day = (page: Page, date: string) => page.locator(`[data-day="${date}"]`);
 const panel = (page: Page) => page.getByRole('region', { name: /^\d+\/\d+ 週/ });
 
 test('月曆從星期一開始，看得出哪天花多少、哪些是預計的', async ({ authedPage: page, testUser }, testInfo) => {
-  await createE2ETransaction(testUser.id, { date: '2026-12-05', amount: 1250, note: '家庭採買' });
-  await createE2ETransaction(testUser.id, { date: '2026-12-24', amount: 70, note: '早餐' });
+  // 瀏覽器凍結時間時，伺服器仍依實際日期產生固定收支，所以把預計項目放在未來月份。
+  const actualNow = new Date();
+  const monthStart = new Date(Date.UTC(actualNow.getUTCFullYear(), actualNow.getUTCMonth() + 2, 1));
+  const dateFor = (day: number, monthOffset = 0) =>
+    new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + monthOffset, day)).toISOString().slice(0, 10);
+  const shoppingDate = dateFor(5);
+  const selectedToday = dateFor(24);
+  const plannedDate = dateFor(28);
+  const previousOccurrence = dateFor(28, -1);
+  const firstMonday = dateFor(1 - (monthStart.getUTCDay() + 6) % 7);
+  const plannedWeekday = '日一二三四五六'[new Date(plannedDate).getUTCDay()];
+  await createE2ETransaction(testUser.id, { date: shoppingDate, amount: 1250, note: '家庭採買' });
+  await createE2ETransaction(testUser.id, { date: selectedToday, amount: 70, note: '早餐' });
   await query(`INSERT INTO recurring (id, user_id, type, amount, currency, fx_rate, category_id, account_id, frequency, start_date, note, is_active, last_generated, needs_attention, updated_at)
-    VALUES ($1, $2, 'expense', 1200, 'TWD', '1', '', '', 'monthly', '2026-11-28', '健身房', 1, '2026-11-28', 0, 1)`, [`${testUser.id}-r`, testUser.id]);
-  await page.clock.setFixedTime(NOW);
+    VALUES ($1, $2, 'expense', 1200, 'TWD', '1', '', '', 'monthly', $3, '健身房', 1, $3, 0, 1)`, [`${testUser.id}-r`, testUser.id, previousOccurrence]);
+  await page.clock.setFixedTime(new Date(`${selectedToday}T04:00:00Z`));
   await page.goto('/finance/calendar');
   await expect(page.getByRole('heading', { name: '交易', level: 1 })).toBeVisible();
   await expect(page.locator('.cal-weekdays')).toHaveText('一二三四五六日');
-  await expect(page.locator('[data-day]').first()).toHaveAttribute('data-day', '2026-11-30');
+  await expect(page.locator('[data-day]').first()).toHaveAttribute('data-day', firstMonday);
   await expect(page.getByTestId('calendar-summary')).toContainText('本月花了 1,320');
   await expect(page.getByTestId('calendar-summary')).toContainText('接下來還有 1 筆支出，預計 1,200');
-  await expect(day(page, '2026-12-05')).toHaveText(/−1,250/);
-  await expect(day(page, '2026-12-28')).toHaveAccessibleName('12/28 週一，預計 1 筆固定收支 1,200');
+  await expect(day(page, shoppingDate)).toHaveText(/−1,250/);
+  await expect(day(page, plannedDate)).toHaveAccessibleName(`${monthStart.getUTCMonth() + 1}/28 週${plannedWeekday}，預計 1 筆固定收支 1,200`);
   // 今天是打開時就選好的。
-  await expect(day(page, '2026-12-24')).toHaveAttribute('aria-pressed', 'true');
+  await expect(day(page, selectedToday)).toHaveAttribute('aria-pressed', 'true');
   await expect(panel(page)).toContainText('早餐');
 
-  await day(page, '2026-12-28').click();
-  await expect(page).toHaveURL(/day=2026-12-28/);
+  await day(page, plannedDate).click();
+  await expect(page).toHaveURL(new RegExp(`day=${plannedDate}`));
   await expect(panel(page).getByRole('link', { name: /健身房/ })).toContainText('預計');
   await assertNoSeriousA11yViolations(page, testInfo, 'calendar');
 
-  await day(page, '2026-12-05').click();
+  await day(page, shoppingDate).click();
   await panel(page).getByRole('link', { name: /家庭採買/ }).click();
-  await expect(page).toHaveURL(/\/finance\/transactions\?dateFrom=2026-12-05&dateTo=2026-12-05&tx=/);
+  await expect(page).toHaveURL(new RegExp(`/finance/transactions\\?dateFrom=${shoppingDate}&dateTo=${shoppingDate}&tx=`));
   await page.goBack();
-  await expect(day(page, '2026-12-05')).toHaveAttribute('aria-pressed', 'true');
+  await expect(day(page, shoppingDate)).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('整個月曆只占一個 Tab，方向鍵換日子也能換月份', async ({ authedPage: page }) => {

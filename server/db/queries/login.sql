@@ -91,8 +91,10 @@ SELECT s.id, s.user_id, s.code_id FROM account_recovery_sessions s
 JOIN account_recovery_codes c ON c.id = s.code_id AND c.used_at = 0 AND c.revoked_at = 0
 WHERE s.token_hash = sqlc.arg(token_hash) AND s.consumed_at = 0 AND s.revoked_at = 0 AND s.expires_at > sqlc.arg(now)::bigint;
 
--- name: LoginFinishRecoverySession :exec
-UPDATE account_recovery_sessions SET consumed_at = sqlc.arg(now)::bigint WHERE id = sqlc.arg(id) AND consumed_at = 0;
+-- name: LoginFinishRecoverySession :execrows
+UPDATE account_recovery_sessions SET consumed_at = sqlc.arg(now)::bigint
+WHERE id = sqlc.arg(id) AND user_id = sqlc.arg(user_id) AND code_id = sqlc.arg(code_id)
+  AND consumed_at = 0 AND revoked_at = 0 AND expires_at > sqlc.arg(now)::bigint;
 
 -- name: LoginSetupState :one
 SELECT token_hash, expires_at, consumed_at, completed_at FROM system_bootstrap WHERE id = 1;

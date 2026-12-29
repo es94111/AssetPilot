@@ -154,7 +154,7 @@ func (f *fakeSMTP) sent() (commands, mails []string) {
 
 func (f *fakeSMTP) env(extra ...string) map[string]string {
 	out := map[string]string{
-		"EMAIL_PROVIDER_PRIMARY": "smtp", "SMTP_HOST": "127.0.0.1", "SMTP_PORT": strconv.Itoa(f.port), "SMTP_FROM": "from@example.test",
+		"NODE_ENV": "test", "EMAIL_PROVIDER_PRIMARY": "smtp", "SMTP_HOST": "127.0.0.1", "SMTP_PORT": strconv.Itoa(f.port), "SMTP_FROM": "from@example.test",
 	}
 	for i := 0; i < len(extra); i += 2 {
 		out[extra[i]] = extra[i+1]

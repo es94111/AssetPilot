@@ -68,8 +68,11 @@ class WidgetSnapshotService {
     Dashboard dashboard, {
     String? ledgerId,
     bool isPersonalLedger = true,
+    bool Function()? isCurrent,
   }) async {
     if (!AppWidgetSync.supportsIOSWidget) return false;
+    final hideAmounts = await readHideAmounts();
+    if (isCurrent != null && !isCurrent()) return false;
     final written = await AppGroupStore.writeSnapshot({
       keyYearMonth: dashboard.yearMonth.isEmpty
           ? _currentYearMonth()
@@ -80,8 +83,8 @@ class WidgetSnapshotService {
       keyCurrency: defaultCurrency,
       keyLedgerId: ledgerId ?? '',
       keyIsPersonalLedger: isPersonalLedger,
-      keyHideAmounts: await readHideAmounts(),
-    });
+      keyHideAmounts: hideAmounts,
+    }, isCurrent: isCurrent);
     if (written) {
       // 快照更新後請 WidgetKit 重載；實際顯示時間仍由 iOS 排程決定
       // （計畫書 5.3：不保證即時更新）。

@@ -243,7 +243,7 @@ async function start(database, providerEnv) {
   // 比對器連到 assigned。有 Go 站時由它接收，Next.js 改用另一個連接埠。
   const behindGo = go && database === 'parity_b_test';
   const nextPort = behindGo ? await freePort() : assigned;
-  const smtp = await localMail();
+  const smtp = await localMail(join(home, database, 'smtp'));
   mail.push(smtp);
   const env = {
     ...(process.env.PARITY_SUITE === 'admin' ? {

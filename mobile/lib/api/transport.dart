@@ -71,6 +71,7 @@ extension ApiTransport on ApiClient {
           continue;
         }
         await _checkReply(res, method, path, sentCookie);
+        if (!same()) throw _signedOut();
         onHeaders?.call(res.headers);
         final mime = (res.headers['content-type'] ?? 'application/octet-stream')
             .split(';')
@@ -143,15 +144,18 @@ extension ApiTransport on ApiClient {
     final client = _fileClient();
     final http.Response res;
     try {
-      res = await Future(
-        () async => http.Response.fromStream(await client.send(request)),
-      ).timeout(timeout);
+      res = await Future(() async {
+        if (!same()) throw _signedOut();
+        return http.Response.fromStream(await client.send(request));
+      }).timeout(timeout);
     } catch (e) {
+      if (e is ApiException) rethrow;
       throw _noReply('POST', path, e);
     } finally {
       client.close();
     }
     await _checkReply(res, 'POST', path, sentCookie);
+    if (!same()) throw _signedOut();
     if (ApiClient._changesLedger(path)) ledgerChanges.value++;
     return res.bodyBytes.isEmpty
         ? null
@@ -259,8 +263,9 @@ extension ApiTransport on ApiClient {
 
   /// 還是同一個人的登入。重新確認身分換過的登入也算同一個人。
   bool Function() _sameLogin() {
-    final login = _loginCount, signedIn = isLoggedIn;
-    return () => login == _loginCount && signedIn == isLoggedIn;
+    final session = captureSession();
+    return () =>
+        session._generation == _loginCount && session._signedIn == isLoggedIn;
   }
 
   http.Client _fileClient() => SentryHttpClient(

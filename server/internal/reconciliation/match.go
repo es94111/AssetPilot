@@ -178,8 +178,12 @@ func Match(ledgerEntries []LedgerEntry, statementEntries []StatementEntry, windo
 			continue
 		}
 		var best *side[LedgerEntry]
-		for group := amountGroup(s.entry.Amount) - 1; group <= amountGroup(s.entry.Amount)+1; group++ {
-			for _, l := range byAmount[key{s.entry.Direction, group}] {
+		group := amountGroup(s.entry.Amount)
+		// Large finite amounts can round group+1 back to group or overflow the
+		// bucket to infinity. Keep the iteration count independent of its value.
+		for delta := -1; delta <= 1; delta++ {
+			neighbor := group + float64(delta)
+			for _, l := range byAmount[key{s.entry.Direction, neighbor}] {
 				if !l.done && amountsEqual(l.entry.Amount, s.entry.Amount) && math.Abs(l.day-s.day) <= windowDays {
 					if best == nil || l.order < best.order {
 						best = l

@@ -258,7 +258,7 @@ var (
 // 一開始就鎖住使用者，發出憑證的端點會用 auth.HoldUser 等這把鎖，不會有新的憑證逃過撤銷。
 // 這裡不取得諮詢鎖：其他地方都是先諮詢鎖再使用者，反過來會互相等待。
 func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.LoginRecoverySessionRow, cred passkey.Credential, body jsin.Body) (out recovered, err error) {
-	q, now := dbq.New(tx), s.d.NowMS()
+	q := dbq.New(tx)
 	out.user, err = q.LoginLockUser(ctx, session.UserID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, httpapi.Reject(http.StatusUnauthorized, msgNoUser)
@@ -267,6 +267,18 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 	}
 	if !auth.IsActive(out.user.IsActive) { // 開始復原之後才被停用
 		return out, errDisabled
+	}
+	// 等待使用者鎖期間，另一個復原可能已經讓這次失效，或這次已經到期。
+	// 在同一把鎖內重新檢查並消耗工作階段，不能只依賴入口讀到的狀態。
+	now := s.d.NowMS()
+	used, err := q.LoginFinishRecoverySession(ctx, dbq.LoginFinishRecoverySessionParams{
+		Now: now, ID: session.ID, UserID: session.UserID, CodeID: session.CodeID,
+	})
+	if err != nil {
+		return out, err
+	}
+	if used != 1 {
+		return out, httpapi.Reject(http.StatusUnauthorized, msgNoRecovery)
 	}
 	added, err := insertPasskey(ctx, tx, session.UserID, cred, body["deviceName"], s.d.Now())
 	if err != nil {
@@ -282,9 +294,6 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 	}
 	if n != 1 {
 		return out, errCodeUsed
-	}
-	if err := q.LoginFinishRecoverySession(ctx, dbq.LoginFinishRecoverySessionParams{Now: now, ID: session.ID}); err != nil {
-		return out, err
 	}
 	if err := q.LoginRevokeUnusedRecoveryCodes(ctx, dbq.LoginRevokeUnusedRecoveryCodesParams{Now: now, UserID: session.UserID}); err != nil {
 		return out, err

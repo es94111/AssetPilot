@@ -74,6 +74,15 @@ class ApiException implements Exception {
 /// 帳本清單裡的一本。
 typedef KnownLedger = ({String name, bool readOnly});
 
+/// An operation belongs to one login, including while it waits on local work.
+/// Renewing that login keeps this identity; signing out or signing in replaces it.
+class ApiSession {
+  const ApiSession._(this._generation, this._signedIn);
+
+  final int _generation;
+  final bool _signedIn;
+}
+
 /// 與 AssetPilot Next.js 後端溝通的單例 client。
 ///
 /// 後端認證採 httpOnly Cookie（JWT `authToken`）。Dart 的 [http] 套件不會自動
@@ -147,10 +156,31 @@ class ApiClient {
   String get requestLedgerId =>
       Zone.current[ledgerZone] as String? ?? _activeLedgerId;
 
-  /// 在 [body] 裡（包含它等待之後）發出的請求都屬於 [ledgerId]，
-  /// 就算這段時間 App 換到了別本帳。
-  T inLedger<T>(String ledgerId, T Function() body) =>
-      runZoned(body, zoneValues: {ledgerZone: ledgerId});
+  static final _sessionZone = Object();
+
+  ApiSession captureSession() =>
+      Zone.current[_sessionZone] as ApiSession? ??
+      ApiSession._(_loginCount, isLoggedIn);
+
+  void _ensureSession(ApiSession session) {
+    if (session._generation != _loginCount || session._signedIn != isLoggedIn) {
+      throw ApiException(
+        401,
+        trKey('mobileLegacyYourSessionExpiredSignInAgain'),
+      );
+    }
+  }
+
+  /// Requests after an await retain this ledger and login. A saved form can pass
+  /// its original [session] even when it starts another operation later.
+  T inLedger<T>(String ledgerId, T Function() body, {ApiSession? session}) =>
+      runZoned(
+        body,
+        zoneValues: {
+          ledgerZone: ledgerId,
+          _sessionZone: session ?? captureSession(),
+        },
+      );
 
   bool get activeLedgerReadOnly => _activeLedgerReadOnly.value;
 
@@ -200,6 +230,7 @@ class ApiClient {
       '$_baseUrl/api/transactions/$txId/attachments/$attachmentId/file';
 
   Future<void> init() async {
+    _loginCount++;
     final p = await SharedPreferences.getInstance();
     _baseUrl = defaultBaseUrl;
     await p.remove('baseUrl');
@@ -317,20 +348,23 @@ class ApiClient {
     }
   }
 
-  Map<String, String> _headers({bool json = false, String path = ''}) => {
-    if (json) 'Content-Type': 'application/json',
-    // 只有記帳資料端點帶帳本範圍；未選取帳本（個人帳本）時完全不帶標頭。
-    if (requestLedgerId.isNotEmpty && isLedgerDataPath(path))
-      ledgerHeader: requestLedgerId,
-    // 後端對帶 cookie 的寫入請求做 CSRF 來源檢查（middleware）。原生 App 不會
-    // 自動帶 Origin，缺少時 isOriginAllowed('') 會回 false → 403。送出與後端
-    // 同源的 Origin 讓寫入操作通過 CSRF 防護。
-    'Origin': _baseUrl,
-    'User-Agent': _userAgent,
-    if (_appDeviceId != null && _appDeviceId!.isNotEmpty)
-      'X-AssetPilot-Device-Id': _appDeviceId!,
-    'Cookie': ?_cookie,
-  };
+  Map<String, String> _headers({bool json = false, String path = ''}) {
+    _ensureSession(captureSession());
+    return {
+      if (json) 'Content-Type': 'application/json',
+      // 只有記帳資料端點帶帳本範圍；未選取帳本（個人帳本）時完全不帶標頭。
+      if (requestLedgerId.isNotEmpty && isLedgerDataPath(path))
+        ledgerHeader: requestLedgerId,
+      // 後端對帶 cookie 的寫入請求做 CSRF 來源檢查（middleware）。原生 App 不會
+      // 自動帶 Origin，缺少時 isOriginAllowed('') 會回 false → 403。送出與後端
+      // 同源的 Origin 讓寫入操作通過 CSRF 防護。
+      'Origin': _baseUrl,
+      'User-Agent': _userAgent,
+      if (_appDeviceId != null && _appDeviceId!.isNotEmpty)
+        'X-AssetPilot-Device-Id': _appDeviceId!,
+      'Cookie': ?_cookie,
+    };
+  }
 
   static String? _cookieOf(http.Response res) {
     final raw = res.headers['set-cookie'];
@@ -348,6 +382,7 @@ class ApiClient {
   }
 
   Future<void> _clearAuth() async {
+    _loginCount++;
     _cookie = null;
     await NotificationCapturePlatform.endSession();
     await _persistCookie();
@@ -444,6 +479,8 @@ class ApiClient {
     Object? body,
     Duration? timeout,
   }) async {
+    final session = captureSession();
+    _ensureSession(session);
     // viewer 帳本一律不得寫入：在送出前就以伺服器相同的訊息拒絕，
     // 避免無謂的往返，也讓所有畫面共用同一道防線（伺服器仍是權威）。
     if (method != 'GET') _ensureLedgerWritable(path);
@@ -454,13 +491,19 @@ class ApiClient {
     // 通常就能成功。寫入請求不得自動重試，以免造成重複交易。
     Object? lastTransientGetError;
     int? retriedStatusCode;
-    var sentCookie = _cookie;
+    String? sentCookie;
+    final uri = _uri(path);
+    final pinnedHeaders = _headers(json: hasBody, path: path);
+    final encoded = hasBody ? jsonEncode(body) : null;
     for (var attempt = 0; ; attempt++) {
+      _ensureSession(session);
+      // A renewal may replace this login's cookie while a GET waits to retry.
+      // Keep the original URI/ledger, and only refresh credentials after the
+      // captured session has been checked. A different login cannot reach here.
+      sentCookie = _cookie;
+      final headers = {...pinnedHeaders}..remove('Cookie');
+      if (sentCookie != null) headers['Cookie'] = sentCookie;
       try {
-        final uri = _uri(path);
-        final headers = _headers(json: hasBody, path: path);
-        sentCookie = _cookie;
-        final encoded = hasBody ? jsonEncode(body) : null;
         // 以 SentryHttpClient 包裝，讓每個 API 請求自動產生效能 span 與麵包屑
         // （方法／路徑／狀態碼／耗時），用於監控 API 延遲造成的效能下降。
         // 已處理的失敗不建立重複 error event；仍由下方結構化 log 保留安全的
@@ -529,6 +572,7 @@ class ApiClient {
         throw ApiException(0, '無法連線到後端（$_baseUrl）：$e');
       }
 
+      _ensureSession(session);
       // 500 可能是可重現的應用程式錯誤，不盲目重試；502/503/504/521 才視為
       // gateway/origin 暫時不可用。一次性 nonce/state 端點也不可自動重放。
       if (shouldRetryTransientGetStatus(
@@ -1174,6 +1218,8 @@ class ApiClient {
     List<String> paths,
   ) async {
     if (paths.isEmpty) return [];
+    final session = captureSession();
+    _ensureSession(session);
     _ensureLedgerWritable('/api/transactions/$transactionId/attachments');
     final sentCookie = _cookie;
     var sent = false;
@@ -1195,15 +1241,18 @@ class ApiClient {
           ),
         );
       }
+      _ensureSession(session);
       sent = true;
       final streamed = await req.send().timeout(_timeout);
       res = await http.Response.fromStream(streamed);
     } catch (e) {
       // 沒收到回應的照片可能已經存好，畫面也要重讀。
       if (sent) ledgerChanges.value++;
+      if (e is ApiException) rethrow;
       throw ApiException(0, '照片上傳失敗：$e');
     }
 
+    _ensureSession(session);
     if (res.statusCode == 401) {
       await _sessionRejected(sentCookie);
       throw ApiException(
@@ -1236,6 +1285,7 @@ class ApiClient {
     String? transactionId,
     String? attachmentId,
   }) async {
+    final session = captureSession();
     final body = <String, dynamic>{};
     if (imagePath != null) {
       body['imageBase64'] = base64Encode(await File(imagePath).readAsBytes());
@@ -1244,6 +1294,7 @@ class ApiClient {
       body['transactionId'] = transactionId;
       body['attachmentId'] = attachmentId;
     }
+    _ensureSession(session);
     final r = await _send(
       'POST',
       '/api/transactions/receipt-ocr',

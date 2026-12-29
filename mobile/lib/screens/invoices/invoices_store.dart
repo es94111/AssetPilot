@@ -79,8 +79,10 @@ class InvoicesStore extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  final _session = ApiClient.instance.captureSession();
+
   T run<T>(T Function() action) =>
-      ApiClient.instance.inLedger(ledgerId, action);
+      ApiClient.instance.inLedger(ledgerId, action, session: _session);
 
   // ── 清單 ───────────────────────────────────────────────────
 

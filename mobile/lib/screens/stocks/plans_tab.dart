@@ -178,6 +178,7 @@ Map<String, num> upcomingCost(List<RecurringPlan> plans, DateTime today) {
         lastGenerated: last,
         startDate: plan.startDate,
         frequency: plan.frequency,
+        onOrAfter: today,
       );
       if (next == null || !next.isBefore(until)) break;
       last = ymd(next);

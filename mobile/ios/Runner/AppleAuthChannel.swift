@@ -8,10 +8,17 @@ import UIKit
 /// 使用 `ASAuthorizationAppleIDProvider` 取得身分令牌（identity token）與
 /// 使用者姓名，再透過 platform channel 交給 Flutter 層。
 ///
-/// 伺服器端（lib/appleOAuth.ts）會驗證令牌的簽章、iss、aud、exp 與 nonce，
+/// 伺服器端會驗證令牌的簽章、iss、aud、exp 與 nonce，
 /// 原生層不做身分判定。
 final class AppleAuthChannel: NSObject, FlutterPlugin {
   private static let channelName = "assetpilot/apple_auth"
+  private let performAuthorization: (ASAuthorizationController) -> Void
+  private var activeAuthorization: (controller: ASAuthorizationController, delegate: AppleAuthDelegate)?
+
+  init(performAuthorization: @escaping (ASAuthorizationController) -> Void = { $0.performRequests() }) {
+    self.performAuthorization = performAuthorization
+    super.init()
+  }
 
   static func register(with registrar: FlutterPluginRegistrar?) {
     guard let registrar else { return }
@@ -45,6 +52,10 @@ final class AppleAuthChannel: NSObject, FlutterPlugin {
       result(FlutterError(code: "not_supported", message: "missing client id", details: nil))
       return
     }
+    guard activeAuthorization == nil else {
+      result(FlutterError(code: "failed", message: "Apple 授權正在進行中", details: nil))
+      return
+    }
 
     let request = ASAuthorizationAppleIDProvider().createRequest()
     request.requestedScopes = [.fullName, .email]
@@ -57,7 +68,11 @@ final class AppleAuthChannel: NSObject, FlutterPlugin {
     let delegate = AppleAuthDelegate(request: request)
     controller.delegate = delegate
     controller.presentationContextProvider = delegate
-    delegate.completion = { outcome in
+    // ASAuthorizationController 對 delegate 與 presentationContextProvider 只保留弱參照。
+    activeAuthorization = (controller, delegate)
+    delegate.completion = { [weak self, weak delegate] outcome in
+      guard let self, let delegate, self.activeAuthorization?.delegate === delegate else { return }
+      self.activeAuthorization = nil
       switch outcome {
       case .success(let credential):
         guard let token = credential.identityToken,
@@ -88,7 +103,7 @@ final class AppleAuthChannel: NSObject, FlutterPlugin {
         result(FlutterError(code: "failed", message: error.localizedDescription, details: nil))
       }
     }
-    controller.performRequests()
+    performAuthorization(controller)
   }
 
   /// SHA-256 十六進位字串。Apple 要求 nonce 以 SHA256 雜湊傳遞。

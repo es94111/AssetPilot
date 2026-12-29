@@ -1,20 +1,53 @@
+import AuthenticationServices
 import CryptoKit
+import Flutter
 import XCTest
 
 @testable import Runner
 
 /// Sign in with Apple 原生通道的測試。
 ///
-/// 重點在 **nonce 的雜湊方向**——這是最容易寫錯、且錯了會讓所有
-/// Apple 登入失敗的地方：
-///
-/// - **送給 Apple 的**是 SHA-256 雜湊值（避免原始 nonce 在授權視窗被截聽）。
-/// - **Apple 回傳的 identity token 裡，`nonce` claim 是未雜湊的原始值**。
-///
-/// 因此伺服器端（`lib/appleOAuth.ts`）必須拿 **原始 nonce** 去比對，
-/// 若改成比對雜湊值，登入會全部失敗。這裡把 SHA-256 的實作釘住，
-/// 避免日後改動時意外改變輸出格式。
+/// App 傳給 Apple 的 nonce 是 SHA-256 十六進位字串，Go 會用同樣格式驗證。
 class AppleAuthChannelTests: XCTestCase {
+
+  func test保留Apple授權直到回呼並允許重試() throws {
+    weak var activeController: ASAuthorizationController?
+    var authorizationCount = 0
+    let channel = AppleAuthChannel { controller in
+      activeController = controller
+      authorizationCount += 1
+    }
+    let call = FlutterMethodCall(
+      methodName: "signIn",
+      arguments: ["clientId": "com.assetpilot.assetpilot", "nonce": "nonce"]
+    )
+    var firstResults: [String?] = []
+
+    autoreleasepool {
+      channel.handle(call) { firstResults.append(($0 as? FlutterError)?.code) }
+    }
+
+    let controller = try XCTUnwrap(activeController)
+    let delegate = try XCTUnwrap(controller.delegate as? AppleAuthDelegate)
+    XCTAssertTrue(firstResults.isEmpty)
+    channel.handle(call) { XCTAssertEqual(($0 as? FlutterError)?.code, "failed") }
+    XCTAssertEqual(authorizationCount, 1)
+
+    delegate.authorizationController(
+      controller: controller, didCompleteWithError: ASAuthorizationError(.canceled))
+    XCTAssertEqual(firstResults, ["cancelled"])
+
+    var retryResults: [String?] = []
+    channel.handle(call) { retryResults.append(($0 as? FlutterError)?.code) }
+    XCTAssertEqual(authorizationCount, 2)
+    XCTAssertTrue(retryResults.isEmpty)
+
+    let retryController = try XCTUnwrap(activeController)
+    let retryDelegate = try XCTUnwrap(retryController.delegate as? AppleAuthDelegate)
+    retryDelegate.authorizationController(
+      controller: retryController, didCompleteWithError: ASAuthorizationError(.failed))
+    XCTAssertEqual(retryResults, ["failed"])
+  }
 
   func testSHA256Hex產生標準小寫十六進位字串() {
     let hash = AppleAuthChannel.sha256Hex("hello")

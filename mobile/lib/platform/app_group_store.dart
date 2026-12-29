@@ -85,8 +85,9 @@ class AppGroupStore {
     return _mutate(() async {
       try {
         final file = await _resolveFile();
-        if (generation != _generation || (isCurrent != null && !isCurrent()))
+        if (generation != _generation || (isCurrent != null && !isCurrent())) {
           return false;
+        }
         final payload = <String, dynamic>{
           'version': snapshotVersion,
           ...snapshot,

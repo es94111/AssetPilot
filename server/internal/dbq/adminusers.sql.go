@@ -75,7 +75,8 @@ func (q *Queries) AdminDeleteLogins(ctx context.Context, ids []string) ([]string
 }
 
 const adminListUsers = `-- name: AdminListUsers :many
-SELECT id, email, display_name, created_at, google_id, is_admin, admin_role FROM users
+SELECT id, email, display_name, created_at, google_id, COALESCE(apple_id, '') <> '' AS apple_linked, is_admin, admin_role
+FROM users
 ORDER BY created_at DESC, email ASC
 `
 
@@ -85,6 +86,7 @@ type AdminListUsersRow struct {
 	DisplayName string
 	CreatedAt   *string
 	GoogleID    *string
+	AppleLinked bool
 	IsAdmin     *int64
 	AdminRole   *string
 }
@@ -104,6 +106,7 @@ func (q *Queries) AdminListUsers(ctx context.Context) ([]AdminListUsersRow, erro
 			&i.DisplayName,
 			&i.CreatedAt,
 			&i.GoogleID,
+			&i.AppleLinked,
 			&i.IsAdmin,
 			&i.AdminRole,
 		); err != nil {
@@ -269,7 +272,8 @@ func (q *Queries) AdminSetRole(ctx context.Context, arg AdminSetRoleParams) erro
 }
 
 const adminUser = `-- name: AdminUser :one
-SELECT id, email, display_name, created_at, google_id, is_admin, admin_role FROM users WHERE id = $1
+SELECT id, email, display_name, created_at, google_id, COALESCE(apple_id, '') <> '' AS apple_linked, is_admin, admin_role
+FROM users WHERE id = $1
 `
 
 type AdminUserRow struct {
@@ -278,6 +282,7 @@ type AdminUserRow struct {
 	DisplayName string
 	CreatedAt   *string
 	GoogleID    *string
+	AppleLinked bool
 	IsAdmin     *int64
 	AdminRole   *string
 }
@@ -291,6 +296,7 @@ func (q *Queries) AdminUser(ctx context.Context, id string) (AdminUserRow, error
 		&i.DisplayName,
 		&i.CreatedAt,
 		&i.GoogleID,
+		&i.AppleLinked,
 		&i.IsAdmin,
 		&i.AdminRole,
 	)

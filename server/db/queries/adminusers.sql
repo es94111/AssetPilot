@@ -13,11 +13,13 @@ WHERE id = 1;
 SELECT audit_log_retention_days FROM system_settings WHERE id = 1;
 
 -- name: AdminListUsers :many
-SELECT id, email, display_name, created_at, google_id, is_admin, admin_role FROM users
+SELECT id, email, display_name, created_at, google_id, COALESCE(apple_id, '') <> '' AS apple_linked, is_admin, admin_role
+FROM users
 ORDER BY created_at DESC, email ASC;
 
 -- name: AdminUser :one
-SELECT id, email, display_name, created_at, google_id, is_admin, admin_role FROM users WHERE id = $1;
+SELECT id, email, display_name, created_at, google_id, COALESCE(apple_id, '') <> '' AS apple_linked, is_admin, admin_role
+FROM users WHERE id = $1;
 
 -- name: AdminCounts :one
 -- 對應 PUT /api/admin/users/[id] 的兩次計數，沒有寫明 readonly 的管理員都算超級管理員。

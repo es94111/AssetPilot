@@ -6912,6 +6912,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminUsersGoogle => 'Google 帳號';
 
   @override
+  String get uiAdminUsersApple => 'Apple 帳號';
+
+  @override
   String get uiAdminUsersLinked => '已連結';
 
   @override
@@ -22252,6 +22255,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminUsersGoogle => 'Google 帳號';
+
+  @override
+  String get uiAdminUsersApple => 'Apple 帳號';
 
   @override
   String get uiAdminUsersLinked => '已連結';

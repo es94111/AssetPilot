@@ -17641,6 +17641,10 @@ paths:
                 type: array
                 items:
                   type: object
+                  properties:
+                    appleLinked:
+                      type: boolean
+                      description: 是否已連結 Apple 帳號
                   additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -17742,6 +17746,9 @@ paths:
                 properties:
                   adminRole:
                     type: string
+                  appleLinked:
+                    type: boolean
+                    description: 是否已連結 Apple 帳號
                   createdAt:
                     type:
                     - integer

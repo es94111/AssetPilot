@@ -306,7 +306,12 @@ class _UserDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = adminRoleOf(user);
-    final linked = '${user['googleId'] ?? ''}'.isNotEmpty;
+    final googleLinked = '${user['googleId'] ?? ''}'.isNotEmpty;
+    final appleStatus = switch (user['appleLinked']) {
+      true => trKey('uiAdminUsersLinked'),
+      false => trKey('uiAdminUsersNotLinked'),
+      _ => '—',
+    };
     final quiet = ApType.body.copyWith(color: context.ap.text2);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -320,8 +325,11 @@ class _UserDetail extends StatelessWidget {
             (trKey('uiAdminUsersRole'), adminRoleName(role)),
             (
               trKey('uiAdminUsersGoogle'),
-              trKey(linked ? 'uiAdminUsersLinked' : 'uiAdminUsersNotLinked'),
+              trKey(
+                googleLinked ? 'uiAdminUsersLinked' : 'uiAdminUsersNotLinked',
+              ),
             ),
+            (trKey('uiAdminUsersApple'), appleStatus),
             (
               trKey('uiAdminUsersJoined'),
               dateOnlyWords(adminMs(user['createdAt'])),

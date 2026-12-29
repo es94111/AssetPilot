@@ -12025,6 +12025,12 @@ abstract class AppLocalizations {
   /// **'Google 帳號'**
   String get uiAdminUsersGoogle;
 
+  /// Web path: ui.admin.users.apple
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Apple 帳號'**
+  String get uiAdminUsersApple;
+
   /// Web path: ui.admin.users.linked
   ///
   /// In zh_Hant_TW, this message translates to:

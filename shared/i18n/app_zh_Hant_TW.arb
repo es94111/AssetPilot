@@ -19026,6 +19026,11 @@
     "description": "Web path: ui.admin.users.google",
     "x-webPath": "ui.admin.users.google"
   },
+  "uiAdminUsersApple": "Apple 帳號",
+  "@uiAdminUsersApple": {
+    "description": "Web path: ui.admin.users.apple",
+    "x-webPath": "ui.admin.users.apple"
+  },
   "uiAdminUsersLinked": "已連結",
   "@uiAdminUsersLinked": {
     "description": "Web path: ui.admin.users.linked",

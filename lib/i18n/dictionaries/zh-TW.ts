@@ -2054,6 +2054,7 @@ export const zhTW = {
         noName: "沒有填名稱",
         role: "角色",
         google: "Google 帳號",
+        apple: "Apple 帳號",
         linked: "已連結",
         notLinked: "沒有連結",
         passkeyNote: "有沒有 Passkey 在這裡看不到。",

@@ -1988,6 +1988,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiAdminUsersNoName': '沒有填名稱',
     'uiAdminUsersRole': '角色',
     'uiAdminUsersGoogle': 'Google 帳號',
+    'uiAdminUsersApple': 'Apple 帳號',
     'uiAdminUsersLinked': '已連結',
     'uiAdminUsersNotLinked': '沒有連結',
     'uiAdminUsersJoined': '加入日期',

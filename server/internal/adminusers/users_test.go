@@ -71,7 +71,7 @@ func TestUserRoles(t *testing.T) {
 	testapp.User(t, s, "root", "super")
 	testapp.User(t, s, "viewer", "readonly")
 	testapp.User(t, s, "plain", "")
-	testdb.Exec(t, s, "UPDATE users SET admin_role = 'super', google_id = 'g-1', created_at = '2026-02-01T00:00:00.000Z' WHERE id = 'plain'") // 歷史潛伏值
+	testdb.Exec(t, s, "UPDATE users SET admin_role = 'super', google_id = 'g-1', apple_id = 'apple-subject-plain', created_at = '2026-02-01T00:00:00.000Z' WHERE id = 'plain'") // 歷史潛伏值
 	a := testapp.New(t, s, testapp.Options{})
 	put := func(id string, body any, status int, want string) {
 		t.Helper()
@@ -83,8 +83,8 @@ func TestUserRoles(t *testing.T) {
 		if id == "plain" {
 			google, created = "g-1", "2026-02-01T00:00:00.000Z"
 		}
-		return fmt.Sprintf(`{"id":%q,"email":"%s@example.test","displayName":%q,"createdAt":%q,"googleId":%q,"hasPassword":false,"isAdmin":%t,"adminRole":%q,"isSuperAdmin":%t}`,
-			id, id, id, created, google, role != "", role, role == "super")
+		return fmt.Sprintf(`{"id":%q,"email":"%s@example.test","displayName":%q,"createdAt":%q,"googleId":%q,"appleLinked":%t,"hasPassword":false,"isAdmin":%t,"adminRole":%q,"isSuperAdmin":%t}`,
+			id, id, id, created, google, id == "plain", role != "", role, role == "super")
 	}
 	a.Want("root", "GET", "/api/admin/users", nil, 200, "["+user("plain", "")+","+user("root", "super")+","+user("viewer", "readonly")+"]")
 

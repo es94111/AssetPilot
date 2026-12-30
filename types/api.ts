@@ -47,6 +47,8 @@ export interface HomeData {
   hour: number;
   yearMonth: string;
   current: boolean;
+  /** 這本帳有沒有記過帳，不管多久以前。升級以前留在瀏覽器裡的資料沒有這一項。 */
+  started?: boolean;
   daysInMonth: number;
   daysLeft: number;
   income: number;

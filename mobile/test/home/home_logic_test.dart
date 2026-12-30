@@ -99,6 +99,27 @@ void main() {
       expect(_note(viewer), trKey('uiRouteNoEntry'));
     });
 
+    test('隔很久才回來：不當成新的人，也不叫他記第一筆', () {
+      Json nothing(bool? started) => {
+        ...demo('home'),
+        'started': ?started,
+        'budget': null,
+        'income': 0,
+        'expense': 0,
+        'net': 0,
+        'previous': {'through': '2026-11-24', 'income': 0, 'expense': 0},
+        'recent': <Object>[],
+        'upcoming': {'days': 7, 'expense': 0, 'income': 0, 'items': <Object>[]},
+        'netWorth': <String, Object>{},
+      };
+      expect(HomeData.fromJson(nothing(false)).fresh, isTrue);
+      final back = HomeData.fromJson(nothing(true));
+      expect(back.fresh, isFalse);
+      expect(_note(homeHeadline(back)), trKey('uiRouteNoEntry'));
+      // 舊的伺服器沒有這一項，照原本的規則。
+      expect(HomeData.fromJson(nothing(null)).fresh, isTrue);
+    });
+
     test('過去的月份看結餘，和預算比多或少', () {
       final under = headline({}, from: 'past');
       expect((under.label, under.value), ('11 月結餘', 49101));

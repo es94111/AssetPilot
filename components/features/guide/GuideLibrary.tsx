@@ -99,7 +99,8 @@ function LessonSteps({ lesson }: { lesson: Lesson }) {
   </>;
 }
 
-export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
+/** 課程目錄。沒有 onBack 時是只能看的人：前面沒有入門三步，先說明要記帳該去哪裡。 */
+export function GuideLibrary({ onBack, onClose }: { onBack?: () => void; onClose: () => void }) {
   const { t } = useT();
   const { user, error: userError } = useCurrentUser();
   const pathname = usePathname();
@@ -158,10 +159,12 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
   return (
     <section ref={library} aria-labelledby={titleId} className={styles.library}>
       <header className={styles.toolbar}>
-        <Button type="button" variant="ghost" onClick={lesson ? () => setSelected(undefined) : onBack}>
-          <ArrowLeft aria-hidden />
-          {t(lesson ? 'ui.guide.topics' : 'ui.guide.back')}
-        </Button>
+        {lesson || onBack ? (
+          <Button type="button" variant="ghost" onClick={lesson ? () => setSelected(undefined) : onBack}>
+            <ArrowLeft aria-hidden />
+            {t(lesson ? 'ui.guide.topics' : 'ui.guide.back')}
+          </Button>
+        ) : <span />}
         <IconButton label={t('common.close')} onClick={onClose} icon={<X aria-hidden />} />
       </header>
       {lesson ? (
@@ -210,7 +213,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
           <div className={styles.catalogHeader}>
             <div>
               <h2 id={titleId} className="type-title" ref={title} tabIndex={-1}>{t('ui.guide.topics')}</h2>
-              <p className="type-body text-text2">{t('ui.guide.pick')}</p>
+              <p className="type-body text-text2">{t(onBack ? 'ui.guide.pick' : 'ui.ledgers.welcome.viewer')}</p>
             </div>
             <div className={styles.progress}>
               <label htmlFor={`${titleId}-progress`}>

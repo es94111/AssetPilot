@@ -21,6 +21,7 @@ class HomeData {
       expense = _num(j['expense']),
       net = _num(j['net']),
       expenseAfterToday = _num(j['expenseAfterToday']),
+      started = j['started'] == true,
       budget = switch (_map(j['budget'])) {
         final b? => HomeBudget.fromJson(b),
         null => null,
@@ -61,6 +62,9 @@ class HomeData {
   final DateTime month;
   final bool current;
 
+  /// 這本帳有沒有記過帳，不管多久以前。舊的伺服器沒有這一項，當成沒有。
+  final bool started;
+
   /// 到月底還有幾天，含今天。
   final int daysLeft;
   final num income, expense, net;
@@ -89,8 +93,10 @@ class HomeData {
       (previousExpense ?? 0) != 0 || (previousIncome ?? 0) != 0;
 
   /// 完全沒有資料：沒記過帳，也沒有餘額或排定的收支。規則和網頁的首頁相同。
+  /// 隔很久才回來的人不算，不然看起來像帳不見了。
   bool get fresh =>
       current &&
+      !started &&
       empty &&
       recent.isEmpty &&
       !hasPrevious &&

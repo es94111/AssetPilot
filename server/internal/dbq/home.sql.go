@@ -150,6 +150,19 @@ func (q *Queries) HomeSchedules(ctx context.Context, userID string) ([]HomeSched
 	return items, nil
 }
 
+const homeStarted = `-- name: HomeStarted :one
+SELECT (EXISTS (SELECT 1 FROM transactions WHERE transactions.user_id = $1)
+     OR EXISTS (SELECT 1 FROM stock_transactions WHERE stock_transactions.user_id = $1))::boolean AS started
+`
+
+// 這本帳有沒有記過帳或買賣過股票，不管多久以前。很久沒記的人才不會被當成新手。
+func (q *Queries) HomeStarted(ctx context.Context, userID string) (bool, error) {
+	row := q.db.QueryRow(ctx, homeStarted, userID)
+	var started bool
+	err := row.Scan(&started)
+	return started, err
+}
+
 const homeStocks = `-- name: HomeStocks :many
 SELECT id, symbol, name, market, current_price FROM stocks WHERE user_id = $1 ORDER BY symbol, id
 `

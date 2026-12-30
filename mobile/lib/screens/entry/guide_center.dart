@@ -29,17 +29,19 @@ const _topicIcons = <String, IconData>{
 };
 
 /// 教學只讀固定內容。每位已確認身分的使用者有各自的本機進度。
+///
+/// 沒有 [onReturnToGuide] 時是只能看的人：前面沒有入門三步，先說明要記帳該去哪裡。
 class GuideCenter extends StatefulWidget {
   const GuideCenter({
     super.key,
     required this.userId,
     required this.isAdmin,
-    required this.onReturnToGuide,
+    this.onReturnToGuide,
   });
 
   final String userId;
   final bool isAdmin;
-  final VoidCallback onReturnToGuide;
+  final VoidCallback? onReturnToGuide;
 
   @override
   State<GuideCenter> createState() => _GuideCenterState();
@@ -106,10 +108,7 @@ class _GuideCenterState extends State<GuideCenter> {
     final matching = all.where(_matches).toList(growable: false);
     return ApScaffold(
       title: trKey('uiGuideTopics'),
-      bottom: ApButton.text(
-        label: trKey('uiGuideBack'),
-        onPressed: widget.onReturnToGuide,
-      ),
+      bottom: _backToGuide(widget.onReturnToGuide),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -124,6 +123,13 @@ class _GuideCenterState extends State<GuideCenter> {
                   builder: (context, _) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (widget.onReturnToGuide == null) ...[
+                        Text(
+                          trKey('uiLedgersWelcomeViewer'),
+                          style: ApType.body.copyWith(color: context.ap.text2),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       _GuideMeter(
                         learned: all
                             .where((lesson) => _progress.has(lesson.id))
@@ -228,6 +234,10 @@ class _GuideCenterState extends State<GuideCenter> {
     );
   }
 }
+
+Widget? _backToGuide(VoidCallback? onPressed) => onPressed == null
+    ? null
+    : ApButton.text(label: trKey('uiGuideBack'), onPressed: onPressed);
 
 class _GuideMeter extends StatelessWidget {
   const _GuideMeter({required this.learned, required this.total});
@@ -337,7 +347,7 @@ class _GuideDetail extends StatefulWidget {
   final List<GuideLessonData> lessons;
   final int initialIndex;
   final _GuideProgress progress;
-  final VoidCallback onReturnToGuide;
+  final VoidCallback? onReturnToGuide;
 
   @override
   State<_GuideDetail> createState() => _GuideDetailState();
@@ -372,10 +382,7 @@ class _GuideDetailState extends State<_GuideDetail> {
     final lesson = widget.lessons[_index];
     return ApScaffold(
       title: trKey('uiGuideTopics'),
-      bottom: ApButton.text(
-        label: trKey('uiGuideBack'),
-        onPressed: widget.onReturnToGuide,
-      ),
+      bottom: _backToGuide(widget.onReturnToGuide),
       body: SafeArea(
         top: false,
         child: ListView(

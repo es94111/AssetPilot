@@ -35,15 +35,18 @@ class OnboardingScreen extends StatefulWidget {
         OnboardingScreen(first: first, userId: userId, isAdmin: isAdmin),
   );
 
-  /// 從「更多 → 使用教學」手動開啟，蓋住底部的導覽。
+  /// 從「更多 → 使用教學」手動開啟，蓋住底部的導覽。只能看的人直接看目錄，不教他記帳。
   static Future<void> show(
     BuildContext context, {
     String userId = '',
     bool isAdmin = false,
-  }) => Navigator.of(
-    context,
-    rootNavigator: true,
-  ).push(route(userId: userId, isAdmin: isAdmin));
+  }) => Navigator.of(context, rootNavigator: true).push(
+    ApiClient.instance.activeLedgerReadOnly
+        ? ApPageRoute(
+            builder: (_) => GuideCenter(userId: userId, isAdmin: isAdmin),
+          )
+        : route(userId: userId, isAdmin: isAdmin),
+  );
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();

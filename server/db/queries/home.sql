@@ -6,6 +6,11 @@ SELECT amount FROM budgets
  WHERE user_id = @user_id AND year_month = @year_month::text AND COALESCE(category_id, '') = ''
  ORDER BY COALESCE(updated_at, 0) DESC, id LIMIT 1;
 
+-- name: HomeStarted :one
+-- 這本帳有沒有記過帳或買賣過股票，不管多久以前。很久沒記的人才不會被當成新手。
+SELECT (EXISTS (SELECT 1 FROM transactions WHERE transactions.user_id = @user_id)
+     OR EXISTS (SELECT 1 FROM stock_transactions WHERE stock_transactions.user_id = @user_id))::boolean AS started;
+
 -- name: HomeSchedules :many
 -- 啟用中的固定收支。停住的由 recurring.Stopped 判斷。
 SELECT r.id, r.type, r.amount, r.currency, r.fx_fee, r.frequency, r.start_date, r.last_generated, r.note,

@@ -18,10 +18,10 @@ const steps = [
 
 export type GuideProps = { onClose: () => void; onAdd: () => void; first?: boolean };
 
-/** 三步入門，可以再進到完整的課程目錄。程式不小，頁面要用 LazyGuide.tsx 裡的，不要直接匯入這一支。 */
+/** 三步入門，可以再進到完整的課程目錄。只能看的人直接看目錄，不教他記帳。程式不小，頁面要用 LazyGuide.tsx 裡的，不要直接匯入這一支。 */
 export function Guide({ onClose, onAdd, first }: GuideProps) {
   const { t } = useT();
-  const { canWrite } = useActiveLedger();
+  const { canWrite, readOnly } = useActiveLedger();
   const [index, setIndex] = useState(0);
   const [library, setLibrary] = useState(false);
   const [practice, setPractice] = useState(0);
@@ -35,7 +35,7 @@ export function Guide({ onClose, onAdd, first }: GuideProps) {
   };
   return (
     <section aria-label={t('ui.guide.title')} className={styles.guide}>
-      {library ? <GuideLibrary onBack={() => {
+      {library || readOnly ? <GuideLibrary onBack={readOnly ? undefined : () => {
         setLibrary(false);
         requestAnimationFrame(() => more.current?.focus());
       }} onClose={onClose} /> : <>

@@ -17,6 +17,8 @@ import styles from './sky.module.css';
 export interface SkyHeroData {
   yearMonth: string;
   current: boolean;
+  /** 以前記過帳。這個月還沒記時，不必再說「記下第一筆」。 */
+  started?: boolean;
   daysInMonth: number;
   daysLeft: number;
   income: number;
@@ -109,7 +111,7 @@ function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = fals
   } else if (!budget) {
     title = t('ui.route.balance'); main = data.net; href = budgetHref;
     // 檢視者不能設定預算，也不能記帳，不要叫他去做。
-    say = data.income || data.expense ? t(readOnly ? 'ui.route.soFar' : 'ui.route.setBudget') : t(readOnly ? 'ui.route.noEntry' : 'ui.route.firstEntry');
+    say = data.income || data.expense ? t(readOnly ? 'ui.route.soFar' : 'ui.route.setBudget') : t(readOnly || data.started ? 'ui.route.noEntry' : 'ui.route.firstEntry');
     if (!data.income && !data.expense) href = undefined;
   } else if (over) {
     title = t(status === 'over' ? 'ui.route.overTitle' : 'ui.route.willOverTitle'); main = excess; href = categoriesHref;

@@ -685,13 +685,14 @@ components:
       enum: [recent, spending, netWorth, upcoming, heatmap, invest, goals]
     Home:
       type: object
-      required: [today, hour, yearMonth, current, daysInMonth, daysLeft, income, expense, net, expenseAfterToday, budget, previous,
+      required: [today, hour, yearMonth, current, started, daysInMonth, daysLeft, income, expense, net, expenseAfterToday, budget, previous,
                  daily, previousDaily, categories, incomeCategories, recent, upcoming, netWorth, todo, layout]
       properties:
         today: { type: string, format: date, description: 帳本時區的今天 }
         hour: { type: number, description: 帳本時區現在幾點，14.5 是下午 2 點半 }
         yearMonth: { type: string }
         current: { type: boolean, description: 是不是本月 }
+        started: { type: boolean, description: 這本帳有沒有記過帳或買賣過股票，不管多久以前 }
         daysInMonth: { type: integer }
         daysLeft: { type: integer, description: 含今天。過去的月份是 0，未來的月份是整個月 }
         income: { type: number }

@@ -59,8 +59,8 @@ function useNow(timezone: string) {
   return { month, hour: Number(hour) };
 }
 
-/** 完全沒有資料：沒記過帳，也沒有餘額或排定的收支。 */
-const isNew = (home: HomeData) => home.current && !home.recent.length && !home.previous?.income && !home.previous?.expense
+/** 完全沒有資料：沒記過帳，也沒有餘額或排定的收支。隔很久才回來的人不算，不然看起來像帳不見了。 */
+const isNew = (home: HomeData) => home.current && !home.started && !home.recent.length && !home.previous?.income && !home.previous?.expense
   && !home.upcoming.items.length && !home.netWorth.total && !home.netWorth.cash && !home.netWorth.stocks && !home.netWorth.debt
   && !home.netWorth.unpricedStocks && !home.netWorth.missingRates.length;
 

@@ -1,7 +1,10 @@
 // 使用教學：最多三張、隨時可以跳過、每一張都能直接記一筆；新的人登入後自動打開一次。
+import 'dart:async';
+
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/generated/guide_lessons.dart';
+import 'package:assetpilot/screens/entry/first_run.dart';
 import 'package:assetpilot/screens/entry/start_cards.dart';
 import 'package:assetpilot/screens/login_screen.dart';
 import 'package:assetpilot/screens/onboarding_screen.dart';
@@ -225,17 +228,17 @@ void main() {
     });
   }
 
-  testWidgets('唯讀帳本可查看延伸教學，結束後回到原步驟', (tester) async {
+  testWidgets('只能看的人：教學直接是目錄，不教他記帳，也不會自動打開', (tester) async {
     final server = LoginServer()..install(tester);
     final api = ApiClient.instance;
     await api.setActiveLedgerId('', readOnly: true);
     try {
       await openGuide(tester);
-      expect(find.text('記一筆'), findsNothing);
-      await tester.tap(find.text('下一步'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(trKey('uiGuideMore')));
-      await tester.pumpAndSettle();
+      expect(find.byType(OnboardingScreen), findsNothing);
+      expect(find.text(trKey('uiAppStartAddTitle')), findsNothing);
+      expect(find.text(trKey('uiLedgersWelcomeViewer')), findsOneWidget);
+      // 前面沒有入門三步，不能說「回到入門教學」。
+      expect(find.text(trKey('uiGuideBack')), findsNothing);
       String titleOf(String id) =>
           guideLessons.firstWhere((lesson) => lesson.id == id).title;
       for (final id in ['recurring', 'invest', 'import']) {
@@ -245,10 +248,23 @@ void main() {
       // 打開就播，播完停下來，按鈕變成重播。
       await tapGuide(tester, titleOf('transfer'));
       expect(find.text(trKey('uiGuideReplay')), findsOneWidget);
-      await tester.tap(find.text(trKey('uiGuideBack')));
-      await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('第 2 步，共 3 步'), findsOneWidget);
+      expect(find.text(trKey('uiGuideBack')), findsNothing);
       expect(server.requests, isEmpty);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      navigator.popUntil((route) => route.isFirst);
+      await tester.pumpAndSettle();
+      Future<void> logInAgain() async {
+        unawaited(offerFirstRun(navigator));
+        await server.settle(tester);
+        await tester.pumpAndSettle();
+      }
+
+      await logInAgain();
+      expect(find.byType(OnboardingScreen), findsNothing);
+      await api.setActiveLedgerId('');
+      await logInAgain();
+      expect(find.byType(OnboardingScreen), findsOneWidget);
     } finally {
       await api.setActiveLedgerId('');
     }

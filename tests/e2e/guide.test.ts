@@ -104,7 +104,7 @@ test('桌面管理員可從帳號選單查看管理課，重開教學可直接�
   await expect(dialog).toBeHidden();
 });
 
-test('唯讀帳本可以試記，教學裡不提供真實記帳入口', async ({ authedPage: page, testUser }) => {
+test('只能看的人打開教學，直接是目錄，不教他記帳', async ({ authedPage: page, testUser }) => {
   const ledger = await createSharedLedger(page, '教學唯讀帳本');
   try {
     await query("UPDATE ledger_members SET role = 'viewer' WHERE ledger_id = $1 AND user_id = $2", [ledger.id, testUser.id]);
@@ -112,9 +112,14 @@ test('唯讀帳本可以試記，教學裡不提供真實記帳入口', async ({
     await page.goto('/dashboard');
     await page.getByRole('main').getByRole('button', { name: '使用教學' }).click();
     const guide = page.getByRole('dialog', { name: '使用教學' });
-    await guide.getByRole('button', { name: '試記午餐' }).click();
-    await expect(guide.getByRole('status')).toHaveText('已試記');
-    await expect(guide.getByRole('button', { name: '記一筆', exact: true })).toHaveCount(0);
+    await expect(guide.getByRole('heading', { name: '教學目錄' })).toBeFocused();
+    await expect(guide.getByText('要記自己的，從左上角換回個人帳本。')).toBeVisible();
+    // 前面沒有入門三步，不能說「回到入門教學」。
+    for (const name of ['試記午餐', '記一筆', '回到入門教學']) await expect(guide.getByRole('button', { name, exact: true })).toHaveCount(0);
+    await guide.getByRole('button', { name: '看懂首頁' }).click();
+    await expect(guide.getByRole('heading', { name: '看懂首頁' })).toBeFocused();
+    await guide.getByRole('button', { name: '教學目錄' }).click();
+    await expect(guide.getByRole('searchbox', { name: '搜尋教學' })).toBeVisible();
     await page.goBack();
     await expect(guide).toBeHidden();
   } finally {

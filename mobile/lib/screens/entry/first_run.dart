@@ -24,11 +24,12 @@ Future<void> offerFirstRun(NavigatorState navigator) async {
       api.transactions(pageSize: 1),
       invites.refresh(),
     ).wait;
-    // 已經打開別的畫面，或首頁有帳本邀請在等，就不蓋上去，下次登入再說。
+    // 已經打開別的畫面、首頁有帳本邀請在等，或現在這本只能看，就不蓋上去，下次登入再說。
     if (reply.total == 0 &&
         (!navigator.mounted ||
             !api.isLoggedIn ||
             navigator.canPop() ||
+            api.activeLedgerReadOnly ||
             invites.count > 0)) {
       return;
     }

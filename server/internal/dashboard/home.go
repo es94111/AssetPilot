@@ -38,6 +38,7 @@ type homePayload struct {
 	Hour        float64 `json:"hour"` // 帳本時區現在幾點，14.53 是下午 2 點 32 分左右
 	YearMonth   string  `json:"yearMonth"`
 	Current     bool    `json:"current"`
+	Started     bool    `json:"started"` // 這本帳有沒有記過帳，不管多久以前
 	DaysInMonth int     `json:"daysInMonth"`
 	DaysLeft    int     `json:"daysLeft"` // 含今天。過去的月份是 0，未來的月份是整個月
 	Income      float64 `json:"income"`
@@ -181,6 +182,9 @@ func loadHome(ctx context.Context, tx pgx.Tx, now time.Time, id auth.Identity, m
 		return homePayload{}, err
 	}
 	if out.Recent, err = transactions.Recent(ctx, tx, id.OwnerID, month, homeRecent); err != nil {
+		return homePayload{}, err
+	}
+	if out.Started, err = dbq.New(tx).HomeStarted(ctx, id.OwnerID); err != nil {
 		return homePayload{}, err
 	}
 	schedules, stopped, err := homeSchedules(ctx, tx, id.OwnerID)

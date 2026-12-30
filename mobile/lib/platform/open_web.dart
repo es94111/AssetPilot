@@ -5,7 +5,7 @@ import '../api_client.dart';
 import '../l10n.dart';
 import '../ui/ui.dart';
 
-/// 在瀏覽器打開網頁版的一頁。只給 App 做不到的兩件事用：新增 Passkey、用復原碼救回帳號。
+/// 在瀏覽器開啟目前連線的 AssetPilot 網站頁面。
 Future<void> openWeb(BuildContext context, String path) async {
   final url = Uri.parse('${ApiClient.instance.baseUrl}$path');
   bool opened;

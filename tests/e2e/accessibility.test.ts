@@ -28,7 +28,8 @@ test.describe('accessibility — public pages', () => {
 
     for (const [path, heading] of [
       ['/', '這個月還能花多少， 打開就知道。'], ['/login/recovery', '輸入復原碼'], ['/setup', '這個網站已經設定好了'],
-      ['/privacy', '隱私權政策'], ['/terms', '服務條款'], ['/mcp', 'AssetPilot MCP / OAuth'], ['/offline', '目前離線'],
+      ['/privacy', '隱私權政策'], ['/terms', '服務條款'], ['/account-deletion', '刪除 AssetPilot 帳號'],
+      ['/mcp', 'AssetPilot MCP / OAuth'], ['/offline', '目前離線'],
     ]) {
       test(`${path} has no serious violations (${theme})`, async ({ page, testUser }, testInfo) => {
         await forceTheme(page, theme);
@@ -41,7 +42,7 @@ test.describe('accessibility — public pages', () => {
 });
 
 // 字級 200% 與 360 寬：內容可以往下捲，不能往旁邊超出或被切掉。
-for (const path of ['/', '/login', '/login/recovery', '/privacy', '/offline']) {
+for (const path of ['/', '/login', '/login/recovery', '/privacy', '/account-deletion', '/offline']) {
   test(`${path} fits a narrow phone with text at 200%`, async ({ page, testUser }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%'; }));

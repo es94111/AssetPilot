@@ -8,15 +8,17 @@ import { useEffect, useState } from "react";
 import { useT } from "@/components/i18n/I18nProvider";
 import { EntryFooter } from "@/components/public/EntryFrame";
 import { EntryFlight, EntryPage, EntrySky } from "@/components/public/EntrySky";
+import { AppleButton } from "@/components/public/AppleButton";
 import { GoogleMark } from "@/components/public/GoogleMark";
 import { loadLoginConfig } from "@/components/public/loginConfig";
 import { LoginProblemNote, ProblemNote } from "@/components/public/Problem";
 import { useTurnstile } from "@/components/public/useTurnstile";
 import { Button } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
+import { appleAuthorizeURL } from "@/lib/appleWebLogin";
 import { notifyOfflineQueueLogout, setOfflineQueueUser } from "@/lib/clientOfflineQueue";
 import { GOOGLE_SCRIPT, requestGoogleCode } from "@/lib/googleCodeClient";
-import { googleProblem, PASSKEY_TIMEOUT, passkeyBlocker, passkeyProblem, readReply, type LoginProblem } from "@/lib/loginProblem";
+import { appleCallbackProblem, appleProblem, googleProblem, PASSKEY_TIMEOUT, passkeyBlocker, passkeyProblem, readReply, type LoginProblem } from "@/lib/loginProblem";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
 
 const returnTo = () => safeOAuthReturnTo(new URLSearchParams(window.location.search).get("returnTo"));
@@ -36,10 +38,11 @@ export default function LoginClient() {
   const [interactive, setInteractive] = useState(false);
   const [reason, setReason] = useState<ReturnType<typeof reasonOf>>("line");
   const [googleScriptSettled, setGoogleScriptSettled] = useState(false);
-  const [busy, setBusy] = useState<"google" | "passkey" | null>(null);
+  const [busy, setBusy] = useState<"apple" | "google" | "passkey" | null>(null);
   const { data: config, error: configError, loading: configLoading, reload: reloadConfig } = useApiData(loadLoginConfig);
   const googleClientId = config?.googleClientId ?? null;
   const googleEnabled = Boolean(googleClientId && config?.googleCodeFlow);
+  const appleEnabled = config?.appleWebEnabled === true;
   const human = useTurnstile(config?.turnstileSiteKey ?? null, () => setProblem((now) => (now?.name === "human" ? null : now)));
 
   function enterApp() {
@@ -56,6 +59,13 @@ export default function LoginClient() {
     const controller = new AbortController();
     setInteractive(true);
     setReason(reasonOf(returnTo()));
+    const url = new URL(window.location.href);
+    const appleError = url.searchParams.get("appleError");
+    if (appleError) {
+      setProblem(appleCallbackProblem(appleError));
+      url.searchParams.delete("appleError");
+      window.history.replaceState(window.history.state, "", url);
+    }
     fetch("/api/setup/status", { cache: "no-store", signal: controller.signal })
       .then((r) => r.json())
       .then((s) => { if (s?.required && !controller.signal.aborted) router.replace("/setup"); })
@@ -69,6 +79,27 @@ export default function LoginClient() {
     setProblem({ name: human.blocked ? "humanDown" : "human" });
     human.reveal();
     return false;
+  }
+
+  async function handleAppleLogin() {
+    if (!start()) return;
+    setBusy("apple");
+    try {
+      const renew = new URLSearchParams(window.location.search).get("renew") === "1";
+      const { url } = await readReply<{ url: string }>(await fetch("/api/auth/apple/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ returnTo: returnTo(), turnstileToken: human.token, renew: renew || undefined }),
+      }));
+      const target = appleAuthorizeURL(url);
+      notifyOfflineQueueLogout();
+      window.location.assign(target);
+    } catch (error) {
+      setProblem(appleProblem(error));
+    } finally {
+      setBusy(null);
+      human.reset();
+    }
   }
 
   async function handleGoogleLogin() {
@@ -119,7 +150,7 @@ export default function LoginClient() {
   }
 
   const settleGoogle = () => setGoogleScriptSettled(true);
-  const firstTime = !config ? null : !googleEnabled || config.oauthRegistrationEnabled === false ? "firstClosed" : config.publicRegistration ? "firstOpen" : "firstList";
+  const firstTime = !config ? null : (!googleEnabled && !appleEnabled) || config.oauthRegistrationEnabled === false ? "firstClosed" : config.publicRegistration ? "firstOpen" : "firstList";
 
   return (
     <EntryPage>
@@ -136,19 +167,24 @@ export default function LoginClient() {
           <div className="mt-7 flex flex-col gap-3">
             {human.widget}
             {problem && <LoginProblemNote problem={problem} />}
-            <Button type="button" size="lg" className="px-3 whitespace-normal" onClick={handlePasskeyLogin} loading={busy === "passkey"} disabled={!interactive || configLoading || busy === "google"}>
+            <Button type="button" size="lg" className="px-3 whitespace-normal" onClick={handlePasskeyLogin} loading={busy === "passkey"} disabled={!interactive || configLoading || (busy !== null && busy !== "passkey")}>
               <Fingerprint aria-hidden="true" />
               {t("auth.passkeyButton")}
             </Button>
             {configLoading && !config && <div className="h-13 rounded-control bg-surface opacity-50" role="status" aria-busy="true" aria-label={t("common.loading")} />}
+            {appleEnabled && (
+              <AppleButton type="button" size="lg" onClick={handleAppleLogin} loading={busy === "apple"} disabled={!interactive || (busy !== null && busy !== "apple")}>
+                {t("auth.appleButton")}
+              </AppleButton>
+            )}
             {googleEnabled && (
-              <Button type="button" size="lg" variant="outline" className="px-3 whitespace-normal" onClick={handleGoogleLogin} loading={busy === "google"} disabled={!interactive || !googleScriptSettled || busy === "passkey"}>
+              <Button type="button" size="lg" variant="outline" className="px-3 whitespace-normal" onClick={handleGoogleLogin} loading={busy === "google"} disabled={!interactive || !googleScriptSettled || (busy !== null && busy !== "google")}>
                 <GoogleMark />
                 {t("auth.googleButton")}
               </Button>
             )}
-            {busy && <p className="type-body text-sky-text2" role="status">{t(busy === "google" ? "ui.entry.login.googleWaiting" : "ui.entry.login.passkeyWaiting")}</p>}
-            {config && !googleEnabled && <p className="type-body text-balance text-sky-text2">{t("ui.entry.login.noGoogle")}</p>}
+            {busy && <p className="type-body text-sky-text2" role="status">{t(busy === "apple" ? "ui.entry.login.appleWaiting" : busy === "google" ? "ui.entry.login.googleWaiting" : "ui.entry.login.passkeyWaiting")}</p>}
+            {config && !googleEnabled && !appleEnabled && <p className="type-body text-balance text-sky-text2">{t("ui.entry.login.noGoogle")}</p>}
             {Boolean(configError) && (
               <ProblemNote title={t("ui.entry.login.configTitle")} hint={t("ui.entry.login.configHint")}>
                 <Button type="button" variant="outline" onClick={reloadConfig}>{t("ui.core.tryAgain")}</Button>
@@ -180,7 +216,6 @@ function Stuck({ firstTime }: { firstTime: "firstOpen" | "firstList" | "firstClo
         <dl className="divide-y divide-line [&_dt]:type-row [&_dt]:text-text [&>div]:py-3.5">
           {firstTime && <div><dt>{t("ui.entry.login.firstTitle")}</dt><dd>{t(`ui.entry.login.${firstTime}`)}</dd></div>}
           <div><dt>{t("ui.entry.login.passkeyTitle")}</dt><dd>{t("ui.entry.login.passkeyHint")}</dd></div>
-          <div><dt>{t("ui.entry.login.askTitle")}</dt><dd>{t("ui.entry.login.askHint")}</dd></div>
         </dl>
       </div>
     </details>

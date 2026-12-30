@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api_client.dart';
 import '../l10n.dart';
@@ -69,22 +68,6 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
     }
   }
 
-  Future<void> _openPlay() async {
-    var opened = false;
-    try {
-      opened = await launchUrl(
-        Uri.https('play.google.com', '/store/apps/details', {
-          'id': _app!.packageName,
-        }),
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {
-      // 下面會說明。
-    }
-    if (opened || !mounted) return;
-    apToast(context, trKey('uiAppNewsPlayFailed'), kind: ApToastKind.error);
-  }
-
   @override
   Widget build(BuildContext context) => ApScaffold(
     title: trKey('shellVersionInfo'),
@@ -122,7 +105,6 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
     final p = context.ap;
     final notes = _notes;
     final update = notes != null && notes.updateAvailable;
-    final apple = apIsApple(context);
     return ApCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,17 +123,9 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              trKey(apple ? 'uiAppNewsUpdateApple' : 'uiAppNewsUpdatePlay'),
+              trKey('uiAppNewsUpdateSource'),
               style: ApType.body.copyWith(color: p.text2),
             ),
-            if (!apple) ...[
-              const SizedBox(height: 16),
-              ApButton(
-                label: trKey('uiAppNewsOpenPlay'),
-                large: true,
-                onPressed: _openPlay,
-              ),
-            ],
           ] else if (notes != null && notes.releases.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(

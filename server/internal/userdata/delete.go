@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/appleauth"
 	"github.com/es94111/AssetPilot/server/internal/attachments"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -90,7 +91,7 @@ func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx
 		if err := check(tx, user); err != nil {
 			return err
 		}
-		photos, err = deleteRows(ctx, tx, user, confirm)
+		photos, err = deleteRows(ctx, tx, user, confirm, d.NowMS())
 		return err
 	})
 	if err != nil {
@@ -100,7 +101,7 @@ func DeleteUser(ctx context.Context, d *core.Deps, userID string, check func(pgx
 	return Deleted{user, attachments.From(d).PurgeUserFiles(ctx, userID, photos)}, nil
 }
 
-func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow, confirm func(pgx.Tx) error) ([]attachments.Row, error) {
+func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow, confirm func(pgx.Tx) error, nowMS int64) ([]attachments.Row, error) {
 	q := dbq.New(tx)
 	if err := lockOwner(ctx, tx, user.ID); err != nil {
 		return nil, err
@@ -150,6 +151,9 @@ func deleteRows(ctx context.Context, tx pgx.Tx, user dbq.AdminUserRow, confirm f
 		return nil, err
 	}
 	if err := q.UserDataDeleteLedgers(ctx, user.ID); err != nil {
+		return nil, err
+	}
+	if err := appleauth.QueueRevocation(ctx, tx, user.ID, nowMS); err != nil {
 		return nil, err
 	}
 	return photos, q.UserDataDeleteUser(ctx, user.ID)

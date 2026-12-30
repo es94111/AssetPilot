@@ -44,6 +44,16 @@ column	api_tokens.scopes	f3304d6987eeb031
 column	api_tokens.token_hash	728c20cb6abbffd6
 column	api_tokens.token_prefix	f3304d6987eeb031
 column	api_tokens.user_id	728c20cb6abbffd6
+column	apple_grant_flights.expires_at	80e2aed42219cce0
+column	apple_grant_flights.holder	728c20cb6abbffd6
+column	apple_grant_flights.subject_hash	728c20cb6abbffd6
+column	apple_grants.client_id	728c20cb6abbffd6
+column	apple_grants.id	728c20cb6abbffd6
+column	apple_grants.refresh_secret	728c20cb6abbffd6
+column	apple_grants.revoke_after	d4ff23f86f641276
+column	apple_grants.revoke_deadline	d4ff23f86f641276
+column	apple_grants.subject_hash	f3304d6987eeb031
+column	apple_grants.user_id	982d9e3eb996f559
 column	budgets.amount	a7032496fcbe71c0
 column	budgets.category_id	982d9e3eb996f559
 column	budgets.created_at	75d012fe28656e0a
@@ -750,6 +760,8 @@ constraint	accounts.accounts_initial_balance_finite	a05c3a0cc7b1e325
 constraint	accounts.accounts_overseas_fee_rate_valid	6377020a57c37ef4
 constraint	accounts.accounts_pkey	8c8464f42472e42e
 constraint	api_tokens.api_tokens_pkey	8c8464f42472e42e
+constraint	apple_grant_flights.apple_grant_flights_pkey	4d3f3a47f7182f8e
+constraint	apple_grants.apple_grants_pkey	8c8464f42472e42e
 constraint	budgets.budgets_amount_check	7acbb1cb0c187730
 constraint	budgets.budgets_pkey	8c8464f42472e42e
 constraint	categories.categories_pkey	8c8464f42472e42e
@@ -936,6 +948,7 @@ index	idx_account_recovery_sessions_user	147621e23f70e7aa
 index	idx_accounts_user	d57f2bfb315816fc
 index	idx_api_tokens_hash	f92039439c27b406
 index	idx_api_tokens_user	1ee9b01788ea6bc3
+index	idx_apple_grants_user_client	ffda38dc17bf3fc6
 index	idx_budgets_user_period	2d60b99efed47da9
 index	idx_cat_user_parent_sort	b9f937b491ed1713
 index	idx_cat_user_type	824f2e691a50bda6
@@ -1019,6 +1032,8 @@ table	account_recovery_codes	454349e422f05297
 table	account_recovery_sessions	454349e422f05297
 table	accounts	454349e422f05297
 table	api_tokens	454349e422f05297
+table	apple_grant_flights	454349e422f05297
+table	apple_grants	454349e422f05297
 table	budgets	454349e422f05297
 table	categories	454349e422f05297
 table	credit_card_repayment_summaries	454349e422f05297

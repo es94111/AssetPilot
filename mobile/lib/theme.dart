@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'generated/design_tokens.dart';
+import 'ui/page_transitions.dart';
 import 'ui/palette.dart';
 import 'ui/preferences.dart';
 
@@ -346,6 +347,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness, {ApGainColor? gain}) {
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     splashFactory: InkRipple.splashFactory,
+    pageTransitionsTheme: const ApPageTransitionsTheme(),
     focusColor: p.accentSoft,
     textTheme: TextTheme(
       displayLarge: type(ApType.hero),

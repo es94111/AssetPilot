@@ -252,11 +252,11 @@ void main() {
     expect(find.text(testAll), findsNothing);
   });
 
-  testWidgets('網站沒有開放瀏覽器的通知：只留這支手機', (tester) async {
+  testWidgets('網站未啟用瀏覽器通知時只顯示這支手機', (tester) async {
     server.admin['push'] = {'enabled': false, 'publicKey': ''};
     await PushService.instance.turnOn('u1');
     await open(tester);
-    expect(has('還沒有開放瀏覽器的通知'), findsOneWidget);
+    expect(has('目前無法開啟瀏覽器通知'), findsOneWidget);
     expect(find.text(_phoneName), findsOneWidget);
     expect(take('Windows · Chrome'), findsNothing);
     expect(find.text('還沒有裝置'), findsNothing);

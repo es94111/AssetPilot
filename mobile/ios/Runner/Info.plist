@@ -49,11 +49,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>AssetPilot 需要使用相機拍攝記帳憑證，照片會上傳至 AssetPilot 伺服器。選用收據辨識時，伺服器會將影像送至設定的辨識服務。</string>
+	<string>拍攝收據並附加到交易。儲存交易時，附件會上傳到 AssetPilot。使用收據辨識時，所選照片會傳給辨識服務。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>AssetPilot 需要寫入照片以儲存記帳憑證副本。</string>
+	<string>將收據副本儲存到照片。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>AssetPilot 需要存取照片以選擇記帳憑證，照片會上傳至 AssetPilot 伺服器。選用收據辨識時，伺服器會將影像送至設定的辨識服務。</string>
+	<string>從照片中選擇收據並附加到交易。儲存交易時，附件會上傳到 AssetPilot。使用收據辨識時，所選照片會傳給辨識服務。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -38,7 +38,7 @@ func TestDeleteLedgerLeavesNothingBehind(t *testing.T) {
 
 	// 只屬於使用者本人的表，不會用帳本的擁有者寫入。
 	personal := []string{"users", "login_sessions", "notification_capture_grants", "passkey_credentials", "account_recovery_codes",
-		"account_recovery_sessions", "api_tokens", "data_operation_audit_log", "login_attempt_logs"}
+		"account_recovery_sessions", "api_tokens", "data_operation_audit_log", "login_attempt_logs", "apple_grants"}
 	personal = append(personal, v.usersOnly()...)
 	for _, columns := range isoColumns(t, v.s) {
 		table := columns[0].Table

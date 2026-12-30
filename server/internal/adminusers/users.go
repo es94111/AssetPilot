@@ -22,6 +22,7 @@ type user struct {
 	DisplayName  string  `json:"displayName"`
 	CreatedAt    *string `json:"createdAt"`
 	GoogleID     string  `json:"googleId"`
+	AppleLinked  bool    `json:"appleLinked"`
 	HasPassword  bool    `json:"hasPassword"` // 密碼登入已停用，固定是 false
 	IsAdmin      bool    `json:"isAdmin"`
 	AdminRole    string  `json:"adminRole"`
@@ -32,7 +33,8 @@ func formatUser(u dbq.AdminUserRow, role string) user {
 	isAdmin := truthy(u.IsAdmin)
 	return user{
 		ID: u.ID, Email: u.Email, DisplayName: u.DisplayName, CreatedAt: u.CreatedAt, GoogleID: text(u.GoogleID),
-		IsAdmin: isAdmin, AdminRole: role, IsSuperAdmin: auth.IsSuperAdmin(isAdmin, text(u.AdminRole)),
+		AppleLinked: u.AppleLinked,
+		IsAdmin:     isAdmin, AdminRole: role, IsSuperAdmin: auth.IsSuperAdmin(isAdmin, text(u.AdminRole)),
 	}
 }
 

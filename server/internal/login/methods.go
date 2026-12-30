@@ -6,6 +6,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/appleauth"
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 )
 
@@ -13,7 +16,6 @@ import (
 const LastLoginMethodError = "至少保留一種有效的 Google 或 Passkey 登入方式"
 
 // Method 是要移除的登入方式。Google 和 Apple 直接用下面的變數，Passkey 用 PasskeyMethod。
-// Apple 登入已停用，只用來解除既有綁定，不算有效的登入方式。
 type Method struct{ provider, credentialID string }
 
 var (
@@ -36,6 +38,14 @@ const (
 // RemoveAccountLoginMethod 對應 removeAccountLoginMethod。自己開交易並鎖住 users 那一列，
 // 同時移除最後兩種登入方式時只有一個會成功。不要在其他交易裡呼叫。
 func (s *Service) RemoveAccountLoginMethod(ctx context.Context, userID string, m Method) (Removal, error) {
+	return s.removeAccountLoginMethod(ctx, userID, m, nil)
+}
+
+func (s *Service) RemoveAppleForSession(ctx context.Context, id auth.Identity) (Removal, error) {
+	return s.removeAccountLoginMethod(ctx, id.ActorID, Apple, &id)
+}
+
+func (s *Service) removeAccountLoginMethod(ctx context.Context, userID string, m Method, id *auth.Identity) (Removal, error) {
 	result := Missing
 	err := s.d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		user, err := dbq.New(tx).LoginLockUser(ctx, userID)
@@ -45,7 +55,15 @@ func (s *Service) RemoveAccountLoginMethod(ctx context.Context, userID string, m
 		} else if err != nil {
 			return err
 		}
+		if id != nil {
+			if err := auth.HoldLogin(ctx, tx, *id); err != nil {
+				return err
+			}
+		}
 		result, err = s.removeLocked(ctx, dbq.New(tx), user, m)
+		if err == nil && m == Apple && result == Removed {
+			return appleauth.QueueRevocation(ctx, tx, userID, s.d.NowMS())
+		}
 		return err
 	})
 	if err != nil {
@@ -61,6 +79,11 @@ func (s *Service) googleUsable(user dbq.User) bool {
 	return linked(user.GoogleID) && s.d.Env.Get("GOOGLE_CLIENT_ID") != "" && s.d.Env.Get("GOOGLE_CLIENT_SECRET") != ""
 }
 
+func (s *Service) appleUsable(user dbq.User) bool {
+	apple := config.AppleLogin(s.d.Env)
+	return linked(user.AppleID) && (apple.NativeEnabled() || apple.WebEnabled())
+}
+
 func (s *Service) removeLocked(ctx context.Context, q *dbq.Queries, user dbq.User, m Method) (Removal, error) {
 	remaining, err := q.LoginCountPasskeys(ctx, user.ID)
 	if err != nil {
@@ -68,6 +91,11 @@ func (s *Service) removeLocked(ctx context.Context, q *dbq.Queries, user dbq.Use
 	}
 	google := linked(user.GoogleID)
 	if m != Google && s.googleUsable(user) {
+		remaining++
+	}
+
+	appleUsable := s.appleUsable(user)
+	if m != Apple && appleUsable {
 		remaining++
 	}
 
@@ -80,7 +108,13 @@ func (s *Service) removeLocked(ctx context.Context, q *dbq.Queries, user dbq.Use
 		if !linked(user.AppleID) {
 			return Missing, nil
 		}
-		return Removed, q.LoginUnlinkApple(ctx, user.ID)
+		if !appleUsable {
+			return Removed, q.LoginUnlinkApple(ctx, user.ID)
+		}
+		if remaining == 0 {
+			return LastMethod, nil
+		}
+		exists, remove = true, func() error { return q.LoginUnlinkApple(ctx, user.ID) }
 	default:
 		remaining--
 		_, err := q.LoginLockPasskey(ctx, dbq.LoginLockPasskeyParams{CredentialID: m.credentialID, UserID: user.ID})

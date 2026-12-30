@@ -51,7 +51,7 @@ export function FieldFrame({
       })}
       {hint && <p id={hintId} className="type-sub mt-1.5 text-text2">{hint}</p>}
       {error && (
-        <p id={errorId} role="alert" className="type-sub mt-1.5 flex gap-1.5 font-medium text-danger">
+        <p id={errorId} role="alert" className="ui-field-error type-sub mt-1.5 flex gap-1.5 font-medium text-danger">
           <CircleAlert aria-hidden="true" className="size-4 mt-px shrink-0" />
           <span>{error}</span>
         </p>

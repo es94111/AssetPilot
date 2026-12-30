@@ -180,7 +180,7 @@ test('home keeps the last content while offline and says when it is from', async
 
 test('home refreshes after a transaction is recorded', async ({ authedPage: page, testUser }) => {
   await page.goto('/dashboard');
-  // 完全沒有資料的人只看到兩個開始的方法。
+  // 教學展開時仍可直接記帳或匯入。
   await expect(page.getByText('先記一筆今天花的錢')).toBeVisible();
   await expect(page.getByRole('link', { name: '匯入以前的紀錄' })).toHaveAttribute('href', '/settings/export');
   expect(await modules(page)).toEqual([]);

@@ -178,7 +178,9 @@
   }
   .ui-sheet[data-swiping] { transition-duration: 0ms; user-select: none; }
   .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: translateY(100%); }
-  .ui-sheet[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--m-sheet)); }
+  .ui-sheet[data-ending-style] {
+    transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--m-exit));
+  }
   @media (min-width: 37.5rem) {
     .ui-sheet-viewport { align-items: stretch; justify-content: flex-end; padding-block-end: 0; }
     .ui-sheet {
@@ -215,9 +217,36 @@
   @media (min-width: 37.5rem) {
     .ui-toasts { inset-inline: auto 1.5rem; align-items: flex-end; }
   }
-  .ui-toast { pointer-events: auto; animation: ui-toast-in var(--m-dialog) var(--ease) both; }
+  .ui-toast { pointer-events: auto; }
+
+  .ui-tab-link::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--accent);
+    opacity: 0;
+    transform: scaleX(.65);
+  }
+  .ui-tab-link[aria-current="page"]::after { opacity: 1; transform: none; }
+  @media (forced-colors: active) {
+    .ui-tab-link[aria-current="page"]::after { background: Highlight; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-tab-link::after { transition: opacity var(--m-press), transform var(--m-toggle) var(--ease); }
+    .ui-toast { animation: ui-toast-in var(--m-expand) var(--ease); }
+    .ui-field-error > svg { animation: ui-field-error-in var(--m-toggle) var(--ease); }
+    details[open] > .ui-disclosure-body { animation: ui-disclosure-in var(--m-expand) var(--ease); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-dialog:is([data-starting-style], [data-ending-style]) { transform: none; }
+    .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: none; }
+  }
 }
 
 @keyframes ui-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@keyframes ui-toast-in { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+@keyframes ui-toast-in { from { opacity: 0; transform: translateY(0.375rem); } }
+@keyframes ui-field-error-in { from { opacity: .5; transform: scale(.84); } }
+@keyframes ui-disclosure-in { from { opacity: .7; } }

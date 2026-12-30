@@ -9,7 +9,7 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get notificationCaptureTitle => '手機通知自動記帳';
+  String get notificationCaptureTitle => '從消費通知建立草稿';
 
   @override
   String get notificationCaptureEnable => '接收消費通知';
@@ -19,7 +19,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '由捷徑接收所選 App 的通知，在這支 iPhone 建立待確認草稿。';
 
   @override
-  String get notificationCaptureUnavailable => '管理員尚未開放辨識服務。';
+  String get notificationCaptureUnavailable => '目前無法使用消費通知辨識。';
 
   @override
   String get notificationCaptureService => '辨識服務';
@@ -220,9 +220,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get authPasskeyButton => '使用 Passkey 登入';
-
-  @override
-  String get authAppleButton => '使用 Apple 登入';
 
   @override
   String get offlineDraftsTitle => '離線草稿';
@@ -767,13 +764,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiSettingsLeaveDelete => '刪除我的帳號';
 
   @override
-  String get uiSettingsLeaveDeleteHint => '帳號和所有帳目都會永久刪除，無法救回。';
+  String get uiSettingsLeaveDeleteHint => '刪除帳號與個人帳本資料，完成後無法復原。';
 
   @override
   String get uiSettingsLeaveDeleteTitle => '刪除我的帳號？';
 
   @override
-  String get uiSettingsLeaveDeleteBody => '帳號和所有帳目都會永久刪除，無法救回。建議先下載備份。';
+  String get uiSettingsLeaveDeleteBody => '帳號與個人帳本資料會刪除，完成後無法復原。請先匯出要保留的資料。';
 
   @override
   String get uiSettingsLeaveEffectBooks => '個人帳本的交易、帳戶、投資、發票與照片全部刪除';
@@ -969,7 +966,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiSettingsHomeApiHint => '用自己的程式或捷徑記帳';
 
   @override
-  String get uiSettingsHomeSite => '這個網站';
+  String get uiSettingsHomeSite => '服務資訊';
 
   @override
   String get uiSettingsHomeAdminHint => '使用者、註冊、寄信與排程';
@@ -1051,7 +1048,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiEntryLoginLine => '登入後繼續記帳';
 
   @override
-  String get uiEntryLoginNoGoogle => '這個網站沒有開放 Google 登入，請用 Passkey。';
+  String get uiEntryLoginNoGoogle => '目前可使用 Passkey 登入。';
 
   @override
   String get uiEntryLoginStuck => '登不進去？';
@@ -1073,25 +1070,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiEntryLoginFirstTitle => '第一次來';
 
   @override
-  String get uiEntryLoginFirstOpen => '用 Google 登入，就會幫你建立帳號。';
+  String get uiEntryLoginFirstOpen => '首次使用支援註冊的登入方式，就會幫你建立帳號。';
 
   @override
-  String get uiEntryLoginFirstList => '請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。';
+  String get uiEntryLoginFirstList =>
+      '請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。';
 
   @override
-  String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號，請聯絡管理員。';
-
-  @override
-  String get uiEntryLoginAskTitle => '還是不行';
-
-  @override
-  String get uiEntryLoginAskHint => '聯絡管理這個網站的人，他看得到你登入失敗的紀錄。';
+  String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號。已有帳號的話，請用原本的方式登入。';
 
   @override
   String get uiEntryLoginConfigTitle => '登入方式沒有全部載入';
 
   @override
-  String get uiEntryLoginConfigHint => '可能少了 Google 登入。你的帳目都還在。';
+  String get uiEntryLoginConfigHint => '請重新載入登入方式後再試一次。';
 
   @override
   String get uiEntryProblemNetworkTitle => '連不上網站';
@@ -1115,7 +1107,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiEntryProblemDisabledTitle => '這個帳號被停用了';
 
   @override
-  String get uiEntryProblemDisabledHint => '帳目沒有刪除。請聯絡管理員重新啟用。';
+  String get uiEntryProblemDisabledHint => '停用期間無法登入，帳目仍會保留。需要協助時，請查看網站的聯絡方式。';
 
   @override
   String get uiEntryProblemSetupUnfinishedTitle => '這個網站還沒有設定好';
@@ -1142,14 +1134,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiEntryProblemGoogleRejectedTitle => 'Google 沒有完成登入';
 
   @override
-  String get uiEntryProblemGoogleRejectedHint =>
-      '請再試一次。一直這樣的話，請管理員檢查 Google 登入的設定。';
+  String get uiEntryProblemGoogleRejectedHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
   String get uiEntryProblemGoogleSetupTitle => 'Google 登入還沒有設定好';
 
   @override
-  String get uiEntryProblemGoogleSetupHint => '請先用 Passkey 登入，並通知管理員。';
+  String get uiEntryProblemGoogleSetupHint => '請改用先前設定的登入方式。';
 
   @override
   String get uiEntryProblemGoogleUnverifiedTitle => 'Google 帳號的信箱還沒有驗證';
@@ -1165,24 +1156,23 @@ class AppLocalizationsZh extends AppLocalizations {
       '請換成原本的 Google 帳號，或用 Passkey 登入，再到帳號設定更換。';
 
   @override
-  String get uiEntryProblemEmailNotAllowedTitle => '這個 Google 信箱還不能使用這裡';
+  String get uiEntryProblemEmailNotAllowedTitle => '這個信箱還不能註冊';
 
   @override
   String get uiEntryProblemEmailNotAllowedHint =>
-      '已經有帳號的話，換成當初用的 Google 帳號。第一次來的話，請管理員加入你的信箱。';
+      '已有帳號的話，請用原本的方式登入。第一次註冊時，請使用管理員已允許的信箱。';
 
   @override
   String get uiEntryProblemRegistrationClosedTitle => '這裡目前不開放新帳號';
 
   @override
-  String get uiEntryProblemRegistrationClosedHint =>
-      '這個 Google 帳號在這裡沒有帳本。已經有帳號的話，換成當初用的 Google 帳號；第一次來的話，請聯絡管理員。';
+  String get uiEntryProblemRegistrationClosedHint => '這裡只開放既有帳號登入。請使用原本的登入方式。';
 
   @override
   String get uiEntryProblemGoogleTitle => 'Google 登入沒有成功';
 
   @override
-  String get uiEntryProblemGoogleHint => '請再試一次，或改用 Passkey。';
+  String get uiEntryProblemGoogleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
   String get uiEntryProblemPasskeyCancelledTitle => 'Passkey 登入沒有完成';
@@ -1258,7 +1248,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppEntryProblemOriginSetupTitle => '伺服器還沒有開放 App 登入';
 
   @override
-  String get uiAppEntryProblemOriginSetupHint => '請通知管理員檢查伺服器的網址設定。你的帳目都還在。';
+  String get uiAppEntryProblemOriginSetupHint => '請先用瀏覽器開啟平常登入的網站。';
 
   @override
   String get uiAppEntryProblemIntegrityTitle => '這個 App 沒有通過安全檢查';
@@ -1271,26 +1261,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppEntryProblemAppleTitle => 'Apple 登入沒有成功';
 
   @override
-  String get uiAppEntryProblemAppleHint => '請再試一次，或改用 Passkey。';
+  String get uiAppEntryProblemAppleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
-  String get uiAppStartAddTitle => '記一筆，幾秒就好';
+  String get uiAppStartAddTitle => '記下今天的午餐';
 
   @override
-  String get uiAppStartAddBody => '按＋，打金額、選分類，就記好了。沒有網路也能先記下來。';
+  String get uiAppStartAddBody =>
+      '按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。';
 
   @override
-  String get uiAppStartHomeTitle => '打開就知道還剩多少';
+  String get uiAppStartHomeTitle => '這個月還能花多少？';
 
   @override
-  String get uiAppStartHomeBody => '首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。';
+  String get uiAppStartHomeBody =>
+      '在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。';
 
   @override
-  String get uiAppStartMoreTitle => '其他的，想用再用';
+  String get uiAppStartMoreTitle => '找回這筆午餐費';
 
   @override
-  String get uiAppStartMoreBody =>
-      '帳戶、預算、固定收支、台股和美股都已經準備好，不用先設定。這份教學在「更多」的「使用教學」。';
+  String get uiAppStartMoreBody => '在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。';
 
   @override
   String get uiAppStartFirst => '記第一筆';
@@ -1848,7 +1839,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
-  String get uiTransferAdminTitle => '管理這個網站的備份';
+  String get uiTransferAdminTitle => '管理服務備份';
 
   @override
   String get uiTransferViewerTitle => '你在這本帳本只能查看，所以不能匯入';
@@ -2175,18 +2166,17 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiTransferBundleTitle => '換伺服器，或自己留一份';
+  String get uiTransferBundleTitle => '備份我的資料';
 
   @override
-  String get uiTransferBundleHint => '把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。';
+  String get uiTransferBundleHint => '下載一份個人帳本資料和收據照片，或用備份檔補回資料。';
 
   @override
   String get uiTransferBundleInside =>
       '裡面有交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及收據照片。';
 
   @override
-  String get uiTransferBundleOutside =>
-      '沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。';
+  String get uiTransferBundleOutside => '這份備份不包含存錢目標、貸款、對帳紀錄、報表排程或共用帳本。';
 
   @override
   String get uiTransferBundleMerge => '補回時只加進缺少的，不會刪除或覆蓋你現在的資料。';
@@ -2212,12 +2202,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String uiTransferBundleNoPhotos(Object count) {
-    return '有 $count 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。';
+    return '有 $count 張照片暫時讀不到，沒有放進備份檔。請稍後再下載一次。';
   }
 
   @override
-  String get uiTransferBundleOversize =>
-      '這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。';
+  String get uiTransferBundleOversize => '備份檔超過 200 MB，無法用它補回資料。';
 
   @override
   String get uiTransferBundleAsk => '用這個檔案補回資料？';
@@ -2323,11 +2312,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiTransferBundleCut =>
-      '檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。';
+  String get uiTransferBundleCut => '檔案還沒傳完就斷線了，沒有補回任何資料。請連上較穩定的網路再試一次。';
 
   @override
-  String get uiTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
+  String get uiTransferBundleTooLarge => '檔案超過上傳限制。補回資料的檔案上限為 200 MB。';
 
   @override
   String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
@@ -2681,7 +2669,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresDataTransferMessagesImportNotWritten =>
-      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次。';
 
   @override
   String get featuresDataTransferMessagesImportTooLarge =>
@@ -5555,17 +5543,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppNewsHad => '你的版本已經有的';
 
   @override
-  String get uiAppNewsUpdatePlay => '到 Google Play 更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
-
-  @override
-  String get uiAppNewsUpdateApple =>
-      '打開你當初安裝 AssetPilot 的地方（TestFlight 或 App Store）就能更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
-
-  @override
-  String get uiAppNewsOpenPlay => '到 Google Play 更新';
-
-  @override
-  String get uiAppNewsPlayFailed => '打不開 Google Play。請自己打開它，搜尋 AssetPilot。';
+  String get uiAppNewsUpdateSource =>
+      '請回到原本安裝 AssetPilot 的地方查看更新。剛推出的版本可能還沒出現在那裡。';
 
   @override
   String get uiAppNewsCheckFailed => '現在查不到有沒有新版本，請確認網路後再試一次。';
@@ -6879,7 +6858,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminRoleHintUser => '只能用自己的帳和受邀的共用帳本，進不來管理後台。';
 
   @override
-  String get uiAdminRoleHintReadonly => '看得到後台的全部狀態與紀錄，不能修改、匯出，也不能動別人的權限。';
+  String get uiAdminRoleHintReadonly => '後台僅供查閱，包含服務狀態與活動紀錄。';
 
   @override
   String get uiAdminRoleHintSuper => '什麼都能改，包含還原整個資料庫和刪除使用者。';
@@ -6912,6 +6891,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminUsersGoogle => 'Google 帳號';
+
+  @override
+  String get uiAdminUsersApple => 'Apple 帳號';
 
   @override
   String get uiAdminUsersLinked => '已連結';
@@ -7131,7 +7113,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAdminLoginsMethodPassword => '密碼（已停用）';
 
   @override
-  String get uiAdminLoginsMethodApple => 'Apple（已停用）';
+  String get uiAdminLoginsMethodApple => 'Apple';
 
   @override
   String get uiAdminLoginsMethodRecovery => '復原碼';
@@ -7156,6 +7138,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
+
+  @override
+  String get uiAdminLoginsReasonAccountMismatch => '確認身分時用的 Apple 帳號不同';
+
+  @override
+  String get uiAdminLoginsReasonAppleDuplicateLink => '這個 Apple 帳號已有另一筆綁定';
+
+  @override
+  String get uiAdminLoginsReasonAppleEmailUnverified => 'Apple 未提供已驗證的信箱';
+
+  @override
+  String get uiAdminLoginsReasonAppleExplicitLinkRequired =>
+      '這個信箱已有帳號，請先在帳號設定綁定 Apple';
 
   @override
   String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
@@ -8117,6 +8112,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminAuditMetaUnlinkedGoogle => '解除 Google';
+
+  @override
+  String get uiAdminAuditMetaUnlinkedApple => '解除 Apple';
 
   @override
   String get uiAdminAuditMetaDisabledWebhookCount => '停用的 Webhook';
@@ -10934,10 +10932,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppPushTestUnsure => '沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。';
 
   @override
-  String get uiAppPushClosed => '這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。';
+  String get uiAppPushClosed => '目前無法在這支手機開啟推播。你仍可在 App 內查看提醒。';
 
   @override
-  String get uiAppPushClosedShort => '沒有開放';
+  String get uiAppPushClosedShort => '暫時無法使用';
 
   @override
   String get uiAppPushBlocked => '手機擋住了 AssetPilot 的通知。到系統設定打開「允許通知」，再回到這裡。';
@@ -10969,7 +10967,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '別支手機的 App 不會列在這裡。不想讓它收到通知，到「帳號與安全」把那支手機登出。';
 
   @override
-  String get uiAppPushWebClosed => '這個網站還沒有開放瀏覽器的通知，要由管理員設定。';
+  String get uiAppPushWebClosed => '目前無法開啟瀏覽器通知。';
 
   @override
   String get uiAppPushTestWeb => '傳送測試通知到瀏覽器';
@@ -15330,6 +15328,138 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
+
+  @override
+  String get uiGuideMore => '更多教學';
+
+  @override
+  String get uiGuideReplay => '重播動畫';
+
+  @override
+  String get uiGuidePlay => '播放示範';
+
+  @override
+  String get uiGuidePrevious => '上一步';
+
+  @override
+  String get uiGuideBack => '回到入門教學';
+
+  @override
+  String get uiGuideExample => '示範資料，不會寫入帳本';
+
+  @override
+  String get uiGuidePractice => '試記午餐';
+
+  @override
+  String get uiGuideDone => '已試記';
+
+  @override
+  String get uiGuideLunch => '午餐';
+
+  @override
+  String get uiGuideFood => '餐飲';
+
+  @override
+  String get uiGuideCash => '現金';
+
+  @override
+  String get uiGuideBank => '銀行';
+
+  @override
+  String get uiGuideRent => '房租';
+
+  @override
+  String get uiGuideMonth => '每月 5 日';
+
+  @override
+  String get uiGuideBudget => '餐飲預算';
+
+  @override
+  String get uiGuideLeft => '還能花';
+
+  @override
+  String get uiGuideUsed => '已花';
+
+  @override
+  String get uiGuideMatch => '核對明細';
+
+  @override
+  String get uiGuideBuy => '買進';
+
+  @override
+  String get uiGuideShares => '持股';
+
+  @override
+  String get uiGuideStock => '範例公司';
+
+  @override
+  String get uiGuidePreview => '預覽';
+
+  @override
+  String get uiGuideReport => '本月支出';
+
+  @override
+  String get uiGuideUnits => '10 股';
+
+  @override
+  String get uiGuideTransfer => '帳戶與轉帳';
+
+  @override
+  String get uiGuideRecurring => '固定收支';
+
+  @override
+  String get uiGuideInvest => '投資與持股';
+
+  @override
+  String get uiGuideImport => '匯入與對帳';
+
+  @override
+  String get uiGuideSearch => '搜尋教學';
+
+  @override
+  String get uiGuideAll => '全部';
+
+  @override
+  String get uiGuideComplete => '標為已學';
+
+  @override
+  String get uiGuideCompleted => '已學完';
+
+  @override
+  String get uiGuideEmpty => '找不到相關教學，試試其他關鍵字。';
+
+  @override
+  String get uiGuideProgress => '已學';
+
+  @override
+  String get uiGuideNextLesson => '下一課';
+
+  @override
+  String get uiGuidePrevLesson => '上一課';
+
+  @override
+  String get uiGuideTopics => '教學目錄';
+
+  @override
+  String get uiGuideWeb => '網頁';
+
+  @override
+  String get uiGuideApp => 'App';
+
+  @override
+  String get uiGuideResult => '確認結果';
+
+  @override
+  String get uiGuideReset => '取消已學';
+
+  @override
+  String get uiGuideSteps => '操作步驟';
+
+  @override
+  String get uiGuideClearSearch => '清除搜尋';
+
+  @override
+  String get uiGuideProgressUnavailable => '目前無法保存教學進度，請稍後再試。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -15337,7 +15467,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   AppLocalizationsZhHantTw() : super('zh_Hant_TW');
 
   @override
-  String get notificationCaptureTitle => '手機通知自動記帳';
+  String get notificationCaptureTitle => '從消費通知建立草稿';
 
   @override
   String get notificationCaptureEnable => '接收消費通知';
@@ -15347,7 +15477,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '由捷徑接收所選 App 的通知，在這支 iPhone 建立待確認草稿。';
 
   @override
-  String get notificationCaptureUnavailable => '管理員尚未開放辨識服務。';
+  String get notificationCaptureUnavailable => '目前無法使用消費通知辨識。';
 
   @override
   String get notificationCaptureService => '辨識服務';
@@ -15548,9 +15678,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get authPasskeyButton => '使用 Passkey 登入';
-
-  @override
-  String get authAppleButton => '使用 Apple 登入';
 
   @override
   String get offlineDraftsTitle => '離線草稿';
@@ -16095,13 +16222,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiSettingsLeaveDelete => '刪除我的帳號';
 
   @override
-  String get uiSettingsLeaveDeleteHint => '帳號和所有帳目都會永久刪除，無法救回。';
+  String get uiSettingsLeaveDeleteHint => '刪除帳號與個人帳本資料，完成後無法復原。';
 
   @override
   String get uiSettingsLeaveDeleteTitle => '刪除我的帳號？';
 
   @override
-  String get uiSettingsLeaveDeleteBody => '帳號和所有帳目都會永久刪除，無法救回。建議先下載備份。';
+  String get uiSettingsLeaveDeleteBody => '帳號與個人帳本資料會刪除，完成後無法復原。請先匯出要保留的資料。';
 
   @override
   String get uiSettingsLeaveEffectBooks => '個人帳本的交易、帳戶、投資、發票與照片全部刪除';
@@ -16297,7 +16424,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiSettingsHomeApiHint => '用自己的程式或捷徑記帳';
 
   @override
-  String get uiSettingsHomeSite => '這個網站';
+  String get uiSettingsHomeSite => '服務資訊';
 
   @override
   String get uiSettingsHomeAdminHint => '使用者、註冊、寄信與排程';
@@ -16379,7 +16506,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiEntryLoginLine => '登入後繼續記帳';
 
   @override
-  String get uiEntryLoginNoGoogle => '這個網站沒有開放 Google 登入，請用 Passkey。';
+  String get uiEntryLoginNoGoogle => '目前可使用 Passkey 登入。';
 
   @override
   String get uiEntryLoginStuck => '登不進去？';
@@ -16401,25 +16528,20 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiEntryLoginFirstTitle => '第一次來';
 
   @override
-  String get uiEntryLoginFirstOpen => '用 Google 登入，就會幫你建立帳號。';
+  String get uiEntryLoginFirstOpen => '首次使用支援註冊的登入方式，就會幫你建立帳號。';
 
   @override
-  String get uiEntryLoginFirstList => '請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。';
+  String get uiEntryLoginFirstList =>
+      '請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。';
 
   @override
-  String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號，請聯絡管理員。';
-
-  @override
-  String get uiEntryLoginAskTitle => '還是不行';
-
-  @override
-  String get uiEntryLoginAskHint => '聯絡管理這個網站的人，他看得到你登入失敗的紀錄。';
+  String get uiEntryLoginFirstClosed => '這裡目前不開放新帳號。已有帳號的話，請用原本的方式登入。';
 
   @override
   String get uiEntryLoginConfigTitle => '登入方式沒有全部載入';
 
   @override
-  String get uiEntryLoginConfigHint => '可能少了 Google 登入。你的帳目都還在。';
+  String get uiEntryLoginConfigHint => '請重新載入登入方式後再試一次。';
 
   @override
   String get uiEntryProblemNetworkTitle => '連不上網站';
@@ -16443,7 +16565,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiEntryProblemDisabledTitle => '這個帳號被停用了';
 
   @override
-  String get uiEntryProblemDisabledHint => '帳目沒有刪除。請聯絡管理員重新啟用。';
+  String get uiEntryProblemDisabledHint => '停用期間無法登入，帳目仍會保留。需要協助時，請查看網站的聯絡方式。';
 
   @override
   String get uiEntryProblemSetupUnfinishedTitle => '這個網站還沒有設定好';
@@ -16470,14 +16592,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiEntryProblemGoogleRejectedTitle => 'Google 沒有完成登入';
 
   @override
-  String get uiEntryProblemGoogleRejectedHint =>
-      '請再試一次。一直這樣的話，請管理員檢查 Google 登入的設定。';
+  String get uiEntryProblemGoogleRejectedHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
   String get uiEntryProblemGoogleSetupTitle => 'Google 登入還沒有設定好';
 
   @override
-  String get uiEntryProblemGoogleSetupHint => '請先用 Passkey 登入，並通知管理員。';
+  String get uiEntryProblemGoogleSetupHint => '請改用先前設定的登入方式。';
 
   @override
   String get uiEntryProblemGoogleUnverifiedTitle => 'Google 帳號的信箱還沒有驗證';
@@ -16493,24 +16614,23 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '請換成原本的 Google 帳號，或用 Passkey 登入，再到帳號設定更換。';
 
   @override
-  String get uiEntryProblemEmailNotAllowedTitle => '這個 Google 信箱還不能使用這裡';
+  String get uiEntryProblemEmailNotAllowedTitle => '這個信箱還不能註冊';
 
   @override
   String get uiEntryProblemEmailNotAllowedHint =>
-      '已經有帳號的話，換成當初用的 Google 帳號。第一次來的話，請管理員加入你的信箱。';
+      '已有帳號的話，請用原本的方式登入。第一次註冊時，請使用管理員已允許的信箱。';
 
   @override
   String get uiEntryProblemRegistrationClosedTitle => '這裡目前不開放新帳號';
 
   @override
-  String get uiEntryProblemRegistrationClosedHint =>
-      '這個 Google 帳號在這裡沒有帳本。已經有帳號的話，換成當初用的 Google 帳號；第一次來的話，請聯絡管理員。';
+  String get uiEntryProblemRegistrationClosedHint => '這裡只開放既有帳號登入。請使用原本的登入方式。';
 
   @override
   String get uiEntryProblemGoogleTitle => 'Google 登入沒有成功';
 
   @override
-  String get uiEntryProblemGoogleHint => '請再試一次，或改用 Passkey。';
+  String get uiEntryProblemGoogleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
   String get uiEntryProblemPasskeyCancelledTitle => 'Passkey 登入沒有完成';
@@ -16586,7 +16706,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppEntryProblemOriginSetupTitle => '伺服器還沒有開放 App 登入';
 
   @override
-  String get uiAppEntryProblemOriginSetupHint => '請通知管理員檢查伺服器的網址設定。你的帳目都還在。';
+  String get uiAppEntryProblemOriginSetupHint => '請先用瀏覽器開啟平常登入的網站。';
 
   @override
   String get uiAppEntryProblemIntegrityTitle => '這個 App 沒有通過安全檢查';
@@ -16599,26 +16719,27 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppEntryProblemAppleTitle => 'Apple 登入沒有成功';
 
   @override
-  String get uiAppEntryProblemAppleHint => '請再試一次，或改用 Passkey。';
+  String get uiAppEntryProblemAppleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
-  String get uiAppStartAddTitle => '記一筆，幾秒就好';
+  String get uiAppStartAddTitle => '記下今天的午餐';
 
   @override
-  String get uiAppStartAddBody => '按＋，打金額、選分類，就記好了。沒有網路也能先記下來。';
+  String get uiAppStartAddBody =>
+      '按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。';
 
   @override
-  String get uiAppStartHomeTitle => '打開就知道還剩多少';
+  String get uiAppStartHomeTitle => '這個月還能花多少？';
 
   @override
-  String get uiAppStartHomeBody => '首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。';
+  String get uiAppStartHomeBody =>
+      '在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。';
 
   @override
-  String get uiAppStartMoreTitle => '其他的，想用再用';
+  String get uiAppStartMoreTitle => '找回這筆午餐費';
 
   @override
-  String get uiAppStartMoreBody =>
-      '帳戶、預算、固定收支、台股和美股都已經準備好，不用先設定。這份教學在「更多」的「使用教學」。';
+  String get uiAppStartMoreBody => '在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。';
 
   @override
   String get uiAppStartFirst => '記第一筆';
@@ -17176,7 +17297,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiRecurringFoundTitle => '可能是固定收支';
 
   @override
-  String get uiTransferAdminTitle => '管理這個網站的備份';
+  String get uiTransferAdminTitle => '管理服務備份';
 
   @override
   String get uiTransferViewerTitle => '你在這本帳本只能查看，所以不能匯入';
@@ -17503,18 +17624,17 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiTransferBundleTitle => '換伺服器，或自己留一份';
+  String get uiTransferBundleTitle => '備份我的資料';
 
   @override
-  String get uiTransferBundleHint => '把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。';
+  String get uiTransferBundleHint => '下載一份個人帳本資料和收據照片，或用備份檔補回資料。';
 
   @override
   String get uiTransferBundleInside =>
       '裡面有交易、帳戶、分類、標籤、發票、預算、固定收支、匯率、股票，以及收據照片。';
 
   @override
-  String get uiTransferBundleOutside =>
-      '沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。';
+  String get uiTransferBundleOutside => '這份備份不包含存錢目標、貸款、對帳紀錄、報表排程或共用帳本。';
 
   @override
   String get uiTransferBundleMerge => '補回時只加進缺少的，不會刪除或覆蓋你現在的資料。';
@@ -17540,12 +17660,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String uiTransferBundleNoPhotos(Object count) {
-    return '有 $count 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。';
+    return '有 $count 張照片暫時讀不到，沒有放進備份檔。請稍後再下載一次。';
   }
 
   @override
-  String get uiTransferBundleOversize =>
-      '這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。';
+  String get uiTransferBundleOversize => '備份檔超過 200 MB，無法用它補回資料。';
 
   @override
   String get uiTransferBundleAsk => '用這個檔案補回資料？';
@@ -17651,11 +17770,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiTransferBundleCut =>
-      '檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。';
+  String get uiTransferBundleCut => '檔案還沒傳完就斷線了，沒有補回任何資料。請連上較穩定的網路再試一次。';
 
   @override
-  String get uiTransferBundleTooLarge => '這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。';
+  String get uiTransferBundleTooLarge => '檔案超過上傳限制。補回資料的檔案上限為 200 MB。';
 
   @override
   String get uiAppTransferBundleNotDone => '這次沒有補完。再用同一個檔案補一次，已經有的會自動略過。';
@@ -18009,7 +18127,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresDataTransferMessagesImportNotWritten =>
-      '匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。';
+      '匯入沒有完成，資料都沒有寫入。請稍後再試一次。';
 
   @override
   String get featuresDataTransferMessagesImportTooLarge =>
@@ -20883,17 +21001,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppNewsHad => '你的版本已經有的';
 
   @override
-  String get uiAppNewsUpdatePlay => '到 Google Play 更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
-
-  @override
-  String get uiAppNewsUpdateApple =>
-      '打開你當初安裝 AssetPilot 的地方（TestFlight 或 App Store）就能更新。剛推出的版本，可能要過一陣子才會出現在那裡。';
-
-  @override
-  String get uiAppNewsOpenPlay => '到 Google Play 更新';
-
-  @override
-  String get uiAppNewsPlayFailed => '打不開 Google Play。請自己打開它，搜尋 AssetPilot。';
+  String get uiAppNewsUpdateSource =>
+      '請回到原本安裝 AssetPilot 的地方查看更新。剛推出的版本可能還沒出現在那裡。';
 
   @override
   String get uiAppNewsCheckFailed => '現在查不到有沒有新版本，請確認網路後再試一次。';
@@ -22207,7 +22316,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminRoleHintUser => '只能用自己的帳和受邀的共用帳本，進不來管理後台。';
 
   @override
-  String get uiAdminRoleHintReadonly => '看得到後台的全部狀態與紀錄，不能修改、匯出，也不能動別人的權限。';
+  String get uiAdminRoleHintReadonly => '後台僅供查閱，包含服務狀態與活動紀錄。';
 
   @override
   String get uiAdminRoleHintSuper => '什麼都能改，包含還原整個資料庫和刪除使用者。';
@@ -22240,6 +22349,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminUsersGoogle => 'Google 帳號';
+
+  @override
+  String get uiAdminUsersApple => 'Apple 帳號';
 
   @override
   String get uiAdminUsersLinked => '已連結';
@@ -22459,7 +22571,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAdminLoginsMethodPassword => '密碼（已停用）';
 
   @override
-  String get uiAdminLoginsMethodApple => 'Apple（已停用）';
+  String get uiAdminLoginsMethodApple => 'Apple';
 
   @override
   String get uiAdminLoginsMethodRecovery => '復原碼';
@@ -22484,6 +22596,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminLoginsReasonGoogleAccountMismatch => '信箱綁定的是另一個 Google 帳號';
+
+  @override
+  String get uiAdminLoginsReasonAccountMismatch => '確認身分時用的 Apple 帳號不同';
+
+  @override
+  String get uiAdminLoginsReasonAppleDuplicateLink => '這個 Apple 帳號已有另一筆綁定';
+
+  @override
+  String get uiAdminLoginsReasonAppleEmailUnverified => 'Apple 未提供已驗證的信箱';
+
+  @override
+  String get uiAdminLoginsReasonAppleExplicitLinkRequired =>
+      '這個信箱已有帳號，請先在帳號設定綁定 Apple';
 
   @override
   String get uiAdminLoginsReasonOtherAccount => '確認身分時選了別的 Google 帳號';
@@ -23445,6 +23570,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminAuditMetaUnlinkedGoogle => '解除 Google';
+
+  @override
+  String get uiAdminAuditMetaUnlinkedApple => '解除 Apple';
 
   @override
   String get uiAdminAuditMetaDisabledWebhookCount => '停用的 Webhook';
@@ -26262,10 +26390,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppPushTestUnsure => '沒收到回應，不確定有沒有傳出去。看看手機有沒有跳出通知。';
 
   @override
-  String get uiAppPushClosed => '這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。';
+  String get uiAppPushClosed => '目前無法在這支手機開啟推播。你仍可在 App 內查看提醒。';
 
   @override
-  String get uiAppPushClosedShort => '沒有開放';
+  String get uiAppPushClosedShort => '暫時無法使用';
 
   @override
   String get uiAppPushBlocked => '手機擋住了 AssetPilot 的通知。到系統設定打開「允許通知」，再回到這裡。';
@@ -26297,7 +26425,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '別支手機的 App 不會列在這裡。不想讓它收到通知，到「帳號與安全」把那支手機登出。';
 
   @override
-  String get uiAppPushWebClosed => '這個網站還沒有開放瀏覽器的通知，要由管理員設定。';
+  String get uiAppPushWebClosed => '目前無法開啟瀏覽器通知。';
 
   @override
   String get uiAppPushTestWeb => '傳送測試通知到瀏覽器';
@@ -30658,4 +30786,136 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
+
+  @override
+  String get uiGuideMore => '更多教學';
+
+  @override
+  String get uiGuideReplay => '重播動畫';
+
+  @override
+  String get uiGuidePlay => '播放示範';
+
+  @override
+  String get uiGuidePrevious => '上一步';
+
+  @override
+  String get uiGuideBack => '回到入門教學';
+
+  @override
+  String get uiGuideExample => '示範資料，不會寫入帳本';
+
+  @override
+  String get uiGuidePractice => '試記午餐';
+
+  @override
+  String get uiGuideDone => '已試記';
+
+  @override
+  String get uiGuideLunch => '午餐';
+
+  @override
+  String get uiGuideFood => '餐飲';
+
+  @override
+  String get uiGuideCash => '現金';
+
+  @override
+  String get uiGuideBank => '銀行';
+
+  @override
+  String get uiGuideRent => '房租';
+
+  @override
+  String get uiGuideMonth => '每月 5 日';
+
+  @override
+  String get uiGuideBudget => '餐飲預算';
+
+  @override
+  String get uiGuideLeft => '還能花';
+
+  @override
+  String get uiGuideUsed => '已花';
+
+  @override
+  String get uiGuideMatch => '核對明細';
+
+  @override
+  String get uiGuideBuy => '買進';
+
+  @override
+  String get uiGuideShares => '持股';
+
+  @override
+  String get uiGuideStock => '範例公司';
+
+  @override
+  String get uiGuidePreview => '預覽';
+
+  @override
+  String get uiGuideReport => '本月支出';
+
+  @override
+  String get uiGuideUnits => '10 股';
+
+  @override
+  String get uiGuideTransfer => '帳戶與轉帳';
+
+  @override
+  String get uiGuideRecurring => '固定收支';
+
+  @override
+  String get uiGuideInvest => '投資與持股';
+
+  @override
+  String get uiGuideImport => '匯入與對帳';
+
+  @override
+  String get uiGuideSearch => '搜尋教學';
+
+  @override
+  String get uiGuideAll => '全部';
+
+  @override
+  String get uiGuideComplete => '標為已學';
+
+  @override
+  String get uiGuideCompleted => '已學完';
+
+  @override
+  String get uiGuideEmpty => '找不到相關教學，試試其他關鍵字。';
+
+  @override
+  String get uiGuideProgress => '已學';
+
+  @override
+  String get uiGuideNextLesson => '下一課';
+
+  @override
+  String get uiGuidePrevLesson => '上一課';
+
+  @override
+  String get uiGuideTopics => '教學目錄';
+
+  @override
+  String get uiGuideWeb => '網頁';
+
+  @override
+  String get uiGuideApp => 'App';
+
+  @override
+  String get uiGuideResult => '確認結果';
+
+  @override
+  String get uiGuideReset => '取消已學';
+
+  @override
+  String get uiGuideSteps => '操作步驟';
+
+  @override
+  String get uiGuideClearSearch => '清除搜尋';
+
+  @override
+  String get uiGuideProgressUnavailable => '目前無法保存教學進度，請稍後再試。';
 }

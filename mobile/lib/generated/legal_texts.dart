@@ -30,7 +30,7 @@ const LegalText legalPrivacy = (
   sections: [
     (title: '適用範圍', blocks: [
       (type: 'p', text: '本隱私權政策由 AssetPilot 發布，適用於 AssetPilot 應用程式與網頁服務的所有使用者。當您存取或使用本服務時，即表示您同意本政策所描述的資料處理方式。', items: []),
-      (type: 'p', text: '官方版本由 AssetPilot 營運；自行部署版本由您的伺服器環境負責，AssetPilot 不會接觸您自架實例中的資料。', items: []),
+      (type: 'p', text: '官方服務由 AssetPilot 營運。使用獨立部署的服務時，請向該部署的管理者確認其資料處理方式。', items: []),
       (type: 'p', text: '本服務並非針對 13 歲以下兒童設計，我們不會在知情的情況下收集兒童的個人資料。', items: []),
     ]),
     (title: '收集的資料', blocks: [
@@ -38,7 +38,8 @@ const LegalText legalPrivacy = (
       (type: 'ul', text: '', items: [
         '電子信箱與顯示名稱。',
         '使用 Google 登入、註冊或綁定時，會儲存對應的帳號識別碼及用於帳號的電子信箱，顯示名稱依提供者及帳號設定取得。',
-        '退役前已儲存的舊 LINE 使用者識別碼與 Apple 帳號識別碼。',
+        '使用 Apple 登入、註冊或綁定時，會儲存 Apple 提供的帳號識別碼及帳號使用的電子信箱。選擇「隱藏我的電子郵件」時，Apple 可能提供轉寄地址。伺服器會加密保存可供日後撤銷的 Apple 授權權杖。',
+        'LINE 整合停用前已儲存的舊 LINE 使用者識別碼。',
         'Passkey 公開金鑰資料（僅啟用 Passkey 時）。',
       ]),
       (type: 'h3', text: '財務資料', items: []),
@@ -50,7 +51,7 @@ const LegalText legalPrivacy = (
       (type: 'p', text: '您可自行選擇附加收據相片或檔案；若未使用此功能，本服務不會存取您的相片或檔案。', items: []),
       (type: 'h3', text: '系統日誌', items: []),
       (type: 'ul', text: '', items: [
-        '登入紀錄（時間、來源 IP、裝置類型）用於安全稽核。',
+        '為維護帳號安全、排查登入問題與進行安全稽核，我們會記錄登入成功及失敗的嘗試，包括時間、登入方式、結果與失敗原因、來源 IP、國家或地區、瀏覽器或 App 提供的用戶端資訊及裝置識別碼。可取得時也會記錄帳號識別碼、電子信箱及是否屬於管理員帳號。',
         '伺服器請求與錯誤日誌，用於診斷與維護。',
         '行動版可能送出當機、效能、裝置診斷、Android ANR 與 iOS App Hang 資料，工作階段畫面紀錄會套用敏感內容遮罩；不附帶截圖或畫面階層，也不啟用 Sentry 使用者回饋表單。建置時上傳的除錯符號只用於還原當機堆疊，不含使用者內容。部署者啟用 Sentry 時，Web 與伺服器端可能送出錯誤與效能診斷資料；不收集帳號身分、Cookie、請求標頭或內文、網址查詢參數，也不錄製 Web 畫面回溯。',
       ]),
@@ -70,7 +71,7 @@ const LegalText legalPrivacy = (
       (type: 'h3', text: '加密儲存', items: []),
       (type: 'p', text: '一般財務紀錄存放在 PostgreSQL。加密整庫備份（.apb）、加密搬遷檔（.apm）及部分應用程式機密採加密保護。部署者可啟用照片加密，保護啟用後上傳的交易照片。主機的磁碟及資料庫所在儲存空間由各部署者管理。', items: []),
       (type: 'h3', text: '登入安全', items: []),
-      (type: 'p', text: '登入使用 Passkey 或已啟用的 Google 帳號驗證。', items: []),
+      (type: 'p', text: '登入時會依你選用的方式驗證身分。可用選項包括 Passkey、Google，以及網頁與 iOS App 上的 Apple 登入。', items: []),
       (type: 'h3', text: '傳輸安全', items: []),
       (type: 'p', text: '官方網站透過 HTTPS 傳輸。Web 登入使用 authToken Cookie 保存 JWT，正式模式會設定 HttpOnly 與 Secure。', items: []),
       (type: 'h3', text: '安全防護措施', items: []),
@@ -90,7 +91,7 @@ const LegalText legalPrivacy = (
         '啟用 Webhook 時，訂閱的交易事件會送往您設定的端點。事件資料可能包括金額、日期、帳戶與分類識別碼及備註。',
         '啟用瀏覽器推播後，本站會保存裝置的訂閱資訊，並透過訂閱所指定的推播服務傳送加密提醒。',
         '在手機 App 打開通知後，本站會保存這支手機的推播識別碼，並透過 Google（Firebase Cloud Messaging）或 Apple（APNs）傳送提醒。通知只說明是帳單、預算或股利，不含金額、帳戶、分類或股票名稱。登出、關閉通知或 90 天沒有打開 App 後，就不再使用並刪除識別碼。',
-        '登入稽核可能將 IP 傳送至 IPinfo 查詢國家／地區。',
+        '登入稽核可能將 IP 傳送至 IPinfo 查詢國家或地區。使用 Apple 登入時，服務會與 Apple 交換授權資訊以驗證身分及撤銷授權。',
         '帳本邀請、已設定的排程報表及測試信會透過 SMTP 或 Resend 寄送。寄信通道會收到收件地址及信件內容，報表可能包含財務摘要與已選的明細。',
         '管理員使用上傳功能時，會將已加密的 .apb 整庫備份送至設定的 MEGA S4 儲存空間。',
         '行動版可能將當機、效能、裝置診斷資料，以及發生錯誤時的遮罩後畫面回溯傳送至 Sentry；不傳送截圖、畫面階層或 Sentry 使用者回饋。部署者啟用 Sentry 時，Web 與伺服器端錯誤及效能診斷資料也會傳送至 Sentry（不含帳號身分、Cookie、請求標頭或內文、網址查詢參數與 Web 畫面回溯）。您選擇使用收據辨識時，伺服器會將所選收據影像傳給部署者設定的辨識服務。',
@@ -114,7 +115,7 @@ const LegalText legalPrivacy = (
     ]),
     (title: '第三方服務整合', blocks: [
       (type: 'ul', text: '', items: [
-        'Google Identity Services 用於選用的登入或帳號綁定；Passkey 由本站配合裝置或憑證管理器驗證。',
+        'Google Identity Services 與「使用 Apple 登入」用於選用的登入或帳號綁定。Passkey 由本站配合裝置或憑證管理器驗證。',
         '臺灣證券交易所、櫃買中心、Yahoo Finance、exchangerate-api.com 與 IPinfo 用於市場資料、匯率與登入位置查詢。',
         '發票存摺（Invos）用於取得您連線後的電子發票。',
         'SMTP 與 Resend 用於帳本邀請、報表及測試信。',
@@ -130,12 +131,13 @@ const LegalText legalPrivacy = (
         '查閱權：可在帳號設定中查閱帳號資料與登入紀錄。',
         '資料可攜權：可匯出財務資料。',
         '更正權：可直接編輯交易記錄或帳號資訊。',
-        '刪除權：可在帳號設定中刪除帳號；無法登入時可寄信至 assetpilot@shao.one 提出刪除請求。',
+        '刪除權：可在帳號設定中刪除帳號。使用官方服務時，可前往「刪除帳號與資料」（https://asset.shao.one/account-deletion）查看步驟。無法登入時，可寄信至 assetpilot@shao.one 提出刪除請求。獨立部署的資料請求由該站處理。',
       ]),
-      (type: 'warning', text: '刪除帳號會移除帳號與個人資料。請先匯出所需資料，並移交您擁有的共享帳本。共享帳本資料與活動稽核依帳本規則保留，個人附件的實體檔案採盡力清除。', items: []),
+      (type: 'p', text: '刪除帳號、解除 Apple 綁定或復原帳號時，系統會將加密保存的 Apple 授權權杖排入撤銷。暫時未能撤銷時會重試，待撤銷權杖最多保留 30 天。若舊帳號缺少撤銷所需的權杖，仍可刪除 AssetPilot 帳號，並可在 Apple 帳號設定停止對 AssetPilot 使用「使用 Apple 登入」。', items: []),
+      (type: 'warning', text: '刪除帳號會移除帳號與個人資料。請先匯出所需資料，並移交或刪除您擁有的共享帳本。保留的共享帳本資料與活動紀錄仍依帳本權限提供給其他成員。系統會嘗試清除個人附件的實體檔案，儲存服務中斷時可能無法清除。', items: []),
     ]),
     (title: '資料保留期限', blocks: [
-      (type: 'p', text: '登入稽核資料超過 90 天後，會在已登入請求觸發的例行清理時移除。帳號頁面每次最多顯示最近 100 筆。刪除帳號後，安全用途的失敗登入嘗試可保留，並移除帳號識別及替換電子信箱。既有備份依部署者的備份管理方式處理。', items: []),
+      (type: 'p', text: '帳號頁面最多顯示最近 100 筆登入紀錄，超過 90 天的資料會在例行清理時移除。另為安全維護保留的登入嘗試紀錄，目前沒有固定的自動清理期限。刪除帳號時，會清除與該帳號相連的成功登入嘗試，並從保留的失敗嘗試中移除帳號識別碼、替換電子信箱。來源 IP 和用戶端資訊等欄位可能保留。既有備份依各服務的備份管理方式處理。', items: []),
     ]),
     (title: '政策更新', blocks: [
       (type: 'p', text: '我們可能因應法規調整或功能更新而修訂本隱私權政策。重大變更時，將透過版本更新資訊通知使用者。', items: []),
@@ -146,6 +148,7 @@ const LegalText legalPrivacy = (
     ]),
   ],
   links: [
+    (href: '/account-deletion', label: '刪除帳號與資料'),
     (href: '/terms', label: '服務條款'),
     (href: '/api-credits', label: 'API 使用與授權'),
     (href: '/', label: '返回首頁'),
@@ -160,12 +163,12 @@ const LegalText legalTerms = (
   sections: [
     (title: '服務說明', blocks: [
       (type: 'p', text: '「AssetPilot」是一款個人財務管理應用程式，提供記帳、預算管理、股票紀錄、報表分析等功能，並以網頁、Android 與 iOS 行動應用程式形式提供。', items: []),
-      (type: 'p', text: '本服務提供官方版本與開放原始碼的自行部署（Self-hosted）兩種選項。官方版本由 AssetPilot 營運，預設後端為 asset.shao.one；自行部署情境則由您的部署管理者負責維運。', items: []),
+      (type: 'p', text: '官方服務由 AssetPilot 營運，預設後端為 asset.shao.one。使用獨立部署的服務時，由該部署的管理者負責維運。', items: []),
       (type: 'note', text: '本服務僅供個人財務記錄與管理用途，不提供任何投資建議、財務諮詢或金融服務。', items: []),
     ]),
     (title: '帳號與存取', blocks: [
       (type: 'h3', text: '帳號建立', items: []),
-      (type: 'p', text: '使用本服務須建立帳號。可使用 Passkey 或管理員啟用的 Google 登入。是否接受新帳號依部署設定而定。', items: []),
+      (type: 'p', text: '使用本服務須建立帳號。登入方式包括 Passkey、Google，以及網頁與 iOS App 上的 Apple 登入。可用方式及新帳號的註冊資格依服務設定而定。', items: []),
       (type: 'h3', text: '帳號安全', items: []),
       (type: 'ul', text: '', items: [
         '請妥善保管您用於登入的第三方服務帳號與 Passkey，不得與他人共用。',
@@ -203,7 +206,7 @@ const LegalText legalTerms = (
       (type: 'h3', text: '資料可攜性', items: []),
       (type: 'p', text: '可在資料匯出頁取得支援的 CSV 與 Excel 資料，或使用個人資料包搬移個人資料。個人資料包沒有加密，請妥善保管。整庫備份由具備權限的管理員操作。', items: []),
       (type: 'h3', text: '資料刪除', items: []),
-      (type: 'p', text: '刪除帳號會移除帳號與個人帳本資料。若您擁有共享帳本，須先將其移交給其他成員；共享帳本及其活動紀錄可供其餘成員依權限存取。請在刪除前匯出所需資料。', items: []),
+      (type: 'p', text: '刪除帳號會移除帳號與個人帳本資料。若您擁有共享帳本，須先移交給其他成員或刪除該帳本。保留的共享帳本及其活動紀錄可供其餘成員依權限存取。請在刪除前匯出所需資料。', items: []),
       (type: 'h3', text: '伺服器儲存', items: []),
       (type: 'p', text: '您的資料儲存於管理員提供的伺服器上。管理員有義務採取合理措施保護資料安全，但不對因不可抗力、硬體故障或其他意外情況造成的資料遺失負責。', items: []),
     ]),
@@ -226,7 +229,7 @@ const LegalText legalTerms = (
     ]),
     (title: '終止服務', blocks: [
       (type: 'h3', text: '使用者終止', items: []),
-      (type: 'p', text: '可於帳號設定刪除帳號以終止使用。請先匯出所需資料，並依前述規則移交您擁有的共享帳本。', items: []),
+      (type: 'p', text: '可於帳號設定刪除帳號以終止使用。請先匯出所需資料，並依前述規則移交或刪除您擁有的共享帳本。', items: []),
       (type: 'h3', text: '管理員終止', items: []),
       (type: 'p', text: '管理員有權在違反服務條款、長期未使用、伺服器資源限制或服務整體關閉等情況終止帳號存取。', items: []),
     ]),
@@ -257,4 +260,5 @@ const List<OutsideService> outsideServices = [
   (name: 'Cloudflare Turnstile', description: '啟用時，在登入和救回帳號前確認是真人操作。', url: 'https://www.cloudflare.com/products/turnstile/', attribution: null, category: 'protect'),
   (name: 'Google Play Integrity API', description: '確認 Android App 沒有被改過。', url: 'https://developer.android.com/google/play/integrity', attribution: null, category: 'protect'),
   (name: 'Sentry', description: '收集 App 的當機與效能診斷資料；部署者啟用時，也包含網站與伺服器。', url: 'https://sentry.io', attribution: null, category: 'protect'),
+  (name: '使用 Apple 登入', description: '部署者完成所需設定後，可用於網站或 iOS 的登入與帳號綁定。也用於撤銷 Apple 授權。', url: 'https://developer.apple.com/sign-in-with-apple/', attribution: null, category: 'auth'),
 ];

@@ -3,7 +3,7 @@
 export const PROBLEMS = [
   'network', 'server', 'tooMany', 'disabled', 'setupUnfinished', 'originSetup', 'human', 'humanDown',
   'googleCancelled', 'googlePopup', 'googleBlocked', 'googleExpired', 'googleRejected', 'googleSetup', 'googleUnverified', 'otherGoogle',
-  'emailNotAllowed', 'registrationClosed', 'google',
+  'appleCancelled', 'appleLinkRequired', 'appleWrongAccount', 'appleRegistrationUnavailable', 'apple', 'emailNotAllowed', 'registrationClosed', 'google',
   'insecure', 'unsupported', 'address', 'passkeyCancelled', 'passkeyTimeout', 'passkeyExpired', 'passkeyUnknown', 'passkeyRejected', 'passkey',
 ] as const;
 export type ProblemName = typeof PROBLEMS[number];
@@ -75,6 +75,21 @@ export function googleProblem(error: unknown): LoginProblem {
   }
   if (error instanceof LoginResponseError) return fromReply(error, 'google');
   return { name: error instanceof TypeError ? 'network' : 'google' };
+}
+
+export function appleCallbackProblem(reason: string): LoginProblem {
+  switch (reason) {
+    case 'cancelled': return { name: 'appleCancelled' };
+    case 'link_required': return { name: 'appleLinkRequired' };
+    case 'wrong_account': return { name: 'appleWrongAccount' };
+    case 'registration_unavailable': return { name: 'appleRegistrationUnavailable' };
+    default: return { name: 'apple' };
+  }
+}
+
+export function appleProblem(error: unknown): LoginProblem {
+  if (error instanceof LoginResponseError) return fromReply(error, 'apple');
+  return { name: error instanceof TypeError ? 'network' : 'apple' };
 }
 
 /** Passkey 的提示開多久沒有完成就算逾時。 */

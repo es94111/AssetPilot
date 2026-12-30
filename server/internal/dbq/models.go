@@ -62,6 +62,22 @@ type ApiToken struct {
 	RevokedAt   *int64
 }
 
+type AppleGrant struct {
+	ID             string
+	UserID         *string
+	ClientID       string
+	RefreshSecret  string
+	SubjectHash    string
+	RevokeAfter    int64
+	RevokeDeadline int64
+}
+
+type AppleGrantFlight struct {
+	SubjectHash string
+	Holder      string
+	ExpiresAt   int64
+}
+
 type Budget struct {
 	ID         string
 	UserID     string

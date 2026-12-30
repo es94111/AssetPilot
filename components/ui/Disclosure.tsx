@@ -11,7 +11,7 @@ export default function Disclosure({ title, hint, children, className = '', ...p
         {hint && <span className="text-end text-xs font-normal text-text2">{hint}</span>}
         <ChevronDown className="size-4 shrink-0 text-text2 transition-transform duration-[var(--m-expand)] group-open/disclosure:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="border-t border-line px-4 py-3">{children}</div>
+      <div className="ui-disclosure-body border-t border-line px-4 py-3">{children}</div>
     </details>
   );
 }

@@ -111,6 +111,17 @@ void main() {
     expect(find.text(legalPrivacy.subtitle), findsOneWidget);
   });
 
+  testWidgets('隱私政策可以開啟網頁刪除帳號的說明', (tester) async {
+    final opened = catchLinks(tester);
+    await openPage(
+      tester,
+      const LegalScreen(LegalDocument.privacy),
+      size: const Size(400, 30000),
+    );
+    await press(tester, '刪除帳號與資料');
+    expect(opened.single, endsWith('/account-deletion'));
+  });
+
   testWidgets('外部服務和 lib/external-apis.json 相同，每一個都打得開', (tester) async {
     final opened = catchLinks(tester);
     await openPage(tester, const CreditsScreen(), size: const Size(400, 9000));

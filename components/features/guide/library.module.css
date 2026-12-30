@@ -1,0 +1,390 @@
+.library {
+  min-inline-size: 0;
+  color: var(--text);
+  background: var(--surface);
+  container: guide / inline-size;
+}
+
+.library :is(button, a) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.library :is(h2, h3, p, dd) {
+  overflow-wrap: anywhere;
+}
+
+.library :is(button, a, select, input):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.library h2:focus { outline: none; }
+.library h2 { scroll-margin-block: 1rem; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+  padding: .625rem clamp(.75rem, 3cqi, 1.75rem);
+  border-block-end: 1px solid var(--line);
+}
+
+.catalog,
+.article {
+  display: grid;
+  gap: 1.125rem;
+  padding: clamp(.875rem, 4cqi, 2rem);
+}
+
+.catalogHeader {
+  display: grid;
+  align-items: end;
+  gap: .75rem 1.75rem;
+}
+
+.catalogHeader p {
+  margin-block-start: .25rem;
+}
+
+.progress {
+  display: grid;
+  gap: .375rem;
+  font-size: .875rem;
+  color: var(--text2);
+  font-variant-numeric: tabular-nums;
+}
+
+.progress label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .75rem;
+}
+
+.progress strong { color: var(--text); }
+.progress small { font-size: .8125rem; }
+
+.progress progress {
+  inline-size: 100%;
+  block-size: .375rem;
+  color: var(--accent-text);
+  background: var(--line);
+  border: 0;
+  border-radius: var(--r-pill);
+  overflow: hidden;
+  appearance: none;
+}
+
+.progress progress::-webkit-progress-bar { background: var(--line); }
+
+.progress progress::-webkit-progress-value {
+  background: var(--accent-text);
+  border-radius: var(--r-pill);
+  transition: inline-size 240ms ease-out;
+}
+
+.progress progress::-moz-progress-bar {
+  background: var(--accent-text);
+  border-radius: var(--r-pill);
+}
+
+.filters {
+  display: grid;
+  gap: .5rem 1rem;
+  align-items: end;
+  padding-block: .5rem;
+}
+
+.groupField { min-inline-size: 0; }
+.groupField label { display: block; margin-block-end: .25rem; }
+.groupField select {
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .5rem .625rem;
+  border-radius: var(--r-control);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.group h3,
+.demoHeading {
+  display: flex;
+  gap: .625rem;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.group h3 { margin-block-end: .375rem; }
+
+.group h3 > svg,
+.demoHeading > svg,
+.platforms dt > svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  flex: none;
+  color: var(--accent-text);
+}
+
+.group ul { border-block-end: 1px solid var(--line); }
+
+.lessonRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: start;
+  gap: .625rem;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .5rem .625rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 1rem;
+  line-height: 1.45;
+  transition: background-color 160ms ease-out;
+}
+
+.lessonRow :is(.pending, .done, .chevron) {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.lessonRow :is(.pending, .chevron) { color: var(--text2); }
+.lessonRow .done { color: var(--accent-text); }
+
+@media (hover: hover) {
+  .lessonRow:hover,
+  .chapterButton:hover { background: var(--surface2); }
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: .625rem;
+  color: var(--text2);
+}
+
+.lessonHeader {
+  display: grid;
+  gap: .25rem;
+}
+
+.platforms {
+  display: grid;
+  border-block: 1px solid var(--line);
+}
+
+.platforms > div {
+  min-inline-size: 0;
+  padding-block: .625rem;
+}
+
+.platforms > div + div {
+  border-block-start: 1px solid var(--line);
+}
+
+.platforms dt {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  font-weight: 650;
+  margin-block-end: .25rem;
+}
+
+.platforms dd { color: var(--text2); }
+
+.demo {
+  --scene-tone: var(--accent);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.demo:is([data-scene="data"], [data-scene="import"], [data-scene="security"]) { --scene-tone: var(--cat5); }
+.demo:is([data-scene="home"], [data-scene="goal"], [data-scene="people"]) { --scene-tone: var(--cat7); }
+.demo:is([data-scene="transfer"], [data-scene="invoice"], [data-scene="lunch"]) { --scene-tone: var(--cat3); }
+.demo:is([data-scene="report"], [data-scene="invest"], [data-scene="budget"]) { --scene-tone: var(--cat4); }
+.demo:is([data-scene="calendar"], [data-scene="recurring"], [data-scene="notice"]) { --scene-tone: var(--cat8); }
+
+.demoBody {
+  background: linear-gradient(130deg, color-mix(in srgb, var(--scene-tone) 8%, var(--surface)), var(--surface) 75%);
+  padding: clamp(.75rem, 3.5cqi, 1.5rem);
+}
+
+.demoHeading > svg { color: color-mix(in srgb, var(--scene-tone) 54%, var(--text)); }
+.sequence {
+  margin-block-start: .75rem;
+  position: relative;
+  isolation: isolate;
+}
+
+.sequence::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: 1.125rem auto;
+  inset-inline-start: 1.0625rem;
+  inline-size: 2px;
+  block-size: calc(100% - 3rem);
+  background: var(--line-strong);
+}
+
+.steps { margin: 0; padding: 0; list-style: none; }
+
+.step, .outcome {
+  position: relative;
+  display: grid;
+  grid-template-columns: min-content minmax(0, 1fr);
+  gap: .625rem;
+  min-block-size: 2.875rem;
+  align-items: start;
+  padding-block: .375rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.step > span:last-child { padding-block: .325rem; overflow-wrap: anywhere; }
+
+.node {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: .875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome .node {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.outcome .node svg { inline-size: 1.125rem; block-size: 1.125rem; }
+.outcome strong { display: block; padding-block-start: .25rem; }
+.outcome p { color: var(--text2); }
+
+.sequence:not([data-illustrated]) :is(.step, .outcome)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: 0;
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--scene-tone) 14%, var(--surface));
+  opacity: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+
+.actions > * { max-inline-size: 100%; min-inline-size: 0; }
+
+.lessonStatus {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  color: var(--accent-text);
+  font-size: .875rem;
+}
+
+.lessonStatus:empty { margin-block-start: -1.125rem; }
+.lessonStatus svg { inline-size: 1rem; block-size: 1rem; flex: none; }
+
+.chapterNav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.chapterButton {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  text-align: start;
+  padding: .75rem .375rem;
+  min-inline-size: 0;
+  border-radius: var(--r-control);
+  font-size: .9375rem;
+  line-height: 1.35;
+}
+
+.chapterButton:not(:first-child) {
+  flex-direction: row-reverse;
+  text-align: end;
+}
+
+.chapterButton svg { inline-size: 1rem; block-size: 1rem; flex: none; color: var(--text2); }
+.chapterButton small { display: block; color: var(--text2); margin-block-end: .25rem; }
+
+@container guide (min-width: 34rem) {
+  .catalogHeader { grid-template-columns: 1fr minmax(12rem, 37%); }
+  .filters { grid-template-columns: 1fr 37%; }
+  .platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .platforms > div + div {
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--line);
+    padding-inline-start: 1rem;
+  }
+}
+
+@container guide (min-width: 46rem) {
+  .demo[data-illustrated] {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    background: linear-gradient(130deg, color-mix(in srgb, var(--scene-tone) 8%, var(--surface)), var(--surface) 75%);
+  }
+
+  .demo[data-illustrated] > :first-child { align-self: center; margin: 1rem; }
+  .demo[data-illustrated] .demoBody { background: none; padding-inline-start: .5rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .article { animation: lesson-enter 320ms cubic-bezier(.19, 1, .22, 1) both; }
+  .sequence:not([data-illustrated]) :is(.step, .outcome)::before {
+    animation: step-focus 720ms cubic-bezier(.19, 1, .22, 1) var(--step-delay, 0ms) both;
+  }
+  .step:nth-child(2) { --step-delay: 500ms; }
+  .step:nth-child(3) { --step-delay: 1000ms; }
+  .outcome { --step-delay: 1500ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library *, .library *::before, .library *::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
+
+@keyframes lesson-enter {
+  from { opacity: .72; transform: translateY(.375rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes step-focus {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0 round var(--r-control)); }
+  30%, 64% { opacity: 1; clip-path: inset(0 round var(--r-control)); }
+  100% { opacity: 0; clip-path: inset(0 round var(--r-control)); }
+}
+
+@media (forced-colors: active) {
+  .progress progress { border: 1px solid CanvasText; }
+  .progress progress::-webkit-progress-value { background: Highlight; }
+  .progress progress::-moz-progress-bar { background: Highlight; }
+  .node { border-color: CanvasText; }
+  .outcome .node { border-color: Highlight; }
+}

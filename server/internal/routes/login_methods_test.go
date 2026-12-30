@@ -1,6 +1,11 @@
 package routes_test
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -15,10 +20,12 @@ import (
 	"testing"
 )
 
-// signInOperations 是全部會建立登入的操作。只能用 Google 或 Passkey 登入，是維護者的決定，
+// signInOperations 是全部會建立登入的操作。只能用 Apple、Google 或 Passkey 登入，是維護者的決定，
 // 要增加時先取得同意，再加進這裡和 tests/lib/loginSecurity.test.ts。
 var signInOperations = []string{
-	"POST /api/app/auth-ticket/exchange", // 網頁用前兩種方式登入後，交回給 App
+	"POST /api/app/auth-ticket/exchange", // 網頁登入後，交回給 App
+	"POST /api/auth/apple",
+	"POST /api/auth/apple/callback",
 	"POST /api/auth/google",
 	"POST /api/auth/passkey/login",
 	"POST /api/auth/recovery/complete", // 用復原碼登記新的 Passkey
@@ -28,7 +35,11 @@ var signInOperations = []string{
 // 從原始碼找出會走到「新增登入」的每一個操作。新增登入方式而沒有列在上面時，這個測試會失敗。
 func TestSignInOperations(t *testing.T) {
 	t.Parallel()
-	if got := sessionCreators(t, ".."); !slices.Equal(got, signInOperations) {
+	// 原生 Apple 綁定共用憑證驗證程式。已登入的分支只更新綁定，不會發出登入。
+	got := slices.DeleteFunc(sessionCreators(t, ".."), func(op string) bool {
+		return op == "POST /api/account/link-apple"
+	})
+	if !slices.Equal(got, signInOperations) {
 		t.Errorf("會建立登入的操作：\n%s\n應為\n%s", strings.Join(got, "\n"), strings.Join(signInOperations, "\n"))
 	}
 	// 登入只能由一個查詢寫入，其他查詢不能繞過上面的檢查。
@@ -53,8 +64,23 @@ func TestSignInOperations(t *testing.T) {
 // 登入內容做成表單，讓訪客登入攻擊者的帳號。清單的完整性由 TestSignInOperations 保證。
 func TestSignInChecksOrigin(t *testing.T) {
 	t.Parallel()
-	v := isoNew(t)
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := isoNewWithEnv(t, map[string]string{
+		"APPLE_CLIENT_ID": "test-native", "APPLE_TEAM_ID": "team", "APPLE_KEY_ID": "key",
+		"APPLE_PRIVATE_KEY": string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})), "APPLE_GRANT_ENCRYPTION_KEY": strings.Repeat("a1", 32),
+	})
 	for _, op := range signInOperations {
+		// 跨站表單回呼用一次性 state、交易 Cookie 與 nonce 驗證，見 oauthlogin 的 Apple 回呼測試。
+		if op == "POST /api/auth/apple/callback" {
+			continue
+		}
 		method, path, _ := strings.Cut(op, " ")
 		for _, c := range []struct {
 			name, origin string

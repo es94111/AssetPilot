@@ -1,24 +1,55 @@
 'use client';
 
+import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { Guide } from '@/components/features/guide/Guide';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
+import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
 import { useShell } from '@/components/layout/ShellContext';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, type CardProps } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 
-/** 整本帳還沒有紀錄：一句話和兩個開始的方法。首頁與交易頁共用。檢視者不能記帳，只說明目前沒有資料。 */
-export function Welcome(props: CardProps) {
+const dismissed = new Set<string>();
+
+/** 只在個人空帳本首頁展開教學，不擋住交易頁或直達表單。 */
+export function Welcome({ offerGuide = false, ...props }: CardProps & { offerGuide?: boolean }) {
   const { t } = useT();
-  const { quickAdd } = useShell();
-  const { readOnly } = useActiveLedger();
-  if (readOnly) return <Card {...props}><EmptyState title={t('ui.home.welcome.viewer')} character="pilot" /></Card>;
+  const { quickAdd, setPanel } = useShell();
+  const { readOnly, canWrite, ledgers, activeId } = useActiveLedger();
+  const { user } = useCurrentUser();
+  const key = 'assetpilot:guide:welcome:' + user?.id;
+  const [closed, setClosed] = useState(() => {
+    if (dismissed.has(key)) return true;
+    try { return localStorage.getItem(key) === '1'; } catch { return false; }
+  });
+
+  if (offerGuide && user && !closed && canWrite && ledgers.some(item => item.id === activeId && item.isPersonal)) {
+    const close = () => {
+      dismissed.add(key);
+      try { localStorage.setItem(key, '1'); } catch { /* 無法儲存時，這次開啟期間仍可跳過。 */ }
+      setClosed(true);
+    };
+    return (
+      <Card padded={false} {...props}>
+        <Guide first onClose={close} onAdd={() => { close(); quickAdd(); }} />
+      </Card>
+    );
+  }
   return (
     <Card {...props}>
       <EmptyState
-        character="pilot" title={t('ui.home.welcome.title')} hint={t('ui.home.welcome.hint')}
-        action={<><Button type="button" onClick={() => quickAdd()}>{t('ui.shell.add')}</Button><Link href="/settings/export" className={buttonVariants({ variant: 'outline' })}>{t('ui.home.welcome.import')}</Link></>}
+        character="pilot" title={t(readOnly ? 'ui.home.welcome.viewer' : 'ui.home.welcome.title')}
+        hint={readOnly ? undefined : t('ui.home.welcome.hint')}
+        action={<>
+          {!readOnly && <>
+            <Button type="button" onClick={() => quickAdd()}>{t('ui.shell.add')}</Button>
+            <Link href="/settings/export" className={buttonVariants({ variant: 'outline' })}>{t('ui.home.welcome.import')}</Link>
+          </>}
+          <Button type="button" variant="ghost" onClick={() => setPanel('guide')}><BookOpen aria-hidden />{t('ui.guide.title')}</Button>
+        </>}
       />
     </Card>
   );

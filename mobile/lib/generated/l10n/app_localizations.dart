@@ -104,7 +104,7 @@ abstract class AppLocalizations {
   /// Web path: notificationCapture.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'手機通知自動記帳'**
+  /// **'從消費通知建立草稿'**
   String get notificationCaptureTitle;
 
   /// Web path: notificationCapture.enable
@@ -122,7 +122,7 @@ abstract class AppLocalizations {
   /// Web path: notificationCapture.unavailable
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'管理員尚未開放辨識服務。'**
+  /// **'目前無法使用消費通知辨識。'**
   String get notificationCaptureUnavailable;
 
   /// Web path: notificationCapture.service
@@ -508,12 +508,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'使用 Passkey 登入'**
   String get authPasskeyButton;
-
-  /// Web path: auth.appleButton
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'使用 Apple 登入'**
-  String get authAppleButton;
 
   /// Web path: offlineDrafts.title
   ///
@@ -1484,7 +1478,7 @@ abstract class AppLocalizations {
   /// Web path: ui.settings.leave.deleteHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'帳號和所有帳目都會永久刪除，無法救回。'**
+  /// **'刪除帳號與個人帳本資料，完成後無法復原。'**
   String get uiSettingsLeaveDeleteHint;
 
   /// Web path: ui.settings.leave.deleteTitle
@@ -1496,7 +1490,7 @@ abstract class AppLocalizations {
   /// Web path: ui.settings.leave.deleteBody
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'帳號和所有帳目都會永久刪除，無法救回。建議先下載備份。'**
+  /// **'帳號與個人帳本資料會刪除，完成後無法復原。請先匯出要保留的資料。'**
   String get uiSettingsLeaveDeleteBody;
 
   /// Web path: ui.settings.leave.effectBooks
@@ -1850,7 +1844,7 @@ abstract class AppLocalizations {
   /// Web path: ui.settings.home.site
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個網站'**
+  /// **'服務資訊'**
   String get uiSettingsHomeSite;
 
   /// Web path: ui.settings.home.adminHint
@@ -2006,7 +2000,7 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.login.noGoogle
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個網站沒有開放 Google 登入，請用 Passkey。'**
+  /// **'目前可使用 Passkey 登入。'**
   String get uiEntryLoginNoGoogle;
 
   /// Web path: ui.entry.login.stuck
@@ -2048,32 +2042,20 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.login.firstOpen
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'用 Google 登入，就會幫你建立帳號。'**
+  /// **'首次使用支援註冊的登入方式，就會幫你建立帳號。'**
   String get uiEntryLoginFirstOpen;
 
   /// Web path: ui.entry.login.firstList
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。'**
+  /// **'請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。'**
   String get uiEntryLoginFirstList;
 
   /// Web path: ui.entry.login.firstClosed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這裡目前不開放新帳號，請聯絡管理員。'**
+  /// **'這裡目前不開放新帳號。已有帳號的話，請用原本的方式登入。'**
   String get uiEntryLoginFirstClosed;
-
-  /// Web path: ui.entry.login.askTitle
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還是不行'**
-  String get uiEntryLoginAskTitle;
-
-  /// Web path: ui.entry.login.askHint
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'聯絡管理這個網站的人，他看得到你登入失敗的紀錄。'**
-  String get uiEntryLoginAskHint;
 
   /// Web path: ui.entry.login.configTitle
   ///
@@ -2084,7 +2066,7 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.login.configHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'可能少了 Google 登入。你的帳目都還在。'**
+  /// **'請重新載入登入方式後再試一次。'**
   String get uiEntryLoginConfigHint;
 
   /// Web path: ui.entry.problem.network.title
@@ -2132,7 +2114,7 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.problem.disabled.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'帳目沒有刪除。請聯絡管理員重新啟用。'**
+  /// **'停用期間無法登入，帳目仍會保留。需要協助時，請查看網站的聯絡方式。'**
   String get uiEntryProblemDisabledHint;
 
   /// Web path: ui.entry.problem.setupUnfinished.title
@@ -2186,7 +2168,7 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.problem.googleRejected.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'請再試一次。一直這樣的話，請管理員檢查 Google 登入的設定。'**
+  /// **'請再試一次，或改用先前設定的登入方式。'**
   String get uiEntryProblemGoogleRejectedHint;
 
   /// Web path: ui.entry.problem.googleSetup.title
@@ -2198,7 +2180,7 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.problem.googleSetup.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'請先用 Passkey 登入，並通知管理員。'**
+  /// **'請改用先前設定的登入方式。'**
   String get uiEntryProblemGoogleSetupHint;
 
   /// Web path: ui.entry.problem.googleUnverified.title
@@ -2228,13 +2210,13 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.problem.emailNotAllowed.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個 Google 信箱還不能使用這裡'**
+  /// **'這個信箱還不能註冊'**
   String get uiEntryProblemEmailNotAllowedTitle;
 
   /// Web path: ui.entry.problem.emailNotAllowed.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'已經有帳號的話，換成當初用的 Google 帳號。第一次來的話，請管理員加入你的信箱。'**
+  /// **'已有帳號的話，請用原本的方式登入。第一次註冊時，請使用管理員已允許的信箱。'**
   String get uiEntryProblemEmailNotAllowedHint;
 
   /// Web path: ui.entry.problem.registrationClosed.title
@@ -2246,7 +2228,7 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.problem.registrationClosed.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個 Google 帳號在這裡沒有帳本。已經有帳號的話，換成當初用的 Google 帳號；第一次來的話，請聯絡管理員。'**
+  /// **'這裡只開放既有帳號登入。請使用原本的登入方式。'**
   String get uiEntryProblemRegistrationClosedHint;
 
   /// Web path: ui.entry.problem.google.title
@@ -2258,7 +2240,7 @@ abstract class AppLocalizations {
   /// Web path: ui.entry.problem.google.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'請再試一次，或改用 Passkey。'**
+  /// **'請再試一次，或改用先前設定的登入方式。'**
   String get uiEntryProblemGoogleHint;
 
   /// Web path: ui.entry.problem.passkeyCancelled.title
@@ -2396,7 +2378,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.entry.problem.origin.setup.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'請通知管理員檢查伺服器的網址設定。你的帳目都還在。'**
+  /// **'請先用瀏覽器開啟平常登入的網站。'**
   String get uiAppEntryProblemOriginSetupHint;
 
   /// Web path: ui.app.entry.problem.integrity.title
@@ -2420,43 +2402,43 @@ abstract class AppLocalizations {
   /// Web path: ui.app.entry.problem.apple.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'請再試一次，或改用 Passkey。'**
+  /// **'請再試一次，或改用先前設定的登入方式。'**
   String get uiAppEntryProblemAppleHint;
 
   /// Web path: ui.app.start.add.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'記一筆，幾秒就好'**
+  /// **'記下今天的午餐'**
   String get uiAppStartAddTitle;
 
   /// Web path: ui.app.start.add.body
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'按＋，打金額、選分類，就記好了。沒有網路也能先記下來。'**
+  /// **'按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。'**
   String get uiAppStartAddBody;
 
   /// Web path: ui.app.start.home.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'打開就知道還剩多少'**
+  /// **'這個月還能花多少？'**
   String get uiAppStartHomeTitle;
 
   /// Web path: ui.app.start.home.body
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。'**
+  /// **'在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。'**
   String get uiAppStartHomeBody;
 
   /// Web path: ui.app.start.more.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'其他的，想用再用'**
+  /// **'找回這筆午餐費'**
   String get uiAppStartMoreTitle;
 
   /// Web path: ui.app.start.more.body
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'帳戶、預算、固定收支、台股和美股都已經準備好，不用先設定。這份教學在「更多」的「使用教學」。'**
+  /// **'在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。'**
   String get uiAppStartMoreBody;
 
   /// Web path: ui.app.start.first
@@ -3416,7 +3398,7 @@ abstract class AppLocalizations {
   /// Web path: ui.transfer.adminTitle
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'管理這個網站的備份'**
+  /// **'管理服務備份'**
   String get uiTransferAdminTitle;
 
   /// Web path: ui.transfer.viewer.title
@@ -3962,13 +3944,13 @@ abstract class AppLocalizations {
   /// Web path: ui.transfer.bundle.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'換伺服器，或自己留一份'**
+  /// **'備份我的資料'**
   String get uiTransferBundleTitle;
 
   /// Web path: ui.transfer.bundle.hint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。'**
+  /// **'下載一份個人帳本資料和收據照片，或用備份檔補回資料。'**
   String get uiTransferBundleHint;
 
   /// Web path: ui.transfer.bundle.inside
@@ -3980,7 +3962,7 @@ abstract class AppLocalizations {
   /// Web path: ui.transfer.bundle.outside
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。'**
+  /// **'這份備份不包含存錢目標、貸款、對帳紀錄、報表排程或共用帳本。'**
   String get uiTransferBundleOutside;
 
   /// Web path: ui.transfer.bundle.merge
@@ -4028,13 +4010,13 @@ abstract class AppLocalizations {
   /// Web path: ui.transfer.bundle.noPhotos
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'有 {count} 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。'**
+  /// **'有 {count} 張照片暫時讀不到，沒有放進備份檔。請稍後再下載一次。'**
   String uiTransferBundleNoPhotos(Object count);
 
   /// Web path: ui.transfer.bundle.oversize
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。'**
+  /// **'備份檔超過 200 MB，無法用它補回資料。'**
   String get uiTransferBundleOversize;
 
   /// Web path: ui.transfer.bundle.ask
@@ -4208,13 +4190,13 @@ abstract class AppLocalizations {
   /// Web path: ui.transfer.bundle.cut
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。'**
+  /// **'檔案還沒傳完就斷線了，沒有補回任何資料。請連上較穩定的網路再試一次。'**
   String get uiTransferBundleCut;
 
   /// Web path: ui.transfer.bundle.tooLarge
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。'**
+  /// **'檔案超過上傳限制。補回資料的檔案上限為 200 MB。'**
   String get uiTransferBundleTooLarge;
 
   /// Web path: ui.appTransfer.bundleNotDone
@@ -4838,7 +4820,7 @@ abstract class AppLocalizations {
   /// Web path: features.dataTransfer.messages.importNotWritten
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。'**
+  /// **'匯入沒有完成，資料都沒有寫入。請稍後再試一次。'**
   String get featuresDataTransferMessagesImportNotWritten;
 
   /// Web path: features.dataTransfer.messages.importTooLarge
@@ -9666,26 +9648,8 @@ abstract class AppLocalizations {
   /// Web path: ui.appNews.updatePlay
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'到 Google Play 更新。剛推出的版本，可能要過一陣子才會出現在那裡。'**
-  String get uiAppNewsUpdatePlay;
-
-  /// Web path: ui.appNews.updateApple
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'打開你當初安裝 AssetPilot 的地方（TestFlight 或 App Store）就能更新。剛推出的版本，可能要過一陣子才會出現在那裡。'**
-  String get uiAppNewsUpdateApple;
-
-  /// Web path: ui.appNews.openPlay
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'到 Google Play 更新'**
-  String get uiAppNewsOpenPlay;
-
-  /// Web path: ui.appNews.playFailed
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'打不開 Google Play。請自己打開它，搜尋 AssetPilot。'**
-  String get uiAppNewsPlayFailed;
+  /// **'請回到原本安裝 AssetPilot 的地方查看更新。剛推出的版本可能還沒出現在那裡。'**
+  String get uiAppNewsUpdateSource;
 
   /// Web path: ui.appNews.checkFailed
   ///
@@ -11968,7 +11932,7 @@ abstract class AppLocalizations {
   /// Web path: ui.admin.roleHint.readonly
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'看得到後台的全部狀態與紀錄，不能修改、匯出，也不能動別人的權限。'**
+  /// **'後台僅供查閱，包含服務狀態與活動紀錄。'**
   String get uiAdminRoleHintReadonly;
 
   /// Web path: ui.admin.roleHint.super
@@ -12030,6 +11994,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'Google 帳號'**
   String get uiAdminUsersGoogle;
+
+  /// Web path: ui.admin.users.apple
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Apple 帳號'**
+  String get uiAdminUsersApple;
 
   /// Web path: ui.admin.users.linked
   ///
@@ -12430,7 +12400,7 @@ abstract class AppLocalizations {
   /// Web path: ui.admin.logins.method.apple
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'Apple（已停用）'**
+  /// **'Apple'**
   String get uiAdminLoginsMethodApple;
 
   /// Web path: ui.admin.logins.method.recovery
@@ -12480,6 +12450,30 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'信箱綁定的是另一個 Google 帳號'**
   String get uiAdminLoginsReasonGoogleAccountMismatch;
+
+  /// Web path: ui.admin.logins.reason.account_mismatch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認身分時用的 Apple 帳號不同'**
+  String get uiAdminLoginsReasonAccountMismatch;
+
+  /// Web path: ui.admin.logins.reason.apple_duplicate_link
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個 Apple 帳號已有另一筆綁定'**
+  String get uiAdminLoginsReasonAppleDuplicateLink;
+
+  /// Web path: ui.admin.logins.reason.apple_email_unverified
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'Apple 未提供已驗證的信箱'**
+  String get uiAdminLoginsReasonAppleEmailUnverified;
+
+  /// Web path: ui.admin.logins.reason.apple_explicit_link_required
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個信箱已有帳號，請先在帳號設定綁定 Apple'**
+  String get uiAdminLoginsReasonAppleExplicitLinkRequired;
 
   /// Web path: ui.admin.logins.reason.other_account
   ///
@@ -14246,6 +14240,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'解除 Google'**
   String get uiAdminAuditMetaUnlinkedGoogle;
+
+  /// Web path: ui.admin.audit.meta.unlinked_apple
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'解除 Apple'**
+  String get uiAdminAuditMetaUnlinkedApple;
 
   /// Web path: ui.admin.audit.meta.disabled_webhook_count
   ///
@@ -19182,13 +19182,13 @@ abstract class AppLocalizations {
   /// Web path: ui.app.push.closed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。'**
+  /// **'目前無法在這支手機開啟推播。你仍可在 App 內查看提醒。'**
   String get uiAppPushClosed;
 
   /// Web path: ui.app.push.closedShort
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'沒有開放'**
+  /// **'暫時無法使用'**
   String get uiAppPushClosedShort;
 
   /// Web path: ui.app.push.blocked
@@ -19242,7 +19242,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.push.webClosed
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'這個網站還沒有開放瀏覽器的通知，要由管理員設定。'**
+  /// **'目前無法開啟瀏覽器通知。'**
   String get uiAppPushWebClosed;
 
   /// Web path: ui.app.push.testWeb
@@ -26823,6 +26823,270 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'你的資料都還在，可能是網路或伺服器暫時沒有回應。'**
   String get uiCoreErrorHint;
+
+  /// Web path: ui.guide.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更多教學'**
+  String get uiGuideMore;
+
+  /// Web path: ui.guide.replay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重播動畫'**
+  String get uiGuideReplay;
+
+  /// Web path: ui.guide.play
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'播放示範'**
+  String get uiGuidePlay;
+
+  /// Web path: ui.guide.previous
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一步'**
+  String get uiGuidePrevious;
+
+  /// Web path: ui.guide.back
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'回到入門教學'**
+  String get uiGuideBack;
+
+  /// Web path: ui.guide.example
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'示範資料，不會寫入帳本'**
+  String get uiGuideExample;
+
+  /// Web path: ui.guide.practice
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'試記午餐'**
+  String get uiGuidePractice;
+
+  /// Web path: ui.guide.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已試記'**
+  String get uiGuideDone;
+
+  /// Web path: ui.guide.lunch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'午餐'**
+  String get uiGuideLunch;
+
+  /// Web path: ui.guide.food
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'餐飲'**
+  String get uiGuideFood;
+
+  /// Web path: ui.guide.cash
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現金'**
+  String get uiGuideCash;
+
+  /// Web path: ui.guide.bank
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'銀行'**
+  String get uiGuideBank;
+
+  /// Web path: ui.guide.rent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'房租'**
+  String get uiGuideRent;
+
+  /// Web path: ui.guide.month
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月 5 日'**
+  String get uiGuideMonth;
+
+  /// Web path: ui.guide.budget
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'餐飲預算'**
+  String get uiGuideBudget;
+
+  /// Web path: ui.guide.left
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還能花'**
+  String get uiGuideLeft;
+
+  /// Web path: ui.guide.used
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已花'**
+  String get uiGuideUsed;
+
+  /// Web path: ui.guide.match
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'核對明細'**
+  String get uiGuideMatch;
+
+  /// Web path: ui.guide.buy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'買進'**
+  String get uiGuideBuy;
+
+  /// Web path: ui.guide.shares
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'持股'**
+  String get uiGuideShares;
+
+  /// Web path: ui.guide.stock
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'範例公司'**
+  String get uiGuideStock;
+
+  /// Web path: ui.guide.preview
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'預覽'**
+  String get uiGuidePreview;
+
+  /// Web path: ui.guide.report
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月支出'**
+  String get uiGuideReport;
+
+  /// Web path: ui.guide.units
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'10 股'**
+  String get uiGuideUnits;
+
+  /// Web path: ui.guide.transfer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳戶與轉帳'**
+  String get uiGuideTransfer;
+
+  /// Web path: ui.guide.recurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'固定收支'**
+  String get uiGuideRecurring;
+
+  /// Web path: ui.guide.invest
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投資與持股'**
+  String get uiGuideInvest;
+
+  /// Web path: ui.guide.import
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入與對帳'**
+  String get uiGuideImport;
+
+  /// Web path: ui.guide.search
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'搜尋教學'**
+  String get uiGuideSearch;
+
+  /// Web path: ui.guide.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部'**
+  String get uiGuideAll;
+
+  /// Web path: ui.guide.complete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標為已學'**
+  String get uiGuideComplete;
+
+  /// Web path: ui.guide.completed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已學完'**
+  String get uiGuideCompleted;
+
+  /// Web path: ui.guide.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到相關教學，試試其他關鍵字。'**
+  String get uiGuideEmpty;
+
+  /// Web path: ui.guide.progress
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已學'**
+  String get uiGuideProgress;
+
+  /// Web path: ui.guide.nextLesson
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下一課'**
+  String get uiGuideNextLesson;
+
+  /// Web path: ui.guide.prevLesson
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一課'**
+  String get uiGuidePrevLesson;
+
+  /// Web path: ui.guide.topics
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'教學目錄'**
+  String get uiGuideTopics;
+
+  /// Web path: ui.guide.web
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網頁'**
+  String get uiGuideWeb;
+
+  /// Web path: ui.guide.app
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'App'**
+  String get uiGuideApp;
+
+  /// Web path: ui.guide.result
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認結果'**
+  String get uiGuideResult;
+
+  /// Web path: ui.guide.reset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'取消已學'**
+  String get uiGuideReset;
+
+  /// Web path: ui.guide.steps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'操作步驟'**
+  String get uiGuideSteps;
+
+  /// Web path: ui.guide.clearSearch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除搜尋'**
+  String get uiGuideClearSearch;
+
+  /// Web path: ui.guide.progressUnavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'目前無法保存教學進度，請稍後再試。'**
+  String get uiGuideProgressUnavailable;
 }
 
 class _AppLocalizationsDelegate

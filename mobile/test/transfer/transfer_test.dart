@@ -149,10 +149,10 @@ void main() {
     await open(tester);
     await pressFiles(tester, '下載我的資料');
     expect(has('檔案沒有加密'), findsOneWidget);
-    expect(has('有 3 張照片現在讀不到，沒有放進檔案裡'), findsOneWidget);
+    expect(has('有 3 張照片暫時讀不到，沒有放進備份檔'), findsOneWidget);
     server.missingPhotos = 0;
     await pressFiles(tester, '下載我的資料');
-    expect(has('張照片現在讀不到'), findsNothing);
+    expect(has('張照片暫時讀不到'), findsNothing);
   });
 
   testWidgets('資料包沒有傳完就斷線：直接說什麼都沒有補回，不用一直查', (tester) async {
@@ -176,7 +176,7 @@ void main() {
     server.willPick([1, 2, 3], name: '備份.zip');
     await press(tester, '從檔案補回');
     await pressFiles(tester, '補回資料');
-    expect(has('這個檔案太大，伺服器不收'), findsOneWidget);
+    expect(has('檔案超過上傳限制。補回資料的檔案上限為 200 MB。'), findsOneWidget);
   });
 
   testWidgets('資料包補好了但回應不見：從操作紀錄查出筆數', (tester) async {
@@ -201,7 +201,7 @@ void main() {
     for (final full in [true, false]) {
       server.beAdmin(superAdmin: full);
       await open(tester);
-      expect(find.text('管理這個網站的備份'), findsOneWidget);
+      expect(find.text('管理服務備份'), findsOneWidget);
       expect(
         tester.widget<SiteBackup>(find.byType(SiteBackup)).canChange,
         full,

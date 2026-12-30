@@ -303,7 +303,7 @@ test('轉帳可以對調，並寫出轉出後的餘額', async ({ authedPage: pa
 });
 
 test('轉入帳戶不會自動帶，沒選就不送出；只用鍵盤也能選好存好', async ({ authedPage: page }) => {
-  const [a, b] = [await newAccount(page, '甲', { initialBalance: 1000 }), await newAccount(page, '乙')];
+  const [a, b] = [await newAccount(page, '甲', { initialBalance: 1000 }), await newAccount(page, 'B 乙')];
   const sent: string[] = [];
   page.on('request', (request) => { if (request.method() === 'POST' && request.url().includes('/api/transactions')) sent.push(request.url()); });
   await page.goto('/dashboard');
@@ -326,7 +326,12 @@ test('轉入帳戶不會自動帶，沒選就不送出；只用鍵盤也能選�
   await from.selectOption(a);
   await page.keyboard.press('Tab');
   await expect(to).toBeFocused();
-  for (let step = 0; step < 10 && await to.inputValue() !== b; step += 1) await page.keyboard.press('ArrowDown');
+  // macOS 的方向鍵會打開系統選單，改用首字母選擇，兩條路徑都只用鍵盤。
+  if (process.platform === 'darwin') {
+    await page.keyboard.press('b');
+  } else {
+    for (let step = 0; step < 10 && await to.inputValue() !== b; step += 1) await page.keyboard.press('ArrowDown');
+  }
   await expect(to).toHaveValue(b);
   await expect(form(page).getByRole('alert')).toHaveCount(0);
   await page.keyboard.press('Enter');

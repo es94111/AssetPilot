@@ -41,6 +41,8 @@ class MoreScreen extends StatefulWidget {
     this.pinnedDestinationIds = const [],
     this.onEditNavigation,
     this.onNavigate,
+    this.guideUserId = '',
+    this.guideIsAdmin = false,
   });
 
   final VoidCallback onLoggedOut;
@@ -50,6 +52,8 @@ class MoreScreen extends StatefulWidget {
   final List<String> pinnedDestinationIds;
   final VoidCallback? onEditNavigation;
   final ValueChanged<String>? onNavigate;
+  final String guideUserId;
+  final bool guideIsAdmin;
 
   @override
   State<MoreScreen> createState() => _MoreScreenState();
@@ -259,7 +263,11 @@ class _MoreScreenState extends State<MoreScreen> {
         key: 'mobileLegacyGettingStarted',
         icon: ApIcons.bookOpen,
         also: const [],
-        open: () => OnboardingScreen.show(context),
+        open: () => OnboardingScreen.show(
+          context,
+          userId: widget.guideUserId,
+          isAdmin: widget.guideIsAdmin,
+        ),
       ),
       _app('shellVersionInfo', ApIcons.history, () => const ChangelogScreen()),
       _app(

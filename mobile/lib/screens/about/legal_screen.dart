@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../generated/legal_texts.dart';
+import '../../platform/open_web.dart';
 import '../../ui/ui.dart';
 import 'credits_screen.dart';
 import 'legal_text.dart';
@@ -196,7 +197,9 @@ class LegalLinks extends StatelessWidget {
     child: Wrap(
       children: [
         for (final (:href, :label) in links)
-          if (_pageOf(href) case final page?)
+          if (href == '/account-deletion')
+            ApButton.text(label: label, onPressed: () => openWeb(context, href))
+          else if (_pageOf(href) case final page?)
             ApButton.text(
               label: label,
               onPressed: () =>

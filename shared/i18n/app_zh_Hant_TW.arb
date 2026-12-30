@@ -1,6 +1,6 @@
 {
   "@@locale": "zh_Hant_TW",
-  "notificationCaptureTitle": "手機通知自動記帳",
+  "notificationCaptureTitle": "從消費通知建立草稿",
   "@notificationCaptureTitle": {
     "description": "Web path: notificationCapture.title",
     "x-webPath": "notificationCapture.title",
@@ -18,7 +18,7 @@
     "x-webPath": "notificationCapture.enableHint",
     "x-only": "app"
   },
-  "notificationCaptureUnavailable": "管理員尚未開放辨識服務。",
+  "notificationCaptureUnavailable": "目前無法使用消費通知辨識。",
   "@notificationCaptureUnavailable": {
     "description": "Web path: notificationCapture.unavailable",
     "x-webPath": "notificationCapture.unavailable",
@@ -474,7 +474,7 @@
   "@authAppleButton": {
     "description": "Web path: auth.appleButton",
     "x-webPath": "auth.appleButton",
-    "x-only": "app"
+    "x-only": "web"
   },
   "offlineDraftsTitle": "離線草稿",
   "@offlineDraftsTitle": {
@@ -1530,7 +1530,7 @@
     "description": "Web path: ui.settings.leave.delete",
     "x-webPath": "ui.settings.leave.delete"
   },
-  "uiSettingsLeaveDeleteHint": "帳號和所有帳目都會永久刪除，無法救回。",
+  "uiSettingsLeaveDeleteHint": "刪除帳號與個人帳本資料，完成後無法復原。",
   "@uiSettingsLeaveDeleteHint": {
     "description": "Web path: ui.settings.leave.deleteHint",
     "x-webPath": "ui.settings.leave.deleteHint"
@@ -1540,7 +1540,7 @@
     "description": "Web path: ui.settings.leave.deleteTitle",
     "x-webPath": "ui.settings.leave.deleteTitle"
   },
-  "uiSettingsLeaveDeleteBody": "帳號和所有帳目都會永久刪除，無法救回。建議先下載備份。",
+  "uiSettingsLeaveDeleteBody": "帳號與個人帳本資料會刪除，完成後無法復原。請先匯出要保留的資料。",
   "@uiSettingsLeaveDeleteBody": {
     "description": "Web path: ui.settings.leave.deleteBody",
     "x-webPath": "ui.settings.leave.deleteBody"
@@ -2202,7 +2202,7 @@
     "x-webPath": "ui.settings.notify.mailFailed",
     "x-only": "web"
   },
-  "uiSettingsNotifyMailNoService": "這個網站還沒有設定寄信，請找管理員",
+  "uiSettingsNotifyMailNoService": "目前無法寄送電子郵件",
   "@uiSettingsNotifyMailNoService": {
     "description": "Web path: ui.settings.notify.mailNoService",
     "x-webPath": "ui.settings.notify.mailNoService",
@@ -2422,7 +2422,7 @@
     "description": "Web path: ui.settings.home.apiHint",
     "x-webPath": "ui.settings.home.apiHint"
   },
-  "uiSettingsHomeSite": "這個網站",
+  "uiSettingsHomeSite": "服務資訊",
   "@uiSettingsHomeSite": {
     "description": "Web path: ui.settings.home.site",
     "x-webPath": "ui.settings.home.site"
@@ -2570,6 +2570,95 @@
     "description": "Web path: public.common.privacy",
     "x-webPath": "public.common.privacy"
   },
+  "publicAccountDeletionTitle": "刪除 AssetPilot 帳號",
+  "@publicAccountDeletionTitle": {
+    "description": "Web path: public.accountDeletion.title",
+    "x-webPath": "public.accountDeletion.title",
+    "x-only": "web"
+  },
+  "publicAccountDeletionIntro": "你可以在帳號設定刪除官方服務的帳號與個人帳本資料。無法登入時，也能寄信提出申請。",
+  "@publicAccountDeletionIntro": {
+    "description": "Web path: public.accountDeletion.intro",
+    "x-webPath": "public.accountDeletion.intro",
+    "x-only": "web"
+  },
+  "publicAccountDeletionSignedInTitle": "登入後刪除",
+  "@publicAccountDeletionSignedInTitle": {
+    "description": "Web path: public.accountDeletion.signedInTitle",
+    "x-webPath": "public.accountDeletion.signedInTitle",
+    "x-only": "web"
+  },
+  "publicAccountDeletionWebSteps": "網頁版從「設定 → 帳號與安全」選擇「刪除我的帳號」。",
+  "@publicAccountDeletionWebSteps": {
+    "description": "Web path: public.accountDeletion.webSteps",
+    "x-webPath": "public.accountDeletion.webSteps",
+    "x-only": "web"
+  },
+  "publicAccountDeletionAppSteps": "App 從「更多 → 帳號與偏好 → 帳號與安全」選擇「刪除我的帳號」。",
+  "@publicAccountDeletionAppSteps": {
+    "description": "Web path: public.accountDeletion.appSteps",
+    "x-webPath": "public.accountDeletion.appSteps",
+    "x-only": "web"
+  },
+  "publicAccountDeletionConfirm": "依畫面輸入帳號信箱並確認身分。請先匯出要保留的資料。",
+  "@publicAccountDeletionConfirm": {
+    "description": "Web path: public.accountDeletion.confirm",
+    "x-webPath": "public.accountDeletion.confirm",
+    "x-only": "web"
+  },
+  "publicAccountDeletionOpenSettings": "前往帳號設定",
+  "@publicAccountDeletionOpenSettings": {
+    "description": "Web path: public.accountDeletion.openSettings",
+    "x-webPath": "public.accountDeletion.openSettings",
+    "x-only": "web"
+  },
+  "publicAccountDeletionSignedOutTitle": "無法登入時",
+  "@publicAccountDeletionSignedOutTitle": {
+    "description": "Web path: public.accountDeletion.signedOutTitle",
+    "x-webPath": "public.accountDeletion.signedOutTitle",
+    "x-only": "web"
+  },
+  "publicAccountDeletionSupportSteps": "寄信至 {email}，說明要刪除的帳號。我們會先確認帳號身分。請勿在信中提供密碼、驗證碼或復原碼。",
+  "@publicAccountDeletionSupportSteps": {
+    "description": "Web path: public.accountDeletion.supportSteps",
+    "x-webPath": "public.accountDeletion.supportSteps",
+    "x-only": "web",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "publicAccountDeletionMailSubject": "申請刪除 AssetPilot 帳號",
+  "@publicAccountDeletionMailSubject": {
+    "description": "Web path: public.accountDeletion.mailSubject",
+    "x-webPath": "public.accountDeletion.mailSubject",
+    "x-only": "web"
+  },
+  "publicAccountDeletionSendRequest": "寄信提出刪除請求",
+  "@publicAccountDeletionSendRequest": {
+    "description": "Web path: public.accountDeletion.sendRequest",
+    "x-webPath": "public.accountDeletion.sendRequest",
+    "x-only": "web"
+  },
+  "publicAccountDeletionDataTitle": "刪除後的資料",
+  "@publicAccountDeletionDataTitle": {
+    "description": "Web path: public.accountDeletion.dataTitle",
+    "x-webPath": "public.accountDeletion.dataTitle",
+    "x-only": "web"
+  },
+  "publicAccountDeletionRemovedData": "帳號與個人帳本資料刪除後無法復原。若你是共享帳本的擁有者，請先移交或刪除該帳本。",
+  "@publicAccountDeletionRemovedData": {
+    "description": "Web path: public.accountDeletion.removedData",
+    "x-webPath": "public.accountDeletion.removedData",
+    "x-only": "web"
+  },
+  "publicAccountDeletionRetainedData": "已移交的共享帳本仍可由其他成員依權限存取。安全紀錄及既有備份可能依隱私權政策保留。",
+  "@publicAccountDeletionRetainedData": {
+    "description": "Web path: public.accountDeletion.retainedData",
+    "x-webPath": "public.accountDeletion.retainedData",
+    "x-only": "web"
+  },
   "publicCommonTerms": "服務條款",
   "@publicCommonTerms": {
     "description": "Web path: public.common.terms",
@@ -2595,7 +2684,7 @@
     "x-webPath": "public.common.metadataTitle",
     "x-only": "web"
   },
-  "publicCommonMetadataDescription": "自架、加密的個人財務管理工具，整合記帳、預算、台股投資與報表分析。",
+  "publicCommonMetadataDescription": "記錄日常收支、管理預算與帳戶，追蹤台股、美股與整體資產。",
   "@publicCommonMetadataDescription": {
     "description": "Web path: public.common.metadataDescription",
     "x-webPath": "public.common.metadataDescription",
@@ -2679,7 +2768,7 @@
     "x-webPath": "ui.entry.login.again",
     "x-only": "web"
   },
-  "uiEntryLoginNoGoogle": "這個網站沒有開放 Google 登入，請用 Passkey。",
+  "uiEntryLoginNoGoogle": "目前可使用 Passkey 登入。",
   "@uiEntryLoginNoGoogle": {
     "description": "Web path: ui.entry.login.noGoogle",
     "x-webPath": "ui.entry.login.noGoogle"
@@ -2726,37 +2815,27 @@
     "description": "Web path: ui.entry.login.firstTitle",
     "x-webPath": "ui.entry.login.firstTitle"
   },
-  "uiEntryLoginFirstOpen": "用 Google 登入，就會幫你建立帳號。",
+  "uiEntryLoginFirstOpen": "首次使用支援註冊的登入方式，就會幫你建立帳號。",
   "@uiEntryLoginFirstOpen": {
     "description": "Web path: ui.entry.login.firstOpen",
     "x-webPath": "ui.entry.login.firstOpen"
   },
-  "uiEntryLoginFirstList": "請管理員先加入你的信箱，再用那個信箱的 Google 帳號登入。",
+  "uiEntryLoginFirstList": "請管理員先加入你的信箱，再用相同信箱註冊。若使用 Apple 的「隱藏我的電子郵件」，請提供 Apple 為此服務產生的轉寄地址。",
   "@uiEntryLoginFirstList": {
     "description": "Web path: ui.entry.login.firstList",
     "x-webPath": "ui.entry.login.firstList"
   },
-  "uiEntryLoginFirstClosed": "這裡目前不開放新帳號，請聯絡管理員。",
+  "uiEntryLoginFirstClosed": "這裡目前不開放新帳號。已有帳號的話，請用原本的方式登入。",
   "@uiEntryLoginFirstClosed": {
     "description": "Web path: ui.entry.login.firstClosed",
     "x-webPath": "ui.entry.login.firstClosed"
-  },
-  "uiEntryLoginAskTitle": "還是不行",
-  "@uiEntryLoginAskTitle": {
-    "description": "Web path: ui.entry.login.askTitle",
-    "x-webPath": "ui.entry.login.askTitle"
-  },
-  "uiEntryLoginAskHint": "聯絡管理這個網站的人，他看得到你登入失敗的紀錄。",
-  "@uiEntryLoginAskHint": {
-    "description": "Web path: ui.entry.login.askHint",
-    "x-webPath": "ui.entry.login.askHint"
   },
   "uiEntryLoginConfigTitle": "登入方式沒有全部載入",
   "@uiEntryLoginConfigTitle": {
     "description": "Web path: ui.entry.login.configTitle",
     "x-webPath": "ui.entry.login.configTitle"
   },
-  "uiEntryLoginConfigHint": "可能少了 Google 登入。你的帳目都還在。",
+  "uiEntryLoginConfigHint": "請重新載入登入方式後再試一次。",
   "@uiEntryLoginConfigHint": {
     "description": "Web path: ui.entry.login.configHint",
     "x-webPath": "ui.entry.login.configHint"
@@ -2796,7 +2875,7 @@
     "description": "Web path: ui.entry.problem.disabled.title",
     "x-webPath": "ui.entry.problem.disabled.title"
   },
-  "uiEntryProblemDisabledHint": "帳目沒有刪除。請聯絡管理員重新啟用。",
+  "uiEntryProblemDisabledHint": "停用期間無法登入，帳目仍會保留。需要協助時，請查看網站的聯絡方式。",
   "@uiEntryProblemDisabledHint": {
     "description": "Web path: ui.entry.problem.disabled.hint",
     "x-webPath": "ui.entry.problem.disabled.hint"
@@ -2817,7 +2896,7 @@
     "x-webPath": "ui.entry.problem.originSetup.title",
     "x-only": "web"
   },
-  "uiEntryProblemOriginSetupHint": "請改用管理員給你的網址。你是管理員的話，檢查 APP_URL 和現在的網址是不是一樣。",
+  "uiEntryProblemOriginSetupHint": "請改用管理員提供的登入網址。",
   "@uiEntryProblemOriginSetupHint": {
     "description": "Web path: ui.entry.problem.originSetup.hint",
     "x-webPath": "ui.entry.problem.originSetup.hint",
@@ -2874,7 +2953,7 @@
     "x-webPath": "ui.entry.problem.googleBlocked.title",
     "x-only": "web"
   },
-  "uiEntryProblemGoogleBlockedHint": "可能是瀏覽器外掛或網路擋住了。關掉外掛後重新整理，或改用 Passkey。",
+  "uiEntryProblemGoogleBlockedHint": "請重新整理後再試。如果瀏覽器外掛擋住 Google 登入，請暫停該外掛，或改用先前設定的登入方式。",
   "@uiEntryProblemGoogleBlockedHint": {
     "description": "Web path: ui.entry.problem.googleBlocked.hint",
     "x-webPath": "ui.entry.problem.googleBlocked.hint",
@@ -2895,7 +2974,7 @@
     "description": "Web path: ui.entry.problem.googleRejected.title",
     "x-webPath": "ui.entry.problem.googleRejected.title"
   },
-  "uiEntryProblemGoogleRejectedHint": "請再試一次。一直這樣的話，請管理員檢查 Google 登入的設定。",
+  "uiEntryProblemGoogleRejectedHint": "請再試一次，或改用先前設定的登入方式。",
   "@uiEntryProblemGoogleRejectedHint": {
     "description": "Web path: ui.entry.problem.googleRejected.hint",
     "x-webPath": "ui.entry.problem.googleRejected.hint"
@@ -2905,7 +2984,7 @@
     "description": "Web path: ui.entry.problem.googleSetup.title",
     "x-webPath": "ui.entry.problem.googleSetup.title"
   },
-  "uiEntryProblemGoogleSetupHint": "請先用 Passkey 登入，並通知管理員。",
+  "uiEntryProblemGoogleSetupHint": "請改用先前設定的登入方式。",
   "@uiEntryProblemGoogleSetupHint": {
     "description": "Web path: ui.entry.problem.googleSetup.hint",
     "x-webPath": "ui.entry.problem.googleSetup.hint"
@@ -2930,12 +3009,12 @@
     "description": "Web path: ui.entry.problem.otherGoogle.hint",
     "x-webPath": "ui.entry.problem.otherGoogle.hint"
   },
-  "uiEntryProblemEmailNotAllowedTitle": "這個 Google 信箱還不能使用這裡",
+  "uiEntryProblemEmailNotAllowedTitle": "這個信箱還不能註冊",
   "@uiEntryProblemEmailNotAllowedTitle": {
     "description": "Web path: ui.entry.problem.emailNotAllowed.title",
     "x-webPath": "ui.entry.problem.emailNotAllowed.title"
   },
-  "uiEntryProblemEmailNotAllowedHint": "已經有帳號的話，換成當初用的 Google 帳號。第一次來的話，請管理員加入你的信箱。",
+  "uiEntryProblemEmailNotAllowedHint": "已有帳號的話，請用原本的方式登入。第一次註冊時，請使用管理員已允許的信箱。",
   "@uiEntryProblemEmailNotAllowedHint": {
     "description": "Web path: ui.entry.problem.emailNotAllowed.hint",
     "x-webPath": "ui.entry.problem.emailNotAllowed.hint"
@@ -2945,7 +3024,7 @@
     "description": "Web path: ui.entry.problem.registrationClosed.title",
     "x-webPath": "ui.entry.problem.registrationClosed.title"
   },
-  "uiEntryProblemRegistrationClosedHint": "這個 Google 帳號在這裡沒有帳本。已經有帳號的話，換成當初用的 Google 帳號；第一次來的話，請聯絡管理員。",
+  "uiEntryProblemRegistrationClosedHint": "這裡只開放既有帳號登入。請使用原本的登入方式。",
   "@uiEntryProblemRegistrationClosedHint": {
     "description": "Web path: ui.entry.problem.registrationClosed.hint",
     "x-webPath": "ui.entry.problem.registrationClosed.hint"
@@ -2955,7 +3034,7 @@
     "description": "Web path: ui.entry.problem.google.title",
     "x-webPath": "ui.entry.problem.google.title"
   },
-  "uiEntryProblemGoogleHint": "請再試一次，或改用 Passkey。",
+  "uiEntryProblemGoogleHint": "請再試一次，或改用先前設定的登入方式。",
   "@uiEntryProblemGoogleHint": {
     "description": "Web path: ui.entry.problem.google.hint",
     "x-webPath": "ui.entry.problem.google.hint"
@@ -2966,7 +3045,7 @@
     "x-webPath": "ui.entry.problem.insecure.title",
     "x-only": "web"
   },
-  "uiEntryProblemInsecureHint": "Passkey 只能在 https:// 開頭的網址使用。請換成 https 的網址；沒有的話，請管理員設定。",
+  "uiEntryProblemInsecureHint": "請改用 https:// 開頭的登入網址，或選擇先前設定的其他登入方式。",
   "@uiEntryProblemInsecureHint": {
     "description": "Web path: ui.entry.problem.insecure.hint",
     "x-webPath": "ui.entry.problem.insecure.hint",
@@ -3140,7 +3219,7 @@
     "x-webPath": "ui.app.entry.problem.origin.setup.title",
     "x-only": "app"
   },
-  "uiAppEntryProblemOriginSetupHint": "請通知管理員檢查伺服器的網址設定。你的帳目都還在。",
+  "uiAppEntryProblemOriginSetupHint": "請先用瀏覽器開啟平常登入的網站。",
   "@uiAppEntryProblemOriginSetupHint": {
     "description": "Web path: ui.app.entry.problem.origin.setup.hint",
     "x-webPath": "ui.app.entry.problem.origin.setup.hint",
@@ -3164,47 +3243,41 @@
     "x-webPath": "ui.app.entry.problem.apple.title",
     "x-only": "app"
   },
-  "uiAppEntryProblemAppleHint": "請再試一次，或改用 Passkey。",
+  "uiAppEntryProblemAppleHint": "請再試一次，或改用先前設定的登入方式。",
   "@uiAppEntryProblemAppleHint": {
     "description": "Web path: ui.app.entry.problem.apple.hint",
     "x-webPath": "ui.app.entry.problem.apple.hint",
     "x-only": "app"
   },
-  "uiAppStartAddTitle": "記一筆，幾秒就好",
+  "uiAppStartAddTitle": "記下今天的午餐",
   "@uiAppStartAddTitle": {
     "description": "Web path: ui.app.start.add.title",
-    "x-webPath": "ui.app.start.add.title",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.add.title"
   },
-  "uiAppStartAddBody": "按＋，打金額、選分類，就記好了。沒有網路也能先記下來。",
+  "uiAppStartAddBody": "按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。",
   "@uiAppStartAddBody": {
     "description": "Web path: ui.app.start.add.body",
-    "x-webPath": "ui.app.start.add.body",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.add.body"
   },
-  "uiAppStartHomeTitle": "打開就知道還剩多少",
+  "uiAppStartHomeTitle": "這個月還能花多少？",
   "@uiAppStartHomeTitle": {
     "description": "Web path: ui.app.start.home.title",
-    "x-webPath": "ui.app.start.home.title",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.home.title"
   },
-  "uiAppStartHomeBody": "首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。",
+  "uiAppStartHomeBody": "在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。",
   "@uiAppStartHomeBody": {
     "description": "Web path: ui.app.start.home.body",
-    "x-webPath": "ui.app.start.home.body",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.home.body"
   },
-  "uiAppStartMoreTitle": "其他的，想用再用",
+  "uiAppStartMoreTitle": "找回這筆午餐費",
   "@uiAppStartMoreTitle": {
     "description": "Web path: ui.app.start.more.title",
-    "x-webPath": "ui.app.start.more.title",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.more.title"
   },
-  "uiAppStartMoreBody": "帳戶、預算、固定收支、台股和美股都已經準備好，不用先設定。這份教學在「更多」的「使用教學」。",
+  "uiAppStartMoreBody": "在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。",
   "@uiAppStartMoreBody": {
     "description": "Web path: ui.app.start.more.body",
-    "x-webPath": "ui.app.start.more.body",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.more.body"
   },
   "uiAppStartFirst": "記第一筆",
   "@uiAppStartFirst": {
@@ -3215,8 +3288,7 @@
   "uiAppStartLook": "先看看",
   "@uiAppStartLook": {
     "description": "Web path: ui.app.start.look",
-    "x-webPath": "ui.app.start.look",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.look"
   },
   "uiEntryRecoveryTitle": "救回帳號",
   "@uiEntryRecoveryTitle": {
@@ -3290,7 +3362,7 @@
     "x-webPath": "ui.entry.recovery.effectDevices",
     "x-only": "web"
   },
-  "uiEntryRecoveryEffectLinks": "解除 Google 連結，停用 API Token、AI 工具連線、Webhook 和推播通知。需要時可以重新設定。",
+  "uiEntryRecoveryEffectLinks": "解除 Google 和 Apple 連結，停用 API Token、AI 工具連線、Webhook 和推播通知。需要時可以重新設定。",
   "@uiEntryRecoveryEffectLinks": {
     "description": "Web path: ui.entry.recovery.effectLinks",
     "x-webPath": "ui.entry.recovery.effectLinks",
@@ -3399,6 +3471,18 @@
   "@uiEntryRecoveryDoneGoogleHint": {
     "description": "Web path: ui.entry.recovery.doneGoogleHint",
     "x-webPath": "ui.entry.recovery.doneGoogleHint",
+    "x-only": "web"
+  },
+  "uiEntryRecoveryDoneApple": "已解除 Apple 連結",
+  "@uiEntryRecoveryDoneApple": {
+    "description": "Web path: ui.entry.recovery.doneApple",
+    "x-webPath": "ui.entry.recovery.doneApple",
+    "x-only": "web"
+  },
+  "uiEntryRecoveryDoneAppleHint": "需要時，請到帳號設定重新綁定自己的 Apple 帳號。",
+  "@uiEntryRecoveryDoneAppleHint": {
+    "description": "Web path: ui.entry.recovery.doneAppleHint",
+    "x-webPath": "ui.entry.recovery.doneAppleHint",
     "x-only": "web"
   },
   "uiEntryRecoveryDoneWebhooks": "已停用 {count} 個 Webhook",
@@ -3833,13 +3917,13 @@
     "x-webPath": "ui.entry.home.title2",
     "x-only": "web"
   },
-  "uiEntryHomeLead": "AssetPilot 是放在自己主機上的記帳本。收支、預算、帳戶和台美股都記在一起，家人也能一起用。",
+  "uiEntryHomeLead": "用 AssetPilot 記下日常收支、安排每月預算，也能在同一處查看帳戶、台美股和整體資產。",
   "@uiEntryHomeLead": {
     "description": "Web path: ui.entry.home.lead",
     "x-webPath": "ui.entry.home.lead",
     "x-only": "web"
   },
-  "uiEntryHomeStart": "開始使用",
+  "uiEntryHomeStart": "登入網頁版",
   "@uiEntryHomeStart": {
     "description": "Web path: ui.entry.home.start",
     "x-webPath": "ui.entry.home.start",
@@ -3849,12 +3933,6 @@
   "@uiEntryHomeLogin": {
     "description": "Web path: ui.entry.home.login",
     "x-webPath": "ui.entry.home.login",
-    "x-only": "web"
-  },
-  "uiEntryHomeSelfHost": "自己架一份",
-  "@uiEntryHomeSelfHost": {
-    "description": "Web path: ui.entry.home.selfHost",
-    "x-webPath": "ui.entry.home.selfHost",
     "x-only": "web"
   },
   "uiEntryHomeNav": "頁內導覽",
@@ -3869,7 +3947,7 @@
     "x-webPath": "ui.entry.home.can",
     "x-only": "web"
   },
-  "uiEntryHomeData": "資料在哪",
+  "uiEntryHomeData": "資料與匯出",
   "@uiEntryHomeData": {
     "description": "Web path: ui.entry.home.data",
     "x-webPath": "ui.entry.home.data",
@@ -4019,7 +4097,7 @@
     "x-webPath": "ui.entry.home.canFamilyTitle",
     "x-only": "web"
   },
-  "uiEntryHomeCanFamily": "每本帳可以邀請別人，分成可編輯和只能看。你的個人帳本別人看不到。",
+  "uiEntryHomeCanFamily": "你可以邀請家人共用指定的帳本，並設定他們能編輯或只能查看。",
   "@uiEntryHomeCanFamily": {
     "description": "Web path: ui.entry.home.canFamily",
     "x-webPath": "ui.entry.home.canFamily",
@@ -4031,67 +4109,31 @@
     "x-webPath": "ui.entry.home.canAppTitle",
     "x-only": "web"
   },
-  "uiEntryHomeCanApp": "有 iPhone 與 Android App，瀏覽器也能加到主畫面。沒有網路時先記下來，連上再送出。",
+  "uiEntryHomeCanApp": "現在可用手機瀏覽器登入網頁版，也可將網頁加入主畫面。iPhone 與 Android App 正在準備上架。",
   "@uiEntryHomeCanApp": {
     "description": "Web path: ui.entry.home.canApp",
     "x-webPath": "ui.entry.home.canApp",
     "x-only": "web"
   },
-  "uiEntryHomeDataTitle": "資料在哪裡",
+  "uiEntryHomeDataTitle": "資料與匯出",
   "@uiEntryHomeDataTitle": {
     "description": "Web path: ui.entry.home.dataTitle",
     "x-webPath": "ui.entry.home.dataTitle",
     "x-only": "web"
   },
-  "uiEntryHomeDataLedgerTitle": "帳目",
-  "@uiEntryHomeDataLedgerTitle": {
-    "description": "Web path: ui.entry.home.dataLedgerTitle",
-    "x-webPath": "ui.entry.home.dataLedgerTitle",
-    "x-only": "web"
-  },
-  "uiEntryHomeDataLedger": "在你自己主機的 PostgreSQL 資料庫。開發者看不到。",
-  "@uiEntryHomeDataLedger": {
-    "description": "Web path: ui.entry.home.dataLedger",
-    "x-webPath": "ui.entry.home.dataLedger",
-    "x-only": "web"
-  },
-  "uiEntryHomeDataBackupTitle": "備份",
-  "@uiEntryHomeDataBackupTitle": {
-    "description": "Web path: ui.entry.home.dataBackupTitle",
-    "x-webPath": "ui.entry.home.dataBackupTitle",
-    "x-only": "web"
-  },
-  "uiEntryHomeDataBackup": "用你設定的密語加密，可以下載保管，也可以定時備份到 MEGA S4。",
-  "@uiEntryHomeDataBackup": {
-    "description": "Web path: ui.entry.home.dataBackup",
-    "x-webPath": "ui.entry.home.dataBackup",
-    "x-only": "web"
-  },
-  "uiEntryHomeDataOutTitle": "會連到外面的",
-  "@uiEntryHomeDataOutTitle": {
-    "description": "Web path: ui.entry.home.dataOutTitle",
-    "x-webPath": "ui.entry.home.dataOutTitle",
-    "x-only": "web"
-  },
-  "uiEntryHomeDataOut": "查股價與匯率時，只送出股票代號與幣別。登入紀錄可能用 IP 查所在地區。收據辨識、寄信與推播要打開才會用到。",
-  "@uiEntryHomeDataOut": {
-    "description": "Web path: ui.entry.home.dataOut",
-    "x-webPath": "ui.entry.home.dataOut",
-    "x-only": "web"
-  },
-  "uiEntryHomeDataMoveTitle": "想搬走",
+  "uiEntryHomeDataMoveTitle": "匯出資料",
   "@uiEntryHomeDataMoveTitle": {
     "description": "Web path: ui.entry.home.dataMoveTitle",
     "x-webPath": "ui.entry.home.dataMoveTitle",
     "x-only": "web"
   },
-  "uiEntryHomeDataMove": "交易可以匯出 CSV，整份資料可以匯出成加密檔，搬到另一台主機。",
+  "uiEntryHomeDataMove": "登入後可在設定中將支援的資料匯出為 CSV 或 Excel，也可以下載個人資料包。",
   "@uiEntryHomeDataMove": {
     "description": "Web path: ui.entry.home.dataMove",
     "x-webPath": "ui.entry.home.dataMove",
     "x-only": "web"
   },
-  "uiEntryHomeDataMore": "完整的外部服務清單",
+  "uiEntryHomeDataMore": "查看使用的外部服務",
   "@uiEntryHomeDataMore": {
     "description": "Web path: ui.entry.home.dataMore",
     "x-webPath": "ui.entry.home.dataMore",
@@ -4103,7 +4145,7 @@
     "x-webPath": "ui.entry.home.beginTitle",
     "x-only": "web"
   },
-  "uiEntryHomeFamilyTitle": "家人邀請你",
+  "uiEntryHomeFamilyTitle": "收到共用帳本邀請",
   "@uiEntryHomeFamilyTitle": {
     "description": "Web path: ui.entry.home.familyTitle",
     "x-webPath": "ui.entry.home.familyTitle",
@@ -4115,7 +4157,7 @@
     "x-webPath": "ui.entry.home.family1",
     "x-only": "web"
   },
-  "uiEntryHomeFamily2": "用收到信的那個信箱登入。第一次來的話，先請對方幫你開放這個信箱。",
+  "uiEntryHomeFamily2": "用收到邀請信的電子郵件地址登入。第一次使用時，請確認這個地址已開放註冊。",
   "@uiEntryHomeFamily2": {
     "description": "Web path: ui.entry.home.family2",
     "x-webPath": "ui.entry.home.family2",
@@ -4133,145 +4175,13 @@
     "x-webPath": "ui.entry.home.familyAction",
     "x-only": "web"
   },
-  "uiEntryHomeHostTitle": "自己架一份",
-  "@uiEntryHomeHostTitle": {
-    "description": "Web path: ui.entry.home.hostTitle",
-    "x-webPath": "ui.entry.home.hostTitle",
+  "uiEntryHomeAccountDeletion": "刪除帳號",
+  "@uiEntryHomeAccountDeletion": {
+    "description": "Web path: ui.entry.home.accountDeletion",
+    "x-webPath": "ui.entry.home.accountDeletion",
     "x-only": "web"
   },
-  "uiEntryHomeHostNeed": "需要一台裝了 Docker 的主機和一個 https 網址。程式約 41 MB，閒置時約用 40 MB 記憶體（不含資料庫），Intel、AMD 與 ARM 都可以。",
-  "@uiEntryHomeHostNeed": {
-    "description": "Web path: ui.entry.home.hostNeed",
-    "x-webPath": "ui.entry.home.hostNeed",
-    "x-only": "web"
-  },
-  "uiEntryHomeHost1": "下載並啟動，網址換成你的。",
-  "@uiEntryHomeHost1": {
-    "description": "Web path: ui.entry.home.host1",
-    "x-webPath": "ui.entry.home.host1",
-    "x-only": "web"
-  },
-  "uiEntryHomeHost2": "從紀錄裡複製第一次設定用的憑證。",
-  "@uiEntryHomeHost2": {
-    "description": "Web path: ui.entry.home.host2",
-    "x-webPath": "ui.entry.home.host2",
-    "x-only": "web"
-  },
-  "uiEntryHomeHost3": "打開你的網址，照著畫面建立管理員。",
-  "@uiEntryHomeHost3": {
-    "description": "Web path: ui.entry.home.host3",
-    "x-webPath": "ui.entry.home.host3",
-    "x-only": "web"
-  },
-  "uiEntryHomeHostDocs": "完整部署步驟",
-  "@uiEntryHomeHostDocs": {
-    "description": "Web path: ui.entry.home.hostDocs",
-    "x-webPath": "ui.entry.home.hostDocs",
-    "x-only": "web"
-  },
-  "uiEntryHomeCommands": "安裝指令",
-  "@uiEntryHomeCommands": {
-    "description": "Web path: ui.entry.home.commands",
-    "x-webPath": "ui.entry.home.commands",
-    "x-only": "web"
-  },
-  "uiEntryHomeCommandsLog": "查看憑證的指令",
-  "@uiEntryHomeCommandsLog": {
-    "description": "Web path: ui.entry.home.commandsLog",
-    "x-webPath": "ui.entry.home.commandsLog",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechTitle": "技術規格",
-  "@uiEntryHomeTechTitle": {
-    "description": "Web path: ui.entry.home.techTitle",
-    "x-webPath": "ui.entry.home.techTitle",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechServer": "伺服器",
-  "@uiEntryHomeTechServer": {
-    "description": "Web path: ui.entry.home.tech.server",
-    "x-webPath": "ui.entry.home.tech.server",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechServerText": "Go，單一執行檔。設定、照片與暫存檔各用一個磁碟區。",
-  "@uiEntryHomeTechServerText": {
-    "description": "Web path: ui.entry.home.tech.serverText",
-    "x-webPath": "ui.entry.home.tech.serverText",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechDatabase": "資料庫",
-  "@uiEntryHomeTechDatabase": {
-    "description": "Web path: ui.entry.home.tech.database",
-    "x-webPath": "ui.entry.home.tech.database",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechDatabaseText": "PostgreSQL，可以用隨附的，也可以連到現有的。",
-  "@uiEntryHomeTechDatabaseText": {
-    "description": "Web path: ui.entry.home.tech.databaseText",
-    "x-webPath": "ui.entry.home.tech.databaseText",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechWeb": "網頁",
-  "@uiEntryHomeTechWeb": {
-    "description": "Web path: ui.entry.home.tech.web",
-    "x-webPath": "ui.entry.home.tech.web",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechWebText": "Next.js 與 React 匯出的靜態檔，字型與圖示都由自己的主機提供。",
-  "@uiEntryHomeTechWebText": {
-    "description": "Web path: ui.entry.home.tech.webText",
-    "x-webPath": "ui.entry.home.tech.webText",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechLogin": "登入",
-  "@uiEntryHomeTechLogin": {
-    "description": "Web path: ui.entry.home.tech.login",
-    "x-webPath": "ui.entry.home.tech.login",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechLoginText": "Passkey（WebAuthn）與選用的 Google，沒有密碼。",
-  "@uiEntryHomeTechLoginText": {
-    "description": "Web path: ui.entry.home.tech.loginText",
-    "x-webPath": "ui.entry.home.tech.loginText",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechBackup": "備份加密",
-  "@uiEntryHomeTechBackup": {
-    "description": "Web path: ui.entry.home.tech.backup",
-    "x-webPath": "ui.entry.home.tech.backup",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechBackupText": "AES-256-GCM，另可用 Restic 定時備份。",
-  "@uiEntryHomeTechBackupText": {
-    "description": "Web path: ui.entry.home.tech.backupText",
-    "x-webPath": "ui.entry.home.tech.backupText",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechApi": "介面",
-  "@uiEntryHomeTechApi": {
-    "description": "Web path: ui.entry.home.tech.api",
-    "x-webPath": "ui.entry.home.tech.api",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechApiText": "OpenAPI 3.2、Webhook，AI 工具用 MCP 連接。",
-  "@uiEntryHomeTechApiText": {
-    "description": "Web path: ui.entry.home.tech.apiText",
-    "x-webPath": "ui.entry.home.tech.apiText",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechLicense": "授權",
-  "@uiEntryHomeTechLicense": {
-    "description": "Web path: ui.entry.home.tech.license",
-    "x-webPath": "ui.entry.home.tech.license",
-    "x-only": "web"
-  },
-  "uiEntryHomeTechLicenseText": "GNU AGPL v3，原始碼公開。",
-  "@uiEntryHomeTechLicenseText": {
-    "description": "Web path: ui.entry.home.tech.licenseText",
-    "x-webPath": "ui.entry.home.tech.licenseText",
-    "x-only": "web"
-  },
-  "uiEntryHomeSource": "原始碼",
+  "uiEntryHomeSource": "原始碼與授權",
   "@uiEntryHomeSource": {
     "description": "Web path: ui.entry.home.source",
     "x-webPath": "ui.entry.home.source",
@@ -7519,7 +7429,7 @@
     },
     "x-only": "web"
   },
-  "uiTransferAdminTitle": "管理這個網站的備份",
+  "uiTransferAdminTitle": "管理服務備份",
   "@uiTransferAdminTitle": {
     "description": "Web path: ui.transfer.adminTitle",
     "x-webPath": "ui.transfer.adminTitle"
@@ -8068,12 +7978,12 @@
       "name": {}
     }
   },
-  "uiTransferBundleTitle": "換伺服器，或自己留一份",
+  "uiTransferBundleTitle": "備份我的資料",
   "@uiTransferBundleTitle": {
     "description": "Web path: ui.transfer.bundle.title",
     "x-webPath": "ui.transfer.bundle.title"
   },
-  "uiTransferBundleHint": "把你自己的資料和照片裝成一個檔案。到另一台伺服器登入後，用它把資料補回來。",
+  "uiTransferBundleHint": "下載一份個人帳本資料和收據照片，或用備份檔補回資料。",
   "@uiTransferBundleHint": {
     "description": "Web path: ui.transfer.bundle.hint",
     "x-webPath": "ui.transfer.bundle.hint"
@@ -8083,7 +7993,7 @@
     "description": "Web path: ui.transfer.bundle.inside",
     "x-webPath": "ui.transfer.bundle.inside"
   },
-  "uiTransferBundleOutside": "沒有存錢目標、貸款、對帳紀錄和報表排程，也沒有共用帳本。需要這些時，請管理員備份整個網站。",
+  "uiTransferBundleOutside": "這份備份不包含存錢目標、貸款、對帳紀錄、報表排程或共用帳本。",
   "@uiTransferBundleOutside": {
     "description": "Web path: ui.transfer.bundle.outside",
     "x-webPath": "ui.transfer.bundle.outside"
@@ -8129,7 +8039,7 @@
     "description": "Web path: ui.transfer.bundle.unsure",
     "x-webPath": "ui.transfer.bundle.unsure"
   },
-  "uiTransferBundleNoPhotos": "有 {count} 張照片現在讀不到，沒有放進檔案裡。過一陣子再下載一次，一直這樣就請管理員檢查放照片的地方。",
+  "uiTransferBundleNoPhotos": "有 {count} 張照片暫時讀不到，沒有放進備份檔。請稍後再下載一次。",
   "@uiTransferBundleNoPhotos": {
     "description": "Web path: ui.transfer.bundle.noPhotos",
     "x-webPath": "ui.transfer.bundle.noPhotos",
@@ -8137,7 +8047,7 @@
       "count": {}
     }
   },
-  "uiTransferBundleOversize": "這個檔案超過 200 MB，伺服器補回時不收。要搬到另一台伺服器，請管理員備份整個網站。",
+  "uiTransferBundleOversize": "備份檔超過 200 MB，無法用它補回資料。",
   "@uiTransferBundleOversize": {
     "description": "Web path: ui.transfer.bundle.oversize",
     "x-webPath": "ui.transfer.bundle.oversize"
@@ -8332,12 +8242,12 @@
     },
     "x-only": "app"
   },
-  "uiTransferBundleCut": "檔案還沒傳完就斷線了，什麼都沒有補回。連上比較穩的網路再試一次。一直這樣的話，可能是網站限制了上傳的大小，請問管理員。",
+  "uiTransferBundleCut": "檔案還沒傳完就斷線了，沒有補回任何資料。請連上較穩定的網路再試一次。",
   "@uiTransferBundleCut": {
     "description": "Web path: ui.transfer.bundle.cut",
     "x-webPath": "ui.transfer.bundle.cut"
   },
-  "uiTransferBundleTooLarge": "這個檔案太大，伺服器不收。上限是 200 MB，有些網站設得更低。",
+  "uiTransferBundleTooLarge": "檔案超過上傳限制。補回資料的檔案上限為 200 MB。",
   "@uiTransferBundleTooLarge": {
     "description": "Web path: ui.transfer.bundle.tooLarge",
     "x-webPath": "ui.transfer.bundle.tooLarge"
@@ -8964,7 +8874,7 @@
     "x-webPath": "features.dataTransfer.messages.importFailed",
     "x-only": "web"
   },
-  "featuresDataTransferMessagesImportNotWritten": "匯入沒有完成，資料都沒有寫入。請稍後再試一次，仍然失敗時請聯絡管理員。",
+  "featuresDataTransferMessagesImportNotWritten": "匯入沒有完成，資料都沒有寫入。請稍後再試一次。",
   "@featuresDataTransferMessagesImportNotWritten": {
     "description": "Web path: features.dataTransfer.messages.importNotWritten",
     "x-webPath": "features.dataTransfer.messages.importNotWritten"
@@ -15871,28 +15781,10 @@
     "description": "Web path: ui.appNews.had",
     "x-webPath": "ui.appNews.had"
   },
-  "uiAppNewsUpdatePlay": "到 Google Play 更新。剛推出的版本，可能要過一陣子才會出現在那裡。",
-  "@uiAppNewsUpdatePlay": {
+  "uiAppNewsUpdateSource": "請回到原本安裝 AssetPilot 的地方查看更新。剛推出的版本可能還沒出現在那裡。",
+  "@uiAppNewsUpdateSource": {
     "description": "Web path: ui.appNews.updatePlay",
     "x-webPath": "ui.appNews.updatePlay",
-    "x-only": "app"
-  },
-  "uiAppNewsUpdateApple": "打開你當初安裝 AssetPilot 的地方（TestFlight 或 App Store）就能更新。剛推出的版本，可能要過一陣子才會出現在那裡。",
-  "@uiAppNewsUpdateApple": {
-    "description": "Web path: ui.appNews.updateApple",
-    "x-webPath": "ui.appNews.updateApple",
-    "x-only": "app"
-  },
-  "uiAppNewsOpenPlay": "到 Google Play 更新",
-  "@uiAppNewsOpenPlay": {
-    "description": "Web path: ui.appNews.openPlay",
-    "x-webPath": "ui.appNews.openPlay",
-    "x-only": "app"
-  },
-  "uiAppNewsPlayFailed": "打不開 Google Play。請自己打開它，搜尋 AssetPilot。",
-  "@uiAppNewsPlayFailed": {
-    "description": "Web path: ui.appNews.playFailed",
-    "x-webPath": "ui.appNews.playFailed",
     "x-only": "app"
   },
   "uiAppNewsCheckFailed": "現在查不到有沒有新版本，請確認網路後再試一次。",
@@ -18944,7 +18836,7 @@
     "description": "Web path: ui.admin.roleHint.user",
     "x-webPath": "ui.admin.roleHint.user"
   },
-  "uiAdminRoleHintReadonly": "看得到後台的全部狀態與紀錄，不能修改、匯出，也不能動別人的權限。",
+  "uiAdminRoleHintReadonly": "後台僅供查閱，包含服務狀態與活動紀錄。",
   "@uiAdminRoleHintReadonly": {
     "description": "Web path: ui.admin.roleHint.readonly",
     "x-webPath": "ui.admin.roleHint.readonly"
@@ -19013,6 +18905,11 @@
   "@uiAdminUsersGoogle": {
     "description": "Web path: ui.admin.users.google",
     "x-webPath": "ui.admin.users.google"
+  },
+  "uiAdminUsersApple": "Apple 帳號",
+  "@uiAdminUsersApple": {
+    "description": "Web path: ui.admin.users.apple",
+    "x-webPath": "ui.admin.users.apple"
   },
   "uiAdminUsersLinked": "已連結",
   "@uiAdminUsersLinked": {
@@ -19409,7 +19306,7 @@
     "description": "Web path: ui.admin.logins.method.password",
     "x-webPath": "ui.admin.logins.method.password"
   },
-  "uiAdminLoginsMethodApple": "Apple（已停用）",
+  "uiAdminLoginsMethodApple": "Apple",
   "@uiAdminLoginsMethodApple": {
     "description": "Web path: ui.admin.logins.method.apple",
     "x-webPath": "ui.admin.logins.method.apple"
@@ -19453,6 +19350,26 @@
   "@uiAdminLoginsReasonGoogleAccountMismatch": {
     "description": "Web path: ui.admin.logins.reason.google_account_mismatch",
     "x-webPath": "ui.admin.logins.reason.google_account_mismatch"
+  },
+  "uiAdminLoginsReasonAccountMismatch": "確認身分時用的 Apple 帳號不同",
+  "@uiAdminLoginsReasonAccountMismatch": {
+    "description": "Web path: ui.admin.logins.reason.account_mismatch",
+    "x-webPath": "ui.admin.logins.reason.account_mismatch"
+  },
+  "uiAdminLoginsReasonAppleDuplicateLink": "這個 Apple 帳號已有另一筆綁定",
+  "@uiAdminLoginsReasonAppleDuplicateLink": {
+    "description": "Web path: ui.admin.logins.reason.apple_duplicate_link",
+    "x-webPath": "ui.admin.logins.reason.apple_duplicate_link"
+  },
+  "uiAdminLoginsReasonAppleEmailUnverified": "Apple 未提供已驗證的信箱",
+  "@uiAdminLoginsReasonAppleEmailUnverified": {
+    "description": "Web path: ui.admin.logins.reason.apple_email_unverified",
+    "x-webPath": "ui.admin.logins.reason.apple_email_unverified"
+  },
+  "uiAdminLoginsReasonAppleExplicitLinkRequired": "這個信箱已有帳號，請先在帳號設定綁定 Apple",
+  "@uiAdminLoginsReasonAppleExplicitLinkRequired": {
+    "description": "Web path: ui.admin.logins.reason.apple_explicit_link_required",
+    "x-webPath": "ui.admin.logins.reason.apple_explicit_link_required"
   },
   "uiAdminLoginsReasonOtherAccount": "確認身分時選了別的 Google 帳號",
   "@uiAdminLoginsReasonOtherAccount": {
@@ -21125,6 +21042,11 @@
   "@uiAdminAuditMetaUnlinkedGoogle": {
     "description": "Web path: ui.admin.audit.meta.unlinked_google",
     "x-webPath": "ui.admin.audit.meta.unlinked_google"
+  },
+  "uiAdminAuditMetaUnlinkedApple": "解除 Apple",
+  "@uiAdminAuditMetaUnlinkedApple": {
+    "description": "Web path: ui.admin.audit.meta.unlinked_apple",
+    "x-webPath": "ui.admin.audit.meta.unlinked_apple"
   },
   "uiAdminAuditMetaDisabledWebhookCount": "停用的 Webhook",
   "@uiAdminAuditMetaDisabledWebhookCount": {
@@ -26810,13 +26732,13 @@
     "x-webPath": "ui.app.push.testUnsure",
     "x-only": "app"
   },
-  "uiAppPushClosed": "這個網站沒有開放這支手機的通知。想收到通知，可以把網頁版加到主畫面，在那裡打開。",
+  "uiAppPushClosed": "目前無法在這支手機開啟推播。你仍可在 App 內查看提醒。",
   "@uiAppPushClosed": {
     "description": "Web path: ui.app.push.closed",
     "x-webPath": "ui.app.push.closed",
     "x-only": "app"
   },
-  "uiAppPushClosedShort": "沒有開放",
+  "uiAppPushClosedShort": "暫時無法使用",
   "@uiAppPushClosedShort": {
     "description": "Web path: ui.app.push.closedShort",
     "x-webPath": "ui.app.push.closedShort",
@@ -26876,7 +26798,7 @@
     "x-webPath": "ui.app.push.otherPhones",
     "x-only": "app"
   },
-  "uiAppPushWebClosed": "這個網站還沒有開放瀏覽器的通知，要由管理員設定。",
+  "uiAppPushWebClosed": "目前無法開啟瀏覽器通知。",
   "@uiAppPushWebClosed": {
     "description": "Web path: ui.app.push.webClosed",
     "x-webPath": "ui.app.push.webClosed",
@@ -39172,5 +39094,392 @@
     "description": "Web path: ui.core.tryAgain",
     "x-webPath": "ui.core.tryAgain",
     "x-only": "web"
+  },
+  "uiEntryProblemAppleTitle": "Apple 登入沒有成功",
+  "@uiEntryProblemAppleTitle": {
+    "description": "Web path: ui.entry.problem.apple.title",
+    "x-webPath": "ui.entry.problem.apple.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleHint": "請再試一次，或改用先前設定的登入方式。",
+  "@uiEntryProblemAppleHint": {
+    "description": "Web path: ui.entry.problem.apple.hint",
+    "x-webPath": "ui.entry.problem.apple.hint",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleCancelledTitle": "已取消 Apple 登入",
+  "@uiEntryProblemAppleCancelledTitle": {
+    "description": "Web path: ui.entry.problem.appleCancelled.title",
+    "x-webPath": "ui.entry.problem.appleCancelled.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleCancelledHint": "要使用 Apple 登入時，可以再試一次。",
+  "@uiEntryProblemAppleCancelledHint": {
+    "description": "Web path: ui.entry.problem.appleCancelled.hint",
+    "x-webPath": "ui.entry.problem.appleCancelled.hint",
+    "x-only": "web"
+  },
+  "uiEntryLoginAppleWaiting": "請在 Apple 頁面完成登入…",
+  "@uiEntryLoginAppleWaiting": {
+    "description": "Web path: ui.entry.login.appleWaiting",
+    "x-webPath": "ui.entry.login.appleWaiting",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsLinkApple": "連結 Apple",
+  "@uiSettingsMethodsLinkApple": {
+    "description": "Web path: ui.settings.methods.linkApple",
+    "x-webPath": "ui.settings.methods.linkApple",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleOn": "已連結，可以登入。",
+  "@uiSettingsMethodsAppleOn": {
+    "description": "Web path: ui.settings.methods.appleOn",
+    "x-webPath": "ui.settings.methods.appleOn",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleIdle": "Apple 帳號仍已連結。此服務目前未開放 Apple 登入。",
+  "@uiSettingsMethodsAppleIdle": {
+    "description": "Web path: ui.settings.methods.appleIdle",
+    "x-webPath": "ui.settings.methods.appleIdle",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleOff": "連結後可以使用 Apple 登入。",
+  "@uiSettingsMethodsAppleOff": {
+    "description": "Web path: ui.settings.methods.appleOff",
+    "x-webPath": "ui.settings.methods.appleOff",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsUnlinkAppleTitle": "解除 Apple 連結？",
+  "@uiSettingsMethodsUnlinkAppleTitle": {
+    "description": "Web path: ui.settings.methods.unlinkAppleTitle",
+    "x-webPath": "ui.settings.methods.unlinkAppleTitle",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsUnlinkAppleEffect": "解除後，請使用其他登入方式進入這個帳號。",
+  "@uiSettingsMethodsUnlinkAppleEffect": {
+    "description": "Web path: ui.settings.methods.unlinkAppleEffect",
+    "x-webPath": "ui.settings.methods.unlinkAppleEffect",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleUnlinked": "已解除 Apple 連結。",
+  "@uiSettingsMethodsAppleUnlinked": {
+    "description": "Web path: ui.settings.methods.appleUnlinked",
+    "x-webPath": "ui.settings.methods.appleUnlinked",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleLinked": "已連結 Apple 帳號。",
+  "@uiSettingsMethodsAppleLinked": {
+    "description": "Web path: ui.settings.methods.appleLinked",
+    "x-webPath": "ui.settings.methods.appleLinked",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsUnlinkAppleBlocked": "Apple 是你唯一的登入方式。請先設定另一種登入方式。",
+  "@uiSettingsMethodsUnlinkAppleBlocked": {
+    "description": "Web path: ui.settings.methods.unlinkAppleBlocked",
+    "x-webPath": "ui.settings.methods.unlinkAppleBlocked",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleLinkRequiredTitle": "請先連結 Apple 帳號",
+  "@uiEntryProblemAppleLinkRequiredTitle": {
+    "description": "Web path: ui.entry.problem.appleLinkRequired.title",
+    "x-webPath": "ui.entry.problem.appleLinkRequired.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleLinkRequiredHint": "請用原本的方式登入，再到「帳號與安全」連結 Apple。",
+  "@uiEntryProblemAppleLinkRequiredHint": {
+    "description": "Web path: ui.entry.problem.appleLinkRequired.hint",
+    "x-webPath": "ui.entry.problem.appleLinkRequired.hint",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleWrongAccountTitle": "Apple 帳號與目前帳號不符",
+  "@uiEntryProblemAppleWrongAccountTitle": {
+    "description": "Web path: ui.entry.problem.appleWrongAccount.title",
+    "x-webPath": "ui.entry.problem.appleWrongAccount.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleWrongAccountHint": "請重新驗證，並使用目前帳號原本連結的 Apple 帳號。",
+  "@uiEntryProblemAppleWrongAccountHint": {
+    "description": "Web path: ui.entry.problem.appleWrongAccount.hint",
+    "x-webPath": "ui.entry.problem.appleWrongAccount.hint",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleRegistrationUnavailableTitle": "目前無法用 Apple 建立帳號",
+  "@uiEntryProblemAppleRegistrationUnavailableTitle": {
+    "description": "Web path: ui.entry.problem.appleRegistrationUnavailable.title",
+    "x-webPath": "ui.entry.problem.appleRegistrationUnavailable.title",
+    "x-only": "web"
+  },
+  "uiEntryProblemAppleRegistrationUnavailableHint": "已有帳號的話，請用原本的方式登入。若需受邀才能註冊且你使用了「隱藏我的電子郵件」，請提供 Apple 產生的轉寄地址。",
+  "@uiEntryProblemAppleRegistrationUnavailableHint": {
+    "description": "Web path: ui.entry.problem.appleRegistrationUnavailable.hint",
+    "x-webPath": "ui.entry.problem.appleRegistrationUnavailable.hint",
+    "x-only": "web"
+  },
+  "uiSettingsMethodsAppleNative": "已連結，可在支援 Apple 登入的 App 上使用。",
+  "@uiSettingsMethodsAppleNative": {
+    "description": "Web path: ui.settings.methods.appleNative",
+    "x-webPath": "ui.settings.methods.appleNative",
+    "x-only": "web"
+  },
+  "uiGuideMore": "更多教學",
+  "@uiGuideMore": {
+    "description": "Web path: ui.guide.more",
+    "x-webPath": "ui.guide.more"
+  },
+  "uiGuideReplay": "重播動畫",
+  "@uiGuideReplay": {
+    "description": "Web path: ui.guide.replay",
+    "x-webPath": "ui.guide.replay"
+  },
+  "uiGuidePlay": "播放示範",
+  "@uiGuidePlay": {
+    "description": "Web path: ui.guide.play",
+    "x-webPath": "ui.guide.play",
+    "x-only": "app"
+  },
+  "uiGuidePrevious": "上一步",
+  "@uiGuidePrevious": {
+    "description": "Web path: ui.guide.previous",
+    "x-webPath": "ui.guide.previous"
+  },
+  "uiGuideBack": "回到入門教學",
+  "@uiGuideBack": {
+    "description": "Web path: ui.guide.back",
+    "x-webPath": "ui.guide.back"
+  },
+  "uiGuideExample": "示範資料，不會寫入帳本",
+  "@uiGuideExample": {
+    "description": "Web path: ui.guide.example",
+    "x-webPath": "ui.guide.example"
+  },
+  "uiGuidePractice": "試記午餐",
+  "@uiGuidePractice": {
+    "description": "Web path: ui.guide.practice",
+    "x-webPath": "ui.guide.practice"
+  },
+  "uiGuideDone": "已試記",
+  "@uiGuideDone": {
+    "description": "Web path: ui.guide.done",
+    "x-webPath": "ui.guide.done"
+  },
+  "uiGuideLunch": "午餐",
+  "@uiGuideLunch": {
+    "description": "Web path: ui.guide.lunch",
+    "x-webPath": "ui.guide.lunch"
+  },
+  "uiGuideFood": "餐飲",
+  "@uiGuideFood": {
+    "description": "Web path: ui.guide.food",
+    "x-webPath": "ui.guide.food"
+  },
+  "uiGuideCash": "現金",
+  "@uiGuideCash": {
+    "description": "Web path: ui.guide.cash",
+    "x-webPath": "ui.guide.cash"
+  },
+  "uiGuideBank": "銀行",
+  "@uiGuideBank": {
+    "description": "Web path: ui.guide.bank",
+    "x-webPath": "ui.guide.bank"
+  },
+  "uiGuideRent": "房租",
+  "@uiGuideRent": {
+    "description": "Web path: ui.guide.rent",
+    "x-webPath": "ui.guide.rent"
+  },
+  "uiGuideMonth": "每月 5 日",
+  "@uiGuideMonth": {
+    "description": "Web path: ui.guide.month",
+    "x-webPath": "ui.guide.month"
+  },
+  "uiGuideBudget": "餐飲預算",
+  "@uiGuideBudget": {
+    "description": "Web path: ui.guide.budget",
+    "x-webPath": "ui.guide.budget"
+  },
+  "uiGuideLeft": "還能花",
+  "@uiGuideLeft": {
+    "description": "Web path: ui.guide.left",
+    "x-webPath": "ui.guide.left"
+  },
+  "uiGuideUsed": "已花",
+  "@uiGuideUsed": {
+    "description": "Web path: ui.guide.used",
+    "x-webPath": "ui.guide.used"
+  },
+  "uiGuideMatch": "核對明細",
+  "@uiGuideMatch": {
+    "description": "Web path: ui.guide.match",
+    "x-webPath": "ui.guide.match"
+  },
+  "uiGuideBuy": "買進",
+  "@uiGuideBuy": {
+    "description": "Web path: ui.guide.buy",
+    "x-webPath": "ui.guide.buy"
+  },
+  "uiGuideShares": "持股",
+  "@uiGuideShares": {
+    "description": "Web path: ui.guide.shares",
+    "x-webPath": "ui.guide.shares"
+  },
+  "uiGuideStock": "範例公司",
+  "@uiGuideStock": {
+    "description": "Web path: ui.guide.stock",
+    "x-webPath": "ui.guide.stock"
+  },
+  "uiGuidePreview": "預覽",
+  "@uiGuidePreview": {
+    "description": "Web path: ui.guide.preview",
+    "x-webPath": "ui.guide.preview"
+  },
+  "uiGuideReport": "本月支出",
+  "@uiGuideReport": {
+    "description": "Web path: ui.guide.report",
+    "x-webPath": "ui.guide.report"
+  },
+  "uiGuideTitle": "使用教學",
+  "@uiGuideTitle": {
+    "description": "Web path: ui.guide.title",
+    "x-webPath": "ui.guide.title",
+    "x-only": "web"
+  },
+  "uiGuideSkip": "跳過",
+  "@uiGuideSkip": {
+    "description": "Web path: ui.guide.skip",
+    "x-webPath": "ui.guide.skip",
+    "x-only": "web"
+  },
+  "uiGuideNext": "下一步",
+  "@uiGuideNext": {
+    "description": "Web path: ui.guide.next",
+    "x-webPath": "ui.guide.next",
+    "x-only": "web"
+  },
+  "uiGuideUnits": "10 股",
+  "@uiGuideUnits": {
+    "description": "Web path: ui.guide.units",
+    "x-webPath": "ui.guide.units"
+  },
+  "uiGuidePick": "選一個想學的主題",
+  "@uiGuidePick": {
+    "description": "Web path: ui.guide.pick",
+    "x-webPath": "ui.guide.pick",
+    "x-only": "web"
+  },
+  "uiGuideTransfer": "帳戶與轉帳",
+  "@uiGuideTransfer": {
+    "description": "Web path: ui.guide.transfer",
+    "x-webPath": "ui.guide.transfer",
+    "x-only": "app"
+  },
+  "uiGuideRecurring": "固定收支",
+  "@uiGuideRecurring": {
+    "description": "Web path: ui.guide.recurring",
+    "x-webPath": "ui.guide.recurring",
+    "x-only": "app"
+  },
+  "uiGuideInvest": "投資與持股",
+  "@uiGuideInvest": {
+    "description": "Web path: ui.guide.invest",
+    "x-webPath": "ui.guide.invest",
+    "x-only": "app"
+  },
+  "uiGuideImport": "匯入與對帳",
+  "@uiGuideImport": {
+    "description": "Web path: ui.guide.import",
+    "x-webPath": "ui.guide.import",
+    "x-only": "app"
+  },
+  "uiGuideSearch": "搜尋教學",
+  "@uiGuideSearch": {
+    "description": "Web path: ui.guide.search",
+    "x-webPath": "ui.guide.search"
+  },
+  "uiGuideAll": "全部",
+  "@uiGuideAll": {
+    "description": "Web path: ui.guide.all",
+    "x-webPath": "ui.guide.all"
+  },
+  "uiGuideComplete": "標為已學",
+  "@uiGuideComplete": {
+    "description": "Web path: ui.guide.complete",
+    "x-webPath": "ui.guide.complete"
+  },
+  "uiGuideCompleted": "已學完",
+  "@uiGuideCompleted": {
+    "description": "Web path: ui.guide.completed",
+    "x-webPath": "ui.guide.completed"
+  },
+  "uiGuideEmpty": "找不到相關教學，試試其他關鍵字。",
+  "@uiGuideEmpty": {
+    "description": "Web path: ui.guide.empty",
+    "x-webPath": "ui.guide.empty"
+  },
+  "uiGuideProgress": "已學",
+  "@uiGuideProgress": {
+    "description": "Web path: ui.guide.progress",
+    "x-webPath": "ui.guide.progress"
+  },
+  "uiGuideNextLesson": "下一課",
+  "@uiGuideNextLesson": {
+    "description": "Web path: ui.guide.nextLesson",
+    "x-webPath": "ui.guide.nextLesson"
+  },
+  "uiGuidePrevLesson": "上一課",
+  "@uiGuidePrevLesson": {
+    "description": "Web path: ui.guide.prevLesson",
+    "x-webPath": "ui.guide.prevLesson"
+  },
+  "uiGuideTopics": "教學目錄",
+  "@uiGuideTopics": {
+    "description": "Web path: ui.guide.topics",
+    "x-webPath": "ui.guide.topics"
+  },
+  "uiGuideWeb": "網頁",
+  "@uiGuideWeb": {
+    "description": "Web path: ui.guide.web",
+    "x-webPath": "ui.guide.web"
+  },
+  "uiGuideApp": "App",
+  "@uiGuideApp": {
+    "description": "Web path: ui.guide.app",
+    "x-webPath": "ui.guide.app"
+  },
+  "uiGuideResult": "確認結果",
+  "@uiGuideResult": {
+    "description": "Web path: ui.guide.result",
+    "x-webPath": "ui.guide.result"
+  },
+  "uiGuideReset": "取消已學",
+  "@uiGuideReset": {
+    "description": "Web path: ui.guide.reset",
+    "x-webPath": "ui.guide.reset"
+  },
+  "uiGuideSteps": "操作步驟",
+  "@uiGuideSteps": {
+    "description": "Web path: ui.guide.steps",
+    "x-webPath": "ui.guide.steps"
+  },
+  "uiGuideClearSearch": "清除搜尋",
+  "@uiGuideClearSearch": {
+    "description": "Web path: ui.guide.clearSearch",
+    "x-webPath": "ui.guide.clearSearch"
+  },
+  "uiGuideGo": "前往功能",
+  "@uiGuideGo": {
+    "description": "Web path: ui.guide.go",
+    "x-webPath": "ui.guide.go",
+    "x-only": "web"
+  },
+  "uiGuideLocal": "學習進度只保存在這台裝置。",
+  "@uiGuideLocal": {
+    "description": "Web path: ui.guide.local",
+    "x-webPath": "ui.guide.local",
+    "x-only": "web"
+  },
+  "uiGuideProgressUnavailable": "目前無法保存教學進度，請稍後再試。",
+  "@uiGuideProgressUnavailable": {
+    "description": "Web path: ui.guide.progressUnavailable",
+    "x-webPath": "ui.guide.progressUnavailable"
   }
 }

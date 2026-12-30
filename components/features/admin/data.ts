@@ -11,7 +11,7 @@ export interface Settings {
   stockAutoUpdateLastRun: number;
   stockAutoUpdateLastSummary: string;
 }
-export interface User { id: string; email: string; displayName: string; createdAt: string | null; googleId: string; isAdmin: boolean; adminRole: string; isSuperAdmin: boolean }
+export interface User { id: string; email: string; displayName: string; createdAt: string | null; googleId: string; appleLinked?: boolean; isAdmin: boolean; adminRole: string; isSuperAdmin: boolean }
 export interface EmailProviders { primary: string; fallback: string; configured: { smtp: boolean; resend: boolean } }
 export interface PushKey { enabled: boolean }
 export interface ServerTime { realNow: number; offsetMs: number; timezone: string; uptimeSeconds: number }

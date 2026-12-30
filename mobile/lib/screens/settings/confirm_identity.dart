@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api/login_api.dart';
 import '../../api_client.dart';
+import '../../apple_auth.dart';
 import '../../brand.dart' show ApIconName;
 import '../../google_auth.dart';
 import '../../l10n.dart';
@@ -16,7 +17,7 @@ import '../entry/login_problem.dart';
 import '../entry/problem_note.dart';
 import '../entry/provider_button.dart';
 
-/// 做危險的事之前先確認是本人：五分鐘內登入過就直接通過，否則請他用 Passkey 或 Google 再確認一次。
+/// 做危險的事之前先確認是本人：五分鐘內登入過就直接通過，否則請他用可用的登入方式再確認一次。
 ///
 /// 通過才回傳 true。取消、失敗或登入成別人都是 false，原因由這裡自己說明。
 /// 要在送出以前呼叫，填好的內容留在原本的頁面上。測試時換掉 [confirmIdentity]。
@@ -55,6 +56,20 @@ class _Way {
   String? get google => user.googleLinked && _config['googleCodeFlow'] == true
       ? _config['googleClientId'] as String?
       : null;
+
+  String? get apple {
+    final id = _config['appleClientId'];
+    return AppleAuth.isSupported &&
+            user.appleLinked &&
+            _config['appleEnabled'] == true &&
+            id is String &&
+            id.isNotEmpty
+        ? id
+        : null;
+  }
+
+  bool get appleWebOnly =>
+      user.appleLinked && _config['appleWebEnabled'] == true && apple == null;
 
   String? get siteKey => _config['turnstileEnabled'] == true
       ? _config['turnstileSiteKey'] as String?
@@ -168,7 +183,9 @@ class _ConfirmState extends State<_Confirm> {
     setState(() {
       _cancelled = null;
       _waitingFor = null;
-      _problem = _explain(error!, how);
+      _problem = how == LoginTrouble.apple && AppleAuth.isUserCancelled(error!)
+          ? null
+          : _explain(error!, how);
       _resetTurnstile();
     });
   }
@@ -194,6 +211,17 @@ class _ConfirmState extends State<_Confirm> {
   void _passkey() => _go(
     LoginTrouble.passkey,
     (renewal, cancelled) => PasskeyAuth.signIn(
+      baseUrl: ApiClient.instance.baseUrl,
+      turnstileToken: _turnstileToken,
+      cancelled: cancelled,
+      renewal: renewal,
+    ),
+  );
+
+  void _apple() => _go(
+    LoginTrouble.apple,
+    (renewal, cancelled) => AppleAuth.signIn(
+      clientId: _way!.apple!,
       baseUrl: ApiClient.instance.baseUrl,
       turnstileToken: _turnstileToken,
       cancelled: cancelled,
@@ -239,7 +267,18 @@ class _ConfirmState extends State<_Confirm> {
             if (way.siteKey case final key?) _turnstile(context, key),
             if (_problem case (final title, final hint))
               ProblemNote(title: title, hint: hint),
-            if (way.passkey || way.google == null)
+            if (way.appleWebOnly && way.google == null && !way.passkey)
+              ProblemNote(
+                title: trKey('uiAppConfirmUnread'),
+                hint: '請到網頁版使用 Apple 登入，再完成這項操作。',
+              ),
+            if (way.apple != null)
+              AppleSignInButton(
+                onPressed: _apple,
+                busy: _waitingFor == LoginTrouble.apple,
+              ),
+            if (way.passkey ||
+                (!way.appleWebOnly && way.apple == null && way.google == null))
               ApButton(
                 label: trKey('settingsAccountReauthConfirm'),
                 large: true,
@@ -253,7 +292,7 @@ class _ConfirmState extends State<_Confirm> {
                 busy: _waitingFor == LoginTrouble.google,
                 onPressed: _google,
               ),
-            if (_waitingFor != null) ...[
+            if (_waitingFor != null && _waitingFor != LoginTrouble.apple) ...[
               Semantics(
                 liveRegion: true,
                 child: Text(

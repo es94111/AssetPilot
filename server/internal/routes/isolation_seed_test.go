@@ -70,7 +70,7 @@ var isoImpersonal = []string{
 	"keyring_control", "keyring_keys", "keyring_rotation_instances", "keyring_rotation_readiness", "keyring_rotation_schedules",
 	"keyring_rotation_settings", "keyring_rotations", "mcp_oauth_client_assertions", "mcp_oauth_clients", "notification_ai_settings",
 	"restic_backup_runs", "restic_backup_settings", "stock_month_close_prices", "system_bootstrap", "system_settings",
-	"web_push_scheduler_locks", "web_push_vapid_config", "exchange_rates_global",
+	"web_push_scheduler_locks", "web_push_vapid_config", "exchange_rates_global", "apple_grant_flights",
 }
 
 type isoColumn struct{ Table, Name, Type string }
@@ -178,7 +178,7 @@ func isoFill(t testing.TB, s *store.Store, owner, user string) {
 	t.Helper()
 	ownData := owner == user
 	personal := []string{"users", "user_settings", "login_sessions", "notification_capture_grants", "passkey_credentials", "account_recovery_codes",
-		"account_recovery_sessions", "api_tokens", "user_photo_keys", "invos_connections"}
+		"account_recovery_sessions", "api_tokens", "user_photo_keys", "invos_connections", "apple_grants"}
 	err := s.InTx(t.Context(), func(tx pgx.Tx) error {
 		if _, err := tx.Exec(t.Context(), "SET LOCAL session_replication_role = replica"); err != nil {
 			return err

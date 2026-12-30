@@ -4,6 +4,7 @@ package publicapi
 import (
 	"net/http"
 
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 )
@@ -15,7 +16,7 @@ type coded struct {
 }
 
 // RegisterRetired 登記只回 410 的端點，群組名稱 retired。
-func RegisterRetired(rt *httpapi.Router, _ *core.Deps) {
+func RegisterRetired(rt *httpapi.Router, d *core.Deps) {
 	for _, pattern := range []string{
 		"POST /api/account/link-line",
 		"DELETE /api/account/settings/line",
@@ -31,8 +32,10 @@ func RegisterRetired(rt *httpapi.Router, _ *core.Deps) {
 	} {
 		rt.API("retired", pattern, lineRetired)
 	}
-	for _, pattern := range []string{"POST /api/auth/apple", "GET /api/auth/apple/state", "POST /api/account/link-apple"} {
-		rt.API("retired", pattern, appleRetired)
+	if d == nil || !config.AppleLogin(d.Env).NativeEnabled() {
+		for _, pattern := range []string{"POST /api/auth/apple", "GET /api/auth/apple/state", "POST /api/account/link-apple"} {
+			rt.API("retired", pattern, appleRetired)
+		}
 	}
 	for _, pattern := range []string{"POST /api/auth/login", "POST /api/auth/register"} {
 		rt.API("retired", pattern, PasswordDisabled)
@@ -44,7 +47,6 @@ func lineRetired(*http.Request) (*httpapi.Response, error) {
 	return noStore(httpapi.JSON(http.StatusGone, coded{"LINE 整合已停止提供", "line_integration_retired"}))
 }
 
-// appleRetired 對應 lib/appleRetirement.ts。解除既有綁定的 unlink-apple 仍可使用。
 func appleRetired(*http.Request) (*httpapi.Response, error) {
 	return noStore(httpapi.JSON(http.StatusGone, coded{"Apple 登入已停止提供，請改用 Google 或 Passkey", "apple_login_retired"}))
 }

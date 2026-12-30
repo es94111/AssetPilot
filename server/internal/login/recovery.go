@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/apitoken"
+	"github.com/es94111/AssetPilot/server/internal/appleauth"
 	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -218,10 +219,14 @@ func (s *Service) recoveryComplete(r *http.Request) (*httpapi.Response, error) {
 	} else if err != nil {
 		return nil, err
 	}
-	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", map[string]any{
+	metadata := map[string]any{
 		"removed_passkey_count": done.passkeys, "revoked_api_token_count": done.tokens, "revoked_ai_connection_count": done.connections,
 		"unlinked_google": done.google, "disabled_webhook_count": done.webhooks, "removed_push_subscription_count": done.pushes,
-	})
+	}
+	if done.apple {
+		metadata["unlinked_apple"] = true
+	}
+	s.auditRecovery(r, recovery.UserID, "recovery_complete", "success", metadata)
 	resp, err := s.signedInAnyway(r, done.user, done.session, &done)
 	if err != nil {
 		return nil, err
@@ -237,7 +242,7 @@ type recovered struct {
 	session auth.Session
 	// 移除的 Passkey、撤銷的 API Token 與 AI 工具連線筆數，只算原本有效的。
 	passkeys, tokens, connections int64
-	google                        bool // 原本有連結 Google
+	google, apple                 bool // 原本有連結的第三方登入
 	webhooks, pushes              int64
 }
 
@@ -247,7 +252,7 @@ var (
 )
 
 // finishRecovery 在同一個交易裡登記新的 Passkey、用掉復原碼，再撤銷原本所有的登入與對外憑證，
-// 並解除 Google 連結、停用 Webhook、刪除推播訂閱。先前拿到帳號的人可能已經換成自己的 Google 帳號、網址和裝置。
+// 並解除 Google 和 Apple 連結、停用 Webhook、刪除推播訂閱。先前拿到帳號的人可能已經換成自己的登入帳號、網址和裝置。
 // 任何一步失敗都全部還原，復原碼可以再試。
 //
 // 一開始就鎖住使用者，發出憑證的端點會用 auth.HoldUser 等這把鎖，不會有新的憑證逃過撤銷。
@@ -311,6 +316,16 @@ func (s *Service) finishRecovery(ctx context.Context, tx pgx.Tx, session dbq.Log
 			return out, err
 		}
 		out.user.GoogleID = nil // 回應要顯示解除後的狀態
+	}
+	if id := out.user.AppleID; id != nil && *id != "" {
+		if err := q.LoginUnlinkApple(ctx, session.UserID); err != nil {
+			return out, err
+		}
+		out.apple = true
+		out.user.AppleID = nil
+	}
+	if err := appleauth.QueueRevocation(ctx, tx, session.UserID, now); err != nil {
+		return out, err
 	}
 	if out.webhooks, err = webhooks.DisableAll(ctx, tx, session.UserID, now); err != nil {
 		return out, err

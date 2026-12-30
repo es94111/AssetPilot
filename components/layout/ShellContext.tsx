@@ -6,7 +6,7 @@ import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import type { SkyName } from '@/lib/generated/design';
 import type { TransactionFormInitial } from '@/components/features/transactions/form/types';
 
-export type ShellPanel = 'search' | 'todo' | 'readOnly' | 'quickNav' | 'unsent' | null;
+export type ShellPanel = 'search' | 'todo' | 'readOnly' | 'quickNav' | 'unsent' | 'guide' | null;
 
 type ShellValue = {
   panel: ShellPanel;

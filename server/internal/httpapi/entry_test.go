@@ -2,6 +2,11 @@ package httpapi
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
 	"io"
 	"log/slog"
 	"net/http"
@@ -325,7 +330,7 @@ func TestEntryListsMatchProxy(t *testing.T) {
 		return out
 	}
 	for name, c := range map[string][2][]string{
-		"PUBLIC_PATHS":       {append(list("PUBLIC_PATHS"), "/api/app/notification-capture/parse"), keys(publicPaths)},
+		"PUBLIC_PATHS":       {append(list("PUBLIC_PATHS"), "/api/app/notification-capture/parse", "/api/auth/apple/start", "/api/auth/apple/callback"), keys(publicPaths)},
 		"PUBLIC_PREFIXES":    {append(list("PUBLIC_PREFIXES"), list("API_TOKEN_PREFIXES")...), publicPrefixes},
 		"SKIP_PREFIXES":      {append(list("SKIP_PREFIXES"), list("PWA_STATIC_PREFIXES")...), staticPrefixes},
 		"PWA_STATIC_PATHS":   {list("PWA_STATIC_PATHS"), keys(staticPaths)},
@@ -342,5 +347,62 @@ func TestEntryListsMatchProxy(t *testing.T) {
 	matcher := `'/((?!` + strings.ReplaceAll(strings.ReplaceAll(strings.Join(unproxiedPrefixes, "|"), "/_next/", "_next/"), "|/", "|")[1:] + `).*)'`
 	if !strings.Contains(string(b), strings.Replace(matcher, "favicon.ico", `favicon\\.ico`, 1)) {
 		t.Errorf("matcher 不同：%s", matcher)
+	}
+}
+
+func TestEntryLimitsOnlyEnabledAppleCapabilities(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const appleNative = "/api/auth/apple"
+	const appleWeb = "/api/auth/apple/start"
+	const appleCallback = "/api/auth/apple/callback"
+	const google = "/api/auth/google"
+
+	for _, mode := range []string{"disabled", "native", "web", "both"} {
+		t.Run(mode, func(t *testing.T) {
+			env := map[string]string{
+				"APPLE_TEAM_ID": "test-team", "APPLE_KEY_ID": "test-key",
+				"APPLE_PRIVATE_KEY":          string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: encoded})),
+				"APPLE_GRANT_ENCRYPTION_KEY": strings.Repeat("ab", 32),
+			}
+			native, web := mode == "native" || mode == "both", mode == "web" || mode == "both"
+			if native {
+				env["APPLE_CLIENT_ID"] = "com.example.assetpilot"
+			}
+			if web {
+				env["APPLE_WEB_CLIENT_ID"] = "com.example.assetpilot.web"
+				env["APPLE_WEB_REDIRECT_URI"] = "https://a.example" + appleCallback
+			}
+			e := newEntry(t, env)
+			for range 20 {
+				for _, path := range []string{google, appleNative, appleWeb} {
+					// 原生與 Web 在同時啟用時共用 Apple 額度。
+					if mode == "both" && path == appleWeb {
+						continue
+					}
+					if w := e.do("POST", path); w.Code != http.StatusOK {
+						t.Fatalf("%s 提前擋下：%d %s", path, w.Code, w.Body)
+					}
+				}
+			}
+			for _, check := range []struct {
+				path    string
+				limited bool
+			}{
+				{google, true}, {appleNative, native}, {appleWeb, web}, {appleCallback, web},
+				{"/api/auth/apple/state", native}, {"/api/account/link-apple", native},
+				{"/api/account/link-apple/start", web},
+			} {
+				if w := e.do("POST", check.path, "Cookie", "authToken=x", "Origin", "https://a.example"); (w.Code == http.StatusTooManyRequests) != check.limited {
+					t.Errorf("%s 限制應為 %t，得到 %d %s", check.path, check.limited, w.Code, w.Body)
+				}
+			}
+		})
 	}
 }

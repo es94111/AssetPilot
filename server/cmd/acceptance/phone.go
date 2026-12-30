@@ -354,6 +354,9 @@ var expected = [][2]string{
 	{"定期定額清單", "[1]/stopReason"},
 	{"定期定額清單", "[1]/stopSince"},
 	{"帳本清單", "[1]/createdAt"}, // v6.19.0 的個人帳本沒有記錄建立時間，App 不使用這個欄位
+	// 新版管理頁用 appleLinked 標示這兩個測試帳號是否連結 Apple。
+	{"管理：使用者", "[1]/appleLinked"},
+	{"管理：使用者", "[2]/appleLinked"},
 	// 外幣帳戶的期初餘額保留兩位小數，v6 會變成整數。
 	{"新增美元帳戶", "/initialBalance"},
 	{"帳戶清單", "[3]/initialBalance"}, {"帳戶清單", "[3]/initial_balance"}, {"帳戶清單", "[3]/balance"}, {"帳戶清單", "[3]/twdAccumulated"},

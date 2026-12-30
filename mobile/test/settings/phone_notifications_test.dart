@@ -85,13 +85,13 @@ void main() {
   testWidgets('網站沒有開放時沒有開關，舊版伺服器也一樣', (tester) async {
     server.pushSite = {'android': false, 'ios': true, 'firebase': null};
     await openPage(tester, const PhoneNotificationsScreen());
-    expect(has('這個網站沒有開放這支手機的通知'), findsOneWidget);
+    expect(has('目前無法在這支手機開啟推播'), findsOneWidget);
     expect(find.text(phoneSwitch), findsNothing);
     expect(find.text('帳單到期'), findsOneWidget);
 
     server.refused['GET /api/push/device'] = (404, {'error': 'Not found'});
     await openPage(tester, const PhoneNotificationsScreen());
-    expect(has('這個網站沒有開放這支手機的通知'), findsOneWidget);
+    expect(has('目前無法在這支手機開啟推播'), findsOneWidget);
     expect(find.text('讀不到通知的狀態'), findsNothing);
 
     server.refused['GET /api/push/device'] = (500, {'error': '內部錯誤'});

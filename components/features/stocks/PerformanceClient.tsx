@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { SelectField } from '@/components/ui/Field';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { PerformanceFilters } from './performance/Filters';
-import { Breakdown, Flows, Rates, Trend, Verdict } from './performance/Report';
+import { Breakdown, Flows, Rates, Trend, Verdict } from './performance/ReportSections';
 import { asReport, readRange, type Range } from './performance/report';
 import { InvestPage } from './shared/InvestPage';
 import { Menu } from './shared/Menu';

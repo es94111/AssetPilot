@@ -11,6 +11,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/access"
 	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
@@ -164,7 +165,17 @@ func googleIssued(info map[string]any, now time.Time) bool {
 // unlink 解除綁定。field 是成功時的欄位名稱，新舊網址不同。
 func (s *Service) unlink(method login.Method, missing, field string) access.Handler {
 	return func(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-		result, err := login.From(s.d).RemoveAccountLoginMethod(r.Context(), id.ActorID, method)
+		var result login.Removal
+		var err error
+		cfg := config.AppleLogin(s.d.Env)
+		if method == login.Apple && (cfg.NativeEnabled() || cfg.WebEnabled()) {
+			if err := login.From(s.d).RequireReauth(r, id, jsin.Read(r.Body, maxBody)); err != nil {
+				return nil, err
+			}
+			result, err = login.From(s.d).RemoveAppleForSession(r.Context(), id)
+		} else {
+			result, err = login.From(s.d).RemoveAccountLoginMethod(r.Context(), id.ActorID, method)
+		}
 		switch {
 		case err != nil:
 			return nil, err

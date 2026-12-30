@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/appleauth"
 	"github.com/es94111/AssetPilot/server/internal/backup"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
@@ -67,6 +68,7 @@ func New(d *core.Deps, o Options) *Scheduler {
 			name: "keyring-heartbeat", every: keyrotation.HeartbeatInterval, atStart: true, limit: time.Minute, run: rotation.Heartbeat,
 		})
 	}
+	s.jobs = append(s.jobs, job{name: "apple-grant-revocation", every: time.Minute, atStart: true, limit: time.Minute, run: appleauth.From(d).RetryRevocations})
 	add := func(name string, j job) {
 		if config.GoRuns(d.Env, name) {
 			j.name = name

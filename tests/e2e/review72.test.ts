@@ -224,19 +224,19 @@ test('資料包與整站備份：太大的不上傳，傳到一半斷線說沒�
     });
   }
   await page.goto('/settings/export');
-  const bundle = page.getByRole('region', { name: '換伺服器，或自己留一份' });
+  const bundle = page.getByRole('region', { name: '備份我的資料' });
   await bundle.getByRole('button', { name: '下載我的資料' }).click();
-  await expect(bundle.getByText('有 2 張照片現在讀不到，沒有放進檔案裡')).toBeVisible();
+  await expect(bundle.getByText('有 2 張照片暫時讀不到，沒有放進備份檔。請稍後再下載一次。')).toBeVisible();
 
   const restore = async () => {
     await bundle.locator('input[type=file]').setInputFiles({ name: '我的.zip', mimeType: 'application/zip', buffer: Buffer.from('PK') });
     await page.getByRole('dialog').getByRole('button', { name: '補回資料' }).click();
   };
   await restore();
-  await expect(bundle.getByRole('alert')).toContainText('檔案還沒傳完就斷線了，什麼都沒有補回');
+  await expect(bundle.getByRole('alert')).toContainText('檔案還沒傳完就斷線了，沒有補回任何資料。');
   answer = 'big';
   await restore();
-  await expect(bundle.getByRole('alert')).toContainText('這個檔案太大，伺服器不收');
+  await expect(bundle.getByRole('alert')).toContainText('檔案超過上傳限制。補回資料的檔案上限為 200 MB。');
   expect(sent).toBe(2);
 
   // 填好的密語留著，可以直接再按一次。
@@ -269,7 +269,7 @@ test('還原、Restic 與個人資料包逾時（504）：都說不確定，並�
   await restic.getByRole('button', { name: '儲存備份條件' }).click();
   await expect(restic.getByText('已儲存備份條件。')).toBeVisible();
 
-  const bundle = page.getByRole('region', { name: '換伺服器，或自己留一份' });
+  const bundle = page.getByRole('region', { name: '備份我的資料' });
   await bundle.locator('input[type=file]').setInputFiles({ name: '我的.zip', mimeType: 'application/zip', buffer: Buffer.from('PK') });
   await page.getByRole('dialog').getByRole('button', { name: '補回資料' }).click();
   await expect(bundle.getByRole('alert')).toContainText('不確定有沒有補完');

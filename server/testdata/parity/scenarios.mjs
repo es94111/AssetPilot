@@ -97,8 +97,8 @@ group('createSystemUpdateApp', 'POST', '/api/system/update-app', {
   invalid: { body: { version: [] }, status: 501 },
 });
 
-// Keep retired login, Apple and LINE checks with identity. They do not need the core
-// ledger fixtures. Both suites must stay below the per-IP request budget.
+// Keep retired login and LINE checks, and the disabled Apple configuration, with identity.
+// Neither group needs the core ledger fixtures. Both suites stay below the per-IP request budget.
 const accounts = [];
 const authGroup = addGroup.bind(null, accounts);
 for (const [operation, method, path, body] of [
@@ -294,6 +294,8 @@ const additions = [
   [/^\/api\/(v1\/)?invoices$/, ['/invoices/*/ignored', '/counts/pending']],
   [/^\/api\/(v1\/)?invoices\/[^/]+$/, ['/ignored']],
   [/^\/api\/database\/restic$/, ['/secretsSealed']],
+  [/^\/api\/admin\/users$/, ['/*/appleLinked']],
+  [/^\/api\/admin\/users\/[^/]+$/, ['/appleLinked']],
 ];
 
 // 刻意改變算法的金額，見 PARITY.md。年度月表的資產（0）與負債（2）和首頁的總資產相同，內容由 internal/consistency 核對。

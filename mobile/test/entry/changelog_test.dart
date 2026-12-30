@@ -58,6 +58,8 @@ void installed(String version) => PackageInfo.setMockInitialValues(
   buildSignature: '',
 );
 
+const updateSource = '請回到原本安裝 AssetPilot 的地方查看更新。';
+
 void main() {
   Future<void> open(
     WidgetTester tester, {
@@ -88,17 +90,16 @@ void main() {
     await open(tester);
     expect(find.text('目前版本 v7.0.1'), findsOneWidget);
     expect(find.text('已是最新版本'), findsOneWidget);
-    expect(find.text('到 Google Play 更新'), findsNothing);
+    expect(find.textContaining(updateSource), findsNothing);
     expect(
       tester.getTopLeft(find.text('修正預填日期、預算與重複記帳')).dy,
       lessThan(tester.getTopLeft(find.text('伺服器改寫，更快、更省資源')).dy),
     );
   });
 
-  testWidgets('有新版時說去哪裡更新，按下去打開商店', (tester) async {
+  testWidgets('Android 有新版時引導回原安裝來源', (tester) async {
     installed('7.0.1');
     await signIn(tester, changelog: realNotes(newer: [release('7.1.0')]));
-    final opened = catchLinks(tester);
     await open(tester);
     expect(find.text('有新版本 v7.1.0 可更新'), findsOneWidget);
     expect(find.text('新版本改了什麼'), findsOneWidget);
@@ -110,19 +111,17 @@ void main() {
       tester.getTopLeft(find.text('多了 B')).dy,
       lessThan(tester.getTopLeft(find.text('修好了 A')).dy),
     );
-    await tester.tap(find.text('到 Google Play 更新'));
-    await tester.pumpAndSettle();
-    expect(
-      opened.single,
-      'https://play.google.com/store/apps/details?id=com.assetpilot.assetpilot',
-    );
+    expect(find.textContaining(updateSource), findsOneWidget);
+    expect(find.textContaining('Google Play'), findsNothing);
   });
 
-  testWidgets('iPhone 沒有 Google Play 按鈕，說從安裝的地方更新', (tester) async {
+  testWidgets('iPhone 有新版時引導回原安裝來源', (tester) async {
     installed('7.0.1');
     await signIn(tester, changelog: realNotes(newer: [release('7.1.0')]));
     await open(tester, platform: TargetPlatform.iOS);
-    expect(find.textContaining('TestFlight 或 App Store'), findsOneWidget);
+    expect(find.textContaining(updateSource), findsOneWidget);
+    expect(find.textContaining('App Store'), findsNothing);
+    expect(find.textContaining('TestFlight'), findsNothing);
     expect(find.textContaining('Google Play'), findsNothing);
   });
 
@@ -134,7 +133,7 @@ void main() {
     );
     await open(tester);
     expect(find.text('已是最新版本'), findsOneWidget);
-    expect(find.text('到 Google Play 更新'), findsNothing);
+    expect(find.textContaining(updateSource), findsNothing);
     expect(find.text('v7.2.0 · 2026/12/25 · 只更新伺服器和網頁'), findsOneWidget);
   });
 

@@ -4,6 +4,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
 
+test.use({ serviceWorkers: 'allow' }); // 瀏覽器推播要靠它
+
 const KEY = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
 
 /** 假的瀏覽器推播。permission 是現在的權限，answer 是按下允許視窗的結果。 */

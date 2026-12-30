@@ -90,7 +90,7 @@ test('going back after signing out does not show the previous data', async ({ au
   await signOut(page);
   for (let step = 0; step < 2; step++) {
     await page.goBack();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login(\?returnTo=%2Fsettings%2Faccount)?$/); // 登出是在帳號設定按的
     await expect(page.getByText('7,654')).toHaveCount(0);
     await expect(page.getByText(testUser.email)).toHaveCount(0);
   }

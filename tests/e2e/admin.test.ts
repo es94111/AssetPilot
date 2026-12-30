@@ -311,6 +311,7 @@ test('clearing stops when someone else has just changed how long records are kep
   await expect(dialog.getByRole('alert')).toContainText('保留時間剛剛改成「30 天」');
   expect(purged).toBe(0);
   await dialog.getByRole('button', { name: '取消' }).click();
+  await expect(dialog).toHaveCount(0);
 
   await ask.click();
   await expect(dialog).toContainText('刪掉超過 30 天');

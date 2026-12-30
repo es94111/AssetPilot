@@ -29,8 +29,6 @@
 .stop text { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--text); }
 .stop[data-past] circle { fill: var(--text); stroke: var(--surface); }
 .stop[data-past] text { fill: var(--surface); }
-.stop path { fill: none; stroke: var(--surface); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.label { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--sky-text); }
 .mail rect { fill: var(--plane-body); stroke: var(--plane-line); stroke-width: 1.2; }
 .mail path { fill: none; stroke: var(--plane-line); stroke-width: 1.2; stroke-linecap: round; }
 /* 高對比模式：系統不會替 SVG 換色，把用到的顏色改成系統色就好。 */

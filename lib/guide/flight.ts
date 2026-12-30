@@ -1,13 +1,11 @@
 /** 天空裡的航線：飛機停在現在這一步，走過的是實線，還沒到的是點線。 */
 import { Cue } from './draft';
-import type { Flight, Scene, Stop, Track } from './types';
+import type { Flight, Stop, Track } from './types';
 
 type Point = { x: number; y: number };
 
 /** 課程飛一站要多久 */
 export const LEG = 640;
-/** 引導卡先讓人看清楚原本的樣子，飛機才起飛 */
-export const TAKEOFF = 900;
 
 const round = (n: number, unit = 10) => Math.round(n * unit) / unit;
 const bend = (a: number, b: number, t: number) => a + (b - a) * (3 * t * t - 2 * t * t * t);
@@ -76,52 +74,4 @@ export function lessonFlight(starts: number[], mail: number | undefined): Flight
     legs: starts.map((start, i) => ({ start, from: i || 1, to: i + 1 })),
     ms: LEG, solid: [[0, n + 1]], stops, mail: letter && track(letter),
   });
-}
-
-/** 起步清單：四件事是四個停靠點，做完一件往前飛一站。停在兩站中間，才不會蓋住站。 */
-function listFlight(done: number, stay: boolean): Flight {
-  const arrive = TAKEOFF + LEG - 300, runway = { x: 30, y: 39 };
-  const spots = [{ x: 88, y: 32.5 }, { x: 148, y: 27 }, { x: 208, y: 21.5 }, { x: 268, y: 17.5 }];
-  const stops = spots.map((spot, i): Stop => {
-    const now = i === done && !stay;
-    return {
-      ...spot,
-      ahead: track(i < done ? lamp(0) : now ? lamp(1).to(arrive, 160, 0) : lamp(1)),
-      past: track(i < done ? lamp(1) : now ? lamp(0).to(arrive, 160, 1) : lamp(0)),
-    };
-  });
-  return fly({
-    knots: [runway, { x: 118, y: 30 }, { x: 178, y: 24 }, { x: 238, y: 19 }, { x: 300, y: 16 }, { x: 340, y: 13 }],
-    legs: [{ start: TAKEOFF, from: done, to: stay ? done : done + 1 }],
-    ms: LEG + 160, solid: [[0, 5]], stops,
-  });
-}
-
-/** 好久不見：上次記到的地方和今天之間沒有紀錄，留著點線；今天以後再接上實線。 */
-function gapFlight([then, today]: [string, string]): Flight {
-  const knots = [{ x: -16, y: 34 }, { x: 78, y: 30 }, { x: 210, y: 24 }, { x: 268, y: 20 }, { x: 336, y: 14 }], arrive = TAKEOFF + 700;
-  return fly({
-    knots,
-    legs: [{ start: TAKEOFF, from: 1.16, to: 3 }],
-    ms: 1300, solid: [[0, 1], [2, 4]],
-    stops: [
-      { ...knots[1], label: then, ahead: track(lamp(0)), past: track(lamp(1)) },
-      { ...knots[2], label: today, ahead: track(lamp(1).to(arrive, 160, 0)), past: track(lamp(0).to(arrive, 160, 1)) },
-    ],
-  });
-}
-
-/** 從左邊飛進來停在中間，可以帶著信。 */
-const cruiseFlight = (mail: boolean): Flight => fly({
-  knots: [{ x: -24, y: 40 }, { x: 160, y: 27 }, { x: 344, y: 16 }],
-  legs: [{ start: 0, from: 0, to: 1.1 }],
-  ms: 1100, solid: [[0, 2]], stops: [], mail: mail ? track(lamp(1).to(1400, 260, 0)) : undefined,
-});
-
-/** done 是起步清單已經完成幾件。 */
-export function cardFlight(scene: Scene, done: number): Flight {
-  if (scene.flight === 'list') return listFlight(done, scene.stay === true);
-  if (scene.flight === 'cruise') return cruiseFlight(scene.mail !== undefined);
-  if (scene.flight) return gapFlight(scene.flight.gap);
-  throw new Error('引導卡要寫 flight');
 }

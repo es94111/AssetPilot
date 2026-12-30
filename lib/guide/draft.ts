@@ -54,20 +54,7 @@ const NARROW: Record<string, number> = {
   n: 544, o: 556, p: 563, q: 563, r: 376, s: 493, t: 374, u: 541, v: 504, w: 761, x: 516, y: 489, z: 455,
 };
 export const advance = (c: string) => (c >= '0' && c <= '9' ? DIGIT : NARROW[c] ?? 1000) / 1000;
-/** 整串都是 {名稱}：引導卡用，執行時才填使用者自己的金額與名稱。 */
-const SLOT = /^\{(\w+)\}$/;
-export const isSlot = (text: string) => SLOT.test(text);
-/** 還沒填的先留 5 個字寬，放得下「−1,234,567」。 */
-export const measure = (text: string, size: number) => (isSlot(text) ? 5 : [...text].reduce((sum, c) => sum + advance(c), 0)) * size;
-
-/** 播放器畫字以前先填好。放不下時截斷，加上「…」。 */
-export function fillIn(text: string, values: Record<string, string>, size: number, max = Infinity) {
-  const slot = SLOT.exec(text), value = slot ? values[slot[1]] ?? '' : text;
-  if (!slot || measure(value, size) <= max) return value;
-  let short = [...value];
-  while (short.length && measure(short.join('') + '…', size) > max) short = short.slice(0, -1);
-  return short.join('') + '…';
-}
+export const measure = (text: string, size: number) => [...text].reduce((sum, c) => sum + advance(c), 0) * size;
 
 /** 放不下就停下來，不會等到畫面上才發現字被切掉。 */
 export function fit(what: string, width: number, room: number) {
@@ -103,7 +90,6 @@ export function words(parts: Draft[], first: string, look: { x: number; cy: numb
   const put = (t: string, visible: number) => {
     fit(t, measure(t, size), room);
     const part = seen(text(x, cy, t, size, bold, tone, end), visible);
-    if (isSlot(t)) part.max = Math.floor(room);
     parts.push(part);
     return part;
   };

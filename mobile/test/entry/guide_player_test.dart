@@ -217,7 +217,6 @@ void main() {
       }
     }
     expect(broken, isEmpty);
-    expect(files.length, greaterThan(60));
-    expect(guideLessons, isNotEmpty);
+    expect(files, unorderedEquals([for (final lesson in guideLessons) lesson.id]));
   });
 }

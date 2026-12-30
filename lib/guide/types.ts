@@ -17,8 +17,8 @@ interface Motion {
 export type Part = Motion & (
   | { k: 'g'; parts: Part[] }
   | { k: 'box'; x: number; y: number; w: number; h: number; r: number; fill?: string; line?: string }
-  /** y 是文字的基線。t 是 {名稱} 時由播放器填上使用者自己的內容，放不下就截到 max。 */
-  | { k: 'text'; x: number; y: number; t: string; size: number; bold: number; tone: string; end?: 'middle' | 'end'; max?: number }
+  /** y 是文字的基線 */
+  | { k: 'text'; x: number; y: number; t: string; size: number; bold: number; tone: string; end?: 'middle' | 'end' }
   | { k: 'icon'; x: number; y: number; size: number; name: string; tone: string }
   /** pts 是 [x, y, x, y…]，p 是畫到哪裡 [t, 0～1] */
   | { k: 'path'; pts: number[]; tone: string; width: number; dots?: boolean; p?: Track }
@@ -27,10 +27,8 @@ export type Part = Motion & (
 export interface Stop {
   x: number;
   y: number;
-  /** 圈裡的字。沒有就是空心圈，走過後打勾。 */
-  n?: string;
-  /** 圈下面的字，也可以是 {名稱} */
-  label?: string;
+  /** 圈裡的字 */
+  n: string;
   /** 還沒到的空心圈，透明度 */
   ahead: Track;
   /** 走過的實心圈，透明度 */
@@ -42,7 +40,7 @@ export interface Flight {
   at: Track;
   /** 整條路線，畫成點線 */
   pts: number[];
-  /** 飛過的實線。中斷過的航線有兩段。 */
+  /** 飛過的實線 */
   trails: { pts: number[]; p: Track }[];
   stops: Stop[];
   /** 飛機後面的信，透明度 */
@@ -70,14 +68,10 @@ export type Item = {
 } & Record<string, unknown>;
 
 export interface Scene {
-  /** 課程的每個畫面都有標題，寫真的畫面叫什麼。引導卡沒有。 */
-  views: { title?: string; items: Item[] }[];
+  /** 每個畫面都有標題，寫真的畫面叫什麼。 */
+  views: { title: string; items: Item[] }[];
   /** 每一步依序做的動作，例如 "tap save"，見 stage.ts 的 verbs。 */
   steps: string[][];
   /** 飛往第幾步的途中帶著一封信（從 0 算）。0 是一開場就帶著。 */
   mail?: number;
-  /** 只有引導卡要寫：list 是起步清單，cruise 是直接飛進來，gap 是中斷過的航線。 */
-  flight?: 'list' | 'cruise' | { gap: [string, string] };
-  /** 起步清單還沒完成任何一件，飛機留在跑道 */
-  stay?: boolean;
 }

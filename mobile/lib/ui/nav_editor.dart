@@ -60,13 +60,9 @@ ApDestination apDestination(String id) => switch (id) {
 Future<MobileNavigationPreference?> apEditNavigation(
   BuildContext context,
   MobileNavigationPreference current,
-) => showModalBottomSheet<MobileNavigationPreference>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: false,
-  builder: (_) => KeepOpen(child: _NavEditor(current)),
+) => apOpenSheet<MobileNavigationPreference>(
+  context,
+  (_) => KeepOpen(child: _NavEditor(current)),
 );
 
 class _NavEditor extends StatefulWidget {

@@ -69,16 +69,12 @@ Future<num?> pickAmount(
   String? note,
   List<AmountHint> hints = const [],
   Future<String?> Function(num value)? onSave,
-}) => showModalBottomSheet<num>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: false,
+}) => apOpenSheet<num>(
+  context,
   // 存到一半時不能往下拉掉，不然看不到有沒有存好。
-  enableDrag: onSave == null,
-  isDismissible: onSave == null,
-  builder: (_) => _AmountSheet(
+  drag: onSave == null,
+  dismissible: onSave == null,
+  (_) => _AmountSheet(
     title: title,
     value: value,
     currency: currency,

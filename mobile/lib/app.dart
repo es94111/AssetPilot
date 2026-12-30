@@ -40,6 +40,7 @@ import 'theme.dart';
 import 'ui/feedback.dart';
 import 'ui/nav_bar.dart';
 import 'ui/nav_editor.dart';
+import 'ui/page_transitions.dart';
 import 'ui/platform.dart';
 import 'ui/preferences.dart';
 import 'ui/scaffold.dart';
@@ -169,7 +170,7 @@ class _AssetPilotAppState extends State<AssetPilotApp>
         // widget.onUnknownRoute 做 null check 而崩潰
         // （ASSETPILOT-APP-2: Null check operator used on a null value）。
         // 這裡統一導回主畫面，安全忽略未知路由。
-        onUnknownRoute: (settings) => MaterialPageRoute(
+        onUnknownRoute: (settings) => ApPageRoute(
           builder: (_) => RootGate(),
           settings: RouteSettings(name: '/'),
         ),
@@ -190,16 +191,17 @@ class _RootGateState extends State<RootGate> {
   bool _showSplash = true;
 
   @override
-  Widget build(BuildContext context) {
-    if (_showSplash) {
-      return SplashScreen(
-        onDone: () {
-          if (mounted) setState(() => _showSplash = false);
-        },
-      );
-    }
-    return const AuthGate();
-  }
+  Widget build(BuildContext context) => ApFadeAway(
+    // 沒登入時，登入頁的第一格就長得和啟動畫面一樣，自己把標誌讓上去。
+    fades: _showSplash && ApiClient.instance.isLoggedIn,
+    child: _showSplash
+        ? SplashScreen(
+            onDone: () {
+              if (mounted) setState(() => _showSplash = false);
+            },
+          )
+        : const AuthGate(),
+  );
 }
 
 /// 依登入狀態切換登入頁／主畫面。
@@ -240,10 +242,13 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_loggedIn) return HomeShell(onLoggedOut: () {});
-    return LoginScreen(onLoggedIn: () {});
-  }
+  Widget build(BuildContext context) => ApFadeAway(
+    // 登入頁淡掉露出首頁。登出相反：帳目馬上收掉，不留在畫面上慢慢淡掉。
+    fades: !_loggedIn,
+    child: _loggedIn
+        ? HomeShell(onLoggedOut: () {})
+        : LoginScreen(onLoggedIn: () {}),
+  );
 }
 
 /// 登入後的主畫面：帳本、深層連結、離線草稿，以及導覽外框 [ApShell]。
@@ -374,7 +379,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final visible = ApShell.visibleIds(context, _navigation.destinationIds);
     if (visible.contains(id)) return setState(() => _section = id);
     _sectionNavigators['more']!.currentState?.push<void>(
-      MaterialPageRoute(builder: (_) => _destinationPage(id)),
+      ApPageRoute(builder: (_) => _destinationPage(id)),
     );
   }
 
@@ -564,7 +569,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   /// 打開連結的畫面，回傳它關掉時的結果。
   Future<T?> _pushForm<T>(Uri uri, Widget page) {
-    final route = MaterialPageRoute<T>(builder: (_) => page);
+    final route = ApPageRoute<T>(fullscreenDialog: true, builder: (_) => page);
     _forms
       ..removeWhere((_, form) => !form.isActive)
       ..[uri] = route;
@@ -585,7 +590,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _ => _destinationPage(target!),
     };
     final replace = _noticeRoute?.isCurrent ?? false;
-    final route = MaterialPageRoute<void>(builder: (_) => page);
+    final route = ApPageRoute<void>(builder: (_) => page);
     _noticeRoute = route;
     final navigator = Navigator.of(context);
     unawaited(
@@ -713,7 +718,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       return;
     }
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      ApPageRoute(
         fullscreenDialog: true,
         builder: (_) => TransactionFormScreen(
           initialType: (type ?? ApAddType.expense).name,
@@ -737,6 +742,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       wrap: (title) => LedgerTitle(child: title),
       child: ApShell(
         selected: _section,
+        epoch: _homeEpoch,
         pinned: _navigation.destinationIds,
         navigators: _sectionNavigators,
         pageBuilder: _destinationPage,

@@ -129,7 +129,10 @@ class _InfoBoardScreenState extends State<InfoBoardScreen> {
         actionLabel: able ? trKey('uiHomeWelcomeAdd') : null,
         onAction: () => unawaited(
           Navigator.of(context, rootNavigator: true).push<bool>(
-            MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
+            ApPageRoute(
+              fullscreenDialog: true,
+              builder: (_) => const TransactionFormScreen(),
+            ),
           ),
         ),
       ),

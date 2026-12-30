@@ -30,7 +30,7 @@ class _GoalsPageState extends State<GoalsPage> {
   Future<void> _push(Widget screen, {bool dialog = false}) async {
     final message = await Navigator.of(context, rootNavigator: dialog)
         .push<String>(
-          MaterialPageRoute(fullscreenDialog: dialog, builder: (_) => screen),
+          ApPageRoute(fullscreenDialog: dialog, builder: (_) => screen),
         );
     if (message == null || !mounted) return;
     apToast(context, message);

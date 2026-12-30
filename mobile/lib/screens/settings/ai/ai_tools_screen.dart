@@ -70,7 +70,7 @@ class _AiToolsScreenState extends State<AiToolsScreen>
 
   Future<void> _add() async {
     final secret = await Navigator.of(context).push(
-      MaterialPageRoute<String>(
+      ApPageRoute<String>(
         builder: (_) => CredentialForm(once: _once, feed: _credentials),
       ),
     );
@@ -87,7 +87,7 @@ class _AiToolsScreenState extends State<AiToolsScreen>
 
   void _open(AiLink link) => unawaited(
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      ApPageRoute<void>(
         builder: (_) => AiLinkScreen(
           link: link,
           connections: _connections,

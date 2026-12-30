@@ -91,7 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// 打開下一頁，回來時重讀，右邊的值才會是新的。
   Future<void> _push(Widget page) async {
     await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => page));
+        .push(ApPageRoute<void>(builder: (_) => page));
     if (mounted) unawaited(_load());
   }
 

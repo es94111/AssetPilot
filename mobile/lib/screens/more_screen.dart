@@ -94,7 +94,7 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   void _push(Widget page) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+      Navigator.of(context).push(ApPageRoute<void>(builder: (_) => page));
 
   Future<void> _logOut() async {
     await confirmLogOut(

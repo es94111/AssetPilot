@@ -57,7 +57,7 @@ class _LinkedToState extends State<LinkedTo> {
   Future<void> _open() async {
     final invoice = widget.invoice;
     await Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => TransactionDetailScreen(
           transaction:
               _expense ??

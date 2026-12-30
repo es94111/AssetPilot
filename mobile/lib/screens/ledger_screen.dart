@@ -183,7 +183,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   void _open(LedgerOption ledger, bool wide) {
     if (wide) return setState(() => _viewing = ledger.id);
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      ApPageRoute<void>(
         builder: (pageContext) => KeepOpen(
           child: ListenableBuilder(
             listenable: _changes,

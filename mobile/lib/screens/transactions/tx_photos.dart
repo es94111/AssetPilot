@@ -102,7 +102,7 @@ class _TxPhotosState extends State<TxPhotos> {
   }
 
   void _open(int index) => Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<void>(
+    ApPageRoute<void>(
       fullscreenDialog: true,
       builder: (_) => _PhotoViewer(
         transactionId: widget.transactionId,

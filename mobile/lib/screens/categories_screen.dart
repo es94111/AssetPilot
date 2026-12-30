@@ -67,7 +67,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   Future<T?> _push<T>(Widget page) => Navigator.of(
     context,
     rootNavigator: true,
-  ).push<T>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => page));
+  ).push<T>(ApPageRoute(fullscreenDialog: true, builder: (_) => page));
 
   Future<void> _openForm({Category? existing, String parentId = ''}) async {
     final all = _source.data;
@@ -118,7 +118,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   void _seeTransactions(Category category) {
     final year = LedgerClock.today().year;
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      ApPageRoute<void>(
         builder: (_) => TransactionsScreen(
           initialFilter: TxFilter(
             from: DateTime(year),

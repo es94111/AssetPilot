@@ -300,7 +300,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
     }
     // 蓋住底部導覽，明細的按鈕才放得下。
     Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => TransactionDetailScreen(
           transaction: tx,
           refs: _refs,
@@ -536,12 +536,12 @@ class _TransactionsScreenState extends State<TransactionsScreen>
 
   void _openCalendar() => unawaited(
     Navigator.of(context)
-        .push<void>(MaterialPageRoute(builder: (_) => const CalendarScreen())),
+        .push<void>(ApPageRoute(builder: (_) => const CalendarScreen())),
   );
 
   void _add() => unawaited(
     Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
+      ApPageRoute(
         fullscreenDialog: true,
         builder: (_) => const TransactionFormScreen(),
       ),
@@ -562,7 +562,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
               ? null
               : () => unawaited(
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    ApPageRoute<void>(
                       builder: (_) => const TransferScreen(),
                     ),
                   ),

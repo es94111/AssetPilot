@@ -69,7 +69,7 @@ class _TagsScreenState extends State<TagsScreen> {
     if (all == null || ApiClient.instance.activeLedgerReadOnly) return;
     final result = await Navigator.of(context, rootNavigator: true)
         .push<Object>(
-          MaterialPageRoute(
+          ApPageRoute(
             fullscreenDialog: true,
             builder: (_) => TagFormScreen(existing: tag, all: all),
           ),

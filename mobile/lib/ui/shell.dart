@@ -23,7 +23,11 @@ class ApShell extends StatefulWidget {
     required this.pageBuilder,
     required this.onSelected,
     required this.onAdd,
+    this.epoch = 0,
   });
+
+  /// 換了帳本就加一，每一頁都是新的內容，整塊重新淡入。
+  final int epoch;
 
   /// 目前的分頁，[apSectionIds] 其中一個。
   final String selected;
@@ -66,7 +70,9 @@ class _ApShellState extends State<ApShell>
   @override
   void didUpdateWidget(covariant ApShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.selected != oldWidget.selected &&
+    // 換帳本和換分頁一樣：不同的內容，沒有前後關係，輕輕帶一下就好。
+    if ((widget.selected != oldWidget.selected ||
+            widget.epoch != oldWidget.epoch) &&
         !MediaQuery.disableAnimationsOf(context)) {
       _sectionTransition.forward(from: 0);
     }
@@ -211,7 +217,13 @@ class _ApShellState extends State<ApShell>
           child: Navigator(
             key: widget.navigators[id],
             clipBehavior: Clip.none,
-            pages: [MaterialPage<void>(child: widget.pageBuilder(id))],
+            pages: [
+              MaterialPage<void>(
+                // 換分頁不是打開新畫面，報讀軟體的焦點留在按下的那一格。
+                includeRouteSemantics: false,
+                child: widget.pageBuilder(id),
+              ),
+            ],
             onDidRemovePage: (_) {},
           ),
         ),

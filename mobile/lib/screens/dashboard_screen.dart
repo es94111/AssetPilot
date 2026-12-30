@@ -187,7 +187,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   // ── 換頁 ──────────────────────────────────────────────────
 
   void _push(Widget page) => unawaited(
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page)),
+    Navigator.of(context).push<void>(ApPageRoute(builder: (_) => page)),
   );
 
   // 換帳本會重建首頁，已經打開的清單還在，所以現在就把要通知的對象交給它。
@@ -306,7 +306,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (ApiClient.instance.activeLedgerReadOnly) return;
     unawaited(
       Navigator.of(context, rootNavigator: true).push<bool>(
-        MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
+        ApPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => const TransactionFormScreen(),
+        ),
       ),
     );
   }
@@ -412,7 +415,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (!mounted) return;
       unawaited(
         Navigator.of(context, rootNavigator: true).push<bool>(
-          MaterialPageRoute(
+          ApPageRoute(
             fullscreenDialog: true,
             builder: (_) => form(accounts),
           ),
@@ -441,7 +444,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final userId = widget.preferenceUserId;
     final next = await Navigator.of(context, rootNavigator: true)
         .push<HomeLayoutPreference>(
-          MaterialPageRoute(
+          ApPageRoute(
             fullscreenDialog: true,
             builder: (_) => KeepOpen(
               child: HomeEditor(

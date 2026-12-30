@@ -12,22 +12,9 @@ Future<T?> openSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool keep = true,
-}) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: false,
-  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-      ? AnimationStyle.noAnimation
-      : const AnimationStyle(
-          duration: ApTime.sheet,
-          reverseDuration: ApTime.exit,
-          curve: ApTime.ease,
-        ),
-  builder: keep
-      ? (context) => KeepOpen(child: Builder(builder: builder))
-      : builder,
+}) => apOpenSheet<T>(
+  context,
+  keep ? (context) => KeepOpen(child: Builder(builder: builder)) : builder,
 );
 
 /// 改一個值的面板：說明、欄位、失敗的原因、底部一顆按鈕。存的時候欄位鎖住，

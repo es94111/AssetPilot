@@ -347,7 +347,7 @@ ThemeData buildAssetPilotTheme(Brightness brightness, {ApGainColor? gain}) {
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     splashFactory: InkRipple.splashFactory,
-    pageTransitionsTheme: const ApPageTransitionsTheme(),
+    pageTransitionsTheme: ApPageTransitionsTheme(p.bg),
     focusColor: p.accentSoft,
     textTheme: TextTheme(
       displayLarge: type(ApType.hero),

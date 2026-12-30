@@ -87,7 +87,7 @@ class _StocksScreenState extends State<StocksScreen> {
     // 蓋住底部導覽，個股的內容才放得下。
     unawaited(
       Navigator.of(context, rootNavigator: true).push<void>(
-        MaterialPageRoute(
+        ApPageRoute(
           builder: (_) => StockPage(store: _store, stockId: stock.id),
         ),
       ),
@@ -96,7 +96,7 @@ class _StocksScreenState extends State<StocksScreen> {
 
   void _openSettings() => unawaited(
     Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(builder: (_) => const StockSettingsScreen()),
+      ApPageRoute(builder: (_) => const StockSettingsScreen()),
     ),
   );
 

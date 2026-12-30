@@ -197,7 +197,7 @@ class _ImportResultViewState extends State<ImportResultView> {
               label: seeLabel,
               onPressed: () =>
                   Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => page())),
+                      .push(ApPageRoute<void>(builder: (_) => page())),
             ),
           ),
       ],

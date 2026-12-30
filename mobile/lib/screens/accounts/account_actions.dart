@@ -17,7 +17,7 @@ import 'repay_screen.dart';
 
 Future<T?> _push<T>(BuildContext context, Widget page, {bool dialog = false}) =>
     Navigator.of(context, rootNavigator: true).push<T>(
-      MaterialPageRoute(fullscreenDialog: dialog, builder: (_) => page),
+      ApPageRoute(fullscreenDialog: dialog, builder: (_) => page),
     );
 
 /// 打開新增或編輯。存好之後，聽 [ledgerRevision] 的畫面會自己更新。

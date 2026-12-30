@@ -97,7 +97,7 @@ class _PushSectionState extends State<PushSection> {
           ApButton.outline(
             label: trKey('uiAppAdminPhoneTry'),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
+              ApPageRoute<void>(
                 builder: (_) => const PhoneNotificationsScreen(),
               ),
             ),

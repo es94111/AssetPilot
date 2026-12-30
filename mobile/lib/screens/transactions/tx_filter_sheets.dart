@@ -42,14 +42,7 @@ Future<String?> txPickAccount(
 
 /// 「更多」：類型、排序、自訂日期、標籤與計入統計。
 Future<TxFilter?> txPickMore(BuildContext context, TxFilter filter) =>
-    showModalBottomSheet<TxFilter>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: false,
-      builder: (_) => _MoreSheet(filter),
-    );
+    apOpenSheet<TxFilter>(context, (_) => _MoreSheet(filter));
 
 class _MoreSheet extends StatefulWidget {
   const _MoreSheet(this.filter);

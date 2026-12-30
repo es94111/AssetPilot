@@ -29,7 +29,7 @@ class OnboardingScreen extends StatefulWidget {
     bool first = false,
     String userId = '',
     bool isAdmin = false,
-  }) => MaterialPageRoute(
+  }) => ApPageRoute(
     fullscreenDialog: true,
     builder: (_) =>
         OnboardingScreen(first: first, userId: userId, isAdmin: isAdmin),
@@ -89,7 +89,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (guide == null || !guide.isCurrent) return;
     final navigator = Navigator.of(context);
     navigator.push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => GuideCenter(
           userId: widget.userId,
           isAdmin: widget.isAdmin,
@@ -106,7 +106,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       return;
     }
     Navigator.of(context).pushReplacement<bool, void>(
-      MaterialPageRoute(
+      ApPageRoute(
         fullscreenDialog: true,
         builder: (_) => const TransactionFormScreen(initialType: 'expense'),
       ),
@@ -177,7 +177,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       for (var i = 0; i < cards.length; i++)
-                        Container(
+                        AnimatedContainer(
+                          duration: guideReduceMotion(context)
+                              ? Duration.zero
+                              : ApTime.expand,
+                          curve: ApTime.ease,
                           margin: const EdgeInsets.symmetric(horizontal: 4),
                           width: i == _page ? 20 : 8,
                           height: 8,

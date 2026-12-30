@@ -13,13 +13,9 @@ Future<({List<String> add, List<String> remove})?> txPickTags(
   BuildContext context,
   List<Txn> items, {
   String? note,
-}) => showModalBottomSheet<({List<String> add, List<String> remove})>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: false,
-  builder: (_) => _TagSheet(items: items, note: note),
+}) => apOpenSheet<({List<String> add, List<String> remove})>(
+  context,
+  (_) => _TagSheet(items: items, note: note),
 );
 
 class _TagSheet extends StatefulWidget {
@@ -76,7 +72,7 @@ class _TagSheetState extends State<_TagSheet> {
     await Navigator.of(
       context,
       rootNavigator: true,
-    ).push(MaterialPageRoute<void>(builder: (_) => const TagsScreen()));
+    ).push(ApPageRoute<void>(builder: (_) => const TagsScreen()));
     if (!mounted) return;
     // 讀到以前不能還說沒有標籤。
     setState(() => _tags = null);

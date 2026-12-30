@@ -9,6 +9,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { Row } from '@/components/ui/Row';
 import { getActiveLedgerId } from '@/lib/clientApi';
 import { byNext, PLAN_KEYS, readPlan, upcomingCost, type Plan } from './plans/plan';
@@ -76,9 +77,9 @@ export default function StockSettingsClient() {
             )}
             <Card padded={false}><Row title={t('ui.invest.set.title')} detail={t('ui.invest.set.where')} href={SETTINGS_HREF} trailing={<ChevronRight aria-hidden="true" className="size-4 shrink-0 text-text2" />} /></Card>
           </section>
-          {doing?.kind === 'add' && <PlanForm stocks={stocks} onClose={() => setDoing(null)} />}
-          {doing?.kind === 'edit' && <PlanForm stocks={stocks} plan={doing.plan} onClose={() => setDoing(null)} onDelete={() => setDoing({ kind: 'remove', plan: doing.plan })} />}
-          {doing?.kind === 'remove' && <RemovePlan plan={doing.plan} onClose={() => setDoing(null)} onDeleted={() => { setDoing(null); setTimeout(() => title.current?.focus(), 300); }} />}
+          <Presence>{doing?.kind === 'add' && <PlanForm stocks={stocks} onClose={() => setDoing(null)} />}</Presence>
+          <Presence>{doing?.kind === 'edit' && <PlanForm stocks={stocks} plan={doing.plan} onClose={() => setDoing(null)} onDelete={() => setDoing({ kind: 'remove', plan: doing.plan })} />}</Presence>
+          <Presence>{doing?.kind === 'remove' && <RemovePlan plan={doing.plan} onClose={() => setDoing(null)} onDeleted={() => { setDoing(null); setTimeout(() => title.current?.focus(), 300); }} />}</Presence>
         </>
       )}
     </InvestPage>

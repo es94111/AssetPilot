@@ -12,6 +12,7 @@ export 'field.dart';
 export 'gain_color_setting.dart';
 export 'icons.dart' show ApIcons, ApIconsBold;
 export 'money.dart';
+export 'motion.dart';
 export 'page_transitions.dart' show ApPageRoute, ApStep;
 export 'palette.dart' show ApContext;
 export 'platform.dart';

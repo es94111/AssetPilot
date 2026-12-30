@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import { ApiResponseError } from '@/lib/clientApi';
 import type { SectionProps } from '../AdminClient';
@@ -110,12 +111,12 @@ function KeyRow({ purpose, data, canWrite, reload }: { purpose: Purpose; data: K
       )}
       {code && <Note tone="bad">{word(code)}{!!schedule?.lastErrorAt && `（${when(schedule.lastErrorAt)}）`}</Note>}
       {!asking && <Failure failure={failure?.text} />}
-      {asking && (
+      <Presence>{asking && (
         <ConfirmDialog
           title={t('ui.admin.keys.pauseAsk', { name })} description={t('ui.admin.keys.pauseHint')} effects={[t(rotation ? 'ui.admin.keys.pauseBatch' : 'ui.admin.keys.pausePlan'), t('ui.admin.keys.pauseSafe')]} danger={false}
           action={t('ui.recurring.pause')} busy={!!busy} failure={failure?.text} onClose={() => setAsking(false)} onConfirm={toggle}
         />
-      )}
+      )}</Presence>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../generated/design_tokens.dart';
 import '../l10n.dart';
 import 'icons.dart';
+import 'motion.dart';
 import 'palette.dart';
 
 enum _ButtonKind { solid, outline, text, danger, dangerSolid }
@@ -140,19 +141,22 @@ class ApButton extends StatelessWidget {
         : icon == null
         ? null
         : Icon(icon, size: 20);
-    return TextButton(
-      style: style,
-      onPressed: busy ? null : onPressed,
-      child: leading == null
-          ? text
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                leading,
-                const SizedBox(width: 8),
-                Flexible(child: text),
-              ],
-            ),
+    return ApPress(
+      on: !busy && onPressed != null,
+      child: TextButton(
+        style: style,
+        onPressed: busy ? null : onPressed,
+        child: leading == null
+            ? text
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  leading,
+                  const SizedBox(width: 8),
+                  Flexible(child: text),
+                ],
+              ),
+      ),
     );
   }
 }

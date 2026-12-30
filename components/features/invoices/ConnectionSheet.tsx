@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -75,7 +76,7 @@ export function ConnectionSheet({ settings, error: loadError, onSaved, onClose }
           </fieldset>
         </form>
       )}
-      {asking && (
+      <Presence>{asking && (
         <Dialog open onOpenChange={(open) => { if (!open && !busy) setAsking(false); }}>
           <DialogContent className="tx-dialog">
             <DialogHeader>
@@ -88,7 +89,7 @@ export function ConnectionSheet({ settings, error: loadError, onSaved, onClose }
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      )}
+      )}</Presence>
     </Sheet>
   );
 }

@@ -3,7 +3,7 @@
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Guide } from '@/components/features/guide/Guide';
+import { InlineGuide } from '@/components/features/guide/LazyGuide';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
@@ -21,12 +21,13 @@ export function Welcome({ offerGuide = false, ...props }: CardProps & { offerGui
   const { readOnly, canWrite, ledgers, activeId } = useActiveLedger();
   const { user } = useCurrentUser();
   const key = 'assetpilot:guide:welcome:' + user?.id;
+  const [failed, setFailed] = useState(false);
   const [closed, setClosed] = useState(() => {
     if (dismissed.has(key)) return true;
     try { return localStorage.getItem(key) === '1'; } catch { return false; }
   });
 
-  if (offerGuide && user && !closed && canWrite && ledgers.some(item => item.id === activeId && item.isPersonal)) {
+  if (offerGuide && user && !closed && !failed && canWrite && ledgers.some(item => item.id === activeId && item.isPersonal)) {
     const close = () => {
       dismissed.add(key);
       try { localStorage.setItem(key, '1'); } catch { /* 無法儲存時，這次開啟期間仍可跳過。 */ }
@@ -34,7 +35,7 @@ export function Welcome({ offerGuide = false, ...props }: CardProps & { offerGui
     };
     return (
       <Card padded={false} {...props}>
-        <Guide first onClose={close} onAdd={() => { close(); quickAdd(); }} />
+        <InlineGuide first onFail={() => setFailed(true)} onClose={close} onAdd={() => { close(); quickAdd(); }} />
       </Card>
     );
   }

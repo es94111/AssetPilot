@@ -36,7 +36,7 @@ export default function TodoPanel({ open, onClose, todo }: { open: boolean; onCl
 
   return (
     <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
-      <DialogContent className="shell-todo">
+      <DialogContent className="shell-todo ui-rise">
         <DialogTitle className="shell-panel-title">{t('ui.shell.todo.title')}</DialogTitle>
         {items.length > 0 ? (
           <ul>

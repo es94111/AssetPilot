@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button, IconButton } from '@/components/ui/button';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import BatchDialog, { type BatchMode } from './BatchDialog';
 import { netOf, type Meta, type Names, type Tx } from './model';
@@ -58,12 +59,12 @@ export default function SelectionBar({ selected, total, meta, nameOf, today, onS
           </Button>
         ))}
       </div>
-      {mode && (
+      <Presence>{mode && (
         <BatchDialog
           mode={mode} rows={rows} meta={meta} nameOf={nameOf} today={today} isCurrent={isCurrent} onClose={() => setMode(null)}
           onDone={(left) => { setMode(null); if (left.length) onDrop(rows.filter((tx) => !left.includes(tx)).map((tx) => tx.id)); else onClear(); }}
         />
-      )}
+      )}</Presence>
     </div>
   );
 }

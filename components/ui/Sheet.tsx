@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { IconButton } from '@/components/ui/button';
-import { usePresence } from '@/components/ui/Presence';
+import { popupBox, usePresence } from '@/components/ui/Presence';
 import { isInsideToast } from '@/components/ui/Toast';
 import { useBackToClose } from '@/components/ui/useBackToClose';
 import { cn } from '@/lib/utils';
@@ -58,7 +58,7 @@ export function Sheet({
         <Drawer.Portal>
           <Drawer.Backdrop className="ui-scrim" data-sheet="" />
           <Drawer.Viewport className="ui-sheet-viewport">
-            <Drawer.Popup ref={popup} initialFocus={initialFocus ?? popup} className={cn('ui-sheet', className)}>
+            <Drawer.Popup ref={popup} render={popupBox} initialFocus={initialFocus ?? popup} className={cn('ui-sheet', className)}>
               <div aria-hidden="true" className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-pill bg-line-strong/60 tablet:hidden" />
               <header className="flex shrink-0 items-start gap-2 ps-5 pe-2 pt-2 pb-2 tablet:pt-3">
                 <div className="min-w-0 flex-1 py-2.5">

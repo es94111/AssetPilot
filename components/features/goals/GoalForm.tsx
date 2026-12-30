@@ -5,6 +5,7 @@ import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { evaluateAmount } from '@/lib/amountExpression';
@@ -122,7 +123,7 @@ export function GoalForm({ open, goal, today, accounts, categories, listFailed, 
           <Failure text={failure} className="mt-5" />
         </form>
       </Sheet>
-      {latest && (
+      <Presence>{latest && (
         <ConflictDialog
           rows={[
             [t('ui.goals.form.name'), latest.name, name.trim(), true],
@@ -132,7 +133,7 @@ export function GoalForm({ open, goal, today, accounts, categories, listFailed, 
           ]}
           onLatest={takeLatest} onMine={() => void save(edit.accept())} onClose={edit.dismiss}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

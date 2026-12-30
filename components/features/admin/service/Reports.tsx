@@ -7,6 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { ApiResponseError } from '@/lib/clientApi';
@@ -100,7 +101,7 @@ export function ReportsSection({ canWrite }: SectionProps) {
           </Loaded>
         </div>
       </Card>
-      {item && (
+      <Presence>{item && (
         <Sheet
           open onOpenChange={(next) => { if (!next && !busy) setOpened(''); }} title={<span className="[overflow-wrap:anywhere]">{who(item)}</span>} description={text(item)}
           footer={canWrite && (
@@ -123,14 +124,14 @@ export function ReportsSection({ canWrite }: SectionProps) {
             <Failure failure={failure?.text} />
           </div>
         </Sheet>
-      )}
-      {asking && (
+      )}</Presence>
+      <Presence>{asking && (
         <ConfirmDialog
           title={t('ui.admin.reports.deleteAsk')} description={t('ui.plan.noUndo')} subject={<>{who(asking)}<span className="type-sub block font-normal text-text2">{text(asking)}</span></>}
           effects={[t('ui.admin.reports.deleteStop'), t('ui.admin.reports.deleteKeep')]} action={t('ui.admin.reports.deleteGo')} busy={!!busy} failure={failure?.text} onClose={() => setAsking(null)} onConfirm={remove}
         />
-      )}
-      {adding && users.data && <ReportForm users={users.data} existing={list.data ?? []} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); list.reload(); }} onUnsure={list.reload} />}
+      )}</Presence>
+      <Presence>{adding && users.data && <ReportForm users={users.data} existing={list.data ?? []} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); list.reload(); }} onUnsure={list.reload} />}</Presence>
     </>
   );
 }

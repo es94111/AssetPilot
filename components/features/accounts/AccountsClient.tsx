@@ -114,11 +114,11 @@ export default function AccountsClient() {
 
   const dialogs = (
     <>
-      {canWrite && dialog?.kind === 'add' && <AccountForm accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}
-      {canWrite && dialog?.kind === 'edit' && chosen && <AccountForm key={chosen.id} account={chosen} accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}
-      {canWrite && dialog?.kind === 'delete' && chosen && <DeleteAccount account={chosen} accounts={list ?? []} onClose={() => setDialog(null)} onDeleted={() => { lastRow.current = null; setDialog(null); close(); requestAnimationFrame(() => focusRow(null)); }} />}
-      {canWrite && dialog?.kind === 'repay' && <RepaySheet accounts={list ?? []} rates={table} today={today} preferred={dialog.preferred} onClose={() => setDialog(null)} />}
-      {canWrite && dialog?.kind === 'rate' && <RateSheet currency={dialog.currency} rates={table} autoUpdate={!!rates.data?.settings.autoUpdate} onClose={() => setDialog(null)} />}
+      <Presence>{canWrite && dialog?.kind === 'add' && <AccountForm accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'edit' && chosen && <AccountForm key={chosen.id} account={chosen} accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'delete' && chosen && <DeleteAccount account={chosen} accounts={list ?? []} onClose={() => setDialog(null)} onDeleted={() => { lastRow.current = null; setDialog(null); close(); requestAnimationFrame(() => focusRow(null)); }} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'repay' && <RepaySheet accounts={list ?? []} rates={table} today={today} preferred={dialog.preferred} onClose={() => setDialog(null)} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'rate' && <RateSheet currency={dialog.currency} rates={table} autoUpdate={!!rates.data?.settings.autoUpdate} onClose={() => setDialog(null)} />}</Presence>
     </>
   );
 
@@ -152,7 +152,7 @@ export default function AccountsClient() {
           </div>
         </>
       )}
-      <Presence>{openId && list && (
+      <Presence swap>{openId && list && (
         <AccountPanel
           id={openId} desktop={desktop} onClose={closePanel} dialogs={dialogs}
           footer={current && canWrite && (

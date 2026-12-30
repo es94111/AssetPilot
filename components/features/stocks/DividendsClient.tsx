@@ -9,6 +9,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button, buttonVariants, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Presence } from '@/components/ui/Presence';
 import { DividendHead, DividendRow } from './dividends/DividendRow';
 import { dividendYear } from './dividends/dividendYear';
 import { SyncCard } from './dividends/SyncCard';
@@ -124,8 +125,8 @@ export default function DividendsClient() {
             </>
           )}
           {canWrite && !all.length && stocks.length > 0 && <SyncCard />}
-          {doing?.kind === 'add' && <DividendForm stocks={stocks} stockId={filter.stockId || undefined} onClose={() => setDoing(null)} />}
-          {(doing?.kind === 'edit' || doing?.kind === 'remove') && <RecordDialogs doing={doing} stocks={stocks} onChange={setDoing} onDeleted={() => setTimeout(() => list.current?.focus(), 300)} />}
+          <Presence>{doing?.kind === 'add' && <DividendForm stocks={stocks} stockId={filter.stockId || undefined} onClose={() => setDoing(null)} />}</Presence>
+          <Presence>{(doing?.kind === 'edit' || doing?.kind === 'remove') && <RecordDialogs doing={doing} stocks={stocks} onChange={setDoing} onDeleted={() => setTimeout(() => list.current?.focus(), 300)} />}</Presence>
         </>
       )}
     </InvestPage>

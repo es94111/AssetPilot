@@ -15386,18 +15386,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiGuideUnits => '10 股';
 
   @override
-  String get uiGuideTransfer => '帳戶與轉帳';
-
-  @override
-  String get uiGuideRecurring => '固定收支';
-
-  @override
-  String get uiGuideInvest => '投資與持股';
-
-  @override
-  String get uiGuideImport => '匯入與對帳';
-
-  @override
   String get uiGuideSearch => '搜尋教學';
 
   @override
@@ -15435,9 +15423,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiGuideReset => '取消已學';
-
-  @override
-  String get uiGuideSteps => '操作步驟';
 
   @override
   String get uiGuideClearSearch => '清除搜尋';
@@ -15722,6 +15707,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppLedgersOtherMailbox => '剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。';
+
+  @override
+  String get uiGuidePause => '暫停示範';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -31106,18 +31094,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiGuideUnits => '10 股';
 
   @override
-  String get uiGuideTransfer => '帳戶與轉帳';
-
-  @override
-  String get uiGuideRecurring => '固定收支';
-
-  @override
-  String get uiGuideInvest => '投資與持股';
-
-  @override
-  String get uiGuideImport => '匯入與對帳';
-
-  @override
   String get uiGuideSearch => '搜尋教學';
 
   @override
@@ -31155,9 +31131,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiGuideReset => '取消已學';
-
-  @override
-  String get uiGuideSteps => '操作步驟';
 
   @override
   String get uiGuideClearSearch => '清除搜尋';
@@ -31442,4 +31415,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppLedgersOtherMailbox => '剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。';
+
+  @override
+  String get uiGuidePause => '暫停示範';
 }

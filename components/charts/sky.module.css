@@ -28,13 +28,19 @@
 .top { display: flex; flex-direction: column; gap: 0.75rem; }
 .top[data-beside] { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 1.5rem; }
 .title, .big { width: fit-content; }
+/* 換月份時，還是上一個月的內容淡到一半。 */
+.title, .big, .flows, .rest { transition: opacity var(--m-toggle); }
+:is(.title, .big, .flows, .rest)[inert] { opacity: 0.5; }
 .main { min-width: 0; }
 .titleRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 .corner { position: absolute; inset: 0.25rem 0 auto auto; }
 .title { font: var(--t-row); font-weight: 600; }
-.big { font: var(--t-hero); letter-spacing: -0.015em; white-space: nowrap; margin-top: 0.125rem; }
+/* 亮一下的底色跟著天空，不跟著主題：淺色主題的晚上，天空是深的、字是白的。 */
+.big { --fresh: var(--sky-fresh); font: var(--t-hero); letter-spacing: -0.015em; white-space: nowrap; margin-top: 0.125rem; }
 .big[data-size="52"] { font: var(--t-hero-mobile); }
 .big[data-size="34"] { font: var(--t-amount-large); }
+/* 窄手機把字放到兩倍時，「123.5 萬」也要放得下。 */
+.big[data-size="26"] { font: var(--t-amount-mid); }
 .currency { font-size: 0.5em; font-weight: 500; opacity: 0.78; margin-right: 0.16em; }
 .flows { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; text-align: right; }
 .top:not([data-beside]) .flows { text-align: left; }

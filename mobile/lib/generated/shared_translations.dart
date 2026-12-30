@@ -4467,10 +4467,6 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiGuidePreview': '預覽',
     'uiGuideReport': '本月支出',
     'uiGuideUnits': '10 股',
-    'uiGuideTransfer': '帳戶與轉帳',
-    'uiGuideRecurring': '固定收支',
-    'uiGuideInvest': '投資與持股',
-    'uiGuideImport': '匯入與對帳',
     'uiGuideSearch': '搜尋教學',
     'uiGuideAll': '全部',
     'uiGuideComplete': '標為已學',
@@ -4484,7 +4480,6 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiGuideApp': 'App',
     'uiGuideResult': '確認結果',
     'uiGuideReset': '取消已學',
-    'uiGuideSteps': '操作步驟',
     'uiGuideClearSearch': '清除搜尋',
     'uiGuideProgressUnavailable': '目前無法保存教學進度，請稍後再試。',
     'uiLedgersJoinFrom': '{name} 邀請你一起記「{ledger}」',
@@ -4562,6 +4557,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiShellTodoInviteHint': '還沒回覆，{when} 到期',
     'uiHomeTodoInvite': '「{ledger}」的邀請還沒回覆',
     'uiAppLedgersOtherMailbox': '剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。',
+    'uiGuidePause': '暫停示範',
   },
 };
 

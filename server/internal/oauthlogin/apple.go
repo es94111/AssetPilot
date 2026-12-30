@@ -221,7 +221,7 @@ func appleReturnTo(raw string) string {
 		return appleHome
 	}
 	switch u.Path {
-	case appleHome, appleSettings, "/login":
+	case appleHome, "/login":
 		u.Fragment = ""
 		return u.RequestURI()
 	default:

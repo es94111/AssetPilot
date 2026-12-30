@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Field } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import { send, useAction } from '../api';
 import { API, PURPOSES, type KeyStatus, type Purpose } from '../data';
@@ -74,13 +75,13 @@ export function KeySettings({ status }: { status: ReturnType<typeof useFresh<Key
               {checked && blocked && <Note tone="warn" role="alert">{t('ui.admin.keys.codes.BACKUP_NOT_CONFIRMED')}</Note>}
               {!asking && <Failure failure={failure?.text} />}
               <SaveBar dirty={dirty} busy={locked} onReset={() => { clear(); setDraft({}); setChecked(false); }} />
-              {asking && (
+              <Presence>{asking && (
                 <ConfirmDialog
                   title={t('ui.admin.keys.openAsk')} description={t('ui.admin.keys.openHint')} danger={false} busy={locked} failure={failure?.text} action={t('ui.admin.keys.openGo')} onClose={() => setAsking(false)} onConfirm={save}
                   subject={<ul>{opening.map((purpose) => <li key={purpose}>{t('ui.admin.keys.openItem', { name: t(`ui.admin.keys.purpose.${purpose}`), days: form.plans[purpose].days })}</li>)}</ul>}
                   effects={[t('ui.admin.keys.openWait'), t('ui.admin.keys.openRewrite'), t('ui.admin.keys.openKeep')]}
                 />
-              )}
+              )}</Presence>
             </form>
           );
         }}

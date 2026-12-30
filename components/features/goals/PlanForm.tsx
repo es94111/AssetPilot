@@ -6,6 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/Field';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { evaluateAmount } from '@/lib/amountExpression';
@@ -121,7 +122,7 @@ export function PlanForm({ open, plan, today, onClose, onDelete }: Props) {
           <Failure text={failure} className="mt-5" />
         </form>
       </Sheet>
-      {latest && (
+      <Presence>{latest && (
         <ConflictDialog
           rows={[
             [t('ui.goals.plan.name'), latest.name, name.trim(), true],
@@ -132,7 +133,7 @@ export function PlanForm({ open, plan, today, onClose, onDelete }: Props) {
           ]}
           onLatest={takeLatest} onMine={() => void save(edit.accept())} onClose={edit.dismiss}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

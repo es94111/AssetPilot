@@ -17,6 +17,7 @@ class TxRow extends StatelessWidget {
     this.selected = false,
     this.current = false,
     this.signed = false,
+    this.glow,
     this.date,
   });
 
@@ -33,6 +34,9 @@ class TxRow extends StatelessWidget {
   /// 只看一個帳戶，轉帳也寫出正負號。
   final bool signed;
 
+  /// 剛記好、剛改好的，底色亮一下。只給眼睛看，不朗讀成選取中。
+  final Animation<double>? glow;
+
   /// 清單沒有依日期分組時，寫在次行最前面。
   final String? date;
 
@@ -46,8 +50,9 @@ class TxRow extends StatelessWidget {
       child: Semantics(
         button: true,
         selected: selecting ? selected : current,
-        child: Material(
+        child: _Ground(
           color: (selecting ? selected : current) ? p.accentSoft : p.surface,
+          glow: glow,
           child: InkWell(
             onTap: onTap,
             onLongPress: onLongPress,
@@ -139,6 +144,33 @@ class TxRow extends StatelessWidget {
         children: lines,
       ),
     };
+  }
+}
+
+/// 一列的底色。沒有要亮的也走同一個結構，亮完時正在按的才不會中斷。
+class _Ground extends StatelessWidget {
+  const _Ground({required this.color, required this.glow, required this.child});
+
+  final Color color;
+  final Animation<double>? glow;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final glow = this.glow ?? kAlwaysCompleteAnimation;
+    final still = MediaQuery.disableAnimationsOf(context);
+    return AnimatedBuilder(
+      animation: glow,
+      builder: (context, child) => Material(
+        color: Color.lerp(
+          color,
+          context.ap.fresh,
+          apGlow(glow.value, still: still),
+        ),
+        child: child,
+      ),
+      child: child,
+    );
   }
 }
 

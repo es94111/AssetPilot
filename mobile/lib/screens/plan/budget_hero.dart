@@ -36,10 +36,7 @@ class BudgetHero extends StatelessWidget {
           : homeHeadline(data.home, hidden: hidden, readOnly: readOnly);
       // 過去的月份已經結束，和分類的「調整預算」一樣不顯示。
       final adjust =
-          data != null &&
-          data.total != null &&
-          data.home.current &&
-          !readOnly;
+          data != null && data.total != null && data.home.current && !readOnly;
       return Padding(
         padding: const EdgeInsets.only(left: 4),
         child: Column(
@@ -97,7 +94,11 @@ class BudgetHero extends StatelessWidget {
                 ),
               ),
             if (headline != null) ...[
-              ApMoney.hero(headline.value),
+              ApMoney.hero(
+                headline.value,
+                key: ValueKey(headline.label),
+                live: true,
+              ),
               const SizedBox(height: 4),
               if (headline.link == HomeNoteLink.budget)
                 Align(

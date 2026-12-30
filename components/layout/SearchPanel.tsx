@@ -10,6 +10,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useGainColor, useHideAmounts } from '@/lib/displayPreferences';
 import { TRANSACTIONS_PATH } from '@/lib/transactionsQuickAdd';
 import { pageIcon, type NavIcon } from './navIcons';
+import { movesByHand } from './routeMotion';
 import { pageEntries, readRecent, rememberRecent, searchEntries, type SearchEntry } from './searchIndex';
 import { useIsDark, useShell } from './ShellContext';
 import { useIsAdmin } from './useIsAdmin';
@@ -26,12 +27,12 @@ export default function SearchPanel({ open, onClose }: { open: boolean; onClose:
   const { t } = useT();
   const input = useRef<HTMLInputElement>(null);
   // 關閉的動畫還沒結束就又打開時，內容不會重新掛載。換一個 key，才不會留著上次打的字。
-  const [round, setRound] = useState({ open, count: 0 });
-  if (round.open !== open) setRound({ open, count: round.count + (open ? 1 : 0) });
+  const [round, setRound] = useState({ open, count: 0, instant: false });
+  if (round.open !== open) setRound({ open, count: round.count + (open ? 1 : 0), instant: !movesByHand() });
   return (
     <Dialog open={open} onOpenChange={next => { if (!next) onClose(); }}>
       {/* 觸控螢幕預設不會把焦點放進輸入框，要指定。關閉後焦點會回到原本的地方。 */}
-      <DialogContent className="shell-search" showCloseButton={false} initialFocus={input}>
+      <DialogContent className="shell-search" data-instant={round.instant || undefined} showCloseButton={false} initialFocus={input}>
         <DialogTitle className="sr-only">{t('ui.shell.search.open')}</DialogTitle>
         <SearchBody key={round.count} onClose={onClose} input={input} />
       </DialogContent>

@@ -7,7 +7,7 @@ import { ApiResponseError } from '@/lib/clientApi';
 import { shellLanded } from '@/lib/motion';
 import { InvitesProvider } from '@/components/features/ledgers/invites/InvitesProvider';
 import { ActiveLedgerProvider, useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
-import { GuideDialog } from '@/components/features/guide/Guide';
+import { GuideDialog } from '@/components/features/guide/LazyGuide';
 import OfflineSyncStatus from '@/components/features/offline/OfflineSyncStatus';
 import UnsentSheet from '@/components/features/offline/UnsentSheet';
 import PwaRegistrar from '@/components/features/pwa/PwaRegistrar';

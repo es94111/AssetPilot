@@ -24,7 +24,7 @@ export function Live({ value, of, children, className }: {
   useEffect(() => {
     const before = seen.current;
     seen.current = { value: shown, of };
-    if (before.of === of && before.value !== null && shown !== null && before.value !== shown && box.current) glow(box.current);
+    if (before.of === of && before.value !== null && shown !== null && before.value !== shown && box.current) glow(box.current, '0.25em');
     if (shown === null) for (const animation of box.current?.getAnimations() ?? []) animation.cancel();
   }, [shown, of]);
   return <span ref={box} className={cn('ui-live', className)}>{children}</span>;

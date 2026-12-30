@@ -96,7 +96,9 @@ function Account({ profile, reload, feeds }: { profile: Profile; reload: () => v
     }
     if (url.searchParams.get('open') !== 'security' && !error && !linked) return;
     methodsBox.current?.scrollIntoView({ block: 'start' });
-    document.getElementById('sign-in-methods')?.focus({ preventScroll: true });
+    const title = document.getElementById('sign-in-methods');
+    title?.setAttribute('tabindex', '-1'); // 標題平常不能停，加了才接得住焦點
+    title?.focus({ preventScroll: true });
   }, []);
   const show = (box: typeof methodsBox) => box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 

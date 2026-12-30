@@ -25,9 +25,15 @@ export async function fadeOut(node: Element | null | undefined) {
   await play(node, FADE_OUT, { duration: MOTION.exit, fill: 'forwards', id: 'leave' })?.finished.catch(() => {});
 }
 
-/** 亮一下再淡掉：剛記好的那一列、剛變動的數字。沒有位移，所以減少動態時停留一樣久，只是不淡出。 */
-export function glow(element: Element) {
-  const on = { backgroundColor: 'var(--fresh)' }, off = { backgroundColor: getComputedStyle(element).backgroundColor };
+/**
+ * 亮一下再淡掉：剛記好的那一列、剛變動的數字。沒有位移，所以減少動態時停留一樣久，只是不淡出。
+ * bleed 是底色往左右多畫多少。畫出來的不佔位置，字放大時整頁才不會變得可以左右捲。
+ */
+export function glow(element: Element, bleed?: string) {
+  // 還亮著又變了一次，先拿掉前一次的，才讀得到原本的底色。
+  for (const animation of element.getAnimations()) if (animation.id === 'glow') animation.cancel();
+  const paint = (color: string) => ({ backgroundColor: color, ...(bleed && { boxShadow: `${bleed} 0 ${color}, -${bleed} 0 ${color}` }) });
+  const on = paint('var(--fresh)'), off = paint(getComputedStyle(element).backgroundColor);
   element.animate(isCalm() ? [on, on] : [on, { ...on, offset: 0.5 }, off], { duration: MOTION.mark, id: 'glow' });
 }
 
@@ -66,7 +72,10 @@ function interruptible(transition: ViewTransition) {
     // 滑鼠的 click 看的是按下當時的目標，那時還是整個畫面，所以要補一次。觸控會重新判斷，目標不會是 <html>。
     window.addEventListener('click', (event) => {
       if (event.target !== document.documentElement || !target || target !== document.elementFromPoint(event.clientX, event.clientY)) return;
-      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: event.clientX, clientY: event.clientY }));
+      const { clientX, clientY, button, detail, ctrlKey, metaKey, shiftKey, altKey } = event;
+      // 補的 click 不會移動焦點，按的是輸入框時要自己放進去。按著 ⌘ 或 Ctrl 是要開新分頁，也要一起帶上。
+      target.closest<HTMLElement>('input, select, textarea, button, a[href], [tabindex]')?.focus();
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX, clientY, button, detail, ctrlKey, metaKey, shiftKey, altKey }));
     }, { capture: true, once: true });
   };
   window.addEventListener('pointerdown', press, true);
@@ -77,10 +86,12 @@ function interruptible(transition: ViewTransition) {
 export function crossfade(update: () => void) {
   const root = document.documentElement;
   if (!document.startViewTransition || !canMove()) { update(); return; }
-  // 各個元件自己的顏色轉場先關掉，不然新的畫面還會再變一次。
+  // 各個元件自己的顏色轉場先關掉，不然新的畫面還會再變一次。連續換好幾次時，最後一次播完才打開。
   root.dataset.still = '';
-  void interruptible(document.startViewTransition(update)).then(() => { delete root.dataset.still; });
+  const mine = (latest = document.startViewTransition(update));
+  void interruptible(mine).then(() => { if (latest === mine) delete root.dataset.still; });
 }
+let latest: ViewTransition | null = null;
 
 let landed: (() => void) | null = null;
 /** 外框第一次畫好時呼叫，登入的轉場才知道新畫面好了。 */

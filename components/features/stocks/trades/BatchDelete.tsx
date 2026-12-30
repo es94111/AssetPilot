@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button, IconButton } from '@/components/ui/button';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { ApiResponseError, getActiveLedgerId, notifyDataChanged } from '@/lib/clientApi';
 import { DeleteDialog } from '../shared/DeleteDialog';
 import { useCurrencyLabel } from '../shared/Figures';
@@ -45,7 +46,7 @@ export function SelectedBar({ selected }: { selected: ReturnType<typeof useSelec
       </p>
       {able.length > picked.length && <Button type="button" variant="ghost" className="px-2 text-accent-text hover:text-accent-text" onClick={selected.all}>{t('ui.invest.trades.pickAll', { count: written(able.length) })}</Button>}
       <Button type="button" variant="destructive" disabled={!picked.length} onClick={() => setAsking(true)}><Trash2 aria-hidden="true" strokeWidth={1.75} />{t('common.delete')}</Button>
-      {asking && <BatchDelete trades={picked} onClose={() => setAsking(false)} onDeleted={() => { setAsking(false); selected.stop(); }} />}
+      <Presence>{asking && <BatchDelete trades={picked} onClose={() => setAsking(false)} onDeleted={() => { setAsking(false); selected.stop(); }} />}</Presence>
     </div>
   );
 }

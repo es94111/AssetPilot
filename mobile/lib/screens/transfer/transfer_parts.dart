@@ -26,8 +26,13 @@ class _FoldState extends State<Fold> {
         expanded: _open,
         onTap: () => setState(() => _open = !_open),
       ),
-      if (_open)
-        Padding(padding: const EdgeInsets.only(top: 12), child: widget.child),
+      ApExpand(
+        open: _open,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: widget.child,
+        ),
+      ),
     ],
   );
 }

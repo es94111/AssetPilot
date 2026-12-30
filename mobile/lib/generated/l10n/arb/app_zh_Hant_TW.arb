@@ -26701,8 +26701,7 @@
   "uiGuidePlay": "播放示範",
   "@uiGuidePlay": {
     "description": "Web path: ui.guide.play",
-    "x-webPath": "ui.guide.play",
-    "x-only": "app"
+    "x-webPath": "ui.guide.play"
   },
   "uiGuidePrevious": "上一步",
   "@uiGuidePrevious": {
@@ -26809,30 +26808,6 @@
     "description": "Web path: ui.guide.units",
     "x-webPath": "ui.guide.units"
   },
-  "uiGuideTransfer": "帳戶與轉帳",
-  "@uiGuideTransfer": {
-    "description": "Web path: ui.guide.transfer",
-    "x-webPath": "ui.guide.transfer",
-    "x-only": "app"
-  },
-  "uiGuideRecurring": "固定收支",
-  "@uiGuideRecurring": {
-    "description": "Web path: ui.guide.recurring",
-    "x-webPath": "ui.guide.recurring",
-    "x-only": "app"
-  },
-  "uiGuideInvest": "投資與持股",
-  "@uiGuideInvest": {
-    "description": "Web path: ui.guide.invest",
-    "x-webPath": "ui.guide.invest",
-    "x-only": "app"
-  },
-  "uiGuideImport": "匯入與對帳",
-  "@uiGuideImport": {
-    "description": "Web path: ui.guide.import",
-    "x-webPath": "ui.guide.import",
-    "x-only": "app"
-  },
   "uiGuideSearch": "搜尋教學",
   "@uiGuideSearch": {
     "description": "Web path: ui.guide.search",
@@ -26897,11 +26872,6 @@
   "@uiGuideReset": {
     "description": "Web path: ui.guide.reset",
     "x-webPath": "ui.guide.reset"
-  },
-  "uiGuideSteps": "操作步驟",
-  "@uiGuideSteps": {
-    "description": "Web path: ui.guide.steps",
-    "x-webPath": "ui.guide.steps"
   },
   "uiGuideClearSearch": "清除搜尋",
   "@uiGuideClearSearch": {
@@ -27372,5 +27342,10 @@
     "description": "Web path: ui.app.ledgers.otherMailbox",
     "x-webPath": "ui.app.ledgers.otherMailbox",
     "x-only": "app"
+  },
+  "uiGuidePause": "暫停示範",
+  "@uiGuidePause": {
+    "description": "Web path: ui.guide.pause",
+    "x-webPath": "ui.guide.pause"
   }
 }

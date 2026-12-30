@@ -204,18 +204,23 @@ class _AllocationState extends State<Allocation> {
               onTap: () => widget.onOpen(!widget.open),
             ),
           ),
-          if (widget.open)
-            AbsorbPointer(
-              absorbing: _saving || widget.locked,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 20,
-                  children: _fields(context),
+          ApExpand(
+            open: widget.open,
+            // 沒有展開的不用先建立欄位。
+            child: Builder(
+              builder: (context) => AbsorbPointer(
+                absorbing: _saving || widget.locked,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 20,
+                    children: _fields(context),
+                  ),
                 ),
               ),
             ),
+          ),
         ],
       ),
     );

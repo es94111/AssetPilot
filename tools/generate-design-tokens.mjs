@@ -43,6 +43,10 @@ for (const mode of MODES) {
   need(`${mode} 白字放在 dangerSolid`, contrast([1, 1, 1], rgb(c.dangerSolid)), 4.5);
 }
 
+/** 大數字變動時亮一下的底色。晚上的天空是深的、字是白的，淺色主題也要用深色的那一個。 */
+const skyFresh = (name) => tokens.color.fresh[name === 'night' ? 'dark' : 'light'];
+for (const name of SKIES) need(`天空 ${name} 的文字放在標示的底色`, contrast(rgb(tokens.sky[name].text), rgb(skyFresh(name))), 4.5);
+
 // 天空上的文字要在每一段漸層、雲與遠山上都讀得清楚。
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 for (const name of SKIES) {
@@ -107,7 +111,7 @@ const css = [
     const sky = tokens.sky[name];
     return block(`[data-sky="${name}"]`, [
       ['sky', `linear-gradient(180deg, ${sky.stops.map(([hex, at]) => `${hex} ${at}%`).join(', ')})`],
-      ['sky-text', sky.text], ['sky-text2', sky.text2], ['route', sky.route], ['route-soft', sky.routeSoft], ['ridge-far', sky.ridgeFar], ['ridge-near', sky.ridgeNear],
+      ['sky-text', sky.text], ['sky-text2', sky.text2], ['sky-fresh', skyFresh(name)], ['route', sky.route], ['route-soft', sky.routeSoft], ['ridge-far', sky.ridgeFar], ['ridge-near', sky.ridgeNear],
     ]);
   }),
 ].join('\n');

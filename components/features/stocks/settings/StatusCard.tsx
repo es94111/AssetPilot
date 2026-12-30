@@ -6,6 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { Row } from '@/components/ui/Row';
 import { Switch } from '@/components/ui/Switch';
 import { useToast } from '@/components/ui/Toast';
@@ -51,7 +52,7 @@ export function StatusCard({ stocks, today, canWrite }: { stocks: readonly Holdi
           {all ? t('ui.invest.record.less') : t('ui.invest.set.allStocks', { count: rows.length })}
         </button>
       )}
-      {editing && canWrite && <StatusForm stock={editing} onClose={() => setEditing(null)} />}
+      <Presence>{editing && canWrite && <StatusForm stock={editing} onClose={() => setEditing(null)} />}</Presence>
     </Card>
   );
 }

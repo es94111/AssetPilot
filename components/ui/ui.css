@@ -14,8 +14,8 @@
   /* 設定是隱藏，但 React 還沒接手的那一瞬間：先不要顯示。 */
   [data-amounts="hidden"] .ui-money:not([data-hidden]) { visibility: hidden; }
 
-  /* 會跟著記帳變動的數字。亮起來的底比字大一圈，不佔位置。 */
-  .ui-live { margin-inline: -0.25em; padding-inline: 0.25em; border-radius: var(--r-tag); }
+  /* 會跟著記帳變動的數字，亮起來的底是圓角的。 */
+  .ui-live { border-radius: var(--r-tag); }
 
   /* ── 漲跌的三角形 ── */
   .ui-tri {
@@ -214,6 +214,11 @@
   .ui-dialog { transition: transform var(--m-dialog) var(--ease), opacity var(--m-dialog) var(--ease); }
   .ui-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: scale(0.97); }
   .ui-dialog[data-ending-style] { transition-duration: var(--m-exit); }
+  /* 手機上貼著底部的對話框，例如記一筆和待處理：和面板、App 一樣從底下升起。條件是外框換成平板版面以前。 */
+  @media not (((min-width: 37.5em) and (min-height: 480px)) or (min-width: 75em)) {
+    .ui-rise { transition: transform var(--m-sheet) var(--ease); }
+    .ui-rise:is([data-starting-style], [data-ending-style]) { opacity: 1; transform: translateY(100%); }
+  }
 
   /* ── 通知 ── */
   .ui-toasts {
@@ -259,7 +264,7 @@
     .ui-done { animation: ui-done var(--m-toggle) var(--ease); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ui-dialog:is([data-starting-style], [data-ending-style]) { transform: none; }
+    .ui-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: none; }
     .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: none; }
   }
 }

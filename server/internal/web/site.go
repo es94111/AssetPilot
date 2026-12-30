@@ -99,12 +99,9 @@ func (s *Site) allow(r *http.Request, f *file, path string) error {
 	if _, public := publicPages[f.page]; public || f.page == "" && isPublicFile(path) {
 		return nil
 	}
-	returnTo := ""
-	switch f.page {
-	case ledgersPage:
+	returnTo := httpapi.SettingsReturn(f.page, r.URL.Query())
+	if f.page == ledgersPage {
 		returnTo = inviteReturn(r)
-	case httpapi.AdminPage:
-		returnTo = httpapi.AdminReturn(r.URL.Query().Get("tab"))
 	}
 	_, err := s.signedIn(r, returnTo)
 	return err

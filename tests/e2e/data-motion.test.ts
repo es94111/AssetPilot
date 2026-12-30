@@ -131,6 +131,39 @@ test('首頁換月份：300 毫秒內讀完就直接換，不閃空白；更久�
   release();
 });
 
+test.describe('手機首頁換月份', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('資料還沒讀回來就連按「上個月」，每一下都算', async ({ authedPage: page }) => {
+    await page.route('**/api/home?yearMonth=*', async (route) => { await new Promise((resolve) => setTimeout(resolve, 280)); await route.continue(); });
+    await page.goto('/dashboard');
+    await expect(page.locator('[data-home="ready"]')).toBeVisible();
+    const arrow = (await page.getByRole('button', { name: '上個月' }).first().boundingBox())!;
+    for (let i = 0; i < 5; i += 1) {
+      await page.touchscreen.tap(arrow.x + arrow.width / 2, arrow.y + arrow.height / 2);
+      await page.waitForTimeout(150);
+    }
+    const now = await today(page), back = new Date(Date.UTC(Number(now.slice(0, 4)), Number(now.slice(5, 7)) - 1 - 5, 1)).toISOString().slice(0, 7);
+    await expect(page).toHaveURL(new RegExp(`month=${back}$`));
+  });
+
+  test('等資料時，上一個月的內容淡掉而且按不到，月份箭頭照樣能按', async ({ authedPage: page, testUser }) => {
+    await createE2ETransaction(testUser.id, { type: 'expense', amount: 250, date: await today(page), note: '便當' });
+    let release = () => {};
+    await page.route('**/api/home?yearMonth=*', async (route) => { await new Promise<void>((resolve) => { release = resolve; }); await route.continue(); });
+    await page.clock.install();
+    await page.goto('/dashboard');
+    const hero = page.locator('[data-home-hero]');
+    await expect(hero.locator('.ui-live')).toBeVisible();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.getByRole('button', { name: '上個月' }).first().tap();
+    await expect(hero.locator('p[inert]')).toHaveCount(1);
+    expect(await hero.evaluate((box) => [...box.querySelectorAll('a, button, [tabindex="0"]')].filter((el) => !el.closest('[inert]')).map((el) => el.getAttribute('aria-label') ?? el.textContent))).toEqual(['回到本月', '上個月', '下個月']);
+    release();
+    await expect(hero.locator('[inert]')).toHaveCount(0);
+  });
+});
+
 test('支出與收入：選取的底從上一格滑過來', async ({ authedPage: page, testUser }) => {
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 250, note: '便當' });
   await recordMotion(page);
@@ -138,4 +171,66 @@ test('支出與收入：選取的底從上一格滑過來', async ({ authedPage:
   const switcher = page.getByRole('radiogroup', { name: '看支出或收入' }).or(page.locator('[data-home-module="spending"]').getByRole('radiogroup'));
   await switcher.first().locator('label').nth(1).click();
   await expect.poll(async () => (await played(page, 'slide')).map(({ duration }) => duration)).toEqual([150]);
+});
+
+test('大數字亮起來的底色跟著天空：淺色主題的晚上，天空是深的、字是白的', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 250, date: await today(page), note: '便當' });
+  await page.goto('/dashboard');
+  const big = page.locator('[data-home-hero] .ui-live').first();
+  await expect(big).toBeVisible();
+  // 首頁的時間以伺服器為準，不能靠瀏覽器的時鐘換天空，所以直接換。
+  const freshUnder = (sky: string) => big.evaluate((node, name) => {
+    node.closest<HTMLElement>('.shell-col')!.dataset.sky = name;
+    return getComputedStyle(node).getPropertyValue('--fresh').trim();
+  }, sky);
+  for (const sky of ['dawn', 'day', 'dusk']) expect(await freshUnder(sky)).toBe('#dcecf8');
+  expect(await freshUnder('night')).toBe('#21395a');
+});
+
+test('連續變動兩次，第二次照樣慢慢淡回原本的底色', async ({ authedPage: page, testUser }) => {
+  await openList(page, testUser.id);
+  await page.evaluate(() => {
+    const ends: string[] = [], animate = Element.prototype.animate;
+    (window as Window & { ends?: string[] }).ends = ends;
+    Element.prototype.animate = function (frames, options) {
+      if (typeof options === 'object' && options.id === 'glow' && this.matches('.ui-live')) ends.push(String((frames as Keyframe[]).at(-1)!.backgroundColor));
+      return animate.call(this, frames, options);
+    };
+  });
+  await record(page, '321');
+  await page.getByRole('button', { name: '復原' }).click();
+  await expect(page.locator('[data-tx]')).toHaveCount(3);
+  await expect.poll(() => page.evaluate(() => (window as Window & { ends?: string[] }).ends!.length)).toBeGreaterThanOrEqual(2);
+  expect(await page.evaluate(() => [...new Set((window as Window & { ends?: string[] }).ends)])).toEqual(['rgba(0, 0, 0, 0)']);
+});
+
+test('連續記帳：第二筆還在送出時按鈕是轉圈，不是打勾', async ({ authedPage: page, testUser }) => {
+  await page.clock.install();
+  await openList(page, testUser.id);
+  await openHere(page);
+  const save = saveButton(form(page));
+  await amount(page).fill('100');
+  await pickAnyCategory(form(page));
+  await amount(page).press('Control+Enter');
+  await expect(save.locator('.ui-done')).toBeVisible();
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 20)); // 停住時間，前一筆的勾才不會自己消失
+  let release = () => {};
+  await page.route('**/api/transactions', async (route) => { if (route.request().method() === 'POST') await new Promise<void>((resolve) => { release = resolve; }); await route.continue(); });
+  await amount(page).fill('200');
+  await pickAnyCategory(form(page));
+  await expect(save.locator('.ui-done')).toBeVisible();
+  await amount(page).press('Control+Enter');
+  await expect(save.locator('.animate-spin')).toBeVisible();
+  await expect(save.locator('.ui-done')).toHaveCount(0);
+  release();
+  await expect(save.locator('.ui-done')).toBeVisible();
+});
+
+test('320 寬、字級兩倍：首頁的大數字放得下，不會讓整頁可以左右捲', async ({ authedPage: page, testUser }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await createE2ETransaction(testUser.id, { type: 'income', amount: 1_234_567, date: await today(page), note: '獎金' });
+  await page.goto('/dashboard');
+  await expect(page.locator('[data-home-hero] .ui-live')).toBeVisible();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => page.locator('[data-home-hero]').evaluate((box) => { const edge = box.getBoundingClientRect().right; return Math.max(...[...box.querySelectorAll('.ui-live, h2, p')].map((el) => el.getBoundingClientRect().right)) - edge; })).toBeLessThanOrEqual(1);
 });

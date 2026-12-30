@@ -77,7 +77,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
     final rows = <Widget>[];
     for (final segment in top) {
       if (segment.id case final id?) {
-        rows.addAll(_group(groups[id]!, total, before, segment.color, reason));
+        rows.add(_group(groups[id]!, total, before, segment.color, reason));
         continue;
       }
       final rest = [
@@ -86,26 +86,28 @@ class _ReportCategoriesState extends State<ReportCategories> {
       ];
       final open = _open.contains(_other);
       rows.add(
-        _CategoryRow(
-          currency: view.currency,
-          name: segment.name,
-          detail: _inside(rest, reason),
-          amount: segment.value,
-          share: segment.value / total,
-          color: segment.color,
-          before: before == null
-              ? null
-              : sumOf(rest.map((group) => before[group.id] ?? 0)),
-          than: _than,
+        _opens(
           open: open,
-          onTap: () => _toggleOther(rest),
+          rows: () => [
+            for (final group in rest)
+              _group(group, total, before, null, reason),
+          ],
+          row: _CategoryRow(
+            currency: view.currency,
+            name: segment.name,
+            detail: _inside(rest, reason),
+            amount: segment.value,
+            share: segment.value / total,
+            color: segment.color,
+            before: before == null
+                ? null
+                : sumOf(rest.map((group) => before[group.id] ?? 0)),
+            than: _than,
+            open: open,
+            onTap: () => _toggleOther(rest),
+          ),
         ),
       );
-      if (open) {
-        for (final group in rest) {
-          rows.addAll(_group(group, total, before, null, reason));
-        }
-      }
     }
     return ApCard(
       padding: EdgeInsets.zero,
@@ -171,12 +173,7 @@ class _ReportCategoriesState extends State<ReportCategories> {
               ),
             ),
             for (final (index, row) in rows.indexed) ...[
-              if (index > 0)
-                Container(
-                  height: 1,
-                  margin: const EdgeInsets.symmetric(horizontal: 16),
-                  color: p.line,
-                ),
+              if (index > 0) const _Line(),
               row,
             ],
           ],
@@ -224,7 +221,30 @@ class _ReportCategoriesState extends State<ReportCategories> {
     return names.isEmpty ? null : names.join('、');
   }
 
-  List<Widget> _group(
+  /// 一列和底下展開的內容算同一項，收起來時才不會多一條線。
+  static Widget _opens({
+    required Widget row,
+    required bool open,
+    required List<Widget> Function() rows,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      row,
+      ApExpand(
+        open: open,
+        child: Builder(
+          builder: (_) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final row in rows()) ...[const _Line(), row],
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _group(
     ReportGroup group,
     num total,
     Map<String, num>? before,
@@ -240,25 +260,28 @@ class _ReportCategoriesState extends State<ReportCategories> {
       context,
       reportFilter(view.kind, view.range, group: group, child: child),
     );
-    return [
-      _CategoryRow(
-        currency: view.currency,
-        name: name,
-        detail: only != null
-            ? (only.direct || only.name == name ? null : only.name)
-            : isVague(group.name)
-            ? _inside([group], reason)
-            : null,
-        amount: group.total,
-        share: group.total / total,
-        color: color,
-        indent: color == null,
-        before: before == null ? null : before[group.id] ?? 0,
-        than: _than,
-        open: only == null ? open : null,
-        onTap: () => only == null ? _toggle(group.id) : see(only),
-      ),
-      if (open) ...[
+    final row = _CategoryRow(
+      currency: view.currency,
+      name: name,
+      detail: only != null
+          ? (only.direct || only.name == name ? null : only.name)
+          : isVague(group.name)
+          ? _inside([group], reason)
+          : null,
+      amount: group.total,
+      share: group.total / total,
+      color: color,
+      indent: color == null,
+      before: before == null ? null : before[group.id] ?? 0,
+      than: _than,
+      open: only == null ? open : null,
+      onTap: () => only == null ? _toggle(group.id) : see(only),
+    );
+    if (only != null) return row;
+    return _opens(
+      row: row,
+      open: open,
+      rows: () => [
         for (final child in group.children)
           _ChildRow(
             currency: view.currency,
@@ -279,8 +302,19 @@ class _ReportCategoriesState extends State<ReportCategories> {
           ),
         ),
       ],
-    ];
+    );
   }
+}
+
+class _Line extends StatelessWidget {
+  const _Line();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 1,
+    margin: const EdgeInsets.symmetric(horizontal: 16),
+    color: context.ap.line,
+  );
 }
 
 class _CategoryRow extends StatelessWidget {

@@ -89,7 +89,7 @@ class _ReconcileFoldState extends State<ReconcileFold>
             ),
           ),
         ),
-        if (widget.open) widget.child,
+        ApExpand(open: widget.open, child: widget.child),
       ],
     );
   }

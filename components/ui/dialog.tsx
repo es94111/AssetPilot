@@ -5,7 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { usePresence } from "@/components/ui/Presence"
+import { popupBox, usePresence } from "@/components/ui/Presence"
 import { isInsideToast } from "@/components/ui/Toast"
 import { useT } from "@/components/i18n/I18nProvider"
 import { XIcon } from "lucide-react"
@@ -87,6 +87,7 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        render={popupBox}
         className={cn(
           "ui-dialog fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-sheet bg-raised p-5 text-sm text-text shadow-float outline-none dark:border dark:border-line sm:max-w-sm",
           className

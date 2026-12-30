@@ -67,7 +67,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
 
   late final _store = TxStore(_initialFilter());
   final _search = TextEditingController();
-  final _listKey = GlobalKey();
+  final _listKey = GlobalKey<TxListState>();
   bool _searching = false;
 
   TxRefs? _refs;
@@ -331,6 +331,10 @@ class _TransactionsScreenState extends State<TransactionsScreen>
         when outcome == TxOutcome.changed &&
             items.any((item) => txSameGroup(item, current))) {
       _current = null;
+    }
+    if (outcome == TxOutcome.changed && mounted) {
+      setState(_endSelecting);
+      await _listKey.currentState?.collapse(items);
     }
     return outcome;
   }

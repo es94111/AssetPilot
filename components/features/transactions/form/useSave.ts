@@ -235,6 +235,7 @@ export function useSave(form: TransactionFormModel, { original, onClose, onSaved
     busy.current = true;
     form.lock(true);
     setSaving(true);
+    setDone(false);
     try {
       if (form.edit) await saveEdit(form.editId);
       else await saveNew(next);

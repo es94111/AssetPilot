@@ -3,7 +3,7 @@
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Guide } from '@/components/features/guide/Guide';
+import dynamic from 'next/dynamic';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
@@ -12,6 +12,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, type CardProps } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 
+const Guide = dynamic(() => import('@/components/features/guide/Guide').then(file => file.Guide), { ssr: false });
 const dismissed = new Set<string>();
 
 /** 只在個人空帳本首頁展開教學，不擋住交易頁或直達表單。 */

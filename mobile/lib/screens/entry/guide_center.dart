@@ -4,8 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../generated/guide_lessons.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
+import 'guide_player.dart';
 import 'guide_scene.dart';
-import 'start_cards.dart';
+import 'guide_stage.dart';
 
 /// 教學只讀固定內容。每位已確認身分的使用者有各自的本機進度。
 class GuideCenter extends StatefulWidget {
@@ -349,7 +350,6 @@ class _GuideDetailState extends State<_GuideDetail> {
   @override
   Widget build(BuildContext context) {
     final lesson = widget.lessons[_index];
-    final example = guideExampleOf(lesson.scene);
     return ApScaffold(
       title: trKey('uiGuideTopics'),
       bottom: ApButton.text(
@@ -376,62 +376,15 @@ class _GuideDetailState extends State<_GuideDetail> {
                         child: Text(lesson.title, style: ApType.title),
                       ),
                       const SizedBox(height: 18),
-                      _EntryPaths(app: lesson.app, web: lesson.web),
-                      const SizedBox(height: 16),
-                      GuideDemo(
+                      FutureBuilder(
                         key: ValueKey(lesson.id),
-                        example: example,
-                        sceneLabel: lesson.title,
-                        sceneSteps: lesson.steps,
-                        standardScene: const {
-                          'lunch',
-                          'budget',
-                          'report',
-                          'transfer',
-                          'recurring',
-                          'invest',
-                          'import',
-                        }.contains(lesson.id),
-                        showScene:
-                            MediaQuery.textScalerOf(context).scale(16) < 24,
-                      ),
-                      const SizedBox(height: 14),
-                      _GuideHeading(trKey('uiGuideSteps')),
-                      const SizedBox(height: 8),
-                      ApCard.rows(
-                        dividerInset: 49,
-                        rows: [
-                          for (final (index, step) in lesson.steps.indexed)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 11,
-                              ),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  CircleAvatar(
-                                    radius: 13,
-                                    backgroundColor: context.ap.accentSoft,
-                                    foregroundColor: context.ap.accentText,
-                                    child: FittedBox(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(3),
-                                        child: Text(
-                                          '${index + 1}',
-                                          style: ApType.sub,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(step, style: ApType.body),
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
+                        future: GuideTimeline.load(lesson.id),
+                        builder: (context, film) => film.hasData
+                            ? GuidePlayer(
+                                timeline: film.data!,
+                                steps: lesson.steps,
+                              )
+                            : const AspectRatio(aspectRatio: 320 / 240),
                       ),
                       const SizedBox(height: 15),
                       _GuideHeading(trKey('uiGuideResult')),
@@ -440,6 +393,8 @@ class _GuideDetailState extends State<_GuideDetail> {
                         lesson.result,
                         style: ApType.body.copyWith(color: context.ap.text2),
                       ),
+                      const SizedBox(height: 16),
+                      _EntryPaths(app: lesson.app, web: lesson.web),
                       const SizedBox(height: 16),
                       AnimatedBuilder(
                         animation: widget.progress,

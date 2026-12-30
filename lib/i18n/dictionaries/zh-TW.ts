@@ -4953,6 +4953,8 @@ export const zhTW = {
     guide: {
       more: "更多教學",
       replay: "重播動畫",
+      play: "播放示範",
+      pause: "暫停示範",
       previous: "上一步",
       back: "回到入門教學",
       example: "示範資料，不會寫入帳本",
@@ -4991,7 +4993,6 @@ export const zhTW = {
       app: "App",
       result: "確認結果",
       reset: "取消已學",
-      steps: "操作步驟",
       clearSearch: "清除搜尋",
       go: "前往功能",
       local: "學習進度只保存在這台裝置。",

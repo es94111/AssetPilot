@@ -26842,6 +26842,12 @@ abstract class AppLocalizations {
   /// **'播放示範'**
   String get uiGuidePlay;
 
+  /// Web path: ui.guide.pause
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫停示範'**
+  String get uiGuidePause;
+
   /// Web path: ui.guide.previous
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -26968,30 +26974,6 @@ abstract class AppLocalizations {
   /// **'10 股'**
   String get uiGuideUnits;
 
-  /// Web path: ui.guide.transfer
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'帳戶與轉帳'**
-  String get uiGuideTransfer;
-
-  /// Web path: ui.guide.recurring
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'固定收支'**
-  String get uiGuideRecurring;
-
-  /// Web path: ui.guide.invest
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'投資與持股'**
-  String get uiGuideInvest;
-
-  /// Web path: ui.guide.import
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'匯入與對帳'**
-  String get uiGuideImport;
-
   /// Web path: ui.guide.search
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -27069,12 +27051,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'取消已學'**
   String get uiGuideReset;
-
-  /// Web path: ui.guide.steps
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'操作步驟'**
-  String get uiGuideSteps;
 
   /// Web path: ui.guide.clearSearch
   ///

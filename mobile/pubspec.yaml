@@ -104,6 +104,7 @@ flutter:
     - assets/brand/empty.svg
     - assets/brand/google.svg
     - assets/icons/
+    - assets/guide/
     - assets/fonts/NotoSansTC-OFL.txt
     - assets/fonts/Barlow-OFL.txt
 

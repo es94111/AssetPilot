@@ -1,0 +1,94 @@
+{
+  "start": {
+    "flight": "list",
+    "stay": true,
+    "views": [
+      { "items": [
+        {"id": "n", "row": "午餐", "sub": "打金額，點分類", "icon": "soup", "tone": "cat1", "value": ""} ] }
+    ],
+    "steps": [
+      ["set n.value −120", "set n.sub 示範，不會記到帳本", "check n"]
+    ]
+  },
+  "recorded": {
+    "flight": "list",
+    "views": [
+      { "items": [
+        {"id": "n", "row": "第一筆記好了", "sub": "{name}", "icon": "receipt-text", "tone": "cat9", "value": "{amount}"} ] }
+    ],
+    "steps": [
+      ["check n"]
+    ]
+  },
+  "budget": {
+    "flight": "list",
+    "views": [
+      { "items": [
+        {"id": "n", "stat": "本月結餘", "value": "{was}"} ] }
+    ],
+    "steps": [
+      ["set n.name 還能花", "set n.value {now}"]
+    ]
+  },
+  "balance": {
+    "flight": "list",
+    "views": [
+      { "items": [
+        {"id": "n", "stat": "總資產", "value": "{was}"} ] }
+    ],
+    "steps": [
+      ["set n.value {now}"]
+    ]
+  },
+  "recurring": {
+    "flight": "list",
+    "views": [
+      { "items": [
+        { "id": "n", "row": "固定支出", "sub": "還沒有設定", "icon": "house", "tone": "cat9", "value": "" } ] }
+    ],
+    "steps": [
+      ["set n.title {name}", "set n.sub {when}", "set n.value {amount}", "check n"]
+    ]
+  },
+  "done": {
+    "flight": "list",
+    "views": [
+      { "items": [
+        { "id": "n", "row": "首頁準備好了", "sub": "平常按＋記帳就好", "icon": "house", "tone": "cat7" } ] }
+    ],
+    "steps": [
+      ["wait 500", "check n"]
+    ]
+  },
+  "back": {
+    "flight": {"gap": ["{then}", "今天"]},
+    "views": [
+      { "items": [
+        {"id": "n", "row": "從今天接著記", "sub": "中間的不用補", "icon": "calendar-days", "tone": "cat9"} ] }
+    ],
+    "steps": [
+      ["wait 900", "check n"]
+    ]
+  },
+  "joined": {
+    "flight": "cruise",
+    "views": [
+      { "items": [
+        {"id": "b", "book": "{ledger}", "people": ["{them}", "你"]} ] }
+    ],
+    "steps": [
+      ["tap b", "set b 個人帳本", "hide b.0", "wait 300", "tap b", "set b {ledger}", "show b.0"]
+    ]
+  },
+  "ready": {
+    "mail": 0,
+    "flight": "cruise",
+    "views": [
+      { "items": [
+        {"id": "b", "book": "{ledger}", "people": ["你", "＋"]} ] }
+    ],
+    "steps": [
+      ["wait 700", "show b.1", "look b.1"]
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 // 使用教學的各種樣子。平常只檢查不溢出，設了 AP_SHOTS 才存圖。
+import 'package:assetpilot/generated/guide_lessons.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/screens/onboarding_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,12 +86,14 @@ void main() {
           await tester.pumpAndSettle();
           await tester.enterText(find.byType(TextField), '匯入');
           await tester.pumpAndSettle();
-          final lesson = find.text(trKey('uiGuideImport'));
+          final lesson = find.text(
+            guideLessons.firstWhere((lesson) => lesson.id == 'import').title,
+          );
           await tester.ensureVisible(lesson);
           await tester.pumpAndSettle();
           await tester.tap(lesson);
           await tester.pumpAndSettle();
-          expect(find.text(trKey('uiGuideSteps')), findsOneWidget);
+          expect(find.text(trKey('uiGuideResult')), findsOneWidget);
         },
       );
     }

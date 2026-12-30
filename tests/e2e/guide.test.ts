@@ -35,7 +35,7 @@ test('桌面首頁選課後可同時看見轉帳動畫、步驟和確認結果',
   await guide.getByRole('searchbox').fill('轉帳');
   await guide.getByRole('button', { name: '帳戶與轉帳' }).click();
   await expect(guide.getByRole('heading', { name: '帳戶與轉帳' })).toBeFocused();
-  await expect(guide.locator('[data-scene="transfer"]')).toBeInViewport({ ratio: 0.99 });
+  await expect(guide.locator('[data-guide]')).toBeInViewport({ ratio: 0.99 });
   await expect(guide.getByText('確認結果')).toBeInViewport({ ratio: 1 });
 });
 
@@ -50,16 +50,18 @@ test('手機網頁可以查找課程、保留及取消進度，減少動態時�
     await dialog.getByRole('button', { name: '更多教學' }).click();
   };
   const search = dialog.getByRole('searchbox', { name: '搜尋教學' });
-  const lesson = dialog.getByRole('button', { name: /匯入與對帳/ });
+  const lesson = dialog.getByRole('button', { name: /把以前的紀錄搬進來/ });
   await open();
   await expect(dialog.getByText('0 / 50')).toBeVisible();
   await expect(dialog.getByText('管理使用者與註冊條件')).toHaveCount(0);
   await search.fill('找不到的關鍵字');
   await expect(dialog.getByRole('status')).toContainText('找不到相關教學');
-  await search.fill('匯入與對帳');
+  await search.fill('把以前的紀錄搬進來');
   await lesson.click();
   await expect(dialog.getByText('確認結果')).toBeVisible();
-  await dialog.getByRole('button', { name: '重播動畫' }).click();
+  // 減少動態時是三張靜態圖，沒有播放鍵。
+  await expect(dialog.locator('[data-guide="still"] li')).toHaveCount(3);
+  await expect(dialog.getByRole('button', { name: /重播動畫|暫停示範|播放示範/ })).toHaveCount(0);
   expect(await dialog.evaluate(el => el.getAnimations({ subtree: true }).filter(a => Number(a.effect?.getTiming().duration) > 1).length)).toBe(0);
   await dialog.getByRole('button', { name: '標為已學' }).click();
   await expect(dialog.getByRole('status')).toContainText('已學完');
@@ -67,12 +69,12 @@ test('手機網頁可以查找課程、保留及取消進度，減少動態時�
   await page.reload();
   await open();
   await expect(dialog.getByText('1 / 50')).toBeVisible();
-  await search.fill('匯入與對帳');
+  await search.fill('把以前的紀錄搬進來');
   await lesson.click();
   await dialog.getByRole('button', { name: '取消已學' }).click();
   await dialog.getByRole('button', { name: '教學目錄', exact: true }).click();
   await expect(dialog.getByText('0 / 50')).toBeVisible();
-  await expect(search).toHaveValue('匯入與對帳');
+  await expect(search).toHaveValue('把以前的紀錄搬進來');
   await lesson.click();
   await dialog.getByRole('link', { name: '前往功能' }).click();
   await expect(page).toHaveURL(/\/settings\/export$/);
@@ -155,7 +157,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await guide.getByRole('searchbox').fill('轉帳');
     await guide.getByRole('button', { name: '帳戶與轉帳' }).click();
     await expect(guide.getByText('確認結果')).toBeVisible();
-    await guide.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {}))));
+    if (reducedMotion === 'no-preference') await expect(guide.locator('[data-guide="ended"]')).toBeVisible({ timeout: 20_000 });
     await capture('topic');
     await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
     expect(await guide.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

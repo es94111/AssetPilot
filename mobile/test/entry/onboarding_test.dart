@@ -206,12 +206,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text(trKey('uiGuideMore')));
       await tester.pumpAndSettle();
-      expect(find.text(trKey('uiGuideRecurring')), findsOneWidget);
-      expect(find.text(trKey('uiGuideInvest')), findsOneWidget);
-      expect(find.text(trKey('uiGuideImport')), findsOneWidget);
+      String titleOf(String id) =>
+          guideLessons.firstWhere((lesson) => lesson.id == id).title;
+      for (final id in ['recurring', 'invest', 'import']) {
+        expect(find.text(titleOf(id)), findsOneWidget);
+      }
       await searchCatalog(tester, '轉帳');
-      await tapGuide(tester, trKey('uiGuideTransfer'));
-      await tapGuide(tester, trKey('uiGuidePlay'));
+      // 打開就播，播完停下來，按鈕變成重播。
+      await tapGuide(tester, titleOf('transfer'));
       expect(find.text(trKey('uiGuideReplay')), findsOneWidget);
       await tester.tap(find.text(trKey('uiGuideBack')));
       await tester.pumpAndSettle();

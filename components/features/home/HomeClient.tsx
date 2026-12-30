@@ -167,10 +167,10 @@ export default function HomeClient() {
   return (
     <Frame hour={hour} month={{ ...header, elsewhereOnPhone: true }}>
       <div className={styles.grid} data-columns={right.length ? 2 : 1} data-home={home.data ? 'ready' : 'loading'} data-stale={stale || undefined}>
-        <div className={styles.hero} data-home-hero="" inert={stale}>
+        <div className={styles.hero} data-home-hero="">
           <ModuleBoundary onRetry={retry}>
             <SkyHero
-              data={seen} hidden={hidden} readOnly={readOnly} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
+              data={seen} stale={stale} hidden={hidden} readOnly={readOnly} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
               incomeHref={range ? transactionsHref(range, 'income') : undefined} expenseHref={range ? transactionsHref(range, 'expense') : undefined}
             />
           </ModuleBoundary>

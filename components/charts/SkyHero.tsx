@@ -47,6 +47,8 @@ export interface SkyHeroProps {
   readOnly?: boolean;
   /** 標題那一列的右邊，例如手機的月份箭頭。 */
   corner?: ReactNode;
+  /** 正在換月份，data 還是上一個月的：內容淡一點、不能按。corner 照樣能按，才能連按好幾個月。 */
+  stale?: boolean;
   /** 超出預算時「看是哪些分類」連到哪裡。 */
   categoriesHref?: string;
   /** 右上角的收入、支出連到哪裡，不給就只顯示文字。 */
@@ -65,7 +67,7 @@ function rich(text: string, values: Record<string, ReactNode>) {
 }
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
-function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = false, budgetHref, readOnly = false, corner, categoriesHref, incomeHref, expenseHref }: Omit<SkyHeroProps, 'hour'>) {
+function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = false, budgetHref, readOnly = false, corner, stale = false, categoriesHref, incomeHref, expenseHref }: Omit<SkyHeroProps, 'hour'>) {
   const { t } = useT();
   const content = useStageContent();
   const { ref, width, zoom } = useBox<HTMLDivElement>();
@@ -126,29 +128,31 @@ function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = fals
   const beside = wide && flowWidth < width * 0.56;
   const digits = money(main), room = beside ? width - flowWidth - 12 : width;
   const fits = (px: number, text: string) => (textWidth(text, px) + px * 1.05) * zoom <= room;
-  const size = [wide ? 72 : 52, 52, 34].find((px) => fits(px, digits));
-  const shown = size ? digits : formatShort(main);
+  const whole = [wide ? 72 : 52, 52, 34].find((px) => fits(px, digits)), short = formatShort(main);
+  const shown = whole ? digits : short, size = whole ?? (fits(34, short) ? 34 : 26);
 
   return (
     <div ref={content} className={styles.hero}>
       <div ref={ref} className={styles.measure}>
         <div className={styles.top} data-beside={beside || undefined}>
           <div className={styles.main}>
-            <div className={styles.titleRow}><h2 className={styles.title} data-quiet>{title}</h2>{corner}</div>
-            <p className={styles.big} data-size={size ?? 34} data-quiet title={size ? undefined : digits}><Live value={main} of={`${data.yearMonth}${title}`}><span className={styles.currency}>NT$</span>{shown}</Live></p>
+            <div className={styles.titleRow}><h2 className={styles.title} inert={stale} data-quiet>{title}</h2>{corner}</div>
+            <p className={styles.big} inert={stale} data-size={size} data-quiet title={whole ? undefined : digits}><Live value={main} of={`${data.yearMonth}${title}`}><span className={styles.currency}>NT$</span>{shown}</Live></p>
           </div>
-          {wide && <dl className={styles.flows} data-quiet>{flows.map(([name, , to], i) => <div key={name}><dt>{name}</dt><dd>{to ? <Link href={to} aria-label={`${name} ${flowText[i]}`}>{flowText[i]}</Link> : flowText[i]}</dd></div>)}</dl>}
+          {wide && <dl className={styles.flows} inert={stale} data-quiet>{flows.map(([name, , to], i) => <div key={name}><dt>{name}</dt><dd>{to ? <Link href={to} aria-label={`${name} ${flowText[i]}`}>{flowText[i]}</Link> : flowText[i]}</dd></div>)}</dl>}
         </div>
-        <Route key={data.yearMonth} {...input} month={month} previousExpense={data.previous && data.previousDaily.some((v) => v > 0) ? data.previous.expense : null} hidden={hidden} idle={line} idleText={plain} asTable={asTable} />
-        <div className={styles.legend} data-quiet>
-          <div className={styles.legendText}><span>{t('ui.route.spent')} <b>{money(data.expense)}</b></span>
-          <span className={styles.legendEnd}>
-            {budget && current && budget.fixedLeft > 0 && <span>{t(over ? 'ui.route.fixedAhead' : 'ui.route.fixed')} <b>{money(budget.fixedLeft)}</b></span>}
-            {budget && current && !over && wide && <span>{t('ui.route.canSpendShort')} <b>{money(budget.left)}</b></span>}
-            {budget && (over || !current) && <span>{t('ui.route.budgetShort')} <b>{money(budget.total)}</b></span>}
-            {!budget && !wide && <span>{t('ui.chart.income')} <b>{money(data.income)}</b></span>}
-          </span></div>
-          <TableToggle small on={asTable} onChange={setAsTable} />
+        <div className={styles.rest} inert={stale}>
+          <Route key={data.yearMonth} {...input} month={month} previousExpense={data.previous && data.previousDaily.some((v) => v > 0) ? data.previous.expense : null} hidden={hidden} idle={line} idleText={plain} asTable={asTable} />
+          <div className={styles.legend} data-quiet>
+            <div className={styles.legendText}><span>{t('ui.route.spent')} <b>{money(data.expense)}</b></span>
+            <span className={styles.legendEnd}>
+              {budget && current && budget.fixedLeft > 0 && <span>{t(over ? 'ui.route.fixedAhead' : 'ui.route.fixed')} <b>{money(budget.fixedLeft)}</b></span>}
+              {budget && current && !over && wide && <span>{t('ui.route.canSpendShort')} <b>{money(budget.left)}</b></span>}
+              {budget && (over || !current) && <span>{t('ui.route.budgetShort')} <b>{money(budget.total)}</b></span>}
+              {!budget && !wide && <span>{t('ui.chart.income')} <b>{money(data.income)}</b></span>}
+            </span></div>
+            <TableToggle small on={asTable} onChange={setAsTable} />
+          </div>
         </div>
       </div>
     </div>

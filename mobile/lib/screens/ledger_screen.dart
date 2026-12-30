@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api_client.dart';
 import '../l10n.dart';
+import '../ledger_invites.dart';
 import '../ledger_pages.dart';
 import '../ui/ui.dart';
+import 'ledger_title.dart' show knownLedgerOptions;
 import 'plan/plan_widgets.dart' show PlanFailed, PlanStale, planTwoColumns;
 import 'settings/edit_sheet.dart';
-import 'settings/invite_card.dart';
+import 'settings/invite_area.dart';
 import 'settings/ledger_detail.dart';
 import 'settings/ledger_model.dart';
 import 'settings/ledger_sheets.dart';
@@ -64,16 +66,20 @@ class LedgerOption {
 class LedgerScreen extends StatefulWidget {
   final String? invitationToken;
 
-  /// 從擁有者傳的網址（`invited=1`）進來的。這個帳號沒有邀請時，要說明原因。
+  /// 從擁有者傳的網址（`invited=1`）或「看邀請」來的。這個帳號沒有邀請時，要說明原因。
   final bool invited;
 
-  /// 加入了或按了「先不要」，邀請不再顯示。
+  /// 直接看這一本有誰。手機上這一頁就是它的內容，平板在右邊。
+  final String? viewing;
+
+  /// 連結處理完了：加入、拒絕、按了「晚點再說」，或看過不能用的原因。
   final VoidCallback? onInvitationClosed;
   final VoidCallback? onLedgerChanged;
   const LedgerScreen({
     super.key,
     this.invitationToken,
     this.invited = false,
+    this.viewing,
     this.onInvitationClosed,
     this.onLedgerChanged,
   });
@@ -90,12 +96,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
   late final _changes = Listenable.merge([_feed, _api.activeLedgerChanges]);
 
   /// 平板右邊正在看哪一本，空字串是現在用的那一本。
-  String _viewing = '';
-  late String _invitation = widget.invitationToken ?? '';
+  late String _viewing = widget.viewing ?? '';
+
+  /// 平板讀到帳本以後會換一種排法，邀請讀到哪裡、按了什麼要跟著過去。
+  final _inviteArea = GlobalKey();
 
   @override
   void initState() {
     super.initState();
+    // 要直接看某一本時，先用已經知道的清單，不用等。
+    if (widget.viewing != null) {
+      final known = knownLedgerOptions();
+      if (known.any((ledger) => ledger.id == widget.viewing)) _feed.put(known);
+    }
     unawaited(_feed.load());
   }
 
@@ -134,14 +147,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
     widget.onLedgerChanged?.call();
     if (!mounted) return;
     setState(() {});
-    _say(
-      trKey(
-        ledger.readOnly ? 'uiAppSettingsNowViewing' : 'uiAppSettingsNowUsing',
-        {'name': ledger.displayName},
-      ),
-      ledger.readOnly ? ApToastKind.plain : ApToastKind.success,
-    );
+    _sayUsing(ledger.displayName, readOnly: ledger.readOnly);
   }
+
+  void _sayUsing(String name, {required bool readOnly}) => _say(
+    trKey(readOnly ? 'uiAppSettingsNowViewing' : 'uiAppSettingsNowUsing', {
+      'name': name,
+    }),
+    readOnly ? ApToastKind.plain : ApToastKind.success,
+  );
 
   /// 建立或加入之後，接下來就用這一本。
   Future<void> _adopt(String id, {bool readOnly = false}) async {
@@ -152,16 +166,26 @@ class _LedgerScreenState extends State<LedgerScreen> {
     await _feed.load();
   }
 
-  void _closeInvitation() {
-    setState(() => _invitation = '');
-    widget.onInvitationClosed?.call();
+  /// 加入以後要看的是帳，不是成員，所以關掉這一頁，露出那本帳的首頁。
+  ///
+  /// 下面還有填到一半的表單時留在這裡，說一聲就好，返回就是那張表單。
+  Future<void> _enter(JoinedLedger ledger, {required bool welcome}) async {
+    await LedgerInvites.instance.enter(ledger, welcome: welcome);
+    if (!mounted) return;
+    final pages = OpenPages.of(context), route = ModalRoute.of(context);
+    if (pages == null || route == null || !pages.hasBelow(route)) {
+      return apClose(context);
+    }
+    if (welcome) {
+      _say(trKey('uiLedgersWelcomeTitle', {'ledger': ledger.name}));
+    } else {
+      _sayUsing(ledger.name, readOnly: ledger.readOnly);
+    }
+    await _feed.load();
   }
 
-  Future<void> _joined(String id, {required bool readOnly}) async {
-    _closeInvitation();
-    await _adopt(id, readOnly: readOnly);
-    _say(trKey('uiLedgersJoinJoined'));
-  }
+  Future<void> _refresh() =>
+      [_feed.load(), LedgerInvites.instance.refresh(force: true)].wait;
 
   void _create() {
     var id = '';
@@ -204,20 +228,26 @@ class _LedgerScreenState extends State<LedgerScreen> {
         builder: (pageContext) => KeepOpen(
           child: ListenableBuilder(
             listenable: _changes,
-            builder: (_, _) => _detail(
-              // 在這一頁改名或移交後，要顯示新的內容。
+            // 在這一頁改名或移交後，要顯示新的內容。
+            builder: (_, _) => _alone(
               _feed.data?.where((l) => l.id == ledger.id).firstOrNull ?? ledger,
               onGone: () => apClose(pageContext),
-              builder: (context, cards, reload) => ApScaffold(
-                title: trKey('uiSettingsHomeLedgers'),
-                body: SettingsBody(onRefresh: reload, first: cards),
-              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  /// 手機上單獨一頁的內容。
+  Widget _alone(LedgerOption ledger, {VoidCallback? onGone}) => _detail(
+    ledger,
+    onGone: onGone,
+    builder: (context, cards, reload) => ApScaffold(
+      title: trKey('uiSettingsHomeLedgers'),
+      body: SettingsBody(onRefresh: reload, first: cards),
+    ),
+  );
 
   Widget _detail(
     LedgerOption ledger, {
@@ -246,64 +276,76 @@ class _LedgerScreenState extends State<LedgerScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => ApScaffold(
-    title: trKey('uiSettingsHomeLedgers'),
-    actions: [
-      ApIconButton(
-        icon: ApIcons.plus,
-        label: trKey('uiLedgersCreate'),
-        onPressed: _create,
-      ),
-    ],
-    body: ListenableBuilder(
-      listenable: _changes,
-      builder: (context, _) => LayoutBuilder(
-        builder: (context, box) {
-          final wide = box.maxWidth >= planTwoColumns && !bigText(context);
-          final ledgers = _feed.data;
-          final shown = ledgers == null || ledgers.isEmpty
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth >= planTwoColumns && !bigText(context);
+      return ListenableBuilder(
+        listenable: _changes,
+        builder: (context, _) {
+          final only = wide || widget.viewing == null
               ? null
-              : ledgers.where((l) => l.id == _viewing).firstOrNull ??
-                    ledgers.where(_active).firstOrNull ??
-                    ledgers.first;
-          final list = [
-            if (_invitation.isNotEmpty)
-              InviteCard(
-                token: _invitation,
-                onJoined: _joined,
-                onClose: _closeInvitation,
-                onUnsure: _feed.load,
+              : _feed.data?.where((l) => l.id == widget.viewing).firstOrNull;
+          // 離開或刪除以後就不在清單裡了，這一頁變回清單。
+          if (only != null) return _alone(only);
+          return ApScaffold(
+            title: trKey('uiSettingsHomeLedgers'),
+            actions: [
+              ApIconButton(
+                icon: ApIcons.plus,
+                label: trKey('uiLedgersCreate'),
+                onPressed: _create,
               ),
-            if (ledgers == null && _feed.error != null)
-              PlanFailed(error: _feed.error, onRetry: _feed.load)
-            else if (ledgers == null)
-              ApCard(child: ApSkeleton.rows(count: 4))
-            else ...[
-              if (_feed.error != null)
-                PlanStale(
-                  error: _feed.error,
-                  at: _feed.savedAt,
-                  onRetry: _feed.loading ? null : _feed.load,
-                ),
-              _list(ledgers, wide ? shown : null, wide),
             ],
-          ];
-          if (!wide || shown == null) {
-            return SettingsBody(onRefresh: _feed.load, first: list);
-          }
-          return _detail(
-            shown,
-            builder: (context, cards, reload) => SettingsBody(
-              flex: const (2, 3),
-              onRefresh: () => [_feed.load(), reload()].wait,
-              first: list,
-              second: cards,
-            ),
+            body: _all(wide),
           );
         },
-      ),
-    ),
+      );
+    },
   );
+
+  Widget _all(bool wide) {
+    final ledgers = _feed.data;
+    final shown = ledgers == null || ledgers.isEmpty
+        ? null
+        : ledgers.where((l) => l.id == _viewing).firstOrNull ??
+              ledgers.where(_active).firstOrNull ??
+              ledgers.first;
+    final invites = InviteArea(
+      key: _inviteArea,
+      token: widget.invitationToken ?? '',
+      asked: widget.invited,
+      onLinkDone: () => widget.onInvitationClosed?.call(),
+      onOpen: _enter,
+    );
+    final list = [
+      if (ledgers == null && _feed.error != null)
+        PlanFailed(error: _feed.error, onRetry: _feed.load)
+      else if (ledgers == null)
+        ApCard(child: ApSkeleton.rows(count: 4))
+      else ...[
+        if (_feed.error != null)
+          PlanStale(
+            error: _feed.error,
+            at: _feed.savedAt,
+            onRetry: _feed.loading ? null : _feed.load,
+          ),
+        _list(ledgers, wide ? shown : null, wide),
+      ],
+    ];
+    if (!wide || shown == null) {
+      return SettingsBody(onRefresh: _refresh, top: invites, first: list);
+    }
+    return _detail(
+      shown,
+      builder: (context, cards, reload) => SettingsBody(
+        flex: const (2, 3),
+        onRefresh: () => [_refresh(), reload()].wait,
+        top: invites,
+        first: list,
+        second: cards,
+      ),
+    );
+  }
 
   Widget _list(List<LedgerOption> ledgers, LedgerOption? shown, bool wide) {
     if (ledgers.isEmpty) {

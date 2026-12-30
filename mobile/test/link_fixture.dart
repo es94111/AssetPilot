@@ -22,7 +22,6 @@ class LinkedApp {
 
   final WidgetTester tester;
   final server = FakeHomeServer();
-  final _openPages = OpenPages();
   MockStreamHandlerEventSink? _system;
 
   /// [initial] 是打開 App 的那個連結，Android 會一直記得它。
@@ -34,7 +33,9 @@ class LinkedApp {
   }) async {
     mockPlugins(tester);
     if (login) {
-      FlutterSecureStorage.setMockInitialValues({'authCookie': 'authToken=evan'});
+      FlutterSecureStorage.setMockInitialValues({
+        'authCookie': 'authToken=evan',
+      });
       OfflineDraftStore.overrideBackend = {};
       addTearDown(() => OfflineDraftStore.overrideBackend = null);
     }
@@ -61,12 +62,18 @@ class LinkedApp {
     server.others['/api/auth/me'] = (_) => {
       'user': {'id': 'evan'},
     };
-    server.others['/api/ledgers'] = (_) => [
+    server.books = [
       for (final (id, name, role) in const [
         ('personal:evan', '個人帳本', 'owner'),
         ('family', '家裡', 'editor'),
       ])
-        {'id': id, 'name': name, 'role': role, 'isShared': id == 'family'},
+        {
+          'id': id,
+          'name': name,
+          'role': role,
+          'isShared': id == 'family',
+          'isPersonal': id != 'family',
+        },
     ];
     await ApiClient.instance.init();
     await ApiClient.instance.setActiveLedgerId(ledger);
@@ -89,7 +96,8 @@ class LinkedApp {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAssetPilotTheme(Brightness.light),
-        navigatorObservers: [_openPages],
+        // 每次都是新的導覽，不能還記得上一個導覽的頁面。
+        navigatorObservers: [OpenPages()],
         home: home,
       ),
     );

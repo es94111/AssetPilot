@@ -6,7 +6,15 @@
 /// `tests/lib/universalLinks.test.ts` 會核對。
 const inviteHost = 'asset.shao.one', invitePath = '/settings/ledgers';
 
+/// 擁有者自己傳給對方的網址。沒有權杖，轉傳出去也不會讓別人進來。
+/// `openExternalBrowser` 讓 LINE 改用手機的瀏覽器打開，在 LINE 裡面登不進去。
+const inviteUrl =
+    'https://$inviteHost$invitePath?invited=1&openExternalBrowser=1';
+
 final _token = RegExp(r'^[a-f0-9]{64}$', caseSensitive: false);
+
+/// 權杖是完整的。被信箱軟體切斷的不用問伺服器，一定不對。
+bool isInviteToken(String token) => _token.hasMatch(token);
 
 /// 把邀請的網址換成 App 自己的格式，其他的原樣交回。
 ///
@@ -39,7 +47,7 @@ Uri canonicalLink(Uri uri) {
       scheme: 'assetpilot',
       host: 'ledger',
       path: '/invite',
-      queryParameters: {'token': _token.hasMatch(token) ? token : 'broken'},
+      queryParameters: {'token': isInviteToken(token) ? token : 'broken'},
     ),
     (null, ['1']) => Uri(
       scheme: 'assetpilot',

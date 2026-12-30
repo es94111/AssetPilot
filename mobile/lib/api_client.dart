@@ -30,6 +30,7 @@ import 'offline/offline_draft_store.dart';
 import 'l10n.dart';
 import 'ledger_changes.dart';
 import 'ledger_clock.dart';
+import 'ledger_invites.dart';
 
 part 'api/renew_login.dart';
 part 'api/transport.dart';
@@ -388,6 +389,7 @@ class ApiClient {
     await _persistCookie();
     // 不等 Google 或 Apple 回應，登出不能因此變慢。
     unawaited(PushService.instance.silence());
+    LedgerInvites.instance.clear();
     authState.value = isLoggedIn;
     _knownLedgers.value = null;
     await clearActiveLedger();
@@ -1783,13 +1785,28 @@ class ApiClient {
   Future<Map<String, dynamic>> createLedger(String name) =>
       _getMapFromSend('POST', '/api/ledgers', body: {'name': name});
 
-  /// 接受邀請（token 來自邀請信連結／深層連結）。
-  Future<Map<String, dynamic>> acceptLedgerInvitation(String token) =>
+  /// 別人寄給我、還沒回覆的邀請，以及最近加入我的帳本的人。畫面用 [LedgerInvites]，
+  /// 不要各自讀。
+  Future<Map<String, dynamic>> receivedLedgerInvitations() =>
+      _getMap('/api/ledgers/invitations');
+
+  /// 連結裡的邀請還能不能用、要用哪個信箱登入。還沒登入也能問，那時只說這兩件事。
+  Future<Map<String, dynamic>> previewLedgerInvitation(String token) =>
       _getMapFromSend(
         'POST',
-        '/api/ledgers/invitations/accept',
+        '/api/ledgers/invitations/preview',
         body: {'token': token},
       );
+
+  /// 加入帳本，已經加入時再送一次也會成功。[which] 是清單裡的 `invitationId`，
+  /// 或信裡連結的 `token`。
+  Future<Map<String, dynamic>> acceptLedgerInvitation(
+    Map<String, String> which,
+  ) => _getMapFromSend('POST', '/api/ledgers/invitations/accept', body: which);
+
+  /// 拒絕邀請，之後連結也不能用了。
+  Future<void> declineLedgerInvitation(Map<String, String> which) =>
+      _send('POST', '/api/ledgers/invitations/decline', body: which);
 
   /// 帳本成員清單。
   Future<Map<String, dynamic>> ledgerMembers(String ledgerId) =>
@@ -1807,13 +1824,17 @@ class ApiClient {
       _send('DELETE', _ledgerPath(id), body: {'confirmName': confirmName});
 
   /// 寄邀請信。[role] 是 `editor` 或 `viewer`。寄信可能要等一陣子。
-  Future<void> inviteLedgerMember(String id, String email, String role) =>
-      _send(
-        'POST',
-        _ledgerPath(id, '/members'),
-        body: {'email': email, 'role': role},
-        timeout: const Duration(seconds: 60),
-      );
+  /// 信寄不出去時邀請還在，回應的 `mailed` 是 false。
+  Future<Map<String, dynamic>> inviteLedgerMember(
+    String id,
+    String email,
+    String role,
+  ) => _getMapFromSend(
+    'POST',
+    _ledgerPath(id, '/members'),
+    body: {'email': email, 'role': role},
+    timeout: const Duration(seconds: 60),
+  );
 
   Future<void> setLedgerMemberRole(String id, String userId, String role) =>
       _send(
@@ -1828,8 +1849,9 @@ class ApiClient {
   Future<void> transferLedger(String id, String userId) =>
       _send('POST', _ledgerPath(id, '/transfer'), body: {'userId': userId});
 
+  /// 寄出去、對方還沒加入的邀請，包含最近 30 天過期和被拒絕的。
   Future<List<dynamic>> ledgerInvitations(String id) =>
-      _getList(_ledgerPath(id, '/invitations'));
+      _getList(_ledgerPath(id, '/invitations?all=1'));
 
   Future<void> revokeLedgerInvitation(String id, String invitationId) => _send(
     'DELETE',
@@ -1887,7 +1909,7 @@ class ApiClient {
     timeout: const Duration(seconds: 30),
   );
 
-  /// 要通知哪些：`bill_due`、`budget_exceeded`、`dividend`。和網頁共用。
+  /// 要通知哪些：`bill_due`、`budget_exceeded`、`dividend`、`ledger`。和網頁共用。
   Future<Map<String, bool>> pushPreferences() async =>
       _pushKinds(await _getMap('/api/push/preferences'));
 

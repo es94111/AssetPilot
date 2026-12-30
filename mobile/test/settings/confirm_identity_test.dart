@@ -47,6 +47,7 @@ void main() {
     bool googleLinked = true,
     Size size = const Size(390, 844),
     double text = 1,
+    bool mailbox = false,
   }) async {
     server = LoginServer()..install(tester);
     server.others['/api/account/passkey/challenge'] = (_) =>
@@ -87,8 +88,9 @@ void main() {
               children: [
                 const TextField(key: ValueKey('draft')),
                 TextButton(
-                  onPressed: () async =>
-                      answers.add(await confirmIdentity(context)),
+                  onPressed: () async => answers.add(
+                    await (mailbox ? confirmMailbox : confirmIdentity)(context),
+                  ),
                   child: const Text('危險的事'),
                 ),
               ],
@@ -187,6 +189,26 @@ void main() {
     await open(tester, googleLinked: false);
     expect(passkey, findsOneWidget);
     expect(google, findsNothing);
+  });
+
+  testWidgets('證明信箱：剛登入過也要用 Google，Passkey 不算；不用登出', (tester) async {
+    await open(tester, need: 'none', mailbox: true);
+    expect(answers, isEmpty);
+    expect(passkey, findsNothing);
+    await server.press(tester, google);
+    await server.comeBack(tester, googleBack);
+    await tester.pumpAndSettle();
+    expect(answers, [true]);
+    expect(cookie(), 'authToken=new');
+    expect(signOuts, 0);
+    expect(find.text('填到一半'), findsOneWidget);
+  });
+
+  testWidgets('證明信箱：沒有綁 Google 或 Apple 的人要改用別的辦法', (tester) async {
+    await open(tester, googleLinked: false, mailbox: true);
+    expect(answers, [null]);
+    expect(find.text('先確認是你本人'), findsNothing);
+    expectSameLogin();
   });
 
   testWidgets('登入成別人：撤銷那一個，App 還是原本的帳號', (tester) async {

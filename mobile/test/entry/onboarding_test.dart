@@ -10,6 +10,8 @@ import 'package:assetpilot/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../invites/invite_answers.dart' show inviteRow;
+import '../ui/tx_fixture.dart' show reply;
 import 'entry_fixture.dart';
 
 Future<void> tapGuide(WidgetTester tester, String label) async {
@@ -81,6 +83,32 @@ void main() {
     await logIn(tester, server, keepPlugins: true);
     expect(find.text('主畫面'), findsOneWidget);
     expect(find.byType(OnboardingScreen), findsNothing);
+  });
+
+  testWidgets('有帳本邀請在等：不蓋上教學，也不記成看過，回覆以後下次登入再說', (tester) async {
+    final server = LoginServer();
+    const path = '/api/ledgers/invitations';
+    for (final waiting in [
+      {
+        'invitations': [inviteRow()],
+        'unverified': 0,
+        'joined': <Object>[],
+      },
+      {'invitations': <Object>[], 'unverified': 1, 'joined': <Object>[]},
+    ]) {
+      server.others[path] = (_) => reply(waiting);
+      await logIn(tester, server);
+      expect(find.text('主畫面'), findsOneWidget);
+      expect(find.byType(OnboardingScreen), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+    server.others[path] = (_) => reply({
+      'invitations': <Object>[],
+      'unverified': 0,
+      'joined': <Object>[],
+    });
+    await logIn(tester, server, keepPlugins: true);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
   });
 
   testWidgets('已經有帳的人登入後直接看到主畫面', (tester) async {

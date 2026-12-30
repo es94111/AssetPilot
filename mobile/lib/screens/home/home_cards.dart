@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../ledger_invites.dart';
 import '../../ui/ui.dart';
 import 'home_actions.dart';
 import 'home_data.dart';
@@ -142,6 +143,15 @@ class HomeStaleNotice extends StatelessWidget {
     }),
     action: trKey('uiHomeTodoLook'),
   ),
+  HomeTodoKind.invites => (
+    icon: ApIcons.mail,
+    text: switch (LedgerInvites.instance.open) {
+      [] => trKey('uiLedgersJoinUnverifiedTitle'),
+      [final only] => trKey('uiHomeTodoInvite', {'ledger': only.ledgerName}),
+      final some => trKey('uiShellTodoInvites', {'count': some.length}),
+    },
+    action: trKey('uiLedgersJoinLook'),
+  ),
   HomeTodoKind.recurring => (
     icon: ApIcons.repeat,
     text: trKey('uiShellTodoRecurring', {'count': todo.recurring}),
@@ -170,15 +180,25 @@ String? worthNote(HomeWorth worth) {
   return parts.isEmpty ? null : parts.join('；');
 }
 
-/// 檢視者不能改，叫他去處理沒有用，只提醒餘額。
-List<HomeTodoKind> todoKinds(HomeTodo todo, {required bool readOnly}) => [
+/// 檢視者不能改，叫他去處理沒有用，只提醒餘額和別人寄給他的邀請。
+/// [invites] 是要不要列出邀請，它和目前選哪本帳無關。
+List<HomeTodoKind> todoKinds(
+  HomeTodo todo, {
+  required bool readOnly,
+  required bool invites,
+}) => [
   if (todo.shortfall != null) HomeTodoKind.shortfall,
+  if (invites) HomeTodoKind.invites,
   if (!readOnly) ...[
     if (todo.recurring > 0) HomeTodoKind.recurring,
     if (todo.invoices > 0) HomeTodoKind.invoices,
     if (todo.uncategorized > 0) HomeTodoKind.uncategorized,
   ],
 ];
+
+/// 圖示的顏色。邀請不是出錯，不用要留意的顏色。
+Color todoInk(ApPalette p, HomeTodoKind kind) =>
+    kind == HomeTodoKind.invites ? p.text2 : p.warn;
 
 /// 待處理的一列：最急的那件，其他件數打開面板看。沒有事就不要放。
 class HomeTodoRow extends StatelessWidget {
@@ -221,7 +241,7 @@ class HomeTodoRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 34),
             child: Row(
               children: [
-                Icon(first.icon, size: 20, color: p.warn),
+                Icon(first.icon, size: 20, color: todoInk(p, kinds.first)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Wrap(

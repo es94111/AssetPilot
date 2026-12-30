@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api_client.dart';
+import '../../ledger_invites.dart';
 import '../onboarding_screen.dart';
 
 const _seenKey = 'firstRunSeen';
@@ -18,10 +19,17 @@ Future<void> offerFirstRun(NavigatorState navigator) async {
     final preferences = await SharedPreferences.getInstance();
     final seen = preferences.getStringList(_seenKey) ?? const [];
     if (userId.isEmpty || seen.contains(userId)) return;
-    final reply = await api.transactions(pageSize: 1);
-    // 已經打開別的畫面（例如共用帳本的邀請）就不蓋上去，下次登入再說。
+    final invites = LedgerInvites.instance;
+    final (reply, _) = await (
+      api.transactions(pageSize: 1),
+      invites.refresh(),
+    ).wait;
+    // 已經打開別的畫面，或首頁有帳本邀請在等，就不蓋上去，下次登入再說。
     if (reply.total == 0 &&
-        (!navigator.mounted || !api.isLoggedIn || navigator.canPop())) {
+        (!navigator.mounted ||
+            !api.isLoggedIn ||
+            navigator.canPop() ||
+            invites.count > 0)) {
       return;
     }
     await preferences.setStringList(_seenKey, [...seen, userId]);

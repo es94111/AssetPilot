@@ -15,6 +15,7 @@ import '../widgets/turnstile_widget.dart';
 import 'entry/entry_sky.dart';
 import 'entry/first_run.dart';
 import 'entry/login_help.dart';
+import 'entry/login_invite.dart';
 import 'entry/login_problem.dart';
 import 'entry/problem_note.dart';
 import 'entry/provider_button.dart';
@@ -37,13 +38,23 @@ class _LoginScreenState extends State<LoginScreen> {
   // 後端設定（來自 /api/config）
   bool _configLoading = true;
   bool _configFailed = false;
-  LoginFirstTime? _firstTime;
+  LoginFirstTime? _signUp;
   bool _turnstileEnabled = false;
   String? _siteKey;
   bool _googleEnabled = false;
   String? _googleClientId;
   bool _appleEnabled = false;
   String? _appleClientId;
+
+  /// 等著登入以後打開的帳本邀請。
+  final _invite = LoginInvite();
+
+  /// 第一次來的人能不能自己建立帳號。受邀的信箱另外問過，以它為準。
+  LoginFirstTime? get _firstTime => switch ((_invite.canRegister, _signUp)) {
+    (true, _?) when _googleEnabled || _appleEnabled => LoginFirstTime.open,
+    (false, LoginFirstTime.open) => LoginFirstTime.list,
+    _ => _signUp,
+  };
 
   /// 為什麼要登入。這一頁打開之後就不變，按了登入也不會換掉。
   final _line = trKey(
@@ -85,11 +96,13 @@ class _LoginScreenState extends State<LoginScreen> {
             (cfg['appleClientId'] as String).isNotEmpty;
         _appleClientId = cfg['appleClientId'] as String?;
         _configFailed = false;
-        _firstTime =
+        // 有名單時只收名單上的人，開放註冊也一樣。
+        _signUp =
             !(_googleEnabled || _appleEnabled) ||
                 cfg['oauthRegistrationEnabled'] == false
             ? LoginFirstTime.closed
-            : cfg['publicRegistration'] == true
+            : cfg['publicRegistration'] == true &&
+                  cfg['allowlistEnabled'] != true
             ? LoginFirstTime.open
             : LoginFirstTime.list;
         _turnstileToken = null;
@@ -101,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       setState(() {
         _configFailed = true;
-        _firstTime = null;
+        _signUp = null;
         _turnstileEnabled = false;
         _googleEnabled = false;
         _appleEnabled = false;
@@ -203,14 +216,25 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _cancelled?.complete();
+    _invite.dispose();
     super.dispose();
   }
+
+  /// 名單外的人收到邀請時，下一步不一樣：邀請還在，要請網站的管理員開放。
+  ProblemNote _explain(LoginProblem problem) =>
+      _invite.waiting && problem.trouble == LoginTrouble.emailNotAllowed
+      ? ProblemNote(
+          title: problem.title,
+          hint: trKey('uiEntryLoginInviteNotAllowed'),
+        )
+      : ProblemNote.login(problem);
 
   @override
   Widget build(BuildContext context) => EntryPage(
     footer: const _Unfold(child: _Footer()),
-    child: Builder(
-      builder: (context) {
+    child: ListenableBuilder(
+      listenable: _invite,
+      builder: (context, _) {
         final sky = ApSkyScope.of(context);
         final quiet = ApType.body.copyWith(color: sky.text2);
         return Column(
@@ -228,11 +252,31 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              _line,
-              textAlign: TextAlign.center,
-              style: ApType.row.copyWith(color: sky.text2),
-            ),
+            if (_invite.waiting) ...[
+              Text(
+                trKey('uiEntryLoginInvite'),
+                textAlign: TextAlign.center,
+                style: ApType.row.copyWith(color: sky.text),
+              ),
+              const SizedBox(height: 2),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  _invite.emailHint.isEmpty
+                      ? trKey('uiEntryLoginInviteAny')
+                      : trKey('uiEntryLoginInviteAs', {
+                          'email': _invite.emailHint,
+                        }),
+                  textAlign: TextAlign.center,
+                  style: quiet,
+                ),
+              ),
+            ] else
+              Text(
+                _line,
+                textAlign: TextAlign.center,
+                style: ApType.row.copyWith(color: sky.text2),
+              ),
             _Unfold(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -243,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 12),
                   ],
                   if (_problem case final problem?) ...[
-                    ProblemNote.login(problem),
+                    _explain(problem),
                     const SizedBox(height: 12),
                   ],
                   // Apple 規範要求使用 Sign in with Apple 時，該按鈕在畫面上的
@@ -333,6 +377,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       trKey('uiEntryLoginNoGoogle'),
                       textAlign: TextAlign.center,
                       style: quiet,
+                    ),
+                  ],
+                  if (_invite.waiting && _firstTime == LoginFirstTime.open) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      trKey('uiEntryLoginInviteFirst'),
+                      textAlign: TextAlign.center,
+                      style: ApType.sub.copyWith(color: sky.text2),
                     ),
                   ],
                   const SizedBox(height: 8),

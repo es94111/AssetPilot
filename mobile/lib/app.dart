@@ -35,6 +35,7 @@ import 'screens/transaction_form_screen.dart';
 import 'screens/transactions_screen.dart';
 import 'l10n.dart';
 import 'ledger_clock.dart';
+import 'ledger_invites.dart';
 import 'ledger_pages.dart';
 import 'theme.dart';
 import 'ui/feedback.dart';
@@ -278,6 +279,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     for (final id in apSectionIds) id: GlobalKey<NavigatorState>(),
   };
   final DeepLinkService _deepLinks = DeepLinkService.instance;
+  final _invites = LedgerInvites.instance;
   StreamSubscription<Uri>? _linkSubscription;
   Timer? _notificationRetryTimer;
 
@@ -301,6 +303,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       _updateLedgerPermissions,
     );
     ApiClient.instance.activeLedgerChanges.addListener(_onLedgerSwitched);
+    _invites.entered.addListener(_onLedgerEntered);
+    ConnectivityService.instance.isOnline.addListener(_onConnectivity);
     unawaited(_restoreActiveLedger());
     unawaited(LedgerClock.restore());
     _watchNextDay();
@@ -440,10 +444,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     _scheduleNotificationRetry();
     if (state == AppLifecycleState.resumed) {
       unawaited(ApTransparency.refresh());
+      unawaited(_invites.refresh());
       _watchNextDay(); // 放到隔天才回來，首頁與清單會跟著換
     }
+    if (state == AppLifecycleState.paused) _invites.dropSeenJoins();
     if (state == AppLifecycleState.resumed && ApiClient.instance.isLoggedIn) {
       unawaited(NotificationCapturePlatform.retry());
+    }
+  }
+
+  void _onConnectivity() {
+    if (ConnectivityService.instance.online) {
+      unawaited(_invites.refresh(force: true));
     }
   }
 
@@ -478,6 +490,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _dayTimer?.cancel();
     ApiClient.instance.activeLedgerChanges.removeListener(_onLedgerSwitched);
+    _invites.entered.removeListener(_onLedgerEntered);
+    ConnectivityService.instance.isOnline.removeListener(_onConnectivity);
     ApiClient.instance.activeLedgerReadOnlyChanges.removeListener(
       _updateLedgerPermissions,
     );
@@ -516,7 +530,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (!mounted) return;
     if (uri.host == 'notification') return _openNotification(uri);
     // 同一個連結的畫面還開著，裡面可能已經填了東西，回到那一張，不另外開空白的。
-    // 邀請按過「先不要」就不在那一頁上了，再點一次連結要重新打開。
+    // 邀請按過「晚點再說」就不在那一頁上了，再點一次連結要重新打開。
     final invite = _isLedgerInviteLink(uri);
     if (_forms[uri] case final form?
         when form.isActive && (!invite || _deepLinks.isInviteOpen(uri))) {
@@ -539,7 +553,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           // 登入過期或換帳號時這一頁也會關掉，那時邀請要留到下次登入。
           if (!mounted || !ApiClient.instance.isLoggedIn) return;
           _deepLinks.inviteClosed(uri);
-          _reloadAll();
         }),
       );
       return;
@@ -594,10 +607,18 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final target = uri.pathSegments.firstOrNull;
     // 首頁不用換：打開 App 就好。不認得的也一樣。
     if (target == 'home' || !PushService.targets.contains(target)) return;
-    if (target != 'notifications' && !await _usePersonalLedger()) return;
+    // 通知設定和共用帳本的消息，和現在用哪本帳無關。
+    if (!const {'ledgers', 'notifications'}.contains(target) &&
+        !await _usePersonalLedger()) {
+      return;
+    }
     if (!mounted) return;
     final page = switch (target) {
       'dividends' => const StocksScreen(tab: StocksTab.dividends),
+      // 列的是每一本帳，加入其中一本時不會跟著舊帳本的頁面關掉。
+      'ledgers' => const KeepOpen(
+        child: LedgerScreen(onLedgerChanged: _canSwitchLedger),
+      ),
       'notifications' => const PhoneNotificationsScreen(),
       _ => _destinationPage(target!),
     };
@@ -612,7 +633,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     );
   }
 
-  /// 通知說的都是個人帳本的事，在看別本帳時先換回來並說一聲。
+  /// 其他通知說的都是個人帳本的事，在看別本帳時先換回來並說一聲。
   /// 沒換成就不打開，免得看到另一本帳的數字。
   Future<bool> _usePersonalLedger() async {
     final api = ApiClient.instance;
@@ -674,14 +695,24 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// 帳本不管在哪一頁換的，都從這裡更新，不必靠每個入口自己通知。
   /// 正在看的那一頁留著（換帳本的畫面就在上面），其他分頁回到最上層。
   void _onLedgerSwitched() {
+    if (_invites.entering) return; // 接著由 _onLedgerEntered 處理
+    _invites.closeWelcome();
     if (!_switchingForNotice) return _reloadAll(keepDestination: _section);
     if (!mounted) return;
     _closeOldPages();
     _reload();
   }
 
-  /// 點通知時可能正開著任何一頁。舊帳本的都關掉，不然按刪除或再記一筆，
-  /// 會改到個人帳本。填到一半的留著，存的時候還是記到原本那本。
+  /// 加入了一本帳：回到它的首頁，那裡才看得到帳。填到一半的表單留著，蓋在首頁上面。
+  void _onLedgerEntered() {
+    if (!mounted) return;
+    _closeOldPages();
+    _section = 'home';
+    _reload();
+  }
+
+  /// 點通知或加入帳本時，可能正開著任何一頁。舊帳本的都關掉，不然按刪除或再記一筆，
+  /// 會改到另一本。填到一半的留著，存的時候還是記到原本那本。
   void _closeOldPages() {
     final panel = OpenPages.of(context)?.closeOld() ?? false;
     for (final MapEntry(key: id, value: section)
@@ -754,7 +785,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         pinned: _navigation.destinationIds,
         navigators: _sectionNavigators,
         pageBuilder: _destinationPage,
-        onSelected: (id) => setState(() => _section = id),
+        onSelected: (id) {
+          setState(() => _section = id);
+          if (id != 'home') {
+            _invites
+              ..closeWelcome()
+              ..dropSeenJoins();
+          }
+          unawaited(_invites.refresh());
+        },
         onAdd: _addTransaction,
       ),
     );

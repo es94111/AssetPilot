@@ -1997,6 +1997,12 @@ abstract class AppLocalizations {
   /// **'登入後繼續記帳'**
   String get uiEntryLoginLine;
 
+  /// Web path: ui.entry.login.invite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入後就能打開共用帳本的邀請'**
+  String get uiEntryLoginInvite;
+
   /// Web path: ui.entry.login.noGoogle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -15939,6 +15945,12 @@ abstract class AppLocalizations {
   /// **'唯讀'**
   String get uiShellReadOnly;
 
+  /// Web path: ui.shell.toPersonal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換到個人帳本'**
+  String get uiShellToPersonal;
+
   /// Web path: ui.shell.theme.title
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16476,7 +16488,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.createHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'會是一本空的帳，你的個人帳本不會被複製過去。'**
+  /// **'會先放好常用分類和「現金」帳戶。你個人帳本裡的帳不會搬過去。'**
   String get uiLedgersCreateHint;
 
   /// Web path: ui.ledgers.createName
@@ -16590,7 +16602,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.inviteBody
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'寄一封信給對方。信裡的連結七天內有效，只能用一次，而且要用這個信箱登入才能加入。'**
+  /// **'對方會收到一封信。用這個信箱登入 AssetPilot，也會直接看到邀請。七天內有效。'**
   String get uiLedgersInviteBody;
 
   /// Web path: ui.ledgers.inviteEmail
@@ -16626,7 +16638,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.inviteUnsure
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'沒收到回應，不確定信寄出了沒有。「等對方加入」裡有這個信箱，就是寄出了。'**
+  /// **'沒收到回應，不確定有沒有邀請成功。「等對方加入」裡有這個信箱，就是好了。'**
   String get uiLedgersInviteUnsure;
 
   /// Web path: ui.ledgers.inviteMailDown
@@ -16650,7 +16662,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.pendingHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'過期的邀請不會列在這裡，再邀請一次就好。'**
+  /// **'過期、對方沒有加入的，會在這裡留 30 天。'**
   String get uiLedgersPendingHint;
 
   /// Web path: ui.ledgers.pendingNone
@@ -16671,18 +16683,6 @@ abstract class AppLocalizations {
   /// **'{role}・{when} 到期'**
   String uiLedgersExpires(Object role, Object when);
 
-  /// Web path: ui.ledgers.resend
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'重寄'**
-  String get uiLedgersResend;
-
-  /// Web path: ui.ledgers.resendName
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'重寄給 {email}'**
-  String uiLedgersResendName(Object email);
-
   /// Web path: ui.ledgers.revoke
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16694,24 +16694,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'收回給 {email} 的邀請'**
   String uiLedgersRevokeName(Object email);
-
-  /// Web path: ui.ledgers.resendTitle
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'再寄一次邀請？'**
-  String get uiLedgersResendTitle;
-
-  /// Web path: ui.ledgers.resendOld
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'上一封信的連結會失效，以新的為準'**
-  String get uiLedgersResendOld;
-
-  /// Web path: ui.ledgers.resendNew
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'新的連結再有效七天'**
-  String get uiLedgersResendNew;
 
   /// Web path: ui.ledgers.revokeTitle
   ///
@@ -17079,12 +17061,6 @@ abstract class AppLocalizations {
   /// **'加入帳本'**
   String get uiLedgersJoinAccept;
 
-  /// Web path: ui.ledgers.join.joined
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已經加入帳本，現在用這本記帳'**
-  String get uiLedgersJoinJoined;
-
   /// Web path: ui.ledgers.join.goneTitle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -17106,8 +17082,8 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.join.wrong
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'你現在用 {email} 登入。請登出，改用收到信的那個信箱登入，再點一次信裡的連結。'**
-  String uiLedgersJoinWrong(Object email);
+  /// **'邀請寄給 {to}，你現在用 {email} 登入。換成那個信箱登入，邀請會自己出現。'**
+  String uiLedgersJoinWrong(Object to, Object email);
 
   /// Web path: ui.ledgers.join.alreadyTitle
   ///
@@ -17118,13 +17094,13 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.join.already
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'不用再加入，在下面的清單就找得到。'**
+  /// **'不用再加入，直接打開就能用。'**
   String get uiLedgersJoinAlready;
 
   /// Web path: ui.ledgers.join.unsure
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'沒收到回應，不確定有沒有加入。下面的清單有新的帳本，就是加入了。'**
+  /// **'沒收到回應，不確定有沒有加入。再按一次就好，不會重複加入。'**
   String get uiLedgersJoinUnsure;
 
   /// Web path: ui.ledgers.join.close
@@ -17132,12 +17108,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'知道了'**
   String get uiLedgersJoinClose;
-
-  /// Web path: ui.ledgers.join.account
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去登出'**
-  String get uiLedgersJoinAccount;
 
   /// Web path: ui.ledgers.useView
   ///
@@ -19140,7 +19110,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.push.switchHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'帳單、預算和股利有消息時會跳出來，不會寫出金額。'**
+  /// **'帳單、預算、股利和共用帳本有消息時會跳出來，不會寫出金額。'**
   String get uiAppPushSwitchHint;
 
   /// Web path: ui.app.push.notAsked
@@ -27087,6 +27057,456 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'目前無法保存教學進度，請稍後再試。'**
   String get uiGuideProgressUnavailable;
+
+  /// Web path: ui.ledgers.join.from
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 邀請你一起記「{ledger}」'**
+  String uiLedgersJoinFrom(Object name, Object ledger);
+
+  /// Web path: ui.ledgers.join.canEditor
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入後，你可以記帳和修改。'**
+  String get uiLedgersJoinCanEditor;
+
+  /// Web path: ui.ledgers.join.canViewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入後，你只能看，不能新增或修改。'**
+  String get uiLedgersJoinCanViewer;
+
+  /// Web path: ui.ledgers.join.seen
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本裡的人會看到你的名字和信箱。你的個人帳本還是只有你看得到。'**
+  String get uiLedgersJoinSeen;
+
+  /// Web path: ui.ledgers.join.until
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{when} 到期'**
+  String uiLedgersJoinUntil(Object when);
+
+  /// Web path: ui.ledgers.join.soon
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'快到期了，{when} 之後就不能用。'**
+  String uiLedgersJoinSoon(Object when);
+
+  /// Web path: ui.ledgers.join.later
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'晚點再說'**
+  String get uiLedgersJoinLater;
+
+  /// Web path: ui.ledgers.join.laterDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請還留著，在「待處理」裡找得到'**
+  String get uiLedgersJoinLaterDone;
+
+  /// Web path: ui.ledgers.join.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 個邀請'**
+  String uiLedgersJoinMore(Object count);
+
+  /// Web path: ui.ledgers.join.look
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看邀請'**
+  String get uiLedgersJoinLook;
+
+  /// Web path: ui.ledgers.join.reading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在讀取邀請…'**
+  String get uiLedgersJoinReading;
+
+  /// Web path: ui.ledgers.join.unread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在讀不到這個邀請。'**
+  String get uiLedgersJoinUnread;
+
+  /// Web path: ui.ledgers.join.decline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕'**
+  String get uiLedgersJoinDecline;
+
+  /// Web path: ui.ledgers.join.declineName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕「{ledger}」的邀請'**
+  String uiLedgersJoinDeclineName(Object ledger);
+
+  /// Web path: ui.ledgers.join.declineTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕這個邀請？'**
+  String get uiLedgersJoinDeclineTitle;
+
+  /// Web path: ui.ledgers.join.declineGone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請會從你這裡消失，也不會再提醒'**
+  String get uiLedgersJoinDeclineGone;
+
+  /// Web path: ui.ledgers.join.declineTold
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方會看到你選擇不加入'**
+  String get uiLedgersJoinDeclineTold;
+
+  /// Web path: ui.ledgers.join.declineAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改變主意的話，請對方再邀請一次'**
+  String get uiLedgersJoinDeclineAgain;
+
+  /// Web path: ui.ledgers.join.declineAction
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕邀請'**
+  String get uiLedgersJoinDeclineAction;
+
+  /// Web path: ui.ledgers.join.declined
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已拒絕「{ledger}」的邀請'**
+  String uiLedgersJoinDeclined(Object ledger);
+
+  /// Web path: ui.ledgers.join.declineUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有拒絕。邀請還在的話，再按一次就好。'**
+  String get uiLedgersJoinDeclineUnsure;
+
+  /// Web path: ui.ledgers.join.wrongAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想用現在這個帳號加入，就把信箱傳給對方，請對方改邀請這個信箱。'**
+  String get uiLedgersJoinWrongAsk;
+
+  /// Web path: ui.ledgers.join.relay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你用 Apple 的「隱藏我的電子郵件」登入，所以信箱和邀請上的不一樣。'**
+  String get uiLedgersJoinRelay;
+
+  /// Web path: ui.ledgers.join.switch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換帳號登入'**
+  String get uiLedgersJoinSwitch;
+
+  /// Web path: ui.ledgers.join.copyMine
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製我的信箱'**
+  String get uiLedgersJoinCopyMine;
+
+  /// Web path: ui.ledgers.join.expiredTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個邀請過期了'**
+  String get uiLedgersJoinExpiredTitle;
+
+  /// Web path: ui.ledgers.join.expired
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{when} 到期的。想加入「{ledger}」，請 {name} 再邀請一次。'**
+  String uiLedgersJoinExpired(Object when, Object ledger, Object name);
+
+  /// Web path: ui.ledgers.join.revokedTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個邀請收回了'**
+  String get uiLedgersJoinRevokedTitle;
+
+  /// Web path: ui.ledgers.join.revoked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想加入「{ledger}」的話，先問問 {name}。'**
+  String uiLedgersJoinRevoked(Object ledger, Object name);
+
+  /// Web path: ui.ledgers.join.brokenTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個連結不完整'**
+  String get uiLedgersJoinBrokenTitle;
+
+  /// Web path: ui.ledgers.join.broken
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網址可能被切斷了。不用找連結，用收到邀請的信箱登入，邀請會自己出現。'**
+  String get uiLedgersJoinBroken;
+
+  /// Web path: ui.ledgers.join.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開這本帳'**
+  String get uiLedgersJoinOpen;
+
+  /// Web path: ui.ledgers.join.noneTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個信箱沒有等待中的邀請'**
+  String get uiLedgersJoinNoneTitle;
+
+  /// Web path: ui.ledgers.join.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你現在用 {email} 登入。邀請可能寄到你的另一個信箱，或已經過期、被收回。'**
+  String uiLedgersJoinNone(Object email);
+
+  /// Web path: ui.ledgers.welcome.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你加入「{ledger}」了'**
+  String uiLedgersWelcomeTitle(Object ledger);
+
+  /// Web path: ui.ledgers.welcome.editor
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在記的帳會放進這本，大家都看得到。要記自己的，從左上角換回個人帳本。'**
+  String get uiLedgersWelcomeEditor;
+
+  /// Web path: ui.ledgers.welcome.viewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你看得到這本帳全部的內容，不能新增或修改。要記自己的，從左上角換回個人帳本。'**
+  String get uiLedgersWelcomeViewer;
+
+  /// Web path: ui.ledgers.welcome.members
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看有誰'**
+  String get uiLedgersWelcomeMembers;
+
+  /// Web path: ui.ledgers.inviteTooSoon
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今天已經寄給這個信箱好幾次了，明天再寄。急的話，把文字複製起來自己傳。'**
+  String get uiLedgersInviteTooSoon;
+
+  /// Web path: ui.ledgers.sentTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請好了，跟對方說一聲'**
+  String get uiLedgersSentTitle;
+
+  /// Web path: ui.ledgers.sentBody
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'信寄到 {email} 了。對方用這個信箱登入就看得到邀請，不一定要點信。'**
+  String uiLedgersSentBody(Object email);
+
+  /// Web path: ui.ledgers.sentNoMail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請建立好了，但信沒有寄出去。對方用 {email} 登入還是看得到，請把下面的文字傳給對方。'**
+  String uiLedgersSentNoMail(Object email);
+
+  /// Web path: ui.ledgers.share.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再提醒對方一次'**
+  String get uiLedgersShareTitle;
+
+  /// Web path: ui.ledgers.share.body
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方用 {email} 登入，就會看到邀請。'**
+  String uiLedgersShareBody(Object email);
+
+  /// Web path: ui.ledgers.share.label
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'傳給對方的文字'**
+  String get uiLedgersShareLabel;
+
+  /// Web path: ui.ledgers.share.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我在 AssetPilot 邀請你一起記「{ledger}」。用 {email} 登入，就會看到邀請：\n{url}'**
+  String uiLedgersShareText(Object ledger, Object email, Object url);
+
+  /// Web path: ui.ledgers.share.line
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 LINE 傳'**
+  String get uiLedgersShareLine;
+
+  /// Web path: ui.ledgers.share.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製文字'**
+  String get uiLedgersShareCopy;
+
+  /// Web path: ui.ledgers.share.copied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製好了，貼給對方就可以'**
+  String get uiLedgersShareCopied;
+
+  /// Web path: ui.ledgers.share.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用別的方式傳'**
+  String get uiLedgersShareMore;
+
+  /// Web path: ui.ledgers.share.mail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再寄一次信'**
+  String get uiLedgersShareMail;
+
+  /// Web path: ui.ledgers.share.safe
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只有用這個信箱登入的人能加入，轉傳出去也不會讓別人進來。'**
+  String get uiLedgersShareSafe;
+
+  /// Web path: ui.ledgers.remind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再提醒'**
+  String get uiLedgersRemind;
+
+  /// Web path: ui.ledgers.remindName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再提醒 {email}'**
+  String uiLedgersRemindName(Object email);
+
+  /// Web path: ui.ledgers.inviteExpired
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{role}・{when} 過期了'**
+  String uiLedgersInviteExpired(Object role, Object when);
+
+  /// Web path: ui.ledgers.inviteRefused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{role}・對方選擇不加入'**
+  String uiLedgersInviteRefused(Object role);
+
+  /// Web path: ui.ledgers.inviteAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再邀請一次'**
+  String get uiLedgersInviteAgain;
+
+  /// Web path: ui.ledgers.inviteAgainName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再邀請一次：{email}'**
+  String uiLedgersInviteAgainName(Object email);
+
+  /// Web path: ui.ledgers.memberJoined
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 加入「{ledger}」了'**
+  String uiLedgersMemberJoined(Object name, Object ledger);
+
+  /// Web path: ui.entry.login.inviteAs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請用 {email} 登入，才能加入。'**
+  String uiEntryLoginInviteAs(Object email);
+
+  /// Web path: ui.entry.login.inviteAny
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請用收到邀請的那個信箱登入。'**
+  String get uiEntryLoginInviteAny;
+
+  /// Web path: ui.entry.login.inviteFirst
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第一次來，登入就會建立帳號。用 Apple 登入時，不要選「隱藏我的電子郵件」，信箱才對得上。'**
+  String get uiEntryLoginInviteFirst;
+
+  /// Web path: ui.entry.login.inviteNotAllowed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請還留著。把這個畫面傳給邀請你的人，請網站管理員開放你的信箱，再登入一次就能加入。'**
+  String get uiEntryLoginInviteNotAllowed;
+
+  /// Web path: ui.settings.notify.shared
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'共用帳本'**
+  String get uiSettingsNotifyShared;
+
+  /// Web path: ui.settings.notify.sharedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有人邀請你，或有人加入你的共用帳本時'**
+  String get uiSettingsNotifySharedHint;
+
+  /// Web path: ui.ledgers.join.unverifiedTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有帳本邀請，先確認信箱是你的'**
+  String get uiLedgersJoinUnverifiedTitle;
+
+  /// Web path: ui.ledgers.join.unverified
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請信寄到你登入用的信箱了，點信裡的連結，就看得到是誰、哪一本帳。找不到信的話，用同一個信箱的 Google 或 Apple 再登入一次。'**
+  String get uiLedgersJoinUnverified;
+
+  /// Web path: ui.ledgers.join.refusedTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你拒絕過這個邀請'**
+  String get uiLedgersJoinRefusedTitle;
+
+  /// Web path: ui.ledgers.join.refused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想加入「{ledger}」的話，請 {name} 再邀請一次。'**
+  String uiLedgersJoinRefused(Object ledger, Object name);
+
+  /// Web path: ui.ledgers.join.noneIn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你已經加入「{ledger}」了，直接打開就能用。'**
+  String uiLedgersJoinNoneIn(Object ledger);
+
+  /// Web path: ui.ledgers.act.declined
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇不加入帳本'**
+  String get uiLedgersActDeclined;
+
+  /// Web path: ui.shell.todo.invites
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 個帳本邀請還沒回覆'**
+  String uiShellTodoInvites(Object count);
+
+  /// Web path: ui.shell.todo.inviteHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒回覆，{when} 到期'**
+  String uiShellTodoInviteHint(Object when);
+
+  /// Web path: ui.home.todo.invite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{ledger}」的邀請還沒回覆'**
+  String uiHomeTodoInvite(Object ledger);
+
+  /// Web path: ui.app.ledgers.otherMailbox
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。'**
+  String get uiAppLedgersOtherMailbox;
 }
 
 class _AppLocalizationsDelegate

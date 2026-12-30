@@ -1048,6 +1048,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiEntryLoginLine => '登入後繼續記帳';
 
   @override
+  String get uiEntryLoginInvite => '登入後就能打開共用帳本的邀請';
+
+  @override
   String get uiEntryLoginNoGoogle => '目前可使用 Passkey 登入。';
 
   @override
@@ -9032,6 +9035,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiShellReadOnly => '唯讀';
 
   @override
+  String get uiShellToPersonal => '換到個人帳本';
+
+  @override
   String get uiShellThemeTitle => '外觀';
 
   @override
@@ -9335,7 +9341,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiLedgersCreate => '建立共用帳本';
 
   @override
-  String get uiLedgersCreateHint => '會是一本空的帳，你的個人帳本不會被複製過去。';
+  String get uiLedgersCreateHint => '會先放好常用分類和「現金」帳戶。你個人帳本裡的帳不會搬過去。';
 
   @override
   String get uiLedgersCreateName => '帳本名稱';
@@ -9392,7 +9398,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiLedgersInvite => '邀請成員';
 
   @override
-  String get uiLedgersInviteBody => '寄一封信給對方。信裡的連結七天內有效，只能用一次，而且要用這個信箱登入才能加入。';
+  String get uiLedgersInviteBody =>
+      '對方會收到一封信。用這個信箱登入 AssetPilot，也會直接看到邀請。七天內有效。';
 
   @override
   String get uiLedgersInviteEmail => '對方的電子郵件';
@@ -9412,7 +9419,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiLedgersInviteUnsure => '沒收到回應，不確定信寄出了沒有。「等對方加入」裡有這個信箱，就是寄出了。';
+  String get uiLedgersInviteUnsure => '沒收到回應，不確定有沒有邀請成功。「等對方加入」裡有這個信箱，就是好了。';
 
   @override
   String get uiLedgersInviteMailDown => '邀請信寄不出去，對方沒有收到。可能是這個網站還沒有設定寄信，請找管理員。';
@@ -9424,7 +9431,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiLedgersPending => '等對方加入';
 
   @override
-  String get uiLedgersPendingHint => '過期的邀請不會列在這裡，再邀請一次就好。';
+  String get uiLedgersPendingHint => '過期、對方沒有加入的，會在這裡留 30 天。';
 
   @override
   String get uiLedgersPendingNone => '沒有等待中的邀請';
@@ -9438,29 +9445,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get uiLedgersResend => '重寄';
-
-  @override
-  String uiLedgersResendName(Object email) {
-    return '重寄給 $email';
-  }
-
-  @override
   String get uiLedgersRevoke => '收回';
 
   @override
   String uiLedgersRevokeName(Object email) {
     return '收回給 $email 的邀請';
   }
-
-  @override
-  String get uiLedgersResendTitle => '再寄一次邀請？';
-
-  @override
-  String get uiLedgersResendOld => '上一封信的連結會失效，以新的為準';
-
-  @override
-  String get uiLedgersResendNew => '新的連結再有效七天';
 
   @override
   String get uiLedgersRevokeTitle => '收回這個邀請？';
@@ -9678,9 +9668,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiLedgersJoinAccept => '加入帳本';
 
   @override
-  String get uiLedgersJoinJoined => '已經加入帳本，現在用這本記帳';
-
-  @override
   String get uiLedgersJoinGoneTitle => '這個邀請不能用了';
 
   @override
@@ -9690,24 +9677,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiLedgersJoinWrongTitle => '這封邀請是寄給別的信箱';
 
   @override
-  String uiLedgersJoinWrong(Object email) {
-    return '你現在用 $email 登入。請登出，改用收到信的那個信箱登入，再點一次信裡的連結。';
+  String uiLedgersJoinWrong(Object to, Object email) {
+    return '邀請寄給 $to，你現在用 $email 登入。換成那個信箱登入，邀請會自己出現。';
   }
 
   @override
   String get uiLedgersJoinAlreadyTitle => '你已經在這本帳裡';
 
   @override
-  String get uiLedgersJoinAlready => '不用再加入，在下面的清單就找得到。';
+  String get uiLedgersJoinAlready => '不用再加入，直接打開就能用。';
 
   @override
-  String get uiLedgersJoinUnsure => '沒收到回應，不確定有沒有加入。下面的清單有新的帳本，就是加入了。';
+  String get uiLedgersJoinUnsure => '沒收到回應，不確定有沒有加入。再按一次就好，不會重複加入。';
 
   @override
   String get uiLedgersJoinClose => '知道了';
-
-  @override
-  String get uiLedgersJoinAccount => '去登出';
 
   @override
   String get uiLedgersUseView => '改看這本';
@@ -10909,7 +10893,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppPushSwitch => '在這支手機通知我';
 
   @override
-  String get uiAppPushSwitchHint => '帳單、預算和股利有消息時會跳出來，不會寫出金額。';
+  String get uiAppPushSwitchHint => '帳單、預算、股利和共用帳本有消息時會跳出來，不會寫出金額。';
 
   @override
   String get uiAppPushNotAsked => '還沒有按「允許」，所以沒有打開。';
@@ -15460,6 +15444,284 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiGuideProgressUnavailable => '目前無法保存教學進度，請稍後再試。';
+
+  @override
+  String uiLedgersJoinFrom(Object name, Object ledger) {
+    return '$name 邀請你一起記「$ledger」';
+  }
+
+  @override
+  String get uiLedgersJoinCanEditor => '加入後，你可以記帳和修改。';
+
+  @override
+  String get uiLedgersJoinCanViewer => '加入後，你只能看，不能新增或修改。';
+
+  @override
+  String get uiLedgersJoinSeen => '帳本裡的人會看到你的名字和信箱。你的個人帳本還是只有你看得到。';
+
+  @override
+  String uiLedgersJoinUntil(Object when) {
+    return '$when 到期';
+  }
+
+  @override
+  String uiLedgersJoinSoon(Object when) {
+    return '快到期了，$when 之後就不能用。';
+  }
+
+  @override
+  String get uiLedgersJoinLater => '晚點再說';
+
+  @override
+  String get uiLedgersJoinLaterDone => '邀請還留著，在「待處理」裡找得到';
+
+  @override
+  String uiLedgersJoinMore(Object count) {
+    return '還有 $count 個邀請';
+  }
+
+  @override
+  String get uiLedgersJoinLook => '看邀請';
+
+  @override
+  String get uiLedgersJoinReading => '正在讀取邀請…';
+
+  @override
+  String get uiLedgersJoinUnread => '現在讀不到這個邀請。';
+
+  @override
+  String get uiLedgersJoinDecline => '拒絕';
+
+  @override
+  String uiLedgersJoinDeclineName(Object ledger) {
+    return '拒絕「$ledger」的邀請';
+  }
+
+  @override
+  String get uiLedgersJoinDeclineTitle => '拒絕這個邀請？';
+
+  @override
+  String get uiLedgersJoinDeclineGone => '邀請會從你這裡消失，也不會再提醒';
+
+  @override
+  String get uiLedgersJoinDeclineTold => '對方會看到你選擇不加入';
+
+  @override
+  String get uiLedgersJoinDeclineAgain => '改變主意的話，請對方再邀請一次';
+
+  @override
+  String get uiLedgersJoinDeclineAction => '拒絕邀請';
+
+  @override
+  String uiLedgersJoinDeclined(Object ledger) {
+    return '已拒絕「$ledger」的邀請';
+  }
+
+  @override
+  String get uiLedgersJoinDeclineUnsure => '沒收到回應，不確定有沒有拒絕。邀請還在的話，再按一次就好。';
+
+  @override
+  String get uiLedgersJoinWrongAsk => '想用現在這個帳號加入，就把信箱傳給對方，請對方改邀請這個信箱。';
+
+  @override
+  String get uiLedgersJoinRelay => '你用 Apple 的「隱藏我的電子郵件」登入，所以信箱和邀請上的不一樣。';
+
+  @override
+  String get uiLedgersJoinSwitch => '換帳號登入';
+
+  @override
+  String get uiLedgersJoinCopyMine => '複製我的信箱';
+
+  @override
+  String get uiLedgersJoinExpiredTitle => '這個邀請過期了';
+
+  @override
+  String uiLedgersJoinExpired(Object when, Object ledger, Object name) {
+    return '$when 到期的。想加入「$ledger」，請 $name 再邀請一次。';
+  }
+
+  @override
+  String get uiLedgersJoinRevokedTitle => '這個邀請收回了';
+
+  @override
+  String uiLedgersJoinRevoked(Object ledger, Object name) {
+    return '想加入「$ledger」的話，先問問 $name。';
+  }
+
+  @override
+  String get uiLedgersJoinBrokenTitle => '這個連結不完整';
+
+  @override
+  String get uiLedgersJoinBroken => '網址可能被切斷了。不用找連結，用收到邀請的信箱登入，邀請會自己出現。';
+
+  @override
+  String get uiLedgersJoinOpen => '打開這本帳';
+
+  @override
+  String get uiLedgersJoinNoneTitle => '這個信箱沒有等待中的邀請';
+
+  @override
+  String uiLedgersJoinNone(Object email) {
+    return '你現在用 $email 登入。邀請可能寄到你的另一個信箱，或已經過期、被收回。';
+  }
+
+  @override
+  String uiLedgersWelcomeTitle(Object ledger) {
+    return '你加入「$ledger」了';
+  }
+
+  @override
+  String get uiLedgersWelcomeEditor => '現在記的帳會放進這本，大家都看得到。要記自己的，從左上角換回個人帳本。';
+
+  @override
+  String get uiLedgersWelcomeViewer => '你看得到這本帳全部的內容，不能新增或修改。要記自己的，從左上角換回個人帳本。';
+
+  @override
+  String get uiLedgersWelcomeMembers => '看有誰';
+
+  @override
+  String get uiLedgersInviteTooSoon => '今天已經寄給這個信箱好幾次了，明天再寄。急的話，把文字複製起來自己傳。';
+
+  @override
+  String get uiLedgersSentTitle => '邀請好了，跟對方說一聲';
+
+  @override
+  String uiLedgersSentBody(Object email) {
+    return '信寄到 $email 了。對方用這個信箱登入就看得到邀請，不一定要點信。';
+  }
+
+  @override
+  String uiLedgersSentNoMail(Object email) {
+    return '邀請建立好了，但信沒有寄出去。對方用 $email 登入還是看得到，請把下面的文字傳給對方。';
+  }
+
+  @override
+  String get uiLedgersShareTitle => '再提醒對方一次';
+
+  @override
+  String uiLedgersShareBody(Object email) {
+    return '對方用 $email 登入，就會看到邀請。';
+  }
+
+  @override
+  String get uiLedgersShareLabel => '傳給對方的文字';
+
+  @override
+  String uiLedgersShareText(Object ledger, Object email, Object url) {
+    return '我在 AssetPilot 邀請你一起記「$ledger」。用 $email 登入，就會看到邀請：\n$url';
+  }
+
+  @override
+  String get uiLedgersShareLine => '用 LINE 傳';
+
+  @override
+  String get uiLedgersShareCopy => '複製文字';
+
+  @override
+  String get uiLedgersShareCopied => '複製好了，貼給對方就可以';
+
+  @override
+  String get uiLedgersShareMore => '用別的方式傳';
+
+  @override
+  String get uiLedgersShareMail => '再寄一次信';
+
+  @override
+  String get uiLedgersShareSafe => '只有用這個信箱登入的人能加入，轉傳出去也不會讓別人進來。';
+
+  @override
+  String get uiLedgersRemind => '再提醒';
+
+  @override
+  String uiLedgersRemindName(Object email) {
+    return '再提醒 $email';
+  }
+
+  @override
+  String uiLedgersInviteExpired(Object role, Object when) {
+    return '$role・$when 過期了';
+  }
+
+  @override
+  String uiLedgersInviteRefused(Object role) {
+    return '$role・對方選擇不加入';
+  }
+
+  @override
+  String get uiLedgersInviteAgain => '再邀請一次';
+
+  @override
+  String uiLedgersInviteAgainName(Object email) {
+    return '再邀請一次：$email';
+  }
+
+  @override
+  String uiLedgersMemberJoined(Object name, Object ledger) {
+    return '$name 加入「$ledger」了';
+  }
+
+  @override
+  String uiEntryLoginInviteAs(Object email) {
+    return '請用 $email 登入，才能加入。';
+  }
+
+  @override
+  String get uiEntryLoginInviteAny => '請用收到邀請的那個信箱登入。';
+
+  @override
+  String get uiEntryLoginInviteFirst =>
+      '第一次來，登入就會建立帳號。用 Apple 登入時，不要選「隱藏我的電子郵件」，信箱才對得上。';
+
+  @override
+  String get uiEntryLoginInviteNotAllowed =>
+      '邀請還留著。把這個畫面傳給邀請你的人，請網站管理員開放你的信箱，再登入一次就能加入。';
+
+  @override
+  String get uiSettingsNotifyShared => '共用帳本';
+
+  @override
+  String get uiSettingsNotifySharedHint => '有人邀請你，或有人加入你的共用帳本時';
+
+  @override
+  String get uiLedgersJoinUnverifiedTitle => '有帳本邀請，先確認信箱是你的';
+
+  @override
+  String get uiLedgersJoinUnverified =>
+      '邀請信寄到你登入用的信箱了，點信裡的連結，就看得到是誰、哪一本帳。找不到信的話，用同一個信箱的 Google 或 Apple 再登入一次。';
+
+  @override
+  String get uiLedgersJoinRefusedTitle => '你拒絕過這個邀請';
+
+  @override
+  String uiLedgersJoinRefused(Object ledger, Object name) {
+    return '想加入「$ledger」的話，請 $name 再邀請一次。';
+  }
+
+  @override
+  String uiLedgersJoinNoneIn(Object ledger) {
+    return '你已經加入「$ledger」了，直接打開就能用。';
+  }
+
+  @override
+  String get uiLedgersActDeclined => '選擇不加入帳本';
+
+  @override
+  String uiShellTodoInvites(Object count) {
+    return '$count 個帳本邀請還沒回覆';
+  }
+
+  @override
+  String uiShellTodoInviteHint(Object when) {
+    return '還沒回覆，$when 到期';
+  }
+
+  @override
+  String uiHomeTodoInvite(Object ledger) {
+    return '「$ledger」的邀請還沒回覆';
+  }
+
+  @override
+  String get uiAppLedgersOtherMailbox => '剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -16506,6 +16768,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiEntryLoginLine => '登入後繼續記帳';
 
   @override
+  String get uiEntryLoginInvite => '登入後就能打開共用帳本的邀請';
+
+  @override
   String get uiEntryLoginNoGoogle => '目前可使用 Passkey 登入。';
 
   @override
@@ -24490,6 +24755,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiShellReadOnly => '唯讀';
 
   @override
+  String get uiShellToPersonal => '換到個人帳本';
+
+  @override
   String get uiShellThemeTitle => '外觀';
 
   @override
@@ -24793,7 +25061,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiLedgersCreate => '建立共用帳本';
 
   @override
-  String get uiLedgersCreateHint => '會是一本空的帳，你的個人帳本不會被複製過去。';
+  String get uiLedgersCreateHint => '會先放好常用分類和「現金」帳戶。你個人帳本裡的帳不會搬過去。';
 
   @override
   String get uiLedgersCreateName => '帳本名稱';
@@ -24850,7 +25118,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiLedgersInvite => '邀請成員';
 
   @override
-  String get uiLedgersInviteBody => '寄一封信給對方。信裡的連結七天內有效，只能用一次，而且要用這個信箱登入才能加入。';
+  String get uiLedgersInviteBody =>
+      '對方會收到一封信。用這個信箱登入 AssetPilot，也會直接看到邀請。七天內有效。';
 
   @override
   String get uiLedgersInviteEmail => '對方的電子郵件';
@@ -24870,7 +25139,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiLedgersInviteUnsure => '沒收到回應，不確定信寄出了沒有。「等對方加入」裡有這個信箱，就是寄出了。';
+  String get uiLedgersInviteUnsure => '沒收到回應，不確定有沒有邀請成功。「等對方加入」裡有這個信箱，就是好了。';
 
   @override
   String get uiLedgersInviteMailDown => '邀請信寄不出去，對方沒有收到。可能是這個網站還沒有設定寄信，請找管理員。';
@@ -24882,7 +25151,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiLedgersPending => '等對方加入';
 
   @override
-  String get uiLedgersPendingHint => '過期的邀請不會列在這裡，再邀請一次就好。';
+  String get uiLedgersPendingHint => '過期、對方沒有加入的，會在這裡留 30 天。';
 
   @override
   String get uiLedgersPendingNone => '沒有等待中的邀請';
@@ -24896,29 +25165,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get uiLedgersResend => '重寄';
-
-  @override
-  String uiLedgersResendName(Object email) {
-    return '重寄給 $email';
-  }
-
-  @override
   String get uiLedgersRevoke => '收回';
 
   @override
   String uiLedgersRevokeName(Object email) {
     return '收回給 $email 的邀請';
   }
-
-  @override
-  String get uiLedgersResendTitle => '再寄一次邀請？';
-
-  @override
-  String get uiLedgersResendOld => '上一封信的連結會失效，以新的為準';
-
-  @override
-  String get uiLedgersResendNew => '新的連結再有效七天';
 
   @override
   String get uiLedgersRevokeTitle => '收回這個邀請？';
@@ -25136,9 +25388,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiLedgersJoinAccept => '加入帳本';
 
   @override
-  String get uiLedgersJoinJoined => '已經加入帳本，現在用這本記帳';
-
-  @override
   String get uiLedgersJoinGoneTitle => '這個邀請不能用了';
 
   @override
@@ -25148,24 +25397,21 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiLedgersJoinWrongTitle => '這封邀請是寄給別的信箱';
 
   @override
-  String uiLedgersJoinWrong(Object email) {
-    return '你現在用 $email 登入。請登出，改用收到信的那個信箱登入，再點一次信裡的連結。';
+  String uiLedgersJoinWrong(Object to, Object email) {
+    return '邀請寄給 $to，你現在用 $email 登入。換成那個信箱登入，邀請會自己出現。';
   }
 
   @override
   String get uiLedgersJoinAlreadyTitle => '你已經在這本帳裡';
 
   @override
-  String get uiLedgersJoinAlready => '不用再加入，在下面的清單就找得到。';
+  String get uiLedgersJoinAlready => '不用再加入，直接打開就能用。';
 
   @override
-  String get uiLedgersJoinUnsure => '沒收到回應，不確定有沒有加入。下面的清單有新的帳本，就是加入了。';
+  String get uiLedgersJoinUnsure => '沒收到回應，不確定有沒有加入。再按一次就好，不會重複加入。';
 
   @override
   String get uiLedgersJoinClose => '知道了';
-
-  @override
-  String get uiLedgersJoinAccount => '去登出';
 
   @override
   String get uiLedgersUseView => '改看這本';
@@ -26367,7 +26613,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppPushSwitch => '在這支手機通知我';
 
   @override
-  String get uiAppPushSwitchHint => '帳單、預算和股利有消息時會跳出來，不會寫出金額。';
+  String get uiAppPushSwitchHint => '帳單、預算、股利和共用帳本有消息時會跳出來，不會寫出金額。';
 
   @override
   String get uiAppPushNotAsked => '還沒有按「允許」，所以沒有打開。';
@@ -30918,4 +31164,282 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiGuideProgressUnavailable => '目前無法保存教學進度，請稍後再試。';
+
+  @override
+  String uiLedgersJoinFrom(Object name, Object ledger) {
+    return '$name 邀請你一起記「$ledger」';
+  }
+
+  @override
+  String get uiLedgersJoinCanEditor => '加入後，你可以記帳和修改。';
+
+  @override
+  String get uiLedgersJoinCanViewer => '加入後，你只能看，不能新增或修改。';
+
+  @override
+  String get uiLedgersJoinSeen => '帳本裡的人會看到你的名字和信箱。你的個人帳本還是只有你看得到。';
+
+  @override
+  String uiLedgersJoinUntil(Object when) {
+    return '$when 到期';
+  }
+
+  @override
+  String uiLedgersJoinSoon(Object when) {
+    return '快到期了，$when 之後就不能用。';
+  }
+
+  @override
+  String get uiLedgersJoinLater => '晚點再說';
+
+  @override
+  String get uiLedgersJoinLaterDone => '邀請還留著，在「待處理」裡找得到';
+
+  @override
+  String uiLedgersJoinMore(Object count) {
+    return '還有 $count 個邀請';
+  }
+
+  @override
+  String get uiLedgersJoinLook => '看邀請';
+
+  @override
+  String get uiLedgersJoinReading => '正在讀取邀請…';
+
+  @override
+  String get uiLedgersJoinUnread => '現在讀不到這個邀請。';
+
+  @override
+  String get uiLedgersJoinDecline => '拒絕';
+
+  @override
+  String uiLedgersJoinDeclineName(Object ledger) {
+    return '拒絕「$ledger」的邀請';
+  }
+
+  @override
+  String get uiLedgersJoinDeclineTitle => '拒絕這個邀請？';
+
+  @override
+  String get uiLedgersJoinDeclineGone => '邀請會從你這裡消失，也不會再提醒';
+
+  @override
+  String get uiLedgersJoinDeclineTold => '對方會看到你選擇不加入';
+
+  @override
+  String get uiLedgersJoinDeclineAgain => '改變主意的話，請對方再邀請一次';
+
+  @override
+  String get uiLedgersJoinDeclineAction => '拒絕邀請';
+
+  @override
+  String uiLedgersJoinDeclined(Object ledger) {
+    return '已拒絕「$ledger」的邀請';
+  }
+
+  @override
+  String get uiLedgersJoinDeclineUnsure => '沒收到回應，不確定有沒有拒絕。邀請還在的話，再按一次就好。';
+
+  @override
+  String get uiLedgersJoinWrongAsk => '想用現在這個帳號加入，就把信箱傳給對方，請對方改邀請這個信箱。';
+
+  @override
+  String get uiLedgersJoinRelay => '你用 Apple 的「隱藏我的電子郵件」登入，所以信箱和邀請上的不一樣。';
+
+  @override
+  String get uiLedgersJoinSwitch => '換帳號登入';
+
+  @override
+  String get uiLedgersJoinCopyMine => '複製我的信箱';
+
+  @override
+  String get uiLedgersJoinExpiredTitle => '這個邀請過期了';
+
+  @override
+  String uiLedgersJoinExpired(Object when, Object ledger, Object name) {
+    return '$when 到期的。想加入「$ledger」，請 $name 再邀請一次。';
+  }
+
+  @override
+  String get uiLedgersJoinRevokedTitle => '這個邀請收回了';
+
+  @override
+  String uiLedgersJoinRevoked(Object ledger, Object name) {
+    return '想加入「$ledger」的話，先問問 $name。';
+  }
+
+  @override
+  String get uiLedgersJoinBrokenTitle => '這個連結不完整';
+
+  @override
+  String get uiLedgersJoinBroken => '網址可能被切斷了。不用找連結，用收到邀請的信箱登入，邀請會自己出現。';
+
+  @override
+  String get uiLedgersJoinOpen => '打開這本帳';
+
+  @override
+  String get uiLedgersJoinNoneTitle => '這個信箱沒有等待中的邀請';
+
+  @override
+  String uiLedgersJoinNone(Object email) {
+    return '你現在用 $email 登入。邀請可能寄到你的另一個信箱，或已經過期、被收回。';
+  }
+
+  @override
+  String uiLedgersWelcomeTitle(Object ledger) {
+    return '你加入「$ledger」了';
+  }
+
+  @override
+  String get uiLedgersWelcomeEditor => '現在記的帳會放進這本，大家都看得到。要記自己的，從左上角換回個人帳本。';
+
+  @override
+  String get uiLedgersWelcomeViewer => '你看得到這本帳全部的內容，不能新增或修改。要記自己的，從左上角換回個人帳本。';
+
+  @override
+  String get uiLedgersWelcomeMembers => '看有誰';
+
+  @override
+  String get uiLedgersInviteTooSoon => '今天已經寄給這個信箱好幾次了，明天再寄。急的話，把文字複製起來自己傳。';
+
+  @override
+  String get uiLedgersSentTitle => '邀請好了，跟對方說一聲';
+
+  @override
+  String uiLedgersSentBody(Object email) {
+    return '信寄到 $email 了。對方用這個信箱登入就看得到邀請，不一定要點信。';
+  }
+
+  @override
+  String uiLedgersSentNoMail(Object email) {
+    return '邀請建立好了，但信沒有寄出去。對方用 $email 登入還是看得到，請把下面的文字傳給對方。';
+  }
+
+  @override
+  String get uiLedgersShareTitle => '再提醒對方一次';
+
+  @override
+  String uiLedgersShareBody(Object email) {
+    return '對方用 $email 登入，就會看到邀請。';
+  }
+
+  @override
+  String get uiLedgersShareLabel => '傳給對方的文字';
+
+  @override
+  String uiLedgersShareText(Object ledger, Object email, Object url) {
+    return '我在 AssetPilot 邀請你一起記「$ledger」。用 $email 登入，就會看到邀請：\n$url';
+  }
+
+  @override
+  String get uiLedgersShareLine => '用 LINE 傳';
+
+  @override
+  String get uiLedgersShareCopy => '複製文字';
+
+  @override
+  String get uiLedgersShareCopied => '複製好了，貼給對方就可以';
+
+  @override
+  String get uiLedgersShareMore => '用別的方式傳';
+
+  @override
+  String get uiLedgersShareMail => '再寄一次信';
+
+  @override
+  String get uiLedgersShareSafe => '只有用這個信箱登入的人能加入，轉傳出去也不會讓別人進來。';
+
+  @override
+  String get uiLedgersRemind => '再提醒';
+
+  @override
+  String uiLedgersRemindName(Object email) {
+    return '再提醒 $email';
+  }
+
+  @override
+  String uiLedgersInviteExpired(Object role, Object when) {
+    return '$role・$when 過期了';
+  }
+
+  @override
+  String uiLedgersInviteRefused(Object role) {
+    return '$role・對方選擇不加入';
+  }
+
+  @override
+  String get uiLedgersInviteAgain => '再邀請一次';
+
+  @override
+  String uiLedgersInviteAgainName(Object email) {
+    return '再邀請一次：$email';
+  }
+
+  @override
+  String uiLedgersMemberJoined(Object name, Object ledger) {
+    return '$name 加入「$ledger」了';
+  }
+
+  @override
+  String uiEntryLoginInviteAs(Object email) {
+    return '請用 $email 登入，才能加入。';
+  }
+
+  @override
+  String get uiEntryLoginInviteAny => '請用收到邀請的那個信箱登入。';
+
+  @override
+  String get uiEntryLoginInviteFirst =>
+      '第一次來，登入就會建立帳號。用 Apple 登入時，不要選「隱藏我的電子郵件」，信箱才對得上。';
+
+  @override
+  String get uiEntryLoginInviteNotAllowed =>
+      '邀請還留著。把這個畫面傳給邀請你的人，請網站管理員開放你的信箱，再登入一次就能加入。';
+
+  @override
+  String get uiSettingsNotifyShared => '共用帳本';
+
+  @override
+  String get uiSettingsNotifySharedHint => '有人邀請你，或有人加入你的共用帳本時';
+
+  @override
+  String get uiLedgersJoinUnverifiedTitle => '有帳本邀請，先確認信箱是你的';
+
+  @override
+  String get uiLedgersJoinUnverified =>
+      '邀請信寄到你登入用的信箱了，點信裡的連結，就看得到是誰、哪一本帳。找不到信的話，用同一個信箱的 Google 或 Apple 再登入一次。';
+
+  @override
+  String get uiLedgersJoinRefusedTitle => '你拒絕過這個邀請';
+
+  @override
+  String uiLedgersJoinRefused(Object ledger, Object name) {
+    return '想加入「$ledger」的話，請 $name 再邀請一次。';
+  }
+
+  @override
+  String uiLedgersJoinNoneIn(Object ledger) {
+    return '你已經加入「$ledger」了，直接打開就能用。';
+  }
+
+  @override
+  String get uiLedgersActDeclined => '選擇不加入帳本';
+
+  @override
+  String uiShellTodoInvites(Object count) {
+    return '$count 個帳本邀請還沒回覆';
+  }
+
+  @override
+  String uiShellTodoInviteHint(Object when) {
+    return '還沒回覆，$when 到期';
+  }
+
+  @override
+  String uiHomeTodoInvite(Object ledger) {
+    return '「$ledger」的邀請還沒回覆';
+  }
+
+  @override
+  String get uiAppLedgersOtherMailbox => '剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。';
 }

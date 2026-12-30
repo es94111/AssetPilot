@@ -1,10 +1,12 @@
 // 設定類頁面測試共用的假伺服器。欄位、狀態碼與說法照 asset_openapi.yaml 和
 // server/internal 的 account、login、ledger、categories、adminusers、adminsystem。
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/ledger_clock.dart';
+import 'package:assetpilot/ledger_invites.dart';
 import 'package:assetpilot/offline/connectivity_service.dart';
 import 'package:assetpilot/offline/offline_draft_store.dart';
 import 'package:assetpilot/screens/admin/admin_parts.dart' show AdminJob;
@@ -15,6 +17,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../invites/invite_answers.dart' show InviteAnswers;
 import 'admin_answers.dart';
 import 'admin_replies.dart';
 import 'category_answers.dart';
@@ -29,7 +32,7 @@ final recoveryCodes = [
   for (var i = 0; i < 10; i++) 'TST$i-WXYZ-0123-4567-89AB-CDEF-GHJK-MNP$i',
 ];
 
-class SettingsServer with PushAnswers {
+class SettingsServer with PushAnswers, InviteAnswers {
   Json user = {
     'id': 'u1',
     'email': 'demo@example.com',
@@ -103,15 +106,17 @@ class SettingsServer with PushAnswers {
       memberRow('u1', 'demo@example.com', '小明', 'viewer'),
     ],
   };
+
+  @override
+  void addLedger(Json ledger) => ledgers = [...ledgers, ledger];
+
+  /// 我寄出去、對方還沒加入的。
   List<Json> invitations = [
-    {
-      'id': 'i1',
-      'email': 'auntie@example.com',
-      'role': 'viewer',
-      'createdAt': ago(const Duration(days: 1)),
-      'expiresAt': ago(const Duration(days: -6)),
-    },
+    sentRow('i1', 'auntie@example.com', role: 'viewer'),
   ];
+
+  /// 信寄得出去。寄不出去時邀請還是會建立。
+  bool mails = true;
   List<Json> audit = [
     auditRow('a1', 'POST /api/transactions', 'transactions'),
     auditRow(
@@ -154,6 +159,9 @@ class SettingsServer with PushAnswers {
   /// 這些路徑回 500。
   final broken = <String>{};
 
+  /// 這些路徑等到放行才回答。
+  final gates = <String, Completer<void>>{};
+
   /// 做完了但回應不見，例如 `PATCH /api/ledgers/home`。只發生一次。
   final lost = <String>{};
 
@@ -180,10 +188,12 @@ class SettingsServer with PushAnswers {
     Feed.clock = () => settingsNow;
     // 帳本時區是台北，和測試的電腦在哪個時區無關。
     await LedgerClock.learn({'today': '2026-12-24', 'hour': 20});
+    LedgerInvites.instance.clear();
     for (final job in [AdminJob.stocks, AdminJob.encrypt, AdminJob.compress]) {
       job.reset();
     }
     addTearDown(() async {
+      LedgerInvites.instance.clear();
       ApiClient.testClientFactory = null;
       OfflineDraftStore.overrideBackend = null;
       Feed.clock = DateTime.now;
@@ -205,6 +215,7 @@ class SettingsServer with PushAnswers {
     final step = '${request.method} $path';
     if (down) throw const SocketException('Failed host lookup');
     requests.add(request);
+    await gates[path]?.future;
     if (broken.contains(path)) return reply({'error': '內部錯誤'}, 500);
     if (refused.remove(step) case (final status, final body)?) {
       return reply(body, status);
@@ -222,6 +233,7 @@ class SettingsServer with PushAnswers {
         ? const <String, dynamic>{}
         : jsonDecode(request.body) as Json;
     final query = request.url.queryParameters;
+    if (answerInvite(request) case final invite?) return invite;
     if (path.startsWith('/api/ledgers')) return _ledger(request, path, body);
     if (path.startsWith('/api/categories')) {
       return answerCategory(request, path, body);
@@ -384,10 +396,6 @@ class SettingsServer with PushAnswers {
         'memberCount': 1,
       }, 201);
     }
-    if (path == '/api/ledgers/invitations/accept') {
-      ledgers = [...ledgers, ledgerRow('joined', '朋友旅遊', role: 'editor')];
-      return reply({'ledgerId': 'joined', 'role': 'editor', 'accepted': true});
-    }
     final parts = path.split('/');
     final id = Uri.decodeComponent(parts[3]);
     final at = ledgers.indexWhere((row) => row['id'] == id);
@@ -419,7 +427,12 @@ class SettingsServer with PushAnswers {
       case 'GET members':
         return reply({'ledger': ledgers[at], 'members': people});
       case 'GET invitations' when owner:
-        return reply(invitations);
+        final all = request.url.queryParameters['all'] == '1';
+        return reply([
+          for (final row in invitations)
+            if (all && !oldInvites || row['status'] == 'pending')
+              oldInvites ? ({...row}..remove('status')) : row,
+        ]);
       case 'GET audit' when owner:
         return reply(audit);
       case 'POST leave':
@@ -428,20 +441,21 @@ class SettingsServer with PushAnswers {
       case _ when !owner:
         return reply({'error': '沒有管理此帳本的權限'}, 403);
       case 'POST members':
+        final row = sentRow(
+          'i${invitations.length + 5}',
+          '${body['email']}',
+          role: '${body['role']}',
+          left: const Duration(days: 7),
+        );
         invitations = [
+          row,
           ...invitations.where((i) => i['email'] != body['email']),
-          {
-            'id': 'i${invitations.length + 5}',
-            'email': body['email'],
-            'role': body['role'],
-            'createdAt': ago(Duration.zero),
-            'expiresAt': ago(const Duration(days: -7)),
-          },
         ];
         return reply({
-          'id': 'i',
+          'id': row['id'],
           'email': body['email'],
           'role': body['role'],
+          if (!oldInvites) ...{'expiresAt': row['expiresAt'], 'mailed': mails},
         }, 201);
       case 'PATCH members':
         members[id] = [

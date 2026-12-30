@@ -57,6 +57,7 @@ class PushService {
     'accounts',
     'budget',
     'dividends',
+    'ledgers',
     'notifications',
   };
 

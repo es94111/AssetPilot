@@ -119,6 +119,22 @@ void main() {
     expect(isOn(tester, '帳單到期'), isTrue);
   });
 
+  testWidgets('共用帳本有自己的開關；舊伺服器還沒有這一種就不列', (tester) async {
+    await openPage(tester, const PhoneNotificationsScreen());
+    expect(has('有人邀請你，或有人加入你的共用帳本時'), findsOneWidget);
+    expect(has('股利和共用帳本有消息時'), findsOneWidget);
+    expect(isOn(tester, '共用帳本'), isTrue);
+    await press(tester, toggle('共用帳本'));
+    expect(server.sent('PUT /api/push/preferences').single, {'ledger': false});
+    expect(isOn(tester, '共用帳本'), isFalse);
+    expect(find.text('「共用帳本」不再通知'), findsOneWidget);
+
+    server.pushKinds.remove('ledger');
+    await openPage(tester, const PhoneNotificationsScreen());
+    expect(find.text('共用帳本'), findsNothing);
+    expect(find.text('帳單到期'), findsOneWidget);
+  });
+
   testWidgets('設定首頁寫著現在收不收得到', (tester) async {
     await openPage(tester, SettingsScreen(onLoggedOut: () {}));
     expect(find.text('沒有打開'), findsOneWidget);

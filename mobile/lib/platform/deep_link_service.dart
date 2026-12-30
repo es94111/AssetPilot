@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'app_link_service.dart';
 import 'platform_info.dart';
 
@@ -60,7 +62,11 @@ class DeepLinkService {
   ///
   /// 非 null 代表「有連結等著被處理」。主畫面在建立時會先取走
   /// （[takePending]），避免同一個連結被處理兩次。
-  Uri? _pending;
+  final _pending = ValueNotifier<Uri?>(null);
+
+  /// 等著登入以後打開的連結。登入頁用它說明有邀請在等：登出時留下的那一份
+  /// （見 [clearPending]）不會再從 [links] 送一次。
+  ValueListenable<Uri?> get pending => _pending;
 
   /// 正在畫面上、還沒決定要不要加入的邀請。
   Uri? _openInvite;
@@ -108,8 +114,8 @@ class DeepLinkService {
   /// 取走目前待處理的連結（若有）。取走後 [_pending] 會被清空，
   /// 確保同一個連結不會被重複處理。
   Uri? takePending() {
-    final uri = _pending;
-    _pending = null;
+    final uri = _pending.value;
+    _pending.value = null;
     return uri;
   }
 
@@ -118,7 +124,7 @@ class DeepLinkService {
   /// 避免「主畫面已就緒時收到連結」的路徑把連結留在 [_pending]，
   /// 日後登出再登入時被重複開啟。
   void consume(Uri uri) {
-    if (_pending == uri) _pending = null;
+    if (_pending.value == uri) _pending.value = null;
     _markSeen(uri);
   }
 
@@ -147,7 +153,7 @@ class DeepLinkService {
   /// 還在畫面上的邀請留給下一次登入：登入過期，或信箱不對、正要換帳號時，
   /// 登入以後要接著顯示。它不含上一個帳號的資料，也只有收到信的那個信箱能接受。
   Future<void> clearPending() async {
-    _pending = _openInvite;
+    _pending.value = _openInvite;
     _openInvite = null;
     await _appLinks.clearPending();
   }
@@ -163,7 +169,7 @@ class DeepLinkService {
     if (_seenRecently(uri)) return;
     // 先存起來：若此刻主畫面尚未就緒（未登入），[takePending] 會在
     // 登入後取走它；主畫面已就緒時則會在同一個事件迴圈內立即取走。
-    _pending = uri;
+    _pending.value = uri;
     if (!_controller.isClosed) _controller.add(uri);
   }
 

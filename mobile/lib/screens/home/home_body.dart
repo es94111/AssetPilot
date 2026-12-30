@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../ledger_clock.dart';
+import '../../ledger_invites.dart';
 import '../../ui/ui.dart';
 import '../first_entry_card.dart';
 import 'home_actions.dart';
@@ -79,12 +80,23 @@ class HomeBody extends StatelessWidget {
       return home.failed ? const SizedBox(height: 200) : const _FirstLoad();
     }
     final notice = data == null ? null : _notice();
+    final waiting = LedgerInvites.instance;
+    // 正展開著一張時就在上面，不用再列一次。
+    final invites = waiting.count > 0 && !waiting.showing;
     // 什麼都還沒有的新帳號：只說怎麼開始，不排一整頁空的卡片。
     if (data != null && data.fresh) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (notice != null) ...[notice, const SizedBox(height: _gap)],
+          if (invites) ...[
+            HomeTodoRow(
+              todo: data.todo,
+              kinds: const [HomeTodoKind.invites],
+              actions: actions,
+            ),
+            const SizedBox(height: _gap),
+          ],
           FirstEntryCard(
             title: trKey(
               readOnly ? 'uiHomeWelcomeViewer' : 'uiHomeWelcomeTitle',
@@ -103,7 +115,7 @@ class HomeBody extends StatelessWidget {
         if (!missing || _now.contains(id)) id,
     ];
     final todo = (data ?? latest).todo;
-    final kinds = todoKinds(todo, readOnly: readOnly);
+    final kinds = todoKinds(todo, readOnly: readOnly, invites: invites);
     return LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(16) / 16;

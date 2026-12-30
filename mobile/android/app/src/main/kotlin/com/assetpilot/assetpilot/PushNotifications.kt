@@ -242,6 +242,7 @@ object PushNotifications {
         "bill_due" to R.string.push_channel_bill,
         "budget_exceeded" to R.string.push_channel_budget,
         "dividend" to R.string.push_channel_dividend,
+        "ledger" to R.string.push_channel_ledger,
         "other" to R.string.push_channel_other,
     )
 

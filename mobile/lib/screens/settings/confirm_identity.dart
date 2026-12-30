@@ -23,20 +23,34 @@ import '../entry/provider_button.dart';
 /// 要在送出以前呼叫，填好的內容留在原本的頁面上。測試時換掉 [confirmIdentity]。
 Future<bool> Function(BuildContext context) confirmIdentity = askIdentity;
 
+/// 用 Google 或 Apple 再登入一次，證明信箱是本人的。不用先登出，反悔時什麼都沒有變。
+///
+/// Passkey 只證明是同一個人，不能證明信箱，所以不列。這個帳號沒有綁其他登入方式時是
+/// null，要請他登出，改用那個信箱登入。
+Future<bool?> Function(BuildContext context) confirmMailbox = askMailbox;
+
 /// 正在確認的那個畫面。畫面已經不在就不算。
 BuildContext? _asking;
 
-Future<bool> askIdentity(BuildContext context) async {
+Future<bool> askIdentity(BuildContext context) async =>
+    await _ask(context, mailbox: false) ?? false;
+
+Future<bool?> askMailbox(BuildContext context) => _ask(context, mailbox: true);
+
+Future<bool?> _ask(BuildContext context, {required bool mailbox}) async {
   if (_asking?.mounted ?? false) return false; // 連按兩下只開一個
   _asking = context;
   try {
-    final (:way, :error) = await _tryRead();
-    if (error == null && way == null) return true;
+    final (:way, :error) = await _tryRead(mailbox: mailbox);
+    if (error == null) {
+      if (way == null) return true;
+      if (mailbox && !way.provesMailbox) return null;
+    }
     if (!context.mounted) return false;
     return await apShowSheet<bool>(
           context,
           title: trKey('uiAppConfirmTitle'),
-          builder: (_) => _Confirm(way: way, error: error),
+          builder: (_) => _Confirm(way: way, error: error, mailbox: mailbox),
         ) ??
         false;
   } finally {
@@ -68,6 +82,9 @@ class _Way {
         : null;
   }
 
+  /// 有沒有能證明信箱的方式。
+  bool get provesMailbox => google != null || apple != null;
+
   bool get appleWebOnly =>
       user.appleLinked && _config['appleWebEnabled'] == true && apple == null;
 
@@ -77,17 +94,18 @@ class _Way {
 }
 
 /// null 是不用再確認。比較舊的伺服器不會說，照樣送出，由那個端點自己檢查。
-Future<_Way?> _read() async {
+/// [mailbox] 是要證明信箱，剛登入過也不算。
+Future<_Way?> _read({required bool mailbox}) async {
   final api = ApiClient.instance;
-  final need = await api.neededProof();
+  final need = mailbox ? 'login' : await api.neededProof();
   if (need != 'passkey' && need != 'login') return null;
   final (me, config) = await (api.me(), api.config()).wait;
   return _Way(AppUser.fromJson(me), config, passkey: need == 'passkey');
 }
 
-Future<({_Way? way, Object? error})> _tryRead() async {
+Future<({_Way? way, Object? error})> _tryRead({required bool mailbox}) async {
   try {
-    return (way: await _read(), error: null);
+    return (way: await _read(mailbox: mailbox), error: null);
   } on ParallelWaitError<Object?, (AsyncError?, AsyncError?)> catch (e) {
     return (way: null, error: (e.errors.$1 ?? e.errors.$2)!.error);
   } catch (e) {
@@ -96,9 +114,14 @@ Future<({_Way? way, Object? error})> _tryRead() async {
 }
 
 class _Confirm extends StatefulWidget {
-  const _Confirm({required this.way, required this.error});
+  const _Confirm({
+    required this.way,
+    required this.error,
+    required this.mailbox,
+  });
 
   final _Way? way;
+  final bool mailbox;
 
   /// 連怎麼確認都沒有讀到的原因。
   final Object? error;
@@ -130,9 +153,12 @@ class _ConfirmState extends State<_Confirm> {
 
   Future<void> _retry() async {
     setState(() => _reading = true);
-    final (:way, :error) = await _tryRead();
+    final (:way, :error) = await _tryRead(mailbox: widget.mailbox);
     if (!mounted) return;
     if (error == null && way == null) return apClose(context, true);
+    if (widget.mailbox && way != null && !way.provesMailbox) {
+      return apClose(context, false);
+    }
     setState(() {
       _reading = false;
       _way = way;

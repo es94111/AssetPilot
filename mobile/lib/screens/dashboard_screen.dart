@@ -8,6 +8,7 @@ import '../home_preferences.dart';
 import '../l10n.dart';
 import '../ledger_changes.dart';
 import '../ledger_clock.dart';
+import '../ledger_invites.dart';
 import '../ledger_pages.dart';
 import '../models.dart' show Account;
 import '../offline/connectivity_service.dart';
@@ -25,10 +26,12 @@ import 'home/home_controller.dart';
 import 'home/home_data.dart';
 import 'home/home_editor.dart';
 import 'home/home_hero.dart';
+import 'home/home_invites.dart';
 import 'home/home_sheets.dart';
 import 'home/home_transactions.dart';
 import 'home/home_widgets_sync.dart';
 import 'invoices/invoices_screen.dart';
+import 'ledger_screen.dart';
 import 'ledger_title.dart';
 import 'plan/plan_screen.dart';
 import 'recurring_screen.dart';
@@ -65,12 +68,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     onCurrentLoaded: syncHomeWidgets,
   );
   final _spendingKey = GlobalKey();
+  final _invites = LedgerInvites.instance;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_home.start());
+    unawaited(_invites.refresh());
   }
 
   @override
@@ -102,6 +107,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       _home,
+      _invites,
       amountsHidden,
       ApiClient.instance.activeLedgerReadOnlyChanges,
       ConnectivityService.instance.isOnline,
@@ -123,7 +129,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           (box.maxWidth - ApLayout.content) / 2,
         );
         return RefreshIndicator.adaptive(
-          onRefresh: _home.refresh,
+          onRefresh: () =>
+              [_home.refresh(), _invites.refresh(force: true)].wait,
           edgeOffset: media.padding.top + barHeight,
           color: context.ap.accentText,
           backgroundColor: context.ap.raised,
@@ -137,7 +144,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             barBuilder: (context, color) => HomeBar(
               color: color,
               readOnly: readOnly,
-              todoCount: _home.todoCount,
+              todoCount: _home.todoCount + _invites.count,
               actions: this,
             ),
             hero: HomeHero(
@@ -148,7 +155,11 @@ class _DashboardScreenState extends State<DashboardScreen>
               actions: this,
             ),
             slivers: [
-              // 還沒送出的帳不在下面的數字裡，所以放在最前面說。
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: margin),
+                sliver: SliverToBoxAdapter(child: HomeInvites(actions: this)),
+              ),
+              // 還沒送出的帳不在下面的數字裡，所以放在數字前面說。
               SliverToBoxAdapter(
                 child: TxDraftWatcher(
                   builder: (_, count) => count.offline == 0
@@ -230,6 +241,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           openLedgerSwitcher(context, onChanged: widget.onLedgerChanged),
         );
 
+  @override
+  void openInvites() => _push(
+    LedgerScreen(invited: true, onLedgerChanged: widget.onLedgerChanged),
+  );
+
+  @override
+  void openMembers(String ledgerId) => _push(
+    LedgerScreen(viewing: ledgerId, onLedgerChanged: widget.onLedgerChanged),
+  );
+
+  @override
+  void openPersonal() => unawaited(ApiClient.instance.setActiveLedgerId(''));
+
   // App 的搜尋就在交易頁最上面。
   @override
   void openSearch() => openAllTransactions();
@@ -250,6 +274,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     switch (kind) {
       case HomeTodoKind.shortfall:
         openAccounts();
+      case HomeTodoKind.invites:
+        openInvites();
       case HomeTodoKind.recurring:
         openRecurring();
       case HomeTodoKind.invoices:
@@ -415,10 +441,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (!mounted) return;
       unawaited(
         Navigator.of(context, rootNavigator: true).push<bool>(
-          ApPageRoute(
-            fullscreenDialog: true,
-            builder: (_) => form(accounts),
-          ),
+          ApPageRoute(fullscreenDialog: true, builder: (_) => form(accounts)),
         ),
       );
     } catch (_) {

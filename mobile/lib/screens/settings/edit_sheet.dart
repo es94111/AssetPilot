@@ -31,6 +31,7 @@ class EditSheet extends StatefulWidget {
     this.valid,
     this.unsure,
     this.onUnsure,
+    this.stays = false,
     this.foot = const [],
     required this.children,
   });
@@ -49,6 +50,9 @@ class EditSheet extends StatefulWidget {
   final VoidCallback onSaved;
   final String? unsure;
   final VoidCallback? onUnsure;
+
+  /// 存好以後面板留著，由 [onSaved] 換成下一步。
+  final bool stays;
 
   /// 按鈕下面的其他動作，例如移除。存的時候不能按。
   final List<Widget> foot;
@@ -77,7 +81,7 @@ class _EditSheetState extends State<EditSheet> {
       onUnsure: widget.onUnsure,
     );
     if (done) {
-      if (mounted) apClose(context);
+      if (mounted && !widget.stays) apClose(context);
       onSaved();
     } else if (!mounted && page.mounted && _act.problem != null) {
       apToast(page, _act.problem!.text, kind: ApToastKind.error);

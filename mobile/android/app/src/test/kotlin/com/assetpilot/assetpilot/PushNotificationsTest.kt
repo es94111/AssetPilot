@@ -24,7 +24,9 @@ class PushNotificationsTest {
 
     @Test
     fun unknownKindsUseTheOtherChannel() {
-        assertEquals("bill_due", PushNotifications.channelOf("bill_due"))
+        for (known in listOf("bill_due", "budget_exceeded", "dividend", "ledger")) {
+            assertEquals(known, PushNotifications.channelOf(known))
+        }
         assertEquals("other", PushNotifications.channelOf("something_new"))
         assertEquals("other", PushNotifications.channelOf(null))
     }

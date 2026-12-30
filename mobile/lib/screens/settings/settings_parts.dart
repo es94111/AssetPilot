@@ -15,6 +15,7 @@ bool bigText(BuildContext context) =>
 class SettingsBody extends StatelessWidget {
   const SettingsBody({
     super.key,
+    this.top,
     required this.first,
     this.second = const [],
     this.onRefresh,
@@ -22,6 +23,8 @@ class SettingsBody extends StatelessWidget {
     this.controller,
   });
 
+  /// 橫跨兩欄的最上面，和下面的間隔由它自己留，沒有東西時才不會空一段。
+  final Widget? top;
   final List<Widget> first, second;
   final Future<void> Function()? onRefresh;
 
@@ -62,7 +65,12 @@ class SettingsBody extends StatelessWidget {
         ),
         itemCount: children.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, index) => children[index],
+        itemBuilder: (_, index) => index == 0 && top != null
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [top!, children[0]],
+              )
+            : children[index],
       );
       return onRefresh == null
           ? list

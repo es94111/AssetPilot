@@ -5,6 +5,15 @@ import 'home_data.dart';
 abstract interface class HomeActions {
   /// 不能切換帳本時是 null。
   void Function()? get openLedgers;
+
+  /// 「帳本與成員」，還沒回覆的邀請在最上面。
+  void openInvites();
+
+  /// 這本帳有誰。
+  void openMembers(String ledgerId);
+
+  /// 換回個人帳本。
+  void openPersonal();
   void openSearch();
 
   /// 沒給 [todo] 就是現在要處理的事。
@@ -49,4 +58,4 @@ abstract interface class HomeActions {
 }
 
 /// 待處理的種類，照急的程度排。
-enum HomeTodoKind { shortfall, recurring, invoices, uncategorized }
+enum HomeTodoKind { shortfall, invites, recurring, invoices, uncategorized }

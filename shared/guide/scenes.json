@@ -39,15 +39,15 @@
   "join": {
     "mail": 0,
     "views": [
-      { "title": "邀請信，或直接打開 App", "items": [
-        {"id": "m", "note": "阿宏邀請你一起記帳", "sub": "寄給 mei@example.com", "icon": "mail"},
+      { "title": "邀請信", "items": [
+        {"id": "m", "note": "阿宏 邀請你一起記帳", "sub": "寄給 mei@example.com", "icon": "mail"},
         {"id": "in", "button": "使用 Google 登入"},
-        {"id": "t", "text": "用同一個信箱登入，邀請會自己出現"} ] },
+        {"id": "t", "text": "沒點信也行，用同一個信箱登入就看得到"} ] },
       { "title": "首頁", "items": [
-        {"id": "ask", "note": "阿宏邀請你一起記「我們家」", "sub": "加入後，你可以記帳和修改", "icon": "mail"},
+        {"id": "ask", "note": "阿宏 邀請你一起記「我們家」", "sub": "加入後，你可以記帳和修改。", "icon": "mail"},
         {"id": "yes", "button": "加入帳本"},
         {"button": "晚點再說", "plain": true} ] },
-      { "title": "首頁：左上角換帳本", "items": [
+      { "title": "首頁", "items": [
         {"id": "b", "book": "我們家", "people": ["阿宏", "小美"]},
         {"id": "ours", "row": "買菜", "sub": "阿宏記的，大家都看得到", "icon": "shopping-basket", "tone": "cat7", "value": "−430"},
         {"id": "mine", "over": true, "row": "咖啡", "sub": "只有你看得到", "icon": "coffee", "tone": "cat1", "value": "−65"} ] }
@@ -136,38 +136,38 @@
   "accounts": {
     "views": [
       { "title": "新增帳戶", "items": [
-        {"id": "kind", "tabs": ["現金", "銀行", "信用卡"], "on": 0},
-        {"id": "cur", "field": "幣別", "value": "TWD"},
         {"id": "name", "field": "帳戶名稱", "value": ""},
+        {"id": "kind", "field": "類型", "value": "銀行帳戶", "menu": true},
+        {"id": "cur", "field": "幣別", "value": "台幣 TWD", "menu": true},
         {"id": "open", "field": "期初餘額", "value": "0"} ] },
       { "title": "帳戶", "items": [
         {"id": "all", "stat": "總資產", "value": "1,200"},
-        {"id": "new", "row": "薪轉戶", "sub": "銀行", "icon": "landmark", "tone": "cat9", "value": "20,000"},
-        {"row": "現金", "sub": "錢包", "icon": "wallet", "tone": "cat2", "value": "1,200"} ] }
+        {"id": "new", "row": "薪轉戶", "sub": "銀行帳戶", "icon": "landmark", "tone": "cat9", "value": "20,000"},
+        {"row": "現金", "sub": "現金", "icon": "wallet", "tone": "cat2", "value": "1,200"} ] }
     ],
     "steps": [
-      ["tap kind.1", "look cur"],
-      ["type name 薪轉戶", "type open 20,000"],
+      ["type name 薪轉戶", "look kind", "look cur"],
+      ["type open 20,000"],
       ["go 1", "show new", "set all 21,200", "check all"]
     ]
   },
   "card": {
     "views": [
       { "title": "新增帳戶", "items": [
-        {"id": "kind", "tabs": ["現金", "銀行", "信用卡"], "on": 0},
         {"id": "name", "field": "帳戶名稱", "value": ""},
-        {"id": "day", "field": "結帳日", "value": "沒有設定"} ] },
-      { "title": "刷卡那天：記一筆支出", "items": [
+        {"id": "kind", "field": "類型", "value": "銀行帳戶", "menu": true},
+        {"id": "day", "field": "結帳日", "value": ""} ] },
+      { "title": "記一筆", "items": [
         {"id": "sum", "amount": "TWD"},
         {"id": "with", "chips": ["wallet 現金", "credit-card 回饋卡"]},
         {"id": "debt", "row": "回饋卡", "sub": "目前欠款", "icon": "credit-card", "tone": "cat3", "value": "0"} ] },
-      { "title": "繳卡費那天：還款", "items": [
+      { "title": "信用卡還款", "items": [
         {"id": "debt", "row": "回饋卡", "sub": "目前欠款", "icon": "credit-card", "tone": "cat3", "value": "1,200"},
-        {"id": "pay", "button": "還款"},
-        {"id": "bank", "row": "薪轉戶", "sub": "從這裡扣", "icon": "landmark", "tone": "cat9", "value": "20,000"} ] }
+        {"id": "bank", "row": "薪轉戶", "sub": "從這裡扣", "icon": "landmark", "tone": "cat9", "value": "20,000"},
+        {"id": "pay", "button": "存好還款"} ] }
     ],
     "steps": [
-      ["tap kind.2", "type name 回饋卡", "set day 每月 5 號", "look day"],
+      ["type name 回饋卡", "tap kind", "set kind 信用卡", "show day", "type day 5"],
       ["go 1", "type sum 1,200", "tap with.1", "set debt.value 1,200"],
       ["go 2", "tap pay", "set debt.value 0", "set debt.sub 沒有欠款", "set bank.value 18,800"]
     ]
@@ -202,13 +202,13 @@
         {"id": "net", "note": "等連線後送出", "sub": "1 筆存在這台裝置", "icon": "wifi-off", "tone": "warn"},
         {"id": "tx", "row": "午餐", "sub": "等連線後送出", "icon": "soup", "tone": "cat1", "value": "−120"} ] },
       { "title": "交易", "items": [
-        {"id": "net", "note": "都送出去了", "sub": "恢復連線後自動上傳", "icon": "wifi"},
-        {"id": "tx", "row": "午餐", "sub": "餐飲 · 現金", "icon": "soup", "tone": "cat1", "value": "−120"} ] }
+        {"id": "net", "note": "連上網路了", "sub": "網頁會自己送出，App 要按「送出」", "icon": "wifi"},
+        {"id": "tx", "row": "午餐", "sub": "等連線後送出", "icon": "soup", "tone": "cat1", "value": "−120"} ] }
     ],
     "steps": [
       ["look sum"],
       ["show net", "type sum 120", "tap save", "go 1", "look tx"],
-      ["go 2", "check net", "check tx"]
+      ["go 2", "look net", "set tx.sub 餐飲 · 現金", "check tx"]
     ]
   },
   "drafts": {
@@ -253,14 +253,14 @@
   },
   "tags": {
     "views": [
-      { "title": "標籤", "items": [
+      { "title": "新增標籤", "items": [
         {"id": "name", "field": "名稱", "value": ""},
         {"id": "made", "chips": ["tag 旅行"]} ] },
       { "title": "交易明細", "items": [
         {"row": "機票", "sub": "交通 · 回饋卡", "icon": "plane", "tone": "cat2", "value": "−8,600"},
         {"text": "標籤"},
         {"id": "tag", "chips": ["tag 旅行", "plus 加標籤"]} ] },
-      { "title": "交易：只看「旅行」", "items": [
+      { "title": "交易", "items": [
         {"id": "f", "chips": ["tag 旅行"]},
         {"id": "a", "row": "機票", "sub": "交通", "icon": "plane", "tone": "cat2", "value": "−8,600"},
         {"id": "b", "row": "旅館", "sub": "住宿", "icon": "building-2", "tone": "cat4", "value": "−3,200"} ] }
@@ -333,17 +333,19 @@
   },
   "calendar": {
     "views": [
-      { "title": "行事曆：12 月", "items": [
-        {"id": "m", "month": {"first": 2, "days": 31}, "marks": [5, 10, 15, 24]} ] },
-      { "title": "12 月 5 日", "items": [
+      { "title": "行事曆", "items": [
+        {"id": "m", "name": "2026 年 10 月", "month": {"first": 3, "days": 31}, "heat": {"1": 18, "3": 28, "5": 51, "8": 9, "10": 39, "14": 18, "17": 28, "22": 9, "24": 39, "30": 18}} ] },
+      { "title": "行事曆", "items": [
+        {"id": "m", "name": "2026 年 9 月", "month": {"first": 1, "days": 30}, "heat": {"2": 9, "5": 51, "6": 18, "9": 28, "12": 39, "15": 9, "19": 28, "23": 18, "26": 39, "29": 9}} ] },
+      { "title": "9/5 週六", "items": [
         {"id": "a", "row": "房租", "sub": "固定收支", "icon": "house", "tone": "cat9", "value": "−12,000"},
         {"id": "b", "row": "範例公司", "sub": "股利", "icon": "gift", "tone": "cat4", "value": "+1,860"},
-        {"id": "c", "row": "午餐", "sub": "交易", "icon": "soup", "tone": "cat1", "value": "−120"} ] }
+        {"id": "c", "row": "午餐", "sub": "現金", "icon": "soup", "tone": "cat1", "value": "−120"} ] }
     ],
     "steps": [
-      ["look m"],
-      ["tap m.5"],
-      ["go 1", "show a", "show b", "show c"]
+      ["tap m.prev", "go 1", "look m"],
+      ["tap m.5", "go 2"],
+      ["look a", "look b", "look c"]
     ]
   },
   "invoice": {
@@ -356,7 +358,7 @@
         {"id": "when", "chips": ["11–12 月", "9–10 月"]},
         {"id": "sync", "button": "refresh-cw 更新發票"},
         {"id": "inv", "row": "3 張發票", "sub": "2 張自動綁好了", "icon": "receipt-text", "tone": "cat7"} ] },
-      { "title": "待確認：是哪一筆支出？", "items": [
+      { "title": "待確認", "items": [
         {"row": "全家的發票", "sub": "同一天有好幾筆同金額", "icon": "receipt-text", "tone": "warn", "value": "65"},
         {"id": "a", "row": "咖啡", "sub": "12/24 · 現金", "icon": "coffee", "tone": "cat1", "value": "−65"},
         {"row": "點心", "sub": "12/24 · 悠遊卡", "icon": "store", "tone": "cat1", "value": "−65"} ] }
@@ -369,16 +371,16 @@
   },
   "items": {
     "views": [
-      { "title": "發票：已綁定", "items": [
+      { "title": "發票", "items": [
         {"id": "inv", "row": "全聯", "sub": "已綁定支出 · 2 項", "icon": "shopping-basket", "tone": "cat7", "value": "230"} ] },
       { "title": "改品項分類", "items": [
         {"id": "a", "row": "牛奶", "sub": "和交易相同", "icon": "shopping-basket", "tone": "cat7", "value": "90"},
         {"id": "b", "row": "洗碗精", "sub": "和交易相同", "icon": "package", "tone": "cat6", "value": "140"},
         {"id": "pick", "chips": ["soup 食材", "package 日用品"]} ] },
-      { "title": "分攤結果", "items": [
+      { "title": "付款與品項分類", "items": [
         {"field": "食材", "value": "90"},
         {"field": "日用品", "value": "140"},
-        {"id": "paid", "field": "實付", "value": "230"} ] }
+        {"id": "paid", "field": "實付金額", "value": "230"} ] }
     ],
     "steps": [
       ["tap inv"],
@@ -392,7 +394,7 @@
         {"id": "file", "file": "銀行明細 12 月.csv", "sub": "從網路銀行下載的"},
         {"id": "acc", "field": "是哪個帳戶的明細", "value": "選擇帳戶"},
         {"id": "go", "button": "開始比對"} ] },
-      { "title": "帳上比銀行少 1 筆", "items": [
+      { "title": "帳上比銀行少 1,040 元", "items": [
         {"id": "ok", "bar": "對上了 35 筆", "value": "共 36 筆", "fill": 0},
         {"id": "miss", "row": "水電費", "sub": "銀行有、帳上沒有", "icon": "zap", "tone": "warn", "value": "−1,040"},
         {"id": "add", "button": "補記這一筆"} ] }
@@ -406,37 +408,43 @@
   "invest": {
     "views": [
       { "title": "持股", "items": [
-        {"id": "all", "field": "總市值", "value": "128,400"},
-        {"id": "a", "row": "範例公司", "sub": "100 股 · 現價 610", "icon": "building-2", "tone": "cat4", "value": "61,000"},
-        {"row": "範例 ETF", "sub": "500 股 · 現價 134.8", "icon": "chart-pie", "tone": "cat6", "value": "67,400"} ] },
+        {"id": "all", "stat": "總市值", "value": "128,400"},
+        {"id": "a", "row": "範例公司", "sub": "100 股", "icon": "building-2", "tone": "cat4", "value": "61,000"},
+        {"row": "範例 ETF", "sub": "500 股", "icon": "chart-pie", "tone": "cat6", "value": "67,400"} ] },
+      { "title": "範例公司", "items": [
+        {"id": "n", "field": "股數", "value": "100"},
+        {"id": "c", "field": "平均成本", "value": "580"},
+        {"id": "p", "field": "現價", "value": "610"},
+        {"field": "市值", "value": "61,000"} ] },
       { "title": "範例公司", "items": [
         {"id": "k", "line": [20, 34, 28, 46, 40, 62, 58, 80], "base": [38, 38, 38, 38, 38, 38, 38, 38]},
-        {"id": "avg", "field": "帳面報酬率", "value": "▲ 5.2%", "valueTone": "up"} ] }
+        {"text": "點線是我的成本 580"},
+        {"id": "avg", "field": "我的帳面損益", "value": "+3,000 ▲5.17%", "valueTone": "up"} ] }
     ],
     "steps": [
-      ["look all"],
-      ["look a"],
-      ["tap a", "go 1", "fill k 100", "look avg"]
+      ["look all", "look a"],
+      ["tap a", "go 1", "look n", "look c", "look p"],
+      ["go 2", "fill k 100", "look avg"]
     ]
   },
   "investtrades": {
     "views": [
-      { "title": "記買賣", "items": [
-        {"id": "side", "tabs": ["買進", "賣出"], "on": 1},
-        {"id": "who", "field": "股票", "value": "選一檔股票"},
+      { "title": "記買進", "items": [
+        {"id": "who", "field": "股票", "value": "選一檔股票", "menu": true},
+        {"id": "side", "tabs": ["買進", "賣出"], "on": 0},
         {"id": "date", "field": "日期", "value": "今天"} ] },
       { "title": "記買進", "items": [
         {"id": "n", "field": "股數", "value": ""},
         {"id": "p", "field": "每股價格", "value": ""},
-        {"id": "acc", "field": "帳戶", "value": "證券戶"} ] },
-      { "title": "試算", "items": [
+        {"id": "acc", "field": "帳戶", "value": "證券戶", "menu": true} ] },
+      { "title": "記買進", "items": [
         {"field": "成交金額", "value": "5,800"},
         {"id": "fee", "field": "手續費（自動算）", "value": "8"},
         {"id": "pay", "field": "要付", "value": "5,808"},
         {"id": "save", "button": "存好"} ] }
     ],
     "steps": [
-      ["tap side.0", "set who 範例公司"],
+      ["tap who", "set who 範例公司", "look side.0"],
       ["go 1", "type n 10", "type p 580", "look acc"],
       ["go 2", "look fee", "tap save"]
     ]
@@ -444,36 +452,37 @@
   "dividends": {
     "views": [
       { "title": "股利", "items": [
-        {"id": "f", "chips": ["2026 年", "範例公司"], "on": [0]},
-        {"id": "m", "bars": [["1 月", 10], ["4 月", 34], ["7 月", 92], ["10 月", 40]], "tone": "income"} ] },
-      { "title": "範例公司", "items": [
+        {"id": "got", "stat": "2026 年已領", "value": "3,100"},
+        {"id": "m", "bars": [["1月", 4], ["4月", 38], ["7月", 92], ["10月", 34]], "tone": "income"} ] },
+      { "title": "編輯股利", "items": [
         {"id": "d", "field": "日期", "value": "7/15"},
         {"id": "k", "field": "現金股利", "value": "1,860"},
-        {"field": "配股", "value": "0 股"} ] },
+        {"field": "配股", "value": "0 股"},
+        {"id": "acc", "field": "入款帳戶", "value": "薪轉戶", "menu": true} ] },
       { "title": "帳戶", "items": [
-        {"id": "acc", "row": "薪轉戶", "sub": "股利入帳", "icon": "landmark", "tone": "cat9", "value": "20,000"} ] }
+        {"id": "acc", "row": "薪轉戶", "sub": "銀行帳戶", "icon": "landmark", "tone": "cat9", "value": "20,000"} ] }
     ],
     "steps": [
-      ["tap f.1", "tap m.2"],
-      ["go 1", "look d", "look k"],
+      ["look got", "tap m.2"],
+      ["go 1", "look d", "look k", "look acc"],
       ["go 2", "set acc.value 21,860", "check acc"]
     ]
   },
   "realized": {
     "views": [
       { "title": "損益", "items": [
+        {"id": "sum", "stat": "已賣出損益", "value": "+856"},
         {"id": "by", "tabs": ["依個股", "依年份", "每一筆"], "on": 0},
-        {"id": "a", "row": "範例公司", "sub": "3/12 賣出 10 股", "icon": "building-2", "tone": "cat4", "value": "▲ 1,176", "valueTone": "up"},
-        {"row": "範例 ETF", "sub": "5/20 賣出 50 股", "icon": "chart-pie", "tone": "cat6", "value": "▼ 320", "valueTone": "down"} ] },
-      { "title": "這一筆怎麼算", "items": [
-        {"id": "s", "field": "賣出價", "value": "7,000"},
+        {"id": "a", "row": "範例公司", "sub": "賣出 1 次", "value": "+1,176", "valueTone": "up"} ] },
+      { "title": "每一筆", "items": [
+        {"id": "s", "field": "賣出", "value": "7,000"},
         {"id": "c", "field": "成本", "value": "−5,800"},
         {"id": "f", "field": "費用與稅", "value": "−24"},
-        {"id": "r", "field": "損益", "value": "▲ 1,176", "valueTone": "up"} ] }
+        {"id": "r", "field": "損益", "value": "+1,176", "valueTone": "up"} ] }
     ],
     "steps": [
-      ["tap by.2"],
-      ["tap a"],
+      ["look sum"],
+      ["tap by.2", "set a.sub 6/11 · 10 股", "look a"],
       ["go 1", "look c", "look f", "check r"]
     ]
   },
@@ -482,8 +491,8 @@
       { "title": "績效", "items": [
         {"id": "when", "chips": ["1月", "3月", "6月", "今年", "1年"]},
         {"id": "k", "line": [12, 20, 18, 30, 62, 58, 70, 88], "base": [12, 14, 16, 18, 48, 50, 52, 54]},
-        {"id": "t", "text": "實線是市值，點線是投入的錢"} ] },
-      { "title": "投資交易", "items": [
+        {"id": "t", "text": "實線是市值，虛線是投入的錢"} ] },
+      { "title": "交易", "items": [
         {"row": "範例公司", "sub": "3/2 買進 5 股", "icon": "building-2", "tone": "cat4", "value": "−2,900"},
         {"id": "big", "row": "範例 ETF", "sub": "3/12 買進 200 股", "icon": "chart-pie", "tone": "cat6", "value": "−26,960"} ] }
     ],
@@ -558,7 +567,7 @@
         {"id": "r", "field": "年利率", "value": ""},
         {"id": "n", "field": "分幾期還", "value": ""},
         {"id": "d", "field": "第一次繳款日", "value": "1/5"} ] },
-      { "title": "還款表：每月 7,687", "items": [
+      { "title": "還款表", "items": [
         {"id": "a", "bar": "第 1 期本金", "value": "6,637", "fill": 0},
         {"id": "b", "bar": "第 1 期利息", "value": "1,050", "fill": 0, "tone": "expenseChart"} ] }
     ],
@@ -595,7 +604,8 @@
         {"id": "when", "chips": ["本月", "上月", "近 3 個月", "今年"]},
         {"id": "a", "bar": "房租", "value": "12,000", "fill": 0, "tone": "cat9"},
         {"id": "b", "bar": "餐飲", "value": "4,860", "fill": 0, "tone": "cat1"} ] },
-      { "title": "餐飲：這個月 42 筆", "items": [
+      { "title": "交易", "items": [
+        {"text": "餐飲 · 本月 · 42 筆"},
         {"id": "x", "row": "晚餐", "sub": "12/24 · 現金", "icon": "utensils", "tone": "cat1", "value": "−860"},
         {"id": "y", "row": "午餐", "sub": "12/24 · 現金", "icon": "soup", "tone": "cat1", "value": "−120"} ] }
     ],
@@ -609,50 +619,57 @@
     "views": [
       { "title": "報表", "items": [
         {"id": "v", "tabs": ["收支", "熱力圖"], "on": 0},
-        {"id": "p", "text": "顏色越深，那天花得越多"} ] },
-      { "title": "熱力圖：12 月", "items": [
-        {"id": "m", "month": {"first": 2, "days": 31}, "heat": {"2": 18, "3": 30, "5": 78, "6": 22, "8": 14, "9": 34, "11": 20, "12": 46, "13": 58, "16": 18, "19": 30, "20": 66, "24": 88, "25": 52, "27": 24, "30": 16}} ] },
-      { "title": "12 月 24 日", "items": [
-        {"id": "s", "bar": "當天花了", "value": "2,430", "fill": 0, "tone": "expenseChart"},
-        {"row": "晚餐", "sub": "餐飲", "icon": "utensils", "tone": "cat1", "value": "−860"},
-        {"row": "禮物", "sub": "人情", "icon": "gift", "tone": "cat3", "value": "−1,570"} ] }
+        {"text": "顏色越深，那天花得越多"} ] },
+      { "title": "每天花多少", "items": [
+        {"id": "r", "field": "顯示範圍", "value": "最近一年", "menu": true},
+        {"id": "h", "weeks": {"months": [["8月", 0], ["9月", 3], ["10月", 7], ["11月", 12], ["12月", 16]], "days": ["000102001300200103002", "010020010002013001020", "200100300100020010031", "001030012000300201040", "02000100302001003005.", "10302040130205031020.", "31040203052013040205."]}},
+        {"id": "h2", "over": true, "weeks": {"months": [["8月", 0], ["9月", 3], ["10月", 7], ["11月", 12], ["12月", 16]], "days": ["100200103000210030010", "002010020300100200132", "010300100020013002010", "30001020010302001025.", "02010300201003012040.", "20403102041030205413.", "13052030402105031042."]}} ] },
+      { "title": "每天花多少", "items": [
+        {"id": "h", "weeks": {"months": [["8月", 0], ["9月", 3], ["10月", 7], ["11月", 12], ["12月", 16]], "days": ["100200103000210030010", "002010020300100200132", "010300100020013002010", "30001020010302001025.", "02010300201003012040.", "20403102041030205413.", "13052030402105031042."]}},
+        {"id": "foot", "row": "2,430", "sub": "12/25 週四", "act": ["看這天"]} ] }
     ],
     "steps": [
-      ["tap v.1"],
-      ["go 1", "look m"],
-      ["tap m.24", "go 2", "fill s 100"]
+      ["tap v.1", "go 1", "look h"],
+      ["tap r", "set r 2025 年", "hide h", "show h2"],
+      ["go 2", "tap h.19-3", "show foot", "tap foot.0"]
     ]
   },
   "yearly": {
     "views": [
       { "title": "年度月表", "items": [
-        {"id": "y", "chips": ["2025 年", "2026 年"]},
-        {"id": "b", "bars": [["1", 46], ["2", 96], ["3", 40], ["4", 44], ["5", 52], ["6", 48], ["7", 60], ["8", 54], ["9", 42], ["10", 46], ["11", 58], ["12", 66]]} ] },
-      { "title": "2 月小計", "items": [
-        {"field": "紅包", "value": "18,000"},
-        {"field": "其他支出", "value": "30,200"},
-        {"id": "t", "field": "2 月支出", "value": "48,200"} ] }
+        {"id": "s", "stat": "2026 年到現在存下", "value": "49,880"},
+        {"text": "存下收入的 8%"},
+        {"field": "收入", "value": "+620,000", "valueTone": "income"},
+        {"field": "支出", "value": "−570,120"} ] },
+      { "title": "每月的收入與支出", "items": [
+        {"id": "m", "text": "2026 年 12 月"},
+        {"id": "sum", "text": "收入 52,000 · 支出 46,300 · 結餘 5,700"},
+        {"id": "b", "bars": [["1", 70, 80], ["2", 74, 96], ["3", 66, 80], ["4", 72, 80], ["5", 76, 80], ["6", 68, 80], ["7", 86, 80], ["8", 74, 80], ["9", 66, 80], ["10", 68, 80], ["11", 70, 80], ["12", 71, 80]]} ] },
+      { "title": "每月收支", "items": [
+        {"id": "t", "table": [["項目", "10月", "11月", "12月"], ["餐飲", "4,210", "4,860", "9,300"], ["交通", "1,180", "1,240", "1,205"], ["居住", "12,000", "12,000", "12,000"], ["結餘", "8,100", "6,900", "5,700"]]} ] }
     ],
     "steps": [
-      ["tap y.1"],
-      ["look b", "tap b.1"],
-      ["go 1", "look t", "check t"]
+      ["look s"],
+      ["go 1", "tap b.1", "set m 2026 年 2 月", "set sum 收入 62,000 · 支出 48,200 · 結餘 13,800"],
+      ["go 2", "look t.0", "look t.0-2"]
     ]
   },
   "settings": {
     "views": [
-      { "title": "外觀", "items": [
+      { "title": "畫面", "items": [
+        {"text": "外觀"},
         {"id": "theme", "tabs": ["淺色", "深色", "跟隨系統"], "on": 0},
-        {"id": "hide", "switch": "隱藏金額", "on": false},
+        {"text": "漲跌顏色"},
         {"id": "gain", "tabs": ["紅漲綠跌", "綠漲紅跌"], "on": 0} ] },
       { "title": "首頁", "items": [
-        {"id": "a", "bar": "這個月還能花", "value": "•••••", "fill": 78},
-        {"id": "b", "row": "薪轉戶", "sub": "銀行", "icon": "landmark", "tone": "cat9", "value": "•••••"} ] }
+        {"id": "top", "book": "個人帳本", "icons": ["search", "eye", "bell"]},
+        {"id": "a", "bar": "12 月還能花", "value": "8,563", "fill": 78},
+        {"id": "b", "row": "薪轉戶", "sub": "銀行帳戶", "icon": "landmark", "tone": "cat9", "value": "20,000"} ] }
     ],
     "steps": [
       ["tap theme.2"],
-      ["tap hide", "look gain"],
-      ["go 1", "look a", "look b"]
+      ["tap gain.1"],
+      ["go 1", "tap top.eye", "set top.eye eye-off", "set a.value •••••", "set b.value •••••"]
     ]
   },
   "security": {
@@ -716,41 +733,49 @@
     "mail": 2,
     "views": [
       { "title": "帳本與成員", "items": [
-        {"id": "new", "button": "users 建立共用帳本", "plain": true},
+        {"id": "new", "button": "plus 建立共用帳本", "plain": true},
         {"id": "n", "field": "帳本名稱", "value": ""},
         {"id": "make", "button": "建立帳本"} ] },
       { "title": "邀請成員", "items": [
         {"id": "to", "field": "對方的電子郵件", "value": ""},
         {"id": "can", "tabs": ["可編輯", "只能看"], "on": 1},
-        {"id": "send", "button": "send 寄出邀請"} ] },
-      { "title": "不用等對方，現在就能記", "items": [
+        {"id": "send", "button": "寄出邀請"} ] },
+      { "title": "邀請好了，跟對方說一聲", "items": [
+        {"note": "傳給對方的文字", "sub": "我在 AssetPilot 邀請你一起記「我們家」", "icon": "mail"},
+        {"id": "line", "button": "message-circle 用 LINE 傳"},
+        {"button": "copy 複製文字", "plain": true} ] },
+      { "title": "首頁", "items": [
         {"id": "b", "book": "我們家", "people": ["你", "小美"]},
         {"id": "tx", "row": "買菜", "sub": "食材 · 現金", "icon": "shopping-basket", "tone": "cat7", "value": "−430"},
-        {"id": "w", "text": "users 等小美加入"} ] }
+        {"id": "w", "text": "users 等對方加入"} ] }
     ],
     "steps": [
       ["tap new", "show n", "show make", "type n 我們家", "tap make"],
-      ["go 1", "type to mei@example.com", "tap can.0", "tap send"],
-      ["go 2", "show tx", "check tx", "show b.1", "set w 小美加入了"]
+      ["go 1", "type to mei@example.com", "tap can.0", "tap send", "go 2", "look line"],
+      ["go 3", "show tx", "check tx", "show b.1", "set w 小美 加入「我們家」了"]
     ]
   },
   "roles": {
     "views": [
       { "title": "我的帳本", "items": [
-        {"id": "l", "row": "我們家", "sub": "你是擁有者 · 2 個人", "icon": "users", "tone": "cat3"},
+        {"id": "l", "row": "我們家", "sub": "2 個人・擁有者", "icon": "users", "tone": "cat3"},
         {"row": "個人帳本", "sub": "只有你", "icon": "user", "tone": "cat9"} ] },
-      { "title": "小美能做什麼", "items": [
-        {"id": "m", "row": "小美", "sub": "可編輯", "icon": "user", "tone": "cat3"},
+      { "title": "小美", "items": [
+        {"text": "對方能做什麼"},
         {"id": "can", "tabs": ["可編輯", "只能看"], "on": 0},
-        {"id": "save", "button": "存好權限"} ] },
+        {"id": "save", "button": "存好權限"},
+        {"id": "done", "text": "circle-check 「小美」改成只能看了"} ] },
       { "title": "等對方加入", "items": [
-        {"id": "w", "row": "阿姨", "sub": "可編輯 · 明天到期", "icon": "hourglass", "tone": "warn"},
-        {"id": "do", "chips": ["send 重寄", "收回"]} ] }
+        {"id": "w", "row": "aunt@example.com", "sub": "可編輯・明天到期", "act": ["再提醒", "收回"]} ] },
+      { "title": "再提醒對方一次", "items": [
+        {"id": "line", "button": "message-circle 用 LINE 傳"},
+        {"button": "copy 複製文字", "plain": true},
+        {"button": "mail 再寄一次信", "plain": true} ] }
     ],
     "steps": [
       ["tap l"],
-      ["go 1", "tap can.1", "tap save", "set m.sub 只能看"],
-      ["go 2", "look w", "tap do.0", "set w.sub 可編輯 · 7 天後到期"]
+      ["go 1", "tap can.1", "tap save", "show done"],
+      ["go 2", "tap w.0", "go 3", "look line"]
     ]
   },
   "notifications": {
@@ -834,8 +859,8 @@
       { "title": "原本的記帳 App", "items": [
         {"id": "out", "button": "download 匯出 CSV"},
         {"id": "f", "file": "以前的帳.csv", "sub": "36 筆", "icon": "file-spreadsheet"} ] },
-      { "title": "匯入：先看會新增什麼", "items": [
-        {"id": "a", "note": "會新增 34 筆", "sub": "大約略過 2 筆，帳上已經有一樣的", "icon": "file-spreadsheet"},
+      { "title": "會新增 34 筆", "items": [
+        {"id": "a", "note": "大約略過 2 筆", "sub": "帳上已經有一樣的", "icon": "file-spreadsheet"},
         {"id": "c", "field": "欄位對應", "value": "日期、金額、分類"} ] },
       { "title": "匯入", "items": [
         {"id": "go", "button": "匯入 34 筆"},
@@ -849,21 +874,18 @@
   },
   "export": {
     "views": [
-      { "title": "匯出", "items": [
-        {"id": "k", "chips": ["交易", "帳戶", "投資", "我的資料"]},
-        {"text": "「我的資料」連收據照片一起打包"} ] },
-      { "title": "匯出：交易", "items": [
-        {"id": "t", "tabs": ["CSV", "Excel"], "on": 0},
-        {"id": "r", "field": "期間", "value": "今年"},
-        {"id": "go", "button": "download 匯出"} ] },
+      { "title": "拿去試算表看", "items": [
+        {"id": "t", "field": "匯出格式", "value": "CSV（.csv）", "menu": true},
+        {"id": "a", "row": "交易記錄", "sub": "從第一筆到現在", "act": ["download 匯出 CSV"]},
+        {"id": "b", "row": "帳戶", "sub": "全部，不受期間影響", "act": ["download 匯出 CSV"]} ] },
       { "title": "下載項目", "items": [
-        {"id": "f", "file": "交易 2026.xlsx", "sub": "1,284 筆", "icon": "file-spreadsheet"},
+        {"id": "f", "file": "transactions-20261231.xlsx", "sub": "用 Excel 或 Google 試算表打開", "icon": "file-spreadsheet"},
         {"id": "l", "text": "lock 裡面是真正的金額，收在安全的地方"} ] }
     ],
     "steps": [
-      ["tap k.0"],
-      ["go 1", "tap t.1", "look r", "tap go"],
-      ["go 2", "show f", "check f", "look l"]
+      ["tap t", "set t Excel（.xlsx）", "set a.0 download 匯出 Excel", "set b.0 download 匯出 Excel"],
+      ["tap a.0", "go 1", "show f", "check f"],
+      ["look f", "look l"]
     ]
   },
   "ai": {
@@ -915,7 +937,7 @@
         {"id": "t", "tiles": ["phone 電話", "camera 相機", "map-pin 地圖", "plane AssetPilot"]} ] },
       { "title": "從主畫面打開", "items": [
         {"id": "u", "field": "網址", "value": "asset.example.com"},
-        {"bar": "這個月還能花", "value": "8,563", "fill": 78} ] }
+        {"bar": "12 月還能花", "value": "8,563", "fill": 78} ] }
     ],
     "steps": [
       ["type u asset.example.com"],
@@ -926,9 +948,9 @@
   "about": {
     "views": [
       { "title": "關於", "items": [
-        {"id": "v", "row": "版本資訊", "sub": "現在是 8.5.0", "icon": "refresh-cw", "tone": "cat9"},
+        {"id": "v", "row": "版本資訊", "sub": "現在是哪一版、更新了什麼", "icon": "history", "tone": "cat9"},
         {"id": "c", "row": "資料來源與授權", "sub": "股價、匯率從哪裡來", "icon": "database", "tone": "cat5"},
-        {"id": "p", "row": "隱私權政策", "sub": "我們存了什麼", "icon": "shield-check", "tone": "cat7"} ] }
+        {"id": "p", "row": "隱私權政策", "sub": "存了什麼、給誰看得到", "icon": "shield-check", "tone": "cat7"} ] }
     ],
     "steps": [
       ["tap v"],
@@ -939,12 +961,12 @@
   "adminusers": {
     "views": [
       { "title": "使用者與權限", "items": [
-        {"id": "a", "row": "你", "sub": "超級管理員", "icon": "star", "tone": "cat1"},
-        {"id": "b", "row": "小美", "sub": "一般使用者", "icon": "user", "tone": "cat3"} ] },
+        {"id": "a", "row": "you@example.com", "sub": "你", "value": "超級管理員"},
+        {"id": "b", "row": "mei@example.com", "sub": "小美"} ] },
       { "title": "誰可以註冊", "items": [
         {"id": "s", "switch": "開放註冊", "on": false},
         {"id": "l", "field": "可以註冊的信箱", "value": "*@example.com"} ] },
-      { "title": "和預期的對象比一比", "items": [
+      { "title": "誰可以註冊", "items": [
         {"id": "x", "row": "mei@example.com", "sub": "在名單上，可以註冊", "icon": "user-plus", "tone": "cat7"},
         {"id": "y", "row": "someone@else.tw", "sub": "不在名單上，不能註冊", "icon": "circle-x", "tone": "danger"} ] }
     ],
@@ -957,71 +979,81 @@
   "adminlog": {
     "views": [
       { "title": "登入紀錄", "items": [
-        {"id": "d", "chips": ["今天", "近 7 天", "近 30 天"]},
-        {"id": "r", "chips": ["circle-check 成功", "circle-x 失敗"]},
-        {"id": "x", "row": "登入失敗", "sub": "昨天 23:10 · Passkey", "icon": "circle-x", "tone": "danger"} ] },
-      { "title": "這一次登入", "items": [
-        {"field": "時間", "value": "昨天 23:10"},
+        {"id": "f", "button": "sliders-horizontal 篩選", "plain": true},
+        {"row": "you@example.com", "sub": "Google・203.0.113.7", "value": "今天 08:12"},
+        {"row": "mei@example.com", "sub": "Passkey・203.0.113.9", "value": "昨天 22:40"} ] },
+      { "title": "篩選", "items": [
+        {"id": "r", "field": "結果", "value": "全部結果", "menu": true},
+        {"id": "from", "field": "從哪一天", "value": ""},
+        {"id": "to", "field": "到哪一天", "value": ""},
+        {"id": "see", "button": "看結果"} ] },
+      { "title": "登入紀錄", "items": [
+        {"button": "sliders-horizontal 篩選（3）", "plain": true},
+        {"id": "x", "row": "mei@example.com", "sub": "沒有登記過這把 Passkey", "icon": "circle-x", "tone": "danger", "value": "12/28 23:10"} ] },
+      { "title": "mei@example.com", "items": [
+        {"id": "w", "field": "結果", "value": "失敗", "valueTone": "danger"},
         {"field": "方式", "value": "Passkey"},
-        {"id": "w", "field": "結果", "value": "沒有登記過這把"} ] }
+        {"id": "ip", "field": "網路位址", "value": "203.0.113.9"},
+        {"field": "裝置", "value": "iPhone · Safari"} ] }
     ],
     "steps": [
-      ["tap d.1"],
-      ["tap r.1", "show x"],
-      ["tap x", "go 1", "look w"]
+      ["tap f", "go 1", "set from 12/25", "set to 12/31"],
+      ["tap r", "set r 只看失敗", "tap see", "go 2"],
+      ["tap x", "go 3", "look w", "look ip"]
     ]
   },
   "adminstocks": {
     "views": [
-      { "title": "股價更新", "items": [
+      { "title": "自動更新", "items": [
         {"id": "s", "switch": "自動更新股價", "on": true},
-        {"id": "t", "field": "上次更新", "value": "今天 14:05"},
-        {"id": "r", "field": "結果", "value": "成功 37 檔，失敗 1 檔"} ] },
-      { "title": "沒有更新到的", "items": [
-        {"id": "x", "row": "範例公司", "sub": "查不到股價，保留原本的價格", "icon": "triangle-alert", "tone": "warn"},
-        {"id": "n", "text": "先確認有沒有開市，再看執行紀錄"} ] }
+        {"id": "e", "field": "多久更新一次", "value": "10 分鐘"} ] },
+      { "title": "上次更新", "items": [
+        {"id": "t", "field": "時間", "value": "今天 14:00"},
+        {"id": "r", "note": "38 檔裡更新了 37 檔", "sub": "1 檔沒有抓到，維持之前的價格", "icon": "triangle-alert", "tone": "warn"},
+        {"id": "go", "button": "refresh-cw 現在更新", "plain": true} ] }
     ],
     "steps": [
       ["look s"],
-      ["look t", "look r"],
-      ["go 1", "look x", "look n"]
+      ["look e", "go 1", "look t"],
+      ["look r", "tap go"]
     ]
   },
   "adminfiles": {
     "views": [
       { "title": "照片", "items": [
-        {"id": "p", "field": "存放位置", "value": "這台主機"},
+        {"id": "p", "field": "存放位置", "value": "預設（這台主機）", "menu": true},
         {"id": "m", "field": "一張最大", "value": "10 MiB"},
-        {"id": "l", "field": "照片加密", "value": "有加密"} ] },
+        {"id": "l", "field": "照片加密", "value": "已設定"} ] },
       { "title": "伺服器時間", "items": [
-        {"id": "z", "field": "主機的時區", "value": "台北"},
-        {"id": "n", "field": "現在", "value": "14:05"} ] },
-      { "title": "同一個時間，換算一次", "items": [
-        {"id": "a", "row": "每天 03:00 備份", "sub": "照主機的時區", "icon": "clock", "tone": "cat5"},
-        {"id": "b", "row": "每週一 08:00 報表", "sub": "照收件人的時區", "icon": "mail", "tone": "cat4"} ] }
+        {"id": "n", "field": "伺服器時間", "value": "2026/12/31 14:05"},
+        {"id": "d", "field": "和這台裝置比", "value": "和這台裝置一致"},
+        {"id": "z", "field": "主機的時區", "value": "Asia/Taipei"} ] },
+      { "title": "報表寄送", "items": [
+        {"id": "a", "row": "每週一 08:00", "sub": "啟用中", "icon": "mail", "tone": "cat4"},
+        {"id": "b", "text": "clock 時間是收件人自己設定的時區"} ] }
     ],
     "steps": [
-      ["look p", "look l"],
-      ["go 1", "look z"],
+      ["look p", "look m", "look l"],
+      ["go 1", "look d", "look z"],
       ["go 2", "look a", "look b"]
     ]
   },
   "adminemail": {
     "mail": 2,
     "views": [
-      { "title": "寄信", "items": [
-        {"id": "a", "row": "主要", "sub": "smtp · 可以用", "icon": "mail-check", "tone": "cat7"},
-        {"row": "備援", "sub": "resend · 可以用", "icon": "mail", "tone": "cat9"} ] },
-      { "title": "推播", "items": [
-        {"id": "p", "row": "瀏覽器推播", "sub": "可以用", "icon": "bell", "tone": "cat7"},
-        {"id": "q", "row": "手機推播", "sub": "可以用", "icon": "smartphone", "tone": "cat7"} ] },
-      { "title": "寄信", "items": [
-        {"id": "t", "button": "send 寄一封測試信給我"},
-        {"id": "ok", "note": "已經寄到你的信箱", "sub": "沒看到的話，找一下垃圾信", "icon": "mail-check"} ] }
+      { "title": "用什麼寄信", "items": [
+        {"id": "a", "row": "主要", "sub": "SMTP · 已設定", "icon": "mail-check", "tone": "cat7"},
+        {"id": "b", "row": "備援", "sub": "Resend · 已設定", "icon": "mail", "tone": "cat9"} ] },
+      { "title": "瀏覽器推播", "items": [
+        {"id": "p", "field": "推播金鑰", "value": "已設定"},
+        {"button": "到「通知」試一則", "plain": true} ] },
+      { "title": "用什麼寄信", "items": [
+        {"id": "t", "button": "send 寄一封測試信給我", "plain": true},
+        {"id": "ok", "note": "已經寄到 you@example.com", "sub": "沒看到的話，找一下垃圾信", "icon": "mail-check"} ] }
     ],
     "steps": [
-      ["look a"],
-      ["go 1", "look p", "look q"],
+      ["look a", "look b"],
+      ["go 1", "look p"],
       ["go 2", "tap t", "show ok", "check ok"]
     ]
   },
@@ -1029,40 +1061,41 @@
     "views": [
       { "title": "寄送排程", "items": [
         {"id": "a", "row": "每週一 08:00", "sub": "啟用中", "icon": "mail-check", "tone": "cat7"},
-        {"id": "b", "row": "每月 1 日 09:00", "sub": "上次沒有寄出", "icon": "triangle-alert", "tone": "warn"} ] },
+        {"id": "b", "row": "每月 1 日 09:00", "sub": "上次沒有寄成功", "icon": "triangle-alert", "tone": "warn"} ] },
       { "title": "每月 1 日 09:00", "items": [
-        {"id": "w", "field": "多久一次", "value": "每月"},
+        {"id": "w", "field": "狀態", "value": "啟用中"},
         {"field": "上次寄送", "value": "12/1 09:00"},
-        {"id": "r", "field": "上次結果", "value": "寄信服務沒有回應"} ] }
+        {"id": "r", "field": "上次結果", "value": "寄信服務沒有回應"},
+        {"id": "go", "button": "馬上寄", "plain": true} ] }
     ],
     "steps": [
       ["look a"],
       ["look b"],
-      ["tap b", "go 1", "look w", "look r"]
+      ["tap b", "go 1", "look r", "look go"]
     ]
   },
   "adminai": {
     "views": [
-      { "title": "通知辨識", "items": [
+      { "title": "辨識服務", "items": [
+        {"id": "s", "switch": "開放 iPhone 使用", "on": true},
         {"id": "u", "field": "服務網址", "value": "已設定"},
-        {"id": "k", "field": "API 金鑰", "value": "已設定"},
-        {"id": "s", "switch": "開放 iPhone 使用", "on": true} ] },
-      { "title": "用內建的範例測試", "items": [
-        {"id": "x", "row": "範例通知", "sub": "範例商店 120 元（虛構）", "icon": "bell", "tone": "cat8"},
+        {"id": "k", "field": "API 金鑰", "value": "已設定"} ] },
+      { "title": "辨識服務", "items": [
         {"id": "t", "button": "測試連線"},
         {"id": "ok", "note": "連線成功", "sub": "範例通知辨識正確", "icon": "circle-check"} ] }
     ],
     "steps": [
-      ["look u"],
       ["look s"],
-      ["go 1", "tap t", "show ok"]
+      ["look u", "look k"],
+      ["go 1", "tap t", "show ok", "check ok"]
     ]
   },
   "adminbackup": {
     "views": [
       { "title": "自動備份", "items": [
-        {"id": "d", "row": "MEGA S4", "sub": "每 24 小時一次，加密後上傳", "icon": "database", "tone": "cat5"},
+        {"id": "d", "field": "現在", "value": "每 24 小時一次"},
         {"id": "g", "field": "上次成功", "value": "今天 03:00"},
+        {"id": "r", "field": "最近一次", "value": "成功"},
         {"id": "n", "field": "下一次", "value": "明天 03:00"} ] },
       { "title": "還原得回來才算備份", "items": [
         {"id": "a", "text": "file-archive 1. 拿最新一份備份"},
@@ -1071,7 +1104,7 @@
     ],
     "steps": [
       ["look d"],
-      ["look g", "look n"],
+      ["look g", "look r"],
       ["go 1", "show a", "show b", "show c"]
     ]
   },
@@ -1079,36 +1112,37 @@
     "views": [
       { "title": "匯入匯出", "items": [
         {"row": "備份我的資料", "sub": "只有你的個人帳本", "icon": "user", "tone": "cat9"},
-        {"id": "s", "row": "備份整個網站", "sub": "所有人的資料，管理員才看得到", "icon": "shield-check", "tone": "cat5"} ] },
+        {"id": "s", "row": "備份整個網站", "sub": "所有使用者、所有帳本", "icon": "shield-check", "tone": "cat5"} ] },
       { "title": "備份整個網站", "items": [
-        {"id": "a", "button": "download 下載", "plain": true},
-        {"id": "b", "button": "上傳到 MEGA S4", "plain": true},
-        {"id": "c", "text": "triangle-alert 還原會取代所有人的資料"} ] },
-      { "title": "自動備份", "items": [
-        {"id": "d", "row": "MEGA S4", "sub": "已設定，每天 03:00", "icon": "database", "tone": "cat5"},
-        {"id": "g", "field": "上次成功", "value": "今天 03:00"} ] }
+        {"id": "a", "button": "download 下載加密備份", "plain": true},
+        {"id": "b", "button": "upload 選擇備份檔案", "plain": true},
+        {"id": "c", "text": "triangle-alert 還原會蓋掉現在的全部資料"} ] },
+      { "title": "Restic 定期備份", "items": [
+        {"id": "d", "switch": "啟用自動備份", "on": true},
+        {"id": "g", "field": "上次執行", "value": "今天 03:00"},
+        {"id": "n", "field": "下次執行（臺北時間）", "value": "明天 03:00"} ] }
     ],
     "steps": [
       ["tap s"],
       ["go 1", "look a", "look b", "look c"],
-      ["go 2", "look d", "check g"]
+      ["go 2", "look d", "look g", "look n"]
     ]
   },
   "adminkeys": {
     "views": [
       { "title": "金鑰輪替", "items": [
-        {"id": "a", "row": "登入", "sub": "每 90 天自動換", "icon": "key-round", "tone": "cat5"},
-        {"row": "照片", "sub": "每 90 天自動換", "icon": "image", "tone": "cat5"} ] },
-      { "title": "網站憑證", "items": [
-        {"id": "c", "row": "憑證與私鑰", "sub": "已經換上", "icon": "lock", "tone": "cat7"},
-        {"id": "d", "field": "到期", "value": "2027/3/12"} ] },
-      { "title": "和維運計畫對一次", "items": [
-        {"id": "x", "bar": "離憑證到期", "value": "還有 71 天", "fill": 0},
+        {"id": "a", "row": "登入", "sub": "每 90 天自動換，下次是 3/12", "icon": "key-round", "tone": "cat5"},
+        {"row": "照片", "sub": "每 90 天自動換，下次是 3/12", "icon": "image", "tone": "cat5"} ] },
+      { "title": "網站憑證與私鑰", "items": [
+        {"id": "c", "field": "憑證", "value": "2026/12/12 到 2027/3/12"},
+        {"id": "d", "field": "私鑰", "value": "已設定"} ] },
+      { "title": "離到期還有多久", "items": [
+        {"id": "x", "bar": "憑證到期", "value": "還有 71 天", "fill": 0},
         {"id": "y", "text": "calendar-days 到期前 30 天換一份新的"} ] }
     ],
     "steps": [
       ["look a"],
-      ["go 1", "look c", "look d"],
+      ["go 1", "look c"],
       ["go 2", "fill x 80", "look y"]
     ]
   }

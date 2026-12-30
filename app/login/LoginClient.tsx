@@ -33,6 +33,17 @@ function fromOutside() {
   }
 }
 
+/** 自動帶走以前先記一次。十秒內已經帶過三次，代表那一頁不認得這次登入，留在登入頁，不要一直來回跳。 */
+function mayForward() {
+  try {
+    const recent = (JSON.parse(sessionStorage.getItem(FORWARDED) ?? "[]") as number[]).filter((at) => Date.now() - at < 10_000);
+    if (recent.length >= 3) return false;
+    sessionStorage.setItem(FORWARDED, JSON.stringify([...recent, Date.now()]));
+  } catch { /* 不能儲存時，只靠來源判斷 */ }
+  return true;
+}
+const FORWARDED = "assetpilot:login:forwarded";
+
 /** 為什麼要登入：打開邀請、連接 AI 工具，或是做重要的設定以前再登入一次。 */
 function reasonOf(target: string) {
   if (!target) return "line" as const;
@@ -90,7 +101,7 @@ export default function LoginClient() {
     if (!fromOutside() || query.get("renew") === "1") return;
     const controller = new AbortController();
     fetch("/api/auth/me", { cache: "no-store", signal: controller.signal })
-      .then((r) => { if (r.ok && !controller.signal.aborted) router.replace(returnTo() || "/dashboard"); })
+      .then((r) => { if (r.ok && !controller.signal.aborted && mayForward()) router.replace(returnTo() || "/dashboard"); })
       .catch(() => {});
     return () => controller.abort();
   }, [router]);

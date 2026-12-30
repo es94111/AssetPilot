@@ -72,13 +72,21 @@ func TestEntryRequiresCookie(t *testing.T) {
 		"/api/accounts": "401 ", "/api/nope": "401 ", "/api/health%2f": "401 ", "/api/%68ealth": "401 ",
 		"/api/external-apis": "401 ", "/api/changelog": "401 ", "/api/system/update-app": "401 ",
 		"/dashboard": "307 /login", "/dashboard?a=1": "307 /login", "/dashboardx": "307 /login",
-		"/administrator": "307 /login", "/settings/account?a=1": "307 /login", "/dashboard#x": "307 /login",
+		"/administrator": "307 /login", "/settings/calendar?a=1": "307 /login", "/dashboard#x": "307 /login",
 
 		"/settings/admin":                                             "307 /login?returnTo=%2Fsettings%2Fadmin",
 		"/settings/admin.txt?tab=users&_rsc=x":                        "307 /login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dusers",
 		"/settings/admin/__next._tree.txt?tab=backup&returnTo=//evil": "307 /login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dbackup",
 		"/settings/admin?tab=//evil":                                  "307 /login?returnTo=%2Fsettings%2Fadmin",
 		"/settings/admin-extra":                                       "307 /login",
+
+		"/settings/account":                                       "307 /login?returnTo=%2Fsettings%2Faccount",
+		"/settings/account?open=security":                         "307 /login?returnTo=%2Fsettings%2Faccount%3Fopen%3Dsecurity",
+		"/settings/account.txt?open=security&_rsc=x":              "307 /login?returnTo=%2Fsettings%2Faccount%3Fopen%3Dsecurity",
+		"/settings/account?appleLinked=1":                         "307 /login?returnTo=%2Fsettings%2Faccount%3FappleLinked%3D1",
+		"/settings/account?appleError=wrong_account&open=x&a=1":   "307 /login?returnTo=%2Fsettings%2Faccount%3FappleError%3Dwrong_account",
+		"/settings/account?appleError=%3Cb%3E&returnTo=//evil":    "307 /login?returnTo=%2Fsettings%2Faccount",
+		"/settings/export/__next._tree.txt?_rsc=x&returnTo=/evil": "307 /login?returnTo=%2Fsettings%2Fexport",
 
 		"/settings/ledgers":                      "307 /login?returnTo=%2Fsettings%2Fledgers",
 		"/settings/ledgers?":                     "307 /login?returnTo=%2Fsettings%2Fledgers",

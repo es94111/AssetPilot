@@ -599,8 +599,10 @@
 .todo-row { display: flex; align-items: center; gap: 12px; min-height: 4rem; padding: 10px 4px; }
 .todo-row:hover b { color: var(--accent-text); }
 .todo-row > svg { flex: none; color: var(--warn); }
+/* 邀請不是出錯，不用要留意的顏色。 */
+.todo-row:is([data-todo="invites"], [data-todo="unverified"]) > svg { color: var(--text2); }
 .todo-row > svg:last-child { color: var(--text3); }
-.todo-row span { flex: 1; min-width: 0; }
+.todo-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .todo-row b { display: block; font: var(--t-row); }
 .todo-row small { display: block; color: var(--text2); font: var(--t-sub); }
 .todo-empty { padding: 28px 0; color: var(--text2); text-align: center; }

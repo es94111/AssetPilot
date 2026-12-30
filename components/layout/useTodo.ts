@@ -2,6 +2,8 @@
 
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useInvites } from '@/components/features/ledgers/invites/InvitesProvider';
+import type { ReceivedInvite } from '@/components/features/ledgers/invites/model';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { apiGet, DATA_CHANGED_EVENT } from '@/lib/clientApi';
 import { getQueueSummary, OFFLINE_QUEUE_EVENT } from '@/lib/clientOfflineQueue';
@@ -9,7 +11,13 @@ import type { HomeData } from '@/types/api';
 import { useCurrentUser } from './CurrentUserProvider';
 
 type Remote = { invoices: number; recurring: number; shortfall: string | null; partial: boolean };
-export type Todo = Remote & { waiting: number; failed: number; total: number; loading: boolean };
+export type Todo = Remote & {
+  waiting: number; failed: number; total: number; loading: boolean;
+  /** 別人寄給我的帳本邀請。和目前選哪一本帳無關，只能看的人也有。 */
+  invites: readonly ReceivedInvite[];
+  /** 寄到這個信箱、但還沒證明信箱是本人的份數。 */
+  unverified: number;
+};
 
 const FRESH_MS = 5 * 60_000;
 // 換頁時五分鐘內沿用，不必每頁重新查詢。首頁讀到的也會放進來。
@@ -42,6 +50,7 @@ function watchQueue(listener: () => void) {
 export function useTodo(open: boolean): Todo & { reload: () => void } {
   const userId = useCurrentUser().user?.id ?? '';
   const { activeId, ledgers, readOnly } = useActiveLedger();
+  const { list: invites, unverified, status, reload: reloadInvites } = useInvites();
   const key = userId && activeId && ledgers.length > 0 ? keyOf(userId, activeId) : '';
   // 首頁自己會讀，讀到時用 rememberTodo 送過來。
   const pathname = usePathname();
@@ -105,9 +114,10 @@ export function useTodo(open: boolean): Todo & { reload: () => void } {
   const remote = key && cache?.key === key ? cache.value : null;
   const value: Remote = { ...(remote ?? { invoices: 0, recurring: 0, shortfall: null, partial: false }), ...(readOnly && { invoices: 0, recurring: 0 }) }; // 檢視者改不了發票和固定收支，不叫他去處理
   return {
-    ...value, waiting, failed,
-    total: waiting + failed + value.invoices + value.recurring + (value.shortfall ? 1 : 0),
-    loading: !remote,
-    reload: () => run(true),
+    ...value, waiting, failed, invites, unverified,
+    partial: value.partial || status === 'failed',
+    total: waiting + failed + value.invoices + value.recurring + (value.shortfall ? 1 : 0) + invites.length + unverified,
+    loading: !remote || status === 'loading',
+    reload: () => { run(true); if (status === 'failed') reloadInvites(); },
   };
 }

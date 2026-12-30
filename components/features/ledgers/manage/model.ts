@@ -1,7 +1,8 @@
 export type Role = 'owner' | 'editor' | 'viewer';
 export interface Ledger { id: string; name: string; isShared: boolean; isPersonal: boolean; role: Role; memberCount: number }
 export interface Member { id: string; email: string; displayName: string; role: Role; joinedAt: number }
-export interface Invitation { id: string; email: string; role: 'editor' | 'viewer'; expiresAt: number }
+/** 我寄出的邀請。過期和被拒絕的留 30 天。只有這三種狀態，看不到對方有沒有帳號、看過了沒有。 */
+export interface Invitation { id: string; email: string; role: 'editor' | 'viewer'; expiresAt: number; status: 'pending' | 'expired' | 'declined' }
 export interface AuditEntry { id: string; actorUserId: string; actorEmail: string; action: string; resourceType: string; resourceId: string; result: string; metadata?: string; createdAt: number }
 
 export const ledgerUrl = (id: string, rest = '') => `/api/ledgers/${encodeURIComponent(id)}${rest}`;
@@ -34,6 +35,7 @@ export function tellAudit({ action, resourceType, resourceId, metadata }: Pick<A
     case 'ledger.ownership_transferred': return { key: 'handed', member: resourceId };
     case 'invitation.revoked': return { key: 'revoked' };
     case 'invitation.accepted': return { key: 'accepted' };
+    case 'invitation.declined': return { key: 'declined' };
     case 'recurring.generated': return { key: 'recurring' };
     case 'stock_recurring.generated': return { key: 'stockRecurring' };
   }

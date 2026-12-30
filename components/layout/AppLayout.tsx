@@ -5,6 +5,7 @@ import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { LoadErrorState } from '@/components/ui/AsyncState';
 import { ApiResponseError } from '@/lib/clientApi';
 import { shellLanded } from '@/lib/motion';
+import { InvitesProvider } from '@/components/features/ledgers/invites/InvitesProvider';
 import { ActiveLedgerProvider, useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { GuideDialog } from '@/components/features/guide/Guide';
 import OfflineSyncStatus from '@/components/features/offline/OfflineSyncStatus';
@@ -56,9 +57,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <CurrentUserProvider>
       <ActiveLedgerProvider>
-        <ShellProvider>
-          <AppShell>{children}</AppShell>
-        </ShellProvider>
+        <InvitesProvider>
+          <ShellProvider>
+            <AppShell>{children}</AppShell>
+          </ShellProvider>
+        </InvitesProvider>
       </ActiveLedgerProvider>
     </CurrentUserProvider>
   );

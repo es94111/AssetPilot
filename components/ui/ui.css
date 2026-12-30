@@ -132,6 +132,7 @@
   /* ── 載入中：300 毫秒內載完就不會閃出灰塊 ── */
   .ui-skeleton {
     min-height: 1rem;
+    max-width: 100%; /* 寬度用 rem 寫，字級放大時會比手機還寬 */
     border-radius: var(--r-tag);
     background: linear-gradient(90deg, var(--surface2) 25%, var(--line) 50%, var(--surface2) 75%);
     background-size: 200% 100%;
@@ -162,7 +163,8 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    overflow: hidden;
+    /* hidden 還是可以用程式捲動：面板滑進來時把焦點放進欄位，瀏覽器會為了看得到它而捲動，面板就歪掉了。 */
+    overflow: clip;
     /* 螢幕鍵盤打開時，整張面板連同底部按鈕一起往上移。 */
     padding-block-end: var(--drawer-keyboard-inset, 0px);
   }

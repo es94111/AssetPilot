@@ -95,7 +95,7 @@
 
 /* 和讀完之後的高度相近，內容出現時下面的卡片不會跳。 */
 .wait { position: relative; min-height: 17.75rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-.wait i { display: block; border-radius: var(--r-control); background: var(--route); opacity: 0; }
+.wait i { display: block; max-width: 100%; border-radius: var(--r-control); background: var(--route); opacity: 0; }
 .wait[data-late] i { opacity: 0.1; }
 .wait i:nth-of-type(1) { width: 6rem; height: 1.25rem; }
 .wait i:nth-of-type(2) { width: 14rem; max-width: 80%; height: 3.5rem; }

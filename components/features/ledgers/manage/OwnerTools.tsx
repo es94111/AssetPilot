@@ -13,7 +13,6 @@ import { Group } from '../../settings/shared/list';
 import { useWhen } from '../../settings/shared/when';
 import { ApiResponseError } from '@/lib/clientApi';
 import { ledgerUrl, memberName, tellAudit, type AuditEntry, type Invitation, type Member } from './model';
-import { sendInvite } from './sheets';
 
 type Feed<T> = ReturnType<typeof useHomeData<T>>;
 
@@ -22,36 +21,43 @@ function Unread({ text, onRetry }: { text: string; onRetry: () => void }) {
   return <Notice role="alert" action={<Button type="button" variant="outline" size="sm" onClick={onRetry}>{t('ui.core.tryAgain')}</Button>}>{text}</Notice>;
 }
 
-/** 還沒接受的邀請：什麼時候到期、重寄、收回。 */
-export function Pending({ ledgerId, feed, onConfirm }: { ledgerId: string; feed: Feed<Invitation[]>; onConfirm: (item: Confirmation) => void }) {
+/** 還沒加入的人：等待中的可以再提醒或收回；過期和不加入的排在後面，可以再邀請一次。 */
+export function Pending({ ledgerId, feed, onConfirm, onRemind, onInvite }: {
+  ledgerId: string; feed: Feed<Invitation[]>; onConfirm: (item: Confirmation) => void; onRemind: (item: Invitation) => void; onInvite: (item: Invitation) => void;
+}) {
   const { t } = useT();
   const tl = (key: string, vars?: Record<string, string | number>) => t(`ui.ledgers.${key}`, vars);
-  const { when } = useWhen();
-  const items = feed.data;
-  const resend = (item: Invitation) => onConfirm({
-    title: tl('resendTitle'), name: item.email, detail: tl(`does.${item.role}`), action: tl('resend'), effects: [tl('resendNew'), tl('resendOld')],
-    run: () => sendInvite(ledgerId, item.email, item.role, tl('inviteMailDown')), unsure: tl('inviteUnsure'),
-    done: tl('inviteSent', { email: item.email }), onDone: feed.reload, onUnsure: feed.reload,
-  });
+  const { when, until } = useWhen();
+  const ended = (item: Invitation) => item.status === 'expired' || item.status === 'declined';
+  const items = feed.data && [...feed.data.filter((item) => !ended(item)), ...feed.data.filter(ended)];
   const revoke = (item: Invitation) => onConfirm({
     title: tl('revokeTitle'), name: item.email, action: tl('revoke'), danger: true, effects: [tl('revokeEffect'), tl('revokeAgain')],
     // 已經不在的當成收回了；對方剛好加入時，重新讀取就看得到。
     run: () => send('DELETE', ledgerUrl(ledgerId, '/invitations'), { invitationId: item.id }).catch((reason) => { if (!(reason instanceof ApiResponseError && reason.status === 404)) throw reason; }),
     done: tl('revoked'), onDone: feed.reload, onUnsure: feed.reload, focusAfter: 'ledger-pending',
   });
+  const detail = (item: Invitation) => {
+    const role = tl(`role.${item.role}`);
+    if (item.status === 'declined') return tl('inviteRefused', { role });
+    return item.status === 'expired' ? tl('inviteExpired', { role, when: when(item.expiresAt) }) : tl('expires', { role, when: until(item.expiresAt) });
+  };
   return (
     <Group
-      id="ledger-pending" title={tl('pending')} hint={items ? tl('pendingHint') : undefined}
+      id="ledger-pending" title={tl('pending')} hint={items?.length ? tl('pendingHint') : undefined}
       foot={!items ? (feed.error ? <Unread text={tl('pendingUnread')} onRetry={feed.reload} /> : <SkeletonRows count={1} />) : !items.length && <p className="type-body text-text2">{tl('pendingNone')}</p>}
     >
       {items?.length ? items.map((item) => (
-        <li key={item.id}>
+        <li key={item.id} data-invitation={item.status}>
           <Row
-            title={item.email} detail={tl('expires', { role: tl(`role.${item.role}`), when: when(item.expiresAt) })}
+            title={item.email} detail={detail(item)}
             amount={(
               <span className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="outline" size="sm" aria-label={tl('resendName', { email: item.email })} onClick={() => resend(item)}>{tl('resend')}</Button>
-                <Button type="button" variant="outline" size="sm" aria-label={tl('revokeName', { email: item.email })} onClick={() => revoke(item)}>{tl('revoke')}</Button>
+                {ended(item) ? <Button type="button" variant="outline" size="sm" aria-label={tl('inviteAgainName', { email: item.email })} onClick={() => onInvite(item)}>{tl('inviteAgain')}</Button> : (
+                  <>
+                    <Button type="button" variant="outline" size="sm" aria-label={tl('remindName', { email: item.email })} onClick={() => onRemind(item)}>{tl('remind')}</Button>
+                    <Button type="button" variant="outline" size="sm" aria-label={tl('revokeName', { email: item.email })} onClick={() => revoke(item)}>{tl('revoke')}</Button>
+                  </>
+                )}
               </span>
             )}
           />

@@ -194,7 +194,12 @@ test('共用帳本說明發票只在個人帳本，讀取失敗可以再試', as
   await expect(page.getByText('發票只在個人帳本')).toBeVisible();
   let failing = true;
   await page.route('**/api/invoices?*', (route) => (failing ? route.fulfill({ status: 500, json: {} }) : route.continue()));
+  // 換帳本會重新載入。新的頁面在帳本清單回來以前先讀一次發票，清單到了整塊換掉再讀一次，
+  // 所以要等到清單回來，不然按到的「再試一次」馬上就不見了。
+  const reloaded = page.waitForEvent('load');
   await page.getByRole('button', { name: '切換到個人帳本' }).click();
+  await reloaded;
+  await expect(page.getByRole('combobox', { name: '目前帳本', exact: true })).toHaveValue(/^personal:/);
   await expect(page.getByRole('button', { name: '再試一次' })).toBeVisible();
   failing = false;
   await page.getByRole('button', { name: '再試一次' }).click();

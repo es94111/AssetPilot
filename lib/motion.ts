@@ -20,6 +20,11 @@ export function play(node: Element | null | undefined, frames: Keyframe[], optio
 export const FADE_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
 export const FADE_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }];
 
+/** 收起一張卡片：淡出播完才輪到畫面把它拿掉。不能動時馬上就好。 */
+export async function fadeOut(node: Element | null | undefined) {
+  await play(node, FADE_OUT, { duration: MOTION.exit, fill: 'forwards', id: 'leave' })?.finished.catch(() => {});
+}
+
 /** 亮一下再淡掉：剛記好的那一列、剛變動的數字。沒有位移，所以減少動態時停留一樣久，只是不淡出。 */
 export function glow(element: Element) {
   const on = { backgroundColor: 'var(--fresh)' }, off = { backgroundColor: getComputedStyle(element).backgroundColor };

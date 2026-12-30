@@ -1,10 +1,12 @@
 "use client";
 
-import { ChevronDown, Fingerprint } from "lucide-react";
+import { ChevronDown, ExternalLink, Fingerprint } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState } from "react";
+import type { InvitePreview } from "@/components/features/ledgers/invites/model";
+import { inviteToken } from "@/components/features/ledgers/manage/model";
 import { useT } from "@/components/i18n/I18nProvider";
 import { EntryFooter } from "@/components/public/EntryFrame";
 import { EntryFlight, EntryPage, EntrySky } from "@/components/public/EntrySky";
@@ -13,12 +15,13 @@ import { GoogleMark } from "@/components/public/GoogleMark";
 import { loadLoginConfig } from "@/components/public/loginConfig";
 import { LoginProblemNote, ProblemNote } from "@/components/public/Problem";
 import { useTurnstile } from "@/components/public/useTurnstile";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useApiData } from "@/hooks/useApiData";
 import { appleAuthorizeURL } from "@/lib/appleWebLogin";
 import { notifyOfflineQueueLogout, setOfflineQueueUser } from "@/lib/clientOfflineQueue";
 import { GOOGLE_SCRIPT, requestGoogleCode } from "@/lib/googleCodeClient";
-import { appleCallbackProblem, appleProblem, googleProblem, PASSKEY_TIMEOUT, passkeyBlocker, passkeyProblem, readReply, type LoginProblem } from "@/lib/loginProblem";
+import { externalBrowserUrl, inAppBrowser } from "@/lib/inAppBrowser";
+import { appleCallbackProblem, appleProblem, googleProblem, PASSKEY_TIMEOUT, passkeyBlocker, passkeyProblem, readReply, type LoginProblem, type ProblemName } from "@/lib/loginProblem";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
 import { arrive } from "@/lib/motion";
 
@@ -42,12 +45,21 @@ function reasonOf(target: string) {
   return "again" as const;
 }
 
+/** 信箱不能註冊。從邀請來的人，下一步要請網站管理員開放，不是換一個信箱。 */
+const NOT_ALLOWED: readonly ProblemName[] = ["emailNotAllowed", "registrationClosed", "appleRegistrationUnavailable"];
+
 export default function LoginClient() {
   const router = useRouter();
   const { t } = useT();
   const [problem, setProblem] = useState<LoginProblem | null>(null);
   const [interactive, setInteractive] = useState(false);
   const [reason, setReason] = useState<ReturnType<typeof reasonOf>>("line");
+  /** 信裡的邀請要用哪個信箱登入。null 是沒有權杖，或讀不到。 */
+  const [invite, setInvite] = useState<InvitePreview | "reading" | null>(null);
+  /** 已經登入，只是要再登入一次。 */
+  const [renewing, setRenewing] = useState(false);
+  /** 在 LINE 這些 App 裡面打開。url 是改用手機瀏覽器打開的網址，沒有就要請使用者自己從選單打開。 */
+  const [inApp, setInApp] = useState<{ line: boolean; url: string | null } | null>(null);
   const [googleScriptSettled, setGoogleScriptSettled] = useState(false);
   const [busy, setBusy] = useState<"apple" | "google" | "passkey" | null>(null);
   const { data: config, error: configError, loading: configLoading, reload: reloadConfig } = useApiData(loadLoginConfig);
@@ -69,6 +81,10 @@ export default function LoginClient() {
     const controller = new AbortController();
     setInteractive(true);
     setReason(reasonOf(returnTo()));
+    setRenewing(new URLSearchParams(window.location.search).get("renew") === "1");
+    // 網頁是預先產生的，要等瀏覽器接手才知道是哪一種，不能直接在畫面裡判斷。
+    const app = inAppBrowser(navigator.userAgent);
+    if (app) setInApp({ line: app === "line", url: app === "line" ? externalBrowserUrl(window.location.href) : null });
     const url = new URL(window.location.href);
     const appleError = url.searchParams.get("appleError");
     if (appleError) {
@@ -94,6 +110,19 @@ export default function LoginClient() {
       .catch(() => {});
     return () => controller.abort();
   }, [router]);
+
+  // 最常出錯的是登入別的信箱，所以先說要用哪一個。邀請的人和帳本名稱是別人自己取的，不能出現在還沒登入的頁面。
+  useEffect(() => {
+    const target = returnTo();
+    const { token } = inviteToken(reasonOf(target) === "invite" ? new URLSearchParams(target.split("?")[1]).get("invite") ?? "" : "");
+    if (!token) return;
+    const controller = new AbortController();
+    setInvite("reading");
+    fetch("/api/ledgers/invitations/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }), signal: controller.signal })
+      .then((r) => readReply<InvitePreview>(r))
+      .then(setInvite, () => { if (!controller.signal.aborted) setInvite(null); });
+    return () => controller.abort();
+  }, []);
 
   function start() {
     setProblem(null);
@@ -172,7 +201,14 @@ export default function LoginClient() {
   }
 
   const settleGoogle = () => setGoogleScriptSettled(true);
-  const firstTime = !config ? null : (!googleEnabled && !appleEnabled) || config.oauthRegistrationEnabled === false ? "firstClosed" : config.publicRegistration ? "firstOpen" : "firstList";
+  const known = invite === "reading" ? null : invite;
+  // 註冊名單優先於公開註冊：開著名單時，不在名單上的人登入不會建立帳號。有邀請時，伺服器說得出這個信箱行不行。
+  const open = config?.publicRegistration === true && !config.allowlistEnabled && config.oauthRegistrationEnabled !== false;
+  const canRegister = (googleEnabled || appleEnabled) && (known ? known.canRegister : open);
+  // 看邀請以前要先證明信箱是本人的，只有 Google 和 Apple 證明得了，用 Passkey 登入會回到原本的說明。
+  const proving = renewing && reason === "invite" && (configLoading || googleEnabled || appleEnabled);
+  const refused = problem !== null && NOT_ALLOWED.includes(problem.name);
+  const firstTime = !config ? null : canRegister ? "firstOpen" : (!googleEnabled && !appleEnabled) || config.oauthRegistrationEnabled === false ? "firstClosed" : "firstList";
 
   return (
     <EntryPage>
@@ -185,14 +221,23 @@ export default function LoginClient() {
           </Link>
           <h1 className="type-title mt-4">AssetPilot</h1>
           <p className="type-row mt-1 text-sky-text2">{t(`ui.entry.login.${reason}`)}</p>
+          {reason === "invite" && (
+            // 還在讀時留著同樣的高度，下面的按鈕才不會跳一下。
+            <p className="type-row mt-1 min-h-6 font-semibold text-pretty [overflow-wrap:anywhere]">
+              {known ? t("ui.entry.login.inviteAs", { email: known.emailHint }) : invite !== "reading" && t("ui.entry.login.inviteAny")}
+            </p>
+          )}
 
           <div className="mt-7 flex flex-col gap-3">
+            {inApp && <InAppNote {...inApp} invite={reason === "invite"} />}
             {human.widget}
-            {problem && <LoginProblemNote problem={problem} />}
-            <Button type="button" size="lg" className="px-3 whitespace-normal" onClick={handlePasskeyLogin} loading={busy === "passkey"} disabled={!interactive || configLoading || (busy !== null && busy !== "passkey")}>
-              <Fingerprint aria-hidden="true" />
-              {t("auth.passkeyButton")}
-            </Button>
+            {problem && <LoginProblemNote problem={problem} hint={reason === "invite" && refused ? t("ui.entry.login.inviteNotAllowed") : undefined} />}
+            {!proving && (
+              <Button type="button" size="lg" variant={inApp?.url ? "outline" : "default"} className="px-3 whitespace-normal" onClick={handlePasskeyLogin} loading={busy === "passkey"} disabled={!interactive || configLoading || (busy !== null && busy !== "passkey")}>
+                <Fingerprint aria-hidden="true" />
+                {t("auth.passkeyButton")}
+              </Button>
+            )}
             {configLoading && !config && <div className="h-13 rounded-control bg-surface opacity-50" role="status" aria-busy="true" aria-label={t("common.loading")} />}
             {appleEnabled && (
               <AppleButton type="button" size="lg" onClick={handleAppleLogin} loading={busy === "apple"} disabled={!interactive || (busy !== null && busy !== "apple")}>
@@ -213,12 +258,32 @@ export default function LoginClient() {
               </ProblemNote>
             )}
           </div>
+          {reason === "invite" && config && invite !== "reading" && canRegister && !refused && !renewing && (
+            <p className="type-body mt-4 text-balance text-sky-text2">{t(appleEnabled ? "ui.entry.login.inviteFirst" : "ui.entry.login.firstOpen")}</p>
+          )}
           <Stuck firstTime={firstTime} />
         </div>
         <EntryFlight />
       </main>
       <EntryFooter note={t("ui.entry.place")} />
     </EntryPage>
+  );
+}
+
+/** 在 LINE 或別的 App 裡面打開：Google 不讓人在裡面登入，先說怎麼換成手機的瀏覽器。底色不透明，文字顏色要自己指定。 */
+function InAppNote({ line, url, invite }: { line: boolean; url: string | null; invite: boolean }) {
+  const { t } = useT();
+  return (
+    <div className="entry-paper flex gap-2.5 rounded-control border border-line bg-surface px-3.5 py-3 text-start text-text" data-in-app={line ? "line" : "other"}>
+      <ExternalLink aria-hidden="true" strokeWidth={1.75} className="mt-0.5 size-5 shrink-0 text-text2" />
+      <div className="min-w-0 flex-1">
+        <p className="type-row font-semibold">{t(line ? "ui.entry.inApp.lineTitle" : "ui.entry.inApp.otherTitle")}</p>
+        <p className="type-body mt-0.5 text-pretty text-text2">{url
+          ? t(invite ? "ui.entry.inApp.lineHint" : "ui.entry.inApp.linePlain")
+          : t(invite ? "ui.entry.inApp.otherHint" : "ui.entry.inApp.otherPlain")}</p>
+        {url && <a href={url} className={`${buttonVariants()} mt-2.5`}>{t("ui.entry.inApp.open")}</a>}
+      </div>
+    </div>
   );
 }
 

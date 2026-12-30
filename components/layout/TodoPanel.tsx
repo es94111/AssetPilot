@@ -1,9 +1,11 @@
 'use client';
 
-import { CalendarClock, ChevronRight, CloudUpload, ReceiptText, Settings, TriangleAlert, TrendingDown } from 'lucide-react';
+import { CalendarClock, ChevronRight, CloudUpload, Mail, ReceiptText, Settings, TriangleAlert, TrendingDown } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { INVITED_PATH, inviterOf } from '@/components/features/ledgers/invites/model';
+import { useWhen } from '@/components/features/settings/shared/when';
 import { useT } from '@/components/i18n/I18nProvider';
 import type { NavIcon } from './navIcons';
 import type { Todo } from './useTodo';
@@ -15,7 +17,16 @@ const shortDate = (iso: string) => iso.slice(5).split('-').map(Number).join('/')
 /** 鈴鐺打開的清單。每一列都是一件可以馬上去做的事，點了就到那裡。 */
 export default function TodoPanel({ open, onClose, todo }: { open: boolean; onClose: () => void; todo: Todo & { reload: () => void } }) {
   const { t } = useT();
+  const { until } = useWhen();
+  const { invites: [invite, ...others], unverified } = todo;
   const items: Item[] = [
+    ...(invite ? [{
+      id: 'invites', icon: Mail, href: INVITED_PATH,
+      ...(others.length
+        ? { title: t('ui.shell.todo.invites', { count: others.length + 1 }), hint: todo.invites.map(({ ledgerName }) => ledgerName).join('、') }
+        : { title: t('ui.ledgers.join.from', { name: inviterOf(invite), ledger: invite.ledgerName }), hint: t('ui.shell.todo.inviteHint', { when: until(invite.expiresAt) }) }),
+    }] : []),
+    ...(unverified ? [{ id: 'unverified', icon: Mail, title: t('ui.ledgers.join.unverifiedTitle'), hint: t('ui.ledgers.join.unverified'), href: INVITED_PATH }] : []),
     ...(todo.failed ? [{ id: 'failed', icon: TriangleAlert, title: t('ui.shell.todo.failed', { count: todo.failed }), hint: t('ui.shell.todo.failedHint'), href: '/finance/transactions' }] : []),
     ...(todo.waiting ? [{ id: 'waiting', icon: CloudUpload, title: t('ui.shell.todo.waiting', { count: todo.waiting }), hint: t('ui.shell.todo.waitingHint'), href: '/finance/transactions' }] : []),
     ...(todo.shortfall ? [{ id: 'shortfall', icon: TrendingDown, title: t('ui.shell.todo.shortfall', { date: shortDate(todo.shortfall) }), hint: t('ui.shell.todo.shortfallHint'), href: '/finance/accounts' }] : []),
@@ -31,7 +42,7 @@ export default function TodoPanel({ open, onClose, todo }: { open: boolean; onCl
           <ul>
             {items.map(({ id, icon: Icon, title, hint, href }) => (
               <li key={id}>
-                <Link href={href} className="todo-row" onClick={onClose}>
+                <Link href={href} className="todo-row" data-todo={id} onClick={onClose}>
                   <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
                   <span><b>{title}</b><small>{hint}</small></span>
                   <ChevronRight size={16} strokeWidth={1.75} aria-hidden="true" />

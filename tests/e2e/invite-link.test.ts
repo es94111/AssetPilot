@@ -1,21 +1,18 @@
 // tests/e2e/invite-link.test.ts — 邀請信的連結要到得了：從網頁信箱點、用 Apple 登入、換帳號
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { query } from './support/db';
 import { test as base, expect } from './support/fixtures';
 import { clickFromWebmail, returnFromApple, strictLogin } from './support/foreign';
+import { invite, openLedger, removeLedger } from './support/invites';
 import { createE2ETestUser, deleteE2ETestUser } from './support/testUser';
 
 /** 小華邀請登入的人一起記帳。link 是信裡的連結。 */
 const test = base.extend<{ invited: { ledgerId: string; link: string } }>({
   invited: async ({ testUser }, use) => {
     const owner = await createE2ETestUser({ displayName: '小華' });
-    const ledgerId = randomUUID(), token = randomBytes(32).toString('hex'), now = Date.now();
-    await query('INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared, created_at, updated_at) VALUES ($1, $2, $3, $4, 1, $5, $5)', [ledgerId, '我們家', owner.id, `ledger-${ledgerId}`, now]);
-    await query('INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES ($1, $2, $3, $4)', [ledgerId, owner.id, 'owner', now]);
-    await query('INSERT INTO ledger_invitations (id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [randomUUID(), ledgerId, testUser.email, 'editor', createHash('sha256').update(token).digest('hex'), owner.id, now, now + 864e5]);
-    await use({ ledgerId, link: `/settings/ledgers?invite=${token}` });
-    await query('DELETE FROM financial_ledgers WHERE id = $1', [ledgerId]);
+    const ledger = await openLedger(owner, '我們家');
+    const { token } = await invite({ ledger, from: owner, to: testUser.email });
+    await use({ ledgerId: ledger.id, link: `/settings/ledgers?invite=${token}` });
+    await removeLedger(ledger.id);
     await deleteE2ETestUser(owner.id);
   },
 });
@@ -27,13 +24,13 @@ test('已經登入的人從網頁信箱點進來，直接看到邀請', async ({
   await strictLogin(page, baseURL!, testUser.token);
   await clickFromWebmail(page, baseURL + invited.link);
   await expect(page).toHaveURL(invited.link);
-  await expect(card(page)).toHaveAttribute('data-invite', 'open');
+  await expect(card(page)).toHaveAttribute('data-invite', 'offer');
 });
 
 test('用 Apple 登入回來，直接看到邀請', async ({ page, baseURL, invited, testUser }) => {
   await returnFromApple(page, baseURL!, testUser.token, invited.link);
   await expect(page).toHaveURL(invited.link);
-  await expect(card(page)).toHaveAttribute('data-invite', 'open');
+  await expect(card(page)).toHaveAttribute('data-invite', 'offer');
 });
 
 test('擁有者自己傳的網址沒有權杖，登入以後一樣回到帳本與成員', async ({ page, baseURL, testUser }) => {
@@ -82,16 +79,17 @@ test('登入的不是收到信的帳號：登出換一個，回到同一份邀�
   try {
     await strictLogin(page, baseURL!, wrong.token);
     await page.goto(invited.link);
-    await card(page).getByRole('button', { name: '加入帳本' }).click();
+    await expect(card(page)).toHaveAttribute('data-invite', 'wrong');
     await expect(card(page)).toContainText(`你現在用 ${wrong.email} 登入`);
 
     await googleSignsIn(page, testUser.token);
-    await card(page).getByRole('button', { name: '去登出' }).click();
+    await card(page).getByRole('button', { name: '換帳號登入' }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/login' && url.searchParams.get('returnTo') === invited.link);
     await page.getByRole('button', { name: '使用 Google 登入' }).click();
     await expect(page).toHaveURL(invited.link);
     await card(page).getByRole('button', { name: '加入帳本' }).click();
     await expect(page.getByRole('combobox', { name: '目前帳本', exact: true })).toHaveValue(invited.ledgerId);
+    await expect(page).toHaveURL('/dashboard');
   } finally {
     await deleteE2ETestUser(wrong.id);
   }

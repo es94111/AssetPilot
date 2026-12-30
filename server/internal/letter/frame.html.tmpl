@@ -1,0 +1,48 @@
+{{- /* 每一封信共用的外框。改了以後，報表信和通知信都會變。規則見 letter.go。 */ -}}
+{{- define "start" -}}
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<title>{{.Title}}</title>
+{{mso "font"}}
+<style>
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
+@media (max-width:480px){
+.pad{padding-left:20px!important;padding-right:20px!important}
+.big{font-size:40px!important;line-height:48px!important}
+.hello{font-size:26px!important;line-height:34px!important}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:{{color "bg"}};-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{{.Preheader}}{{if .Pad}}{{range padding}}&#8199;&#847; {{end}}{{end}}</div>
+<table role="presentation" lang="zh-Hant-TW" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{color "bg"}}" style="background-color:{{color "bg"}};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang TC','Noto Sans TC','Microsoft JhengHei',Arial,sans-serif;color:{{color "text"}}">
+<tr><td align="center" style="padding:16px 10px 40px">
+{{mso "open"}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;text-align:left">
+{{- end}}
+
+{{- define "brand" -}}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font-size:14px;line-height:20px;font-weight:700;color:{{.Sky.Text}}">AssetPilot</td>
+<td align="right" style="font-size:14px;line-height:20px;color:{{.Sky.Text2}}">{{.Kind}}</td>
+</tr></table>
+{{- end}}
+
+{{- define "art" -}}
+<tr><td bgcolor="{{.Sky.Top}}" style="background-color:{{.Sky.Top}};font-size:0;line-height:0"><img src="cid:sky@assetpilot" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
+{{- end}}
+
+{{- define "end" -}}
+</table>
+{{mso "close"}}
+</td></tr>
+</table>
+</body>
+</html>
+{{- end -}}

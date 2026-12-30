@@ -13,7 +13,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/accounts"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
-	"github.com/es94111/AssetPilot/server/internal/mailer"
+	"github.com/es94111/AssetPilot/server/internal/letter"
 	"github.com/es94111/AssetPilot/server/internal/money"
 	"github.com/es94111/AssetPilot/server/internal/rates"
 	"github.com/es94111/AssetPilot/server/internal/reports"
@@ -65,10 +65,7 @@ type report struct {
 }
 
 // Email 是一封寫好的統計信。
-type Email struct {
-	Subject, HTML, Text string
-	Images              []mailer.Image
-}
+type Email = letter.Letter
 
 // Reader 是收信的人。Ledger 是共用帳本的名稱，個人帳本是空字串。
 type Reader struct{ Name, Address, Ledger string }

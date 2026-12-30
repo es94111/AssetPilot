@@ -1,0 +1,61 @@
+{{- /* 通知信像一張登機證：上面是天空，中間是重點，撕線下面是按鈕。規則見 letter.go。 */ -}}
+{{define "lines"}}{{range $i, $line := .}}{{if $i}}<br>{{end}}{{$line}}{{end}}{{end}}
+
+{{- template "start" .Frame}}
+
+<tr><td class="pad" bgcolor="{{.Frame.Sky.Top}}" style="background-color:{{.Frame.Sky.Top}};border-radius:18px 18px 0 0;padding:22px 24px 10px">
+{{template "brand" .Frame}}
+<h1 class="hello" style="margin:20px 0 0;font-size:30px;line-height:40px;font-weight:700;color:{{.Frame.Sky.Text}};word-break:break-word">{{template "lines" .Title}}</h1>
+{{- if .From}}
+<p style="margin:4px 0 0;font-size:15px;line-height:22px;color:{{.Frame.Sky.Text2}};word-break:break-word"><a href="mailto:{{.From}}" style="color:{{.Frame.Sky.Text2}};text-decoration:none">{{.From}}</a></p>
+{{- end}}
+{{- if .Lead}}
+<p style="margin:10px 0 0;font-size:16px;line-height:24px;font-weight:600;color:{{.Frame.Sky.Text}}">{{template "lines" lines .Lead}}</p>
+{{- end}}
+</td></tr>
+{{template "art" .Frame}}
+
+{{- if .Facts}}
+<tr><td class="pad" bgcolor="{{color "surface"}}" style="background-color:{{color "surface"}};{{if not .Link}}border-radius:0 0 18px 18px;{{end}}padding:0 24px 6px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{{- range $i, $f := .Facts}}
+<tr>
+<td width="96" valign="top" style="width:96px;padding:10px 12px 10px 0;{{if $i}}border-top:1px solid {{color "line"}};{{end}}font-size:14px;line-height:24px;color:{{color "text2"}}">{{$f.Name}}</td>
+<td valign="top" style="padding:10px 0;{{if $i}}border-top:1px solid {{color "line"}};{{end}}font-size:16px;line-height:24px;font-weight:600;color:{{color "text"}};word-break:break-word">{{if $f.Mail}}<a href="mailto:{{$f.Value}}" style="color:{{color "text"}};text-decoration:none">{{$f.Value}}</a>{{else}}{{$f.Value}}{{end}}</td>
+</tr>
+{{- end}}
+</table>
+</td></tr>
+{{- end}}
+
+{{- if .Link}}
+<tr><td bgcolor="{{color "surface"}}" style="background-color:{{color "surface"}}">
+<table role="presentation" aria-hidden="true" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="12" height="24" bgcolor="{{color "bg"}}" style="width:12px;height:24px;font-size:1px;line-height:24px;mso-line-height-rule:exactly;background-color:{{color "bg"}};border-radius:0 12px 12px 0">&nbsp;</td>
+<td style="padding:0 10px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:2px dashed {{color "line"}};font-size:1px;line-height:1px">&nbsp;</td></tr></table></td>
+<td width="12" height="24" bgcolor="{{color "bg"}}" style="width:12px;height:24px;font-size:1px;line-height:24px;mso-line-height-rule:exactly;background-color:{{color "bg"}};border-radius:12px 0 0 12px">&nbsp;</td>
+</tr></table>
+</td></tr>
+<tr><td class="pad" align="center" bgcolor="{{color "surface"}}" style="background-color:{{color "surface"}};border-radius:0 0 18px 18px;padding:10px 24px 24px;text-align:center">
+<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:320px;margin:0 auto"><tr><td align="center" bgcolor="{{color "accent"}}" style="background-color:{{color "accent"}};border-radius:12px;mso-padding-alt:13px 28px"><a href="{{.Link}}" style="display:block;padding:13px 28px;font-size:16px;line-height:24px;font-weight:600;color:{{color "onAccent"}};text-decoration:none">{{.Button}}</a></td></tr></table>
+{{- if .Hint}}
+<p style="margin:14px 0 0;font-size:14px;line-height:22px;color:{{color "text2"}}">{{template "lines" lines .Hint}}</p>
+{{- end}}
+</td></tr>
+{{- end}}
+
+{{- if .Sections}}
+<tr><td height="12" style="height:12px;font-size:1px;line-height:12px">&nbsp;</td></tr>
+<tr><td class="pad" bgcolor="{{color "surface"}}" style="background-color:{{color "surface"}};border-radius:18px;padding:22px 24px 24px">
+{{- range $i, $s := .Sections}}
+<h2 style="margin:{{if $i}}18px{{else}}0{{end}} 0 2px;font-size:16px;line-height:24px;font-weight:700;color:{{color "text"}};word-break:break-word">{{$s.Title}}</h2>
+<p style="margin:0;font-size:15px;line-height:24px;color:{{color "text2"}};word-break:break-word">{{template "lines" lines $s.Body}}</p>
+{{- end}}
+</td></tr>
+{{- end}}
+
+<tr><td align="center" style="padding:24px 20px 0;text-align:center;font-size:13px;line-height:22px;color:{{color "text3"}};word-break:break-word">
+{{.Reason}}<br>AssetPilot 不會寫信要你匯款、打電話或加 LINE，<br>也不會要你的密碼和驗證碼。
+{{- if .Site}}<br>按鈕打不開？到 {{.Site}} 登入也看得到。{{end}}
+</td></tr>
+{{template "end"}}

@@ -8,16 +8,34 @@ import { createServer } from 'node:tls';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
 
-export function invitationDigest(lines) {
+/** 一封信的每一段文字，已經解碼。有純文字版與圖片的信是一層包一層的 multipart。 */
+function* texts(lines) {
   const split = lines.indexOf('');
   if (split < 0) throw new Error('Invalid fixture mail');
-  const headers = lines.slice(0, split).join('\n');
+  const headers = lines.slice(0, split).join('\n').replace(/\n[ \t]+/g, ' ');
+  const boundary = /^Content-Type: multipart\/[^\n]*\bboundary="?([^";\n]+)/im.exec(headers)?.[1];
+  if (boundary) {
+    let part;
+    for (const line of lines.slice(split + 1)) {
+      if (line === '--' + boundary || line === '--' + boundary + '--') {
+        if (part) yield* texts(part);
+        part = line.endsWith(boundary + '--') ? undefined : [];
+      } else part?.push(line);
+    }
+    return;
+  }
+  if (/^Content-Type: image\//im.test(headers)) return;
   let body = lines.slice(split + 1).join('\n');
   if (/^Content-Transfer-Encoding: base64$/im.test(headers)) body = Buffer.from(body, 'base64').toString('utf8');
   if (/^Content-Transfer-Encoding: quoted-printable$/im.test(headers)) body = body.replaceAll('=\n', '').replaceAll('=3D', '=');
-  const links = [...body.matchAll(/https:\/\/example\.test\/settings\/ledgers\?invite=([0-9a-f]{64})"/g)];
-  if (links.length !== 1) throw new Error('Expected one local invitation link');
-  return createHash('sha256').update(links[0][1]).digest('hex');
+  yield body;
+}
+
+/** 按鈕、備用網址與純文字版寫的必須是同一個連結。 */
+export function invitationDigest(lines) {
+  const links = new Set([...texts(lines)].flatMap((body) => [...body.matchAll(/https:\/\/example\.test\/settings\/ledgers\?invite=([0-9a-f]{64})(?![0-9a-f])/g)].map((m) => m[1])));
+  if (links.size !== 1) throw new Error('Expected one local invitation link');
+  return createHash('sha256').update([...links][0]).digest('hex');
 }
 
 export async function localMail(directory) {

@@ -14,6 +14,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/letter"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
@@ -21,9 +22,9 @@ import (
 
 const maxBody = 1 << 20
 
-// SendMail 寄出一封 HTML 信件，回傳 nil 才代表已經寄出。
-// core 會用到這個套件，所以不能直接匯入 mailer，由 routes 接上。
-type SendMail func(ctx context.Context, to, subject, html string) error
+// SendMail 寄出一封信，回傳 nil 才代表已經寄出。
+// core 會用到這個套件，所以不能直接匯入 mailer，由 routes 接上。信的內容用 letter 寫，它不匯入 core。
+type SendMail func(ctx context.Context, to string, mail letter.Letter) error
 
 type api struct {
 	*Service

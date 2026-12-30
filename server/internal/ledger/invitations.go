@@ -1,7 +1,6 @@
 package ledger
 
 import (
-	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -66,6 +65,7 @@ type invitation struct {
 	id, ledgerID, email string
 	role                auth.Role
 	tokenHash           string
+	expiresAt           time.Time
 }
 
 type invitationMetadata struct {
@@ -98,7 +98,7 @@ func (a api) invite(r *http.Request, id auth.Identity) (*httpapi.Response, error
 		return nil, httpapi.Reject(http.StatusConflict, "你已是此帳本的成員")
 	}
 	token := newToken()
-	inv := invitation{id: ids.New(), ledgerID: ledgerID, email: email, role: role, tokenHash: hashToken(token)}
+	inv := invitation{id: ids.New(), ledgerID: ledgerID, email: email, role: role, tokenHash: hashToken(token), expiresAt: a.now().Add(invitationTTL)}
 	if err := a.store.InTx(r.Context(), func(tx pgx.Tx) error { return a.addInvitation(r.Context(), tx, id, inv) }); err != nil {
 		return nil, err
 	}
@@ -153,7 +153,7 @@ func (s *Service) addInvitation(ctx context.Context, tx pgx.Tx, id auth.Identity
 	}
 	return q.LedgerInvite(ctx, dbq.LedgerInviteParams{
 		ID: inv.id, LedgerID: inv.ledgerID, Email: inv.email, Role: string(inv.role), TokenHash: inv.tokenHash, InvitedBy: id.ActorID,
-		CreatedAt: now.UnixMilli(), ExpiresAt: now.Add(invitationTTL).UnixMilli(),
+		CreatedAt: now.UnixMilli(), ExpiresAt: inv.expiresAt.UnixMilli(),
 	})
 }
 
@@ -170,22 +170,18 @@ func (s *Service) withdraw(ctx context.Context, invitationID string, entry Audit
 	})
 }
 
-// escapeHTML 對應 members/route.ts 的 escapeHtml。
-var escapeHTML = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#39;")
-
 func (a api) sendInvitation(ctx context.Context, id auth.Identity, ledgerName string, inv invitation, token string) error {
 	origin := config.MailLinkOrigin(a.env)
 	if origin == "" {
 		return errors.New("APP_URL 沒有設定，或不是可以放進信件的網址")
 	}
-	access := "唯讀"
-	if inv.role == auth.RoleEditor {
-		access = "可編輯"
+	mail, err := offer{
+		from: personOf(id), ledger: ledgerName, to: inv.email, role: inv.role, expiresAt: inv.expiresAt, timezone: id.Timezone, origin: origin,
+	}.invitation(token)
+	if err != nil {
+		return err
 	}
-	return a.mail(ctx, inv.email, "AssetPilot 帳本邀請："+ledgerName,
-		"<p>您好，"+escapeHTML.Replace(cmp.Or(id.DisplayName, id.Email))+" 邀請你加入「"+escapeHTML.Replace(ledgerName)+"」帳本（"+access+"）。</p>"+
-			`<p><a href="`+escapeHTML.Replace(origin+"/settings/ledgers?invite="+token)+`">接受帳本邀請</a></p>`+
-			"<p>邀請將於 7 天後失效；你必須使用此邀請信的電子郵件登入 AssetPilot 才能接受。</p>")
+	return a.mail(ctx, inv.email, mail)
 }
 
 // newToken 產生邀請連結的權杖。資料庫只存 hashToken 的結果，原文只出現在信件裡。

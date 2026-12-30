@@ -134,9 +134,18 @@ func (q *Queries) PushClaim(ctx context.Context, arg PushClaimParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
-const pushClaimInvitation = `-- name: PushClaimInvitation :execrows
-UPDATE ledger_invitations SET notified_at = $1::bigint
-WHERE id = $2 AND notified_at = 0 AND accepted_at = 0 AND revoked_at = 0 AND expires_at > $1::bigint
+const pushClaimInvitation = `-- name: PushClaimInvitation :one
+WITH claimed AS (
+  UPDATE ledger_invitations n SET notified_at = $1::bigint
+   WHERE n.id = $2 AND n.notified_at = 0 AND n.accepted_at = 0 AND n.revoked_at = 0 AND n.expires_at > $1::bigint
+  RETURNING n.id AS first, n.invited_by, n.email
+), others AS (
+  UPDATE ledger_invitations i SET notified_at = $1::bigint FROM claimed c
+   WHERE i.id <> c.first AND i.invited_by = c.invited_by AND i.notified_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0
+     AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END
+       = CASE WHEN c.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(c.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE c.email END
+)
+SELECT EXISTS (SELECT 1 FROM claimed)
 `
 
 type PushClaimInvitationParams struct {
@@ -144,12 +153,12 @@ type PushClaimInvitationParams struct {
 	ID  string
 }
 
-func (q *Queries) PushClaimInvitation(ctx context.Context, arg PushClaimInvitationParams) (int64, error) {
-	result, err := q.db.Exec(ctx, pushClaimInvitation, arg.Now, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+// 這一則代表同一個人目前所有還沒通知的邀請，所以一起登記，之後不會每天再各來一則。
+func (q *Queries) PushClaimInvitation(ctx context.Context, arg PushClaimInvitationParams) (bool, error) {
+	row := q.db.QueryRow(ctx, pushClaimInvitation, arg.Now, arg.ID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const pushClaimed = `-- name: PushClaimed :one
@@ -1007,9 +1016,13 @@ func (q *Queries) PushUnclaim(ctx context.Context, id string) error {
 }
 
 const pushUnclaimInvitation = `-- name: PushUnclaimInvitation :exec
-UPDATE ledger_invitations SET notified_at = 0 WHERE id = $1
+UPDATE ledger_invitations i SET notified_at = 0 FROM ledger_invitations n
+ WHERE n.id = $1 AND i.notified_at = n.notified_at AND (i.id = n.id OR i.invited_by = n.invited_by
+   AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END
+     = CASE WHEN n.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(n.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE n.email END)
 `
 
+// 連同一起登記的那幾份，它們的時間完全相同。
 func (q *Queries) PushUnclaimInvitation(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, pushUnclaimInvitation, id)
 	return err

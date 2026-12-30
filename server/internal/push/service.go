@@ -194,8 +194,15 @@ func (s *Service) Invited(email string) {
 }
 
 // Joined 告訴帳本的擁有者有人用這份邀請加入了。回傳 false 代表沒有裝置收到，要改用寄信。
-// 他自己關掉這種通知時回傳 true，不能再用信寄給他。
+// 他自己關掉這種通知時回傳 true，不能再用信寄給他。站台有沒有推播都一樣，所以先看開關。
 func (s *Service) Joined(ctx context.Context, ownerID, invitationID string) (bool, error) {
+	allowed, err := preferences(ctx, dbq.New(s.d.Store.Pool), ownerID)
+	if err != nil {
+		return false, err
+	}
+	if !allowed.allows(ledgerNews) {
+		return true, nil
+	}
 	if !config.GoRuns(s.d.Env, config.JobPush) {
 		return false, nil
 	}
@@ -204,7 +211,7 @@ func (s *Service) Joined(ctx context.Context, ownerID, invitationID string) (boo
 		return false, err
 	}
 	out, err := s.dispatch(ctx, to.keys, ownerID, joinedEvent(invitationID))
-	return out.delivered > 0 || out.status == statusDisabled, err
+	return out.delivered > 0 || out.status == statusDisabled, err // 剛剛才關掉
 }
 
 // now 在背景馬上發送，不等下一次掃描。

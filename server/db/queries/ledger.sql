@@ -130,21 +130,26 @@ SELECT id, email, role, created_at, expires_at
 
 -- name: LedgerSentInvitations :many
 -- 等待中的，加上 @since 以後過期或被拒絕的。過期與被拒絕的只列那個信箱最後的一份，之後又邀請過就不列。
+-- 同一個 Gmail 換一種寫法再邀請，也是同一個人。
 SELECT i.id, i.email, i.role, i.created_at, i.expires_at, i.declined_at
   FROM ledger_invitations i
  WHERE i.ledger_id = @ledger_id AND i.accepted_at = 0
    AND (i.revoked_at = 0 AND i.expires_at > @now_ms
         OR (i.revoked_at = 0 OR i.declined_at > 0) AND i.expires_at > @since::bigint
            AND NOT EXISTS (SELECT 1 FROM ledger_invitations o
-                            WHERE o.ledger_id = i.ledger_id AND o.email = i.email AND o.id <> i.id AND o.created_at >= i.created_at))
+                            WHERE o.ledger_id = i.ledger_id AND o.id <> i.id AND o.created_at >= i.created_at
+                              AND CASE WHEN o.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(o.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE o.email END
+                                = CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END))
  ORDER BY i.created_at DESC, i.id;
 
 -- name: LedgerInvitationsSentSince :one
 -- total 是這個人寄出的，to_mailbox 是其中寄給這個信箱的，received 是這個信箱從所有人收到的。
+-- notified_at 是這個人今天的邀請最後一次推播給這個信箱的時間，沒有就是 0。
 SELECT COUNT(*) FILTER (WHERE i.invited_by = @user_id::text AND i.created_at >= @hour::bigint) AS total,
        COUNT(*) FILTER (WHERE i.invited_by = @user_id::text AND i.mailbox = @mailbox::text) AS to_mailbox,
-       COUNT(*) FILTER (WHERE i.mailbox = @mailbox::text) AS received
-  FROM (SELECT invited_by, created_at, CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END AS mailbox
+       COUNT(*) FILTER (WHERE i.mailbox = @mailbox::text) AS received,
+       COALESCE(MAX(i.notified_at) FILTER (WHERE i.invited_by = @user_id::text AND i.mailbox = @mailbox::text), 0)::bigint AS notified_at
+  FROM (SELECT invited_by, created_at, notified_at, CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END AS mailbox
           FROM ledger_invitations WHERE created_at >= @day::bigint) i;
 
 -- name: LedgerInvite :exec
@@ -199,12 +204,13 @@ SELECT i.id, i.role, i.created_at, i.expires_at, l.name AS ledger_name,
  ORDER BY i.created_at DESC, i.id LIMIT 50;
 
 -- name: LedgerRecentJoins :many
--- 最近加入我的帳本的人。看過了沒有由裝置自己記。
+-- 最近用邀請加入我的帳本的人。看過了沒有由裝置自己記。帳本移交給我時，原本的擁有者不算。
 SELECT l.id AS ledger_id, l.name AS ledger_name, COALESCE(u.display_name, '')::text AS name, u.email, m.joined_at
   FROM financial_ledgers l
   JOIN ledger_members m ON m.ledger_id = l.id AND m.user_id <> l.owner_user_id AND m.joined_at > @since
   JOIN users u ON u.id = m.user_id
  WHERE l.owner_user_id = @user_id AND l.is_shared = 1
+   AND EXISTS (SELECT 1 FROM ledger_invitations i WHERE i.ledger_id = l.id AND i.accepted_at = m.joined_at)
  ORDER BY m.joined_at DESC, u.id LIMIT 20;
 
 -- name: LedgerDeclineInvitation :execrows
@@ -214,14 +220,16 @@ UPDATE ledger_invitations SET declined_at = @now_ms, revoked_at = @now_ms
 
 -- name: LedgerClaimReminder :one
 -- 先登記再寄。幾個執行個體同時執行時，每一份只有一個領得到。邀請的人停用或刪除帳號時不寄。
+-- 寄失敗過的隔一陣子再試，而且排在後面；沒試過的隨機挑。幾個寄不出去的信箱才不會一直擋在別人前面。
 UPDATE ledger_invitations SET reminded_at = @now_ms
  WHERE id = (SELECT i.id FROM ledger_invitations i JOIN users p ON p.id = i.invited_by AND p.is_active = 1
               WHERE i.reminded_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0 AND i.created_at <= @due AND i.expires_at > @latest
-              ORDER BY i.created_at, i.id LIMIT 1 FOR UPDATE OF i SKIP LOCKED)
+                AND i.reminder_failed_at <= @retry
+              ORDER BY i.reminder_failed_at, random() LIMIT 1 FOR UPDATE OF i SKIP LOCKED)
 RETURNING *;
 
 -- name: LedgerReleaseReminders :exec
-UPDATE ledger_invitations SET reminded_at = 0 WHERE id = ANY(@ids::text[]);
+UPDATE ledger_invitations SET reminded_at = 0, reminder_failed_at = @now_ms WHERE id = ANY(@ids::text[]);
 
 -- name: LedgerAcceptInvitation :execrows
 UPDATE ledger_invitations SET accepted_at = @now_ms

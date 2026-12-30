@@ -147,17 +147,16 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 // 邀請記在自己的 notified_at；有人加入只發生在加入的那一次請求，不會重複，不必登記。
 func (s *Service) claim(ctx context.Context, id, userID string, event Event) (bool, error) {
 	q := dbq.New(s.d.Store.Pool)
-	invitation, invited := strings.CutPrefix(event.Key, invitationKey)
-	n, err := int64(1), error(nil)
-	switch {
-	case event.Category != ledgerNews:
-		n, err = q.PushClaim(ctx, dbq.PushClaimParams{
+	if event.Category != ledgerNews {
+		n, err := q.PushClaim(ctx, dbq.PushClaimParams{
 			ID: id, UserID: userID, Category: event.Category, EventKey: event.Key, SentAt: usertime.ISO(s.d.Now()),
 		})
-	case invited:
-		n, err = q.PushClaimInvitation(ctx, dbq.PushClaimInvitationParams{ID: invitation, Now: s.d.NowMS()})
+		return n > 0, err
 	}
-	return n > 0, err
+	if invitation, ok := strings.CutPrefix(event.Key, invitationKey); ok {
+		return q.PushClaimInvitation(ctx, dbq.PushClaimInvitationParams{ID: invitation, Now: s.d.NowMS()})
+	}
+	return true, nil
 }
 
 // unclaim 取消登記，下次掃描再送。

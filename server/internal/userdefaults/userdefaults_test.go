@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -254,5 +255,43 @@ func TestSharedCategoriesFitTheDesign(t *testing.T) {
 	}
 	if total != 58 {
 		t.Errorf("共 %d 個。改動數量時，testdata/parity/intended.mjs 的 settleReadyLedgers 也要改", total)
+	}
+}
+
+// v8.5.0 以前的共用帳本是空的，按「恢復預設」得到的是個人那一組。之後再按，也只能補那一組。
+func TestBackfillKeepsTheSameSet(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	testdb.User(t, s, "u")
+	owner := func(id string) string { return store.LedgerOwnerPrefix + id }
+	for _, id := range []string{"old", "new", "empty"} {
+		testdb.Exec(t, s, "INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared) VALUES ($1, 'x', 'u', $2, 1)", id, owner(id))
+	}
+	do := func(fn func(tx pgx.Tx) error) {
+		t.Helper()
+		if err := s.InTx(t.Context(), fn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := newBatch(owner("old"), 0) // 照以前的程式補一次
+	for _, group := range defaultCategories {
+		for _, parent := range group.parents {
+			id := old.add(group.kind, "", parent.category)
+			for _, child := range parent.children {
+				old.add(group.kind, id, child)
+			}
+		}
+	}
+	do(func(tx pgx.Tx) error { return dbq.New(tx).UserdefaultsInsertCategories(t.Context(), old.rows) })
+	do(func(tx pgx.Tx) error { return CreateLedger(t.Context(), tx, owner("new"), time.Now()) })
+	for ledger, c := range map[string]struct {
+		removed string // 使用者後來刪掉的，沒有記在 deleted_defaults
+		total   int
+	}{"old": {"教育", 65}, "new": {"家人", 58}, "empty": {"", 58}} {
+		testdb.Exec(t, s, "DELETE FROM categories WHERE user_id = $1 AND (name = $2 OR parent_id IN (SELECT id FROM categories WHERE user_id = $1 AND name = $2))", owner(ledger), c.removed)
+		do(func(tx pgx.Tx) error { _, err := Backfill(t.Context(), tx, owner(ledger)); return err })
+		if n := testdb.One[int](t, s, "SELECT count(*) FROM categories WHERE user_id = $1", owner(ledger)); n != c.total {
+			t.Errorf("%s 補回後有 %d 個，應為 %d 個", ledger, n, c.total)
+		}
 	}
 }

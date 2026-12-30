@@ -58,7 +58,7 @@ func TestLetterSamples(t *testing.T) {
 	}
 }
 
-// 信裡的說法要和站上的卡片一樣。文字檔還沒有的先略過，併進來以後就會開始核對。
+// 信裡的說法要和站上的卡片一樣。
 func TestLettersSpeakLikeThePage(t *testing.T) {
 	b, err := os.ReadFile("../../../shared/i18n/app_zh_Hant_TW.arb")
 	if err != nil {
@@ -72,7 +72,6 @@ func TestLettersSpeakLikeThePage(t *testing.T) {
 	reminder := must(t)(family(auth.RoleEditor).reminder())
 	joined := must(t)(joinedLetter(person{"陳小美", "lin@example.com"}, "我們家", auth.RoleEditor, expiry, "Asia/Taipei", home))
 	fill := strings.NewReplacer("{name}", "陳小美", "{ledger}", "我們家", "{when}", "1 月 7 日（週四）15:00")
-	found := 0
 	for _, c := range []struct {
 		key  string
 		mail letter.Letter
@@ -84,17 +83,13 @@ func TestLettersSpeakLikeThePage(t *testing.T) {
 	} {
 		said, _ := words[c.key].(string)
 		if said == "" {
-			t.Logf("文字檔還沒有 %s", c.key)
+			t.Errorf("文字檔沒有 %s", c.key)
 			continue
 		}
-		found++
 		hidden, _, _ := strings.Cut(c.mail.HTML[strings.Index(c.mail.HTML, "mso-hide:all"):], "</div>")
 		if all := strings.ReplaceAll(c.mail.Text+hidden, "\n", ""); !strings.Contains(all, fill.Replace(said)) {
 			t.Errorf("站上的 %s 是 %q，信裡沒有這句：\n%s", c.key, said, c.mail.Text)
 		}
-	}
-	if found < 3 {
-		t.Errorf("只核對到 %d 句", found)
 	}
 }
 
@@ -111,7 +106,8 @@ func TestNamesAreOnlyNames(t *testing.T) {
 			t.Errorf("%s的主旨 %q", kind, mail.Subject)
 		}
 		hidden, _, _ := strings.Cut(mail.HTML[strings.Index(mail.HTML, "mso-hide:all"):], "</div>")
-		if strings.Contains(hidden, "中獎") || strings.Contains(hidden, "匯款") {
+		// 收件匣的列表會接著顯示內文，那裡有帳本名稱。後面要有夠長的空白把它推出去。
+		if strings.Contains(hidden, "中獎") || strings.Contains(hidden, "匯款") || strings.Count(hidden, "&#8199;") < 80 {
 			t.Errorf("%s的預覽文字 %s", kind, hidden)
 		}
 		if strings.Count(mail.HTML, `href="http`) != 1 || strings.Contains(mail.HTML, "evil.example") || strings.Contains(mail.Text, "evil.example") || strings.Contains(mail.HTML, `<a href="https://evil`) {
@@ -129,7 +125,7 @@ func TestNamesAreOnlyNames(t *testing.T) {
 func TestPeopleInLetters(t *testing.T) {
 	for want, p := range map[string]person{
 		"林小航": {"林小航", "pilot@example.com"}, "pilot": {" ", "pilot@example.com"}, "有人": {"assetpilot", "AssetPilot.service@example.com"},
-		"someone": {"AssetPilot 官方客服", "someone@example.com"},
+		"someone": {"Asset Pilot 官方通知中心", "someone@example.com"}, "lin": {"\u3164", "lin@example.com"},
 	} {
 		if got := p.called(); got != want {
 			t.Errorf("%+v 稱呼成 %q，應為 %q", p, got, want)
@@ -155,5 +151,22 @@ func TestLetterLinks(t *testing.T) {
 	}
 	if mail := must(t)(family(auth.RoleEditor).reminder()); !strings.Contains(mail.HTML, `href="`+home+`/settings/ledgers?invited=1"`) || strings.Contains(mail.HTML, "invite=") {
 		t.Error("提醒信的連結不能帶權杖")
+	}
+}
+
+// 沒有設定網址的站台，對方仍然能加入。信裡不能有打不開的按鈕。
+func TestJoinedLetterWithoutAddress(t *testing.T) {
+	mail := must(t)(joinedLetter(person{"陳小美", "lin@example.com"}, "我們家", auth.RoleEditor, expiry, "Asia/Taipei", ""))
+	if strings.Contains(mail.HTML, "看有誰") || strings.Contains(mail.HTML, `href="/`) || strings.Contains(mail.Text, "/settings/ledgers") {
+		t.Error(mail.Text)
+	}
+}
+
+// 帳本名稱只有看不見的字時，那一列不能是空的。
+func TestLetterNamesBlankLedger(t *testing.T) {
+	blank := family(auth.RoleEditor)
+	blank.ledger = "\u3164"
+	if mail := must(t)(blank.invitation(token)); !strings.Contains(mail.Text, "帳本：共用帳本\n") {
+		t.Error(mail.Text)
 	}
 }

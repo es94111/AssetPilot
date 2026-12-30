@@ -3705,10 +3705,7 @@ paths:
           description: 登入信箱不是受邀信箱
         "404":
           $ref: '#/components/responses/NotFound'
-          description: 邀請無效、到期、撤銷或已使用
-        "409":
-          $ref: '#/components/responses/Conflict'
-          description: 已是帳本成員
+          description: 邀請無效、到期或撤銷。已經是成員時回 200
 
   /api/ledgers/{ledgerId}/transfer:
     parameters:
@@ -11078,6 +11075,9 @@ paths:
       tags:
       - Account
       summary: 上傳備份 ZIP 合併式還原個人資料
+      description: >-
+        只補回缺少的資料，不刪除也不覆蓋目前的。收支類型、上層與名稱都相同的分類沿用目前的；
+        同一個月份、同一個分類已經有預算時沿用目前的金額，`perTable.budgets.kept` 是這樣略過的筆數。
       security:
       - cookieAuth: []
       parameters:

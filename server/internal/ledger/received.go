@@ -49,6 +49,14 @@ func errInvitation() error {
 	return httpapi.Reject(http.StatusNotFound, "邀請連結無效或已失效")
 }
 
+// foundInvitation 把查不到改成「連結無效」。帳本刪除時邀請跟著不見，讀到一半也會遇到。
+func foundInvitation(inv dbq.LedgerInvitation, err error) (dbq.LedgerInvitation, error) {
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = errInvitation()
+	}
+	return inv, err
+}
+
 type receivedList struct {
 	Invitations []receivedItem `json:"invitations"`
 	// Unverified 是寄到這個信箱、但還不能給看內容的份數，因為信箱還沒有證明是這個人的。
@@ -163,6 +171,9 @@ func (a api) preview(r *http.Request) (*httpapi.Response, error) {
 		return httpapi.JSON(http.StatusOK, out)
 	}
 	parties, err := q.LedgerInvitationParties(ctx, inv.ID)
+	if errors.Is(err, pgx.ErrNoRows) { // 帳本剛被刪除
+		return nil, errInvitation()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -186,13 +197,13 @@ func maskEmail(email string) string {
 	return string(shown[:min(2, max(0, len(shown)-1))]) + "•••@" + domain
 }
 
-// latest 把重寄前的舊連結換成最新的那一份，兩封信的連結都能用。收回以後沒有再邀請時，最新的就是它自己。
-// 只能在確認登入的信箱就是受邀的信箱之後呼叫。
+// latest 把重寄前的那一份換成最新的，兩封信的連結都能用；看著清單時對方剛好重寄，按下去也有效。
+// 收回以後沒有再邀請時，最新的就是它自己。只能在確認登入的信箱就是受邀的信箱之後呼叫。
 func (a api) latest(ctx context.Context, inv dbq.LedgerInvitation) (dbq.LedgerInvitation, error) {
 	if inv.RevokedAt == 0 {
 		return inv, nil
 	}
-	return a.queries().LedgerInvitationNewest(ctx, dbq.LedgerInvitationNewestParams{LedgerID: inv.LedgerID, Mailbox: auth.Mailbox(inv.Email)})
+	return foundInvitation(a.queries().LedgerInvitationNewest(ctx, dbq.LedgerInvitationNewestParams{LedgerID: inv.LedgerID, Mailbox: auth.Mailbox(inv.Email)}))
 }
 
 func (a api) byToken(ctx context.Context, body jsin.Body) (dbq.LedgerInvitation, error) {
@@ -201,11 +212,7 @@ func (a api) byToken(ctx context.Context, body jsin.Body) (dbq.LedgerInvitation,
 	if !tokenFormat.MatchString(token) {
 		return dbq.LedgerInvitation{}, errInvitation()
 	}
-	inv, err := a.queries().LedgerInvitationByToken(ctx, hashToken(token))
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = errInvitation()
-	}
-	return inv, err
+	return foundInvitation(a.queries().LedgerInvitationByToken(ctx, hashToken(token)))
 }
 
 // invitationOf 找出請求指的是哪一份邀請。清單送 invitationId，信裡的連結送 token。能不能用由後面的條件更新決定。
@@ -218,11 +225,14 @@ func (a api) invitationOf(r *http.Request, id auth.Identity) (inv dbq.LedgerInvi
 		if err != nil {
 			return inv, err
 		}
-		inv, err = a.queries().LedgerInvitationByID(ctx, invitationID)
-		if errors.Is(err, pgx.ErrNoRows) || err == nil && (!confirmed || auth.Mailbox(id.Email) != auth.Mailbox(inv.Email)) {
-			return inv, errInvitation()
+		inv, err = foundInvitation(a.queries().LedgerInvitationByID(ctx, invitationID))
+		if err == nil && (!confirmed || auth.Mailbox(id.Email) != auth.Mailbox(inv.Email)) {
+			err = errInvitation()
 		}
-		return inv, err
+		if err != nil || inv.DeclinedAt > 0 { // 自己拒絕過的不換，網路重送時才不會拒絕到後來的那一份
+			return inv, err
+		}
+		return a.latest(ctx, inv)
 	}
 	if inv, err = a.byToken(ctx, body); err != nil {
 		return inv, err

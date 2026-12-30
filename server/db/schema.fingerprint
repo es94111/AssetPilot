@@ -226,6 +226,7 @@ column	ledger_invitations.invited_by	982d9e3eb996f559
 column	ledger_invitations.ledger_id	728c20cb6abbffd6
 column	ledger_invitations.notified_at	d4ff23f86f641276
 column	ledger_invitations.reminded_at	d4ff23f86f641276
+column	ledger_invitations.reminder_failed_at	d4ff23f86f641276
 column	ledger_invitations.revoked_at	d4ff23f86f641276
 column	ledger_invitations.role	728c20cb6abbffd6
 column	ledger_invitations.token_hash	728c20cb6abbffd6

@@ -295,19 +295,20 @@ type LedgerAuditLog struct {
 }
 
 type LedgerInvitation struct {
-	ID         string
-	LedgerID   string
-	Email      string
-	Role       string
-	TokenHash  string
-	InvitedBy  *string
-	CreatedAt  int64
-	ExpiresAt  int64
-	AcceptedAt int64
-	RevokedAt  int64
-	NotifiedAt int64
-	RemindedAt int64
-	DeclinedAt int64
+	ID               string
+	LedgerID         string
+	Email            string
+	Role             string
+	TokenHash        string
+	InvitedBy        *string
+	CreatedAt        int64
+	ExpiresAt        int64
+	AcceptedAt       int64
+	RevokedAt        int64
+	NotifiedAt       int64
+	RemindedAt       int64
+	DeclinedAt       int64
+	ReminderFailedAt int64
 }
 
 type LedgerMember struct {

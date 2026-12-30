@@ -24,7 +24,7 @@ var mailLayout = letter.Parse(templates, "mail", htmltemplate.FuncMap{
 
 // Frame 是信件外框要的內容。
 func (p page) Frame() letter.Frame {
-	return letter.Frame{Title: p.Title + " " + p.Report, Kind: p.Report, Preheader: p.Preheader, Sky: p.Sky, Pad: true}
+	return letter.Frame{Title: p.Title + " " + p.Report, Kind: p.Report, Preheader: p.Preheader, Sky: p.Sky}
 }
 
 func (r report) email(to Reader, origin string) (Email, error) {

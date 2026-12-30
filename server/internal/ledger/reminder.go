@@ -18,12 +18,16 @@ const (
 	reminderAfter    = 5 * 24 * time.Hour // 邀請滿五天還沒回覆
 	reminderLatest   = 12 * time.Hour     // 離到期不到半天就不寄，信看到時可能已經過期
 	reminderGiveUp   = 3                  // 連續幾封寄不出去就當成郵件服務有問題，下次再試
+	reminderRetry    = 6 * time.Hour      // 寄失敗的隔多久再試。一直寄到不存在的信箱會影響寄件信譽
+	reminderSend     = 2 * time.Minute    // 一封信最多寄多久
 )
 
 // RemindInvitees 替滿五天還沒回覆的邀請各寄一封提醒信，由 scheduler 每小時執行。
 //
 // 先把 reminded_at 寫進資料庫再寄，所以每個邀請最多一封，幾個執行個體同時執行也一樣；寄到一半程式中斷時，那一封不會補寄。
-// 郵件服務明確回報失敗的會取消登記，下一個小時再試，直到離到期不到半天。
+// 郵件服務明確回報失敗的會取消登記，隔 reminderRetry 再試，直到離到期不到半天。
+//
+// 關機時先把手上這一封寄完再停。中途取消的話，郵件服務可能已經收下，之後又會再寄一次。
 func (s *Service) RemindInvitees(ctx context.Context, mail SendMail) error {
 	origin := config.MailLinkOrigin(s.env)
 	if origin == "" {
@@ -36,15 +40,18 @@ func (s *Service) RemindInvitees(ctx context.Context, mail SendMail) error {
 		if len(unsent) > 0 { // 關機時也要放回去，否則再也不會寄
 			ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
 			defer cancel()
-			if err := q.LedgerReleaseReminders(ctx, unsent); err != nil {
+			if err := q.LedgerReleaseReminders(ctx, dbq.LedgerReleaseRemindersParams{NowMs: s.now().UnixMilli(), Ids: unsent}); err != nil {
 				s.log.Error("沒寄出的邀請提醒信無法放回，不會再寄", "count", len(unsent), "err", err)
 			}
 		}
 	}()
 	for failed := 0; failed < reminderGiveUp; {
+		if err := ctx.Err(); err != nil {
+			return errors.Join(last, err)
+		}
 		now := s.now()
 		inv, err := q.LedgerClaimReminder(ctx, dbq.LedgerClaimReminderParams{
-			NowMs: now.UnixMilli(), Due: now.Add(-reminderAfter).UnixMilli(), Latest: now.Add(reminderLatest).UnixMilli(),
+			NowMs: now.UnixMilli(), Due: now.Add(-reminderAfter).UnixMilli(), Latest: now.Add(reminderLatest).UnixMilli(), Retry: now.Add(-reminderRetry).UnixMilli(),
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			break
@@ -63,6 +70,8 @@ func (s *Service) RemindInvitees(ctx context.Context, mail SendMail) error {
 
 // remind 寄出一封提醒信。資料庫沒有權杖的原文，所以連結不帶權杖，用受邀的信箱登入就看得到邀請。第一封信的連結仍然有效。
 func (s *Service) remind(ctx context.Context, mail SendMail, origin string, inv dbq.LedgerInvitation) error {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), reminderSend)
+	defer cancel()
 	parties, err := s.queries().LedgerInvitationParties(ctx, inv.ID)
 	if err != nil {
 		return err

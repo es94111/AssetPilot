@@ -195,9 +195,23 @@ SELECT DISTINCT ON (i.invited_by) i.id
                         = CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END)
  ORDER BY i.invited_by, i.created_at DESC, i.id;
 
--- name: PushClaimInvitation :execrows
-UPDATE ledger_invitations SET notified_at = @now::bigint
-WHERE id = @id AND notified_at = 0 AND accepted_at = 0 AND revoked_at = 0 AND expires_at > @now::bigint;
+-- name: PushClaimInvitation :one
+-- 這一則代表同一個人目前所有還沒通知的邀請，所以一起登記，之後不會每天再各來一則。
+WITH claimed AS (
+  UPDATE ledger_invitations n SET notified_at = @now::bigint
+   WHERE n.id = @id AND n.notified_at = 0 AND n.accepted_at = 0 AND n.revoked_at = 0 AND n.expires_at > @now::bigint
+  RETURNING n.id AS first, n.invited_by, n.email
+), others AS (
+  UPDATE ledger_invitations i SET notified_at = @now::bigint FROM claimed c
+   WHERE i.id <> c.first AND i.invited_by = c.invited_by AND i.notified_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0
+     AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END
+       = CASE WHEN c.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(c.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE c.email END
+)
+SELECT EXISTS (SELECT 1 FROM claimed);
 
 -- name: PushUnclaimInvitation :exec
-UPDATE ledger_invitations SET notified_at = 0 WHERE id = @id;
+-- 連同一起登記的那幾份，它們的時間完全相同。
+UPDATE ledger_invitations i SET notified_at = 0 FROM ledger_invitations n
+ WHERE n.id = @id AND i.notified_at = n.notified_at AND (i.id = n.id OR i.invited_by = n.invited_by
+   AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END
+     = CASE WHEN n.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(n.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE n.email END);

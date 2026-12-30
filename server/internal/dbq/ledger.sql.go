@@ -114,19 +114,27 @@ const ledgerClaimReminder = `-- name: LedgerClaimReminder :one
 UPDATE ledger_invitations SET reminded_at = $1
  WHERE id = (SELECT i.id FROM ledger_invitations i JOIN users p ON p.id = i.invited_by AND p.is_active = 1
               WHERE i.reminded_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0 AND i.created_at <= $2 AND i.expires_at > $3
-              ORDER BY i.created_at, i.id LIMIT 1 FOR UPDATE OF i SKIP LOCKED)
-RETURNING id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at
+                AND i.reminder_failed_at <= $4
+              ORDER BY i.reminder_failed_at, random() LIMIT 1 FOR UPDATE OF i SKIP LOCKED)
+RETURNING id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at, reminder_failed_at
 `
 
 type LedgerClaimReminderParams struct {
 	NowMs  int64
 	Due    int64
 	Latest int64
+	Retry  int64
 }
 
 // 先登記再寄。幾個執行個體同時執行時，每一份只有一個領得到。邀請的人停用或刪除帳號時不寄。
+// 寄失敗過的隔一陣子再試，而且排在後面；沒試過的隨機挑。幾個寄不出去的信箱才不會一直擋在別人前面。
 func (q *Queries) LedgerClaimReminder(ctx context.Context, arg LedgerClaimReminderParams) (LedgerInvitation, error) {
-	row := q.db.QueryRow(ctx, ledgerClaimReminder, arg.NowMs, arg.Due, arg.Latest)
+	row := q.db.QueryRow(ctx, ledgerClaimReminder,
+		arg.NowMs,
+		arg.Due,
+		arg.Latest,
+		arg.Retry,
+	)
 	var i LedgerInvitation
 	err := row.Scan(
 		&i.ID,
@@ -142,6 +150,7 @@ func (q *Queries) LedgerClaimReminder(ctx context.Context, arg LedgerClaimRemind
 		&i.NotifiedAt,
 		&i.RemindedAt,
 		&i.DeclinedAt,
+		&i.ReminderFailedAt,
 	)
 	return i, err
 }
@@ -328,7 +337,7 @@ func (q *Queries) LedgerInsertAudit(ctx context.Context, arg LedgerInsertAuditPa
 }
 
 const ledgerInvitationByID = `-- name: LedgerInvitationByID :one
-SELECT id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at FROM ledger_invitations WHERE id = $1
+SELECT id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at, reminder_failed_at FROM ledger_invitations WHERE id = $1
 `
 
 func (q *Queries) LedgerInvitationByID(ctx context.Context, id string) (LedgerInvitation, error) {
@@ -348,12 +357,13 @@ func (q *Queries) LedgerInvitationByID(ctx context.Context, id string) (LedgerIn
 		&i.NotifiedAt,
 		&i.RemindedAt,
 		&i.DeclinedAt,
+		&i.ReminderFailedAt,
 	)
 	return i, err
 }
 
 const ledgerInvitationByToken = `-- name: LedgerInvitationByToken :one
-SELECT id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at FROM ledger_invitations WHERE token_hash = $1
+SELECT id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at, reminder_failed_at FROM ledger_invitations WHERE token_hash = $1
 `
 
 // 不看狀態，由呼叫端決定要告訴對方多少。
@@ -374,12 +384,13 @@ func (q *Queries) LedgerInvitationByToken(ctx context.Context, tokenHash string)
 		&i.NotifiedAt,
 		&i.RemindedAt,
 		&i.DeclinedAt,
+		&i.ReminderFailedAt,
 	)
 	return i, err
 }
 
 const ledgerInvitationNewest = `-- name: LedgerInvitationNewest :one
-SELECT id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at FROM ledger_invitations
+SELECT id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at, reminder_failed_at FROM ledger_invitations
  WHERE ledger_id = $1 AND CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END = $2::text
  ORDER BY created_at DESC, revoked_at = 0 DESC, id LIMIT 1
 `
@@ -407,6 +418,7 @@ func (q *Queries) LedgerInvitationNewest(ctx context.Context, arg LedgerInvitati
 		&i.NotifiedAt,
 		&i.RemindedAt,
 		&i.DeclinedAt,
+		&i.ReminderFailedAt,
 	)
 	return i, err
 }
@@ -500,8 +512,9 @@ func (q *Queries) LedgerInvitationsFor(ctx context.Context, arg LedgerInvitation
 const ledgerInvitationsSentSince = `-- name: LedgerInvitationsSentSince :one
 SELECT COUNT(*) FILTER (WHERE i.invited_by = $1::text AND i.created_at >= $2::bigint) AS total,
        COUNT(*) FILTER (WHERE i.invited_by = $1::text AND i.mailbox = $3::text) AS to_mailbox,
-       COUNT(*) FILTER (WHERE i.mailbox = $3::text) AS received
-  FROM (SELECT invited_by, created_at, CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END AS mailbox
+       COUNT(*) FILTER (WHERE i.mailbox = $3::text) AS received,
+       COALESCE(MAX(i.notified_at) FILTER (WHERE i.invited_by = $1::text AND i.mailbox = $3::text), 0)::bigint AS notified_at
+  FROM (SELECT invited_by, created_at, notified_at, CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END AS mailbox
           FROM ledger_invitations WHERE created_at >= $4::bigint) i
 `
 
@@ -513,12 +526,14 @@ type LedgerInvitationsSentSinceParams struct {
 }
 
 type LedgerInvitationsSentSinceRow struct {
-	Total     int64
-	ToMailbox int64
-	Received  int64
+	Total      int64
+	ToMailbox  int64
+	Received   int64
+	NotifiedAt int64
 }
 
 // total 是這個人寄出的，to_mailbox 是其中寄給這個信箱的，received 是這個信箱從所有人收到的。
+// notified_at 是這個人今天的邀請最後一次推播給這個信箱的時間，沒有就是 0。
 func (q *Queries) LedgerInvitationsSentSince(ctx context.Context, arg LedgerInvitationsSentSinceParams) (LedgerInvitationsSentSinceRow, error) {
 	row := q.db.QueryRow(ctx, ledgerInvitationsSentSince,
 		arg.UserID,
@@ -527,7 +542,12 @@ func (q *Queries) LedgerInvitationsSentSince(ctx context.Context, arg LedgerInvi
 		arg.Day,
 	)
 	var i LedgerInvitationsSentSinceRow
-	err := row.Scan(&i.Total, &i.ToMailbox, &i.Received)
+	err := row.Scan(
+		&i.Total,
+		&i.ToMailbox,
+		&i.Received,
+		&i.NotifiedAt,
+	)
 	return i, err
 }
 
@@ -818,6 +838,7 @@ SELECT l.id AS ledger_id, l.name AS ledger_name, COALESCE(u.display_name, '')::t
   JOIN ledger_members m ON m.ledger_id = l.id AND m.user_id <> l.owner_user_id AND m.joined_at > $1
   JOIN users u ON u.id = m.user_id
  WHERE l.owner_user_id = $2 AND l.is_shared = 1
+   AND EXISTS (SELECT 1 FROM ledger_invitations i WHERE i.ledger_id = l.id AND i.accepted_at = m.joined_at)
  ORDER BY m.joined_at DESC, u.id LIMIT 20
 `
 
@@ -834,7 +855,7 @@ type LedgerRecentJoinsRow struct {
 	JoinedAt   int64
 }
 
-// 最近加入我的帳本的人。看過了沒有由裝置自己記。
+// 最近用邀請加入我的帳本的人。看過了沒有由裝置自己記。帳本移交給我時，原本的擁有者不算。
 func (q *Queries) LedgerRecentJoins(ctx context.Context, arg LedgerRecentJoinsParams) ([]LedgerRecentJoinsRow, error) {
 	rows, err := q.db.Query(ctx, ledgerRecentJoins, arg.Since, arg.UserID)
 	if err != nil {
@@ -879,11 +900,16 @@ func (q *Queries) LedgerRecurringVersion(ctx context.Context, ownerID string) (L
 }
 
 const ledgerReleaseReminders = `-- name: LedgerReleaseReminders :exec
-UPDATE ledger_invitations SET reminded_at = 0 WHERE id = ANY($1::text[])
+UPDATE ledger_invitations SET reminded_at = 0, reminder_failed_at = $1 WHERE id = ANY($2::text[])
 `
 
-func (q *Queries) LedgerReleaseReminders(ctx context.Context, ids []string) error {
-	_, err := q.db.Exec(ctx, ledgerReleaseReminders, ids)
+type LedgerReleaseRemindersParams struct {
+	NowMs int64
+	Ids   []string
+}
+
+func (q *Queries) LedgerReleaseReminders(ctx context.Context, arg LedgerReleaseRemindersParams) error {
+	_, err := q.db.Exec(ctx, ledgerReleaseReminders, arg.NowMs, arg.Ids)
 	return err
 }
 
@@ -994,7 +1020,9 @@ SELECT i.id, i.email, i.role, i.created_at, i.expires_at, i.declined_at
    AND (i.revoked_at = 0 AND i.expires_at > $2
         OR (i.revoked_at = 0 OR i.declined_at > 0) AND i.expires_at > $3::bigint
            AND NOT EXISTS (SELECT 1 FROM ledger_invitations o
-                            WHERE o.ledger_id = i.ledger_id AND o.email = i.email AND o.id <> i.id AND o.created_at >= i.created_at))
+                            WHERE o.ledger_id = i.ledger_id AND o.id <> i.id AND o.created_at >= i.created_at
+                              AND CASE WHEN o.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(o.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE o.email END
+                                = CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END))
  ORDER BY i.created_at DESC, i.id
 `
 
@@ -1014,6 +1042,7 @@ type LedgerSentInvitationsRow struct {
 }
 
 // 等待中的，加上 @since 以後過期或被拒絕的。過期與被拒絕的只列那個信箱最後的一份，之後又邀請過就不列。
+// 同一個 Gmail 換一種寫法再邀請，也是同一個人。
 func (q *Queries) LedgerSentInvitations(ctx context.Context, arg LedgerSentInvitationsParams) ([]LedgerSentInvitationsRow, error) {
 	rows, err := q.db.Query(ctx, ledgerSentInvitations, arg.LedgerID, arg.NowMs, arg.Since)
 	if err != nil {

@@ -59,11 +59,10 @@ func Sky(name string) Image {
 	return Image{ID: SkyID, Name: "sky.png", PNG: png}
 }
 
-// Frame 是外框要的內容。Pad 在預覽文字後面補空白，信箱才不會接著顯示內文。
+// Frame 是外框要的內容。預覽文字後面會補一段空白，信箱才不會接著顯示內文：內文有別人取的帳本名稱。
 type Frame struct {
 	Title, Kind, Preheader string
 	Sky                    design.Sky
-	Pad                    bool
 }
 
 // mso 是只有傳統版 Outlook 看得到的內容。html/template 會刪掉註解，所以從這裡放進去。

@@ -46,14 +46,20 @@ type outbox struct {
 	told  []string // 要馬上通知的事，依發生的順序
 	quiet bool     // 擁有者沒有打開推播，要改用寄信
 	shut  bool     // 不開放註冊
+	amid  func()   // 讀邀請讀到一半時做的事
 }
 
 func (o *outbox) links() Links {
 	tell := func(text string) { o.mu.Lock(); defer o.mu.Unlock(); o.told = append(o.told, text) }
 	return Links{
 		Mail: o.send, Invited: func(email string) { tell("邀請 " + email) },
-		Joined:      func(_ context.Context, owner, _ string) (bool, error) { tell("加入 " + owner); return !o.quiet, nil },
-		CanRegister: func(context.Context, string) (bool, error) { return !o.shut, nil },
+		Joined: func(_ context.Context, owner, _ string) (bool, error) { tell("加入 " + owner); return !o.quiet, nil },
+		CanRegister: func(context.Context, string) (bool, error) {
+			if o.amid != nil {
+				o.amid()
+			}
+			return !o.shut, nil
+		},
 	}
 }
 
@@ -245,9 +251,9 @@ func TestRoleChangeRemovalAndLeave(t *testing.T) {
 	pending := func(ledger string) int {
 		return testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE ledger_id = $1 AND revoked_at = 0", ledger)
 	}
-	for _, ledger := range []string{"A", "B"} {
-		addInvite(t, s, "i"+ledger, ledger, "jia@example.test", "editor", "token-"+ledger)
-	}
+	testdb.Exec(t, s, "UPDATE users SET email = 'Jia.Jia@Gmail.com' WHERE id = 'jia'")
+	addInvite(t, s, "iA", "A", "jiajia+home@gmail.com", "editor", "token-A") // 換一種寫法也送得到他的信箱，一樣要收回
+	addInvite(t, s, "iB", "B", "jia@example.test", "editor", "token-B")
 	expect(t, call(h, "yi", "DELETE", url, `{"userId":"jia"}`), 200, `{"ok":true}`)
 	if roles(t, s, "A") != "yi=owner" || pending("A") != 0 || pending("B") != 1 {
 		t.Error("要移除成員，並只撤銷這本帳本的邀請")

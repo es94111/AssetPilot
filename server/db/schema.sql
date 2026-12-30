@@ -583,6 +583,7 @@ CREATE TABLE public.ledger_invitations (
     notified_at bigint DEFAULT 0 NOT NULL,
     reminded_at bigint DEFAULT 0 NOT NULL,
     declined_at bigint DEFAULT 0 NOT NULL,
+    reminder_failed_at bigint DEFAULT 0 NOT NULL,
     CONSTRAINT ledger_invitations_role_check CHECK ((role = ANY (ARRAY['editor'::text, 'viewer'::text])))
 );
 

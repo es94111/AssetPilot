@@ -161,6 +161,7 @@ func TestMigrateRepairsAfterOldRestore(t *testing.T) {
 }
 
 // 升級時只有「用 Google 登入建立的 Gmail 帳號」能確定信箱是本人的，其他都要等下次登入或信裡的連結。
+// 還有 LINE 登入的時候建立的不算：那時的信箱沒有驗證過，解除綁定以後和 Google 建立的看起來一樣。
 func TestUpgradeConfirmsOnlyCertainEmails(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
@@ -175,10 +176,15 @@ func TestUpgradeConfirmsOnlyCertainEmails(t *testing.T) {
 		"custom":   "email = 'd@example.test', password_hash = 'disabled:x', google_id = 'g4'",
 		"similar":  "email = 'e@notgmail.com', password_hash = 'disabled:x', google_id = 'g5'",
 		"domain":   "email = 'f@gmail.com.example.test', password_hash = 'disabled:x', google_id = 'g6'",
+		"earlier":  "email = 'g@gmail.com', password_hash = 'disabled:x', google_id = 'g7', created_at = '2026-11-20'",
+		"undated":  "email = 'h@gmail.com', password_hash = 'disabled:x', google_id = 'g8', created_at = NULL",
+		"exline":   "email = 'i@gmail.com', password_hash = 'disabled:x', google_id = 'g9'", // 比較晚才更新的站台，之後仍有人用 LINE 登入過
 	} {
 		testdb.User(t, s, id)
+		testdb.Exec(t, s, "UPDATE users SET created_at = '2026-12-01' WHERE id = $1", id)
 		testdb.Exec(t, s, "UPDATE users SET "+change+" WHERE id = $1", id)
 	}
+	testdb.Exec(t, s, "INSERT INTO login_audit_logs (id, user_id, email, login_at, ip_address, login_method) VALUES ('l', 'exline', '', 1, '', 'line'), ('g', 'google', '', 1, '', 'google')")
 	for range 2 { // 重複執行也一樣
 		if err := s.InTx(t.Context(), func(tx pgx.Tx) error { return store.ApplyUpgrades(t.Context(), tx) }); err != nil {
 			t.Fatal(err)

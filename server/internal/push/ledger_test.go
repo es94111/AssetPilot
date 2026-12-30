@@ -60,10 +60,10 @@ func TestScanFindsInvitations(t *testing.T) {
 	for _, id := range []string{"o1", "o2", "o3", "o4", "o5"} {
 		testdb.User(t, db, id)
 	}
-	testdb.Exec(t, db, "UPDATE users SET email = 'U1@Example.test' WHERE id = 'u1'")
+	testdb.Exec(t, db, "UPDATE users SET email = 'U.One@GMail.com' WHERE id = 'u1'") // 換一種寫法也是同一個信箱
 	subscribe(t, s, "u1", device1("a"))
 	for i, id := range []string{"used", "taken", "late", "member", "good"} {
-		invited(t, db, id, "o"+string(rune('1'+i)), "u1@example.test", i)
+		invited(t, db, id, "o"+string(rune('1'+i)), "uone+home@googlemail.com", i)
 	}
 	testdb.Exec(t, db, "UPDATE ledger_invitations SET accepted_at = 1 WHERE id = 'used'")
 	testdb.Exec(t, db, "UPDATE ledger_invitations SET revoked_at = 1 WHERE id = 'taken'")
@@ -71,6 +71,21 @@ func TestScanFindsInvitations(t *testing.T) {
 	testdb.Exec(t, db, "INSERT INTO ledger_members (ledger_id, user_id, role) VALUES ('l-member', 'u1', 'viewer')")
 	if n, err := s.RunAll(t.Context()); err != nil || n != 1 || to.count() != 1 || notified(t, db) != "good" {
 		t.Errorf("掃描 %d 人（%v），送出 %d 則，通知過 %q", n, err, to.count(), notified(t, db))
+	}
+}
+
+// 邀請寫的和登入的不是同一種寫法，也要馬上通知。
+func TestInvitedByAnotherSpelling(t *testing.T) {
+	t.Parallel()
+	s, to, db := setup(t)
+	testdb.User(t, db, "owner")
+	testdb.Exec(t, db, "UPDATE users SET email = 'U.One@GMail.com' WHERE id = 'u1'")
+	subscribe(t, s, "u1", device1("a"))
+	invited(t, db, "a", "owner", "uone+home@googlemail.com", 1)
+	s.Invited("uone+home@googlemail.com")
+	s.d.Tasks.Wait()
+	if to.count() != 1 || notified(t, db) != "a" {
+		t.Errorf("送出 %d 則，通知過 %q", to.count(), notified(t, db))
 	}
 }
 
@@ -89,7 +104,7 @@ func TestRepeatedInvitationsStayQuiet(t *testing.T) {
 	invited(t, db, "d", "owner", "u1@example.test", 9)
 	s.Invited("u1@example.test")
 	s.d.Tasks.Wait()
-	if to.count() != 1 || notified(t, db) != "c" {
+	if to.count() != 1 || notified(t, db) != "a b c" { // 一則代表當時的三份，另外兩份明天也不再各來一則
 		t.Errorf("同一個人送出 %d 則，通知過 %q", to.count(), notified(t, db))
 	}
 	invited(t, db, "e", "friend", "u1@example.test", 10) // 別人的邀請不受影響
@@ -115,6 +130,15 @@ func TestLedgerSwitch(t *testing.T) {
 	if err != nil || !told {
 		t.Errorf("自己關掉的，不能改用寄信：%v %v", told, err)
 	}
+	for name, env := range map[string]map[string]string{"沒有金鑰": {publicKeyEnv: "", privateKeyEnv: ""}, "不負責推播": {"ASSETPILOT_GO_JOBS": "webhook"}} {
+		bare := replica(db, to, env)
+		if told, err := bare.Joined(t.Context(), "u1", "a"); err != nil || !told {
+			t.Errorf("%s的站台也要照他的開關：%v %v", name, told, err)
+		}
+		if told, err := bare.Joined(t.Context(), "owner", "a"); err != nil || told {
+			t.Errorf("%s的站台，沒有關掉的人要改用寄信：%v %v", name, told, err)
+		}
+	}
 	if to.count() != 0 || notified(t, db) != "" {
 		t.Errorf("關掉以後送出 %d 則", to.count())
 	}
@@ -137,11 +161,12 @@ func TestInvitationOnPhones(t *testing.T) {
 	testdb.User(t, db, "owner")
 	s, g := phoneService(t, db, phoneEnv())
 	enroll(t, s, signIn(t, db, "u1", "phone"), ios, iphone)
-	invited(t, db, "a", "owner", "u1@example.test", 1)
+	invited(t, db, "a", "owner", "u1@example.test", 2)
+	invited(t, db, "b", "owner", "u1@example.test", 1)
 	g.reply(http.StatusServiceUnavailable, `{"reason":"Shutdown"}`)
 	s.Invited("u1@example.test")
 	s.d.Tasks.Wait()
-	if len(g.take()) == 0 || notified(t, db) != "" {
+	if len(g.take()) == 0 || notified(t, db) != "" { // 一起登記的那一份也要放回去
 		t.Errorf("沒有送成要留到下次，通知過 %q", notified(t, db))
 	}
 	g.answer = nil
@@ -149,7 +174,7 @@ func TestInvitationOnPhones(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := g.take()
-	if len(calls) != 1 || notified(t, db) != "a" || !strings.Contains(calls[0].body, "有人邀請你一起記帳") || !strings.Contains(calls[0].body, `"target":"ledgers"`) {
+	if len(calls) != 1 || notified(t, db) != "a b" || !strings.Contains(calls[0].body, "有人邀請你一起記帳") || !strings.Contains(calls[0].body, `"target":"ledgers"`) {
 		t.Fatalf("%+v，通知過 %q", calls, notified(t, db))
 	}
 	for _, secret := range []string{"evil.test", "owner", "假的"} {

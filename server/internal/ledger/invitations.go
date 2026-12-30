@@ -177,11 +177,12 @@ func (s *Service) addInvitation(ctx context.Context, tx pgx.Tx, id auth.Identity
 		}{"今天已經邀請這個信箱好幾次了，請明天再試", "invitation_too_soon"})
 	}
 	// 同一個信箱只有最新的連結有效。重寄算同一個邀請，推播和提醒過的不再來一次。
+	// 今天已經因為別本帳通知過對方的，這一份也算通知過，不會明天、後天各再響一次；其餘仍列在 App 裡。
 	replaced, err := q.LedgerRevokeInvitationsTo(ctx, dbq.LedgerRevokeInvitationsToParams{NowMs: now.UnixMilli(), LedgerID: inv.ledgerID, Mailbox: mailbox})
 	if err != nil {
 		return false, err
 	}
-	var notified, reminded int64
+	notified, reminded := sent.NotifiedAt, int64(0)
 	for _, old := range replaced {
 		notified, reminded = max(notified, old.NotifiedAt), max(reminded, old.RemindedAt)
 	}

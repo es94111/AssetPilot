@@ -1,6 +1,7 @@
 package ledger
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"time"
@@ -23,15 +24,23 @@ type person struct{ name, email string }
 
 func personOf(id auth.Identity) person { return person{id.DisplayName, id.Email} }
 
-// called 是信裡怎麼稱呼這個人：名稱，沒有取就用信箱 @ 前面的字。裡面有我們的名字時不採用，才不會看起來像我們寄的。
+// called 是信裡怎麼稱呼這個人：名稱，沒有取或不適合就用信箱 @ 前面的字。
 func (p person) called() string {
 	account, _, _ := strings.Cut(p.email, "@")
 	for _, s := range []string{p.name, account} {
-		if name := letter.Name(s, letter.PersonMax); name != "" && !strings.Contains(strings.ToLower(name), "assetpilot") {
+		if name := letter.Name(s, letter.PersonMax); letter.Personal(name) {
 			return name
 		}
 	}
 	return "有人"
+}
+
+// page 是網站裡的一頁。沒有設定網址時是空字串，信裡就沒有按鈕。
+func page(origin, path string) string {
+	if origin == "" {
+		return ""
+	}
+	return origin + path
 }
 
 // does 是成員能做的事。
@@ -81,7 +90,7 @@ type offer struct {
 
 func (o offer) facts() []letter.Fact {
 	return []letter.Fact{
-		{Name: "帳本", Value: letter.Name(o.ledger, letter.LedgerMax)},
+		{Name: "帳本", Value: cmp.Or(letter.Name(o.ledger, letter.LedgerMax), "共用帳本")},
 		{Name: "你能做什麼", Value: does(o.role)},
 		{Name: "登入要用", Value: o.to, Mail: true},
 	}
@@ -146,7 +155,7 @@ func joinedLetter(member person, ledgerName string, role auth.Role, at time.Time
 		Subject: name + " " + joined + "｜共用帳本通知", Preheader: "對方" + does(role) + "，看得到以前記的帳。",
 		Kind: "共用帳本通知", Title: []string{name, joined}, From: member.email, Art: "together",
 		Facts:  []letter.Fact{{Name: "對方能做什麼", Value: does(role)}, {Name: "加入時間", Value: when}},
-		Button: "看有誰", Link: origin + "/settings/ledgers",
+		Button: "看有誰", Link: page(origin, "/settings/ledgers"),
 		Sections: []letter.Section{
 			{Title: "信箱打錯了，或不認識這個人？", Body: "到「帳本與成員」點對方的名字，選「移除」。\n對方馬上看不到這本帳，記過的帳會留著。"},
 		},

@@ -136,6 +136,11 @@ func TestPlan(t *testing.T) {
 	if got := scheduler.New(a.Deps, scheduler.Options{NoHeartbeat: true}).Plan(); !maps.Equal(got, want) {
 		t.Errorf("得到 %v，應為 %v", got, want)
 	}
+	// 設定了寄信才有邀請的提醒。
+	mail := testapp.New(t, testdb.New(t), testapp.Options{Env: map[string]string{"EMAIL_PROVIDER_PRIMARY": "resend", "RESEND_API_KEY": "key", "RESEND_FROM_EMAIL": "no-reply@example.test"}})
+	if got := scheduler.New(mail.Deps, scheduler.Options{}).Plan()["ledger-invitation-reminder"]; got != "1h0m0s*" {
+		t.Errorf("邀請的提醒排成 %q", got)
+	}
 }
 
 // 200 個已登入的請求，每項工作只查詢一次。固定收支與定期定額每次都要核對版本，和 Node 相同。

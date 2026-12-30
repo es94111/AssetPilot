@@ -49,7 +49,7 @@ func Create(ctx context.Context, tx pgx.Tx, userID string, now time.Time) error 
 // 共用帳本不建立個人設定，讀取時一直都用預設值。
 func CreateLedger(ctx context.Context, tx pgx.Tx, ownerID string, now time.Time) error {
 	batch := newBatch(ownerID, 0)
-	for _, group := range defaultsOf(ownerID) {
+	for _, group := range defaultsOf(ownerID, nil) {
 		for _, parent := range group.parents {
 			parentID := batch.add(group.kind, "", parent.category)
 			for _, child := range parent.children {
@@ -66,12 +66,27 @@ func CreateLedger(ctx context.Context, tx pgx.Tx, ownerID string, now time.Time)
 	})
 }
 
-// defaultsOf 選出這個資料擁有者用哪一組。建立與補回一定要用同一組。
-func defaultsOf(ownerID string) []categoryGroup {
-	if strings.HasPrefix(ownerID, store.LedgerOwnerPrefix) {
-		return sharedCategories
+// defaultsOf 選出這個資料擁有者用哪一組。補回時 has 說目前有沒有這個父分類，沒有內容的新帳本給 nil。
+//
+// v8.5.0 以前的共用帳本是空的，按「恢復預設」會得到個人的那一組。這些帳本繼續用同一組，不要變成兩組混在一起。
+func defaultsOf(ownerID string, has func(kind, name string) bool) []categoryGroup {
+	if !strings.HasPrefix(ownerID, store.LedgerOwnerPrefix) {
+		return defaultCategories
 	}
-	return defaultCategories
+	count := func(groups []categoryGroup) (n int) {
+		for _, group := range groups {
+			for _, parent := range group.parents {
+				if has != nil && has(group.kind, parent.name) {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	if count(defaultCategories) > count(sharedCategories) {
+		return defaultCategories
+	}
+	return sharedCategories
 }
 
 // Backfill 對應 backfillDefaultsForUser，補回缺少的預設分類並回傳新增筆數。
@@ -114,7 +129,7 @@ func backfill(ctx context.Context, tx pgx.Tx, userID string) (int, error) {
 		}
 	}
 	batch := newBatch(userID, last)
-	for _, group := range defaultsOf(userID) {
+	for _, group := range defaultsOf(userID, func(kind, name string) bool { return existing[slot{kind, "", name}] != "" }) {
 		for _, parent := range group.parents {
 			if deleted[CategoryKey(group.kind, "", parent.name)] {
 				continue

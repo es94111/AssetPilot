@@ -342,6 +342,17 @@
   }
 }
 
+@container guide (min-width: 46rem) {
+  .demo[data-illustrated] {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    background: linear-gradient(130deg, color-mix(in srgb, var(--scene-tone) 8%, var(--surface)), var(--surface) 75%);
+  }
+
+  .demo[data-illustrated] > :first-child { align-self: center; margin: 1rem; }
+  .demo[data-illustrated] .demoBody { background: none; padding-inline-start: .5rem; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .article { animation: lesson-enter 320ms cubic-bezier(.19, 1, .22, 1) both; }
   .sequence:not([data-illustrated]) :is(.step, .outcome)::before {

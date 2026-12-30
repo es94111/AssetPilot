@@ -27,6 +27,18 @@ test('空帳本可試記、回看預算及明細，跳過後只在手動開啟�
   expect((await tx.json()).data).toEqual([]);
 });
 
+test('桌面首頁選課後可同時看見轉帳動畫、步驟和確認結果', async ({ authedPage: page }) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/dashboard');
+  const guide = page.getByRole('main').getByRole('region', { name: '使用教學' });
+  await guide.getByRole('button', { name: '更多教學' }).click();
+  await guide.getByRole('searchbox').fill('轉帳');
+  await guide.getByRole('button', { name: '帳戶與轉帳' }).click();
+  await expect(guide.getByRole('heading', { name: '帳戶與轉帳' })).toBeFocused();
+  await expect(guide.locator('[data-scene="transfer"]')).toBeInViewport({ ratio: 0.99 });
+  await expect(guide.getByText('確認結果')).toBeInViewport({ ratio: 1 });
+});
+
 test('手機網頁可以查找課程、保留及取消進度，減少動態時看到完整結果', async ({ authedPage: page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await forceTheme(page, 'dark');

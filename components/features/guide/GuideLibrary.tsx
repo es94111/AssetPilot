@@ -94,7 +94,7 @@ function LessonSteps({ lesson, replay }: { lesson: Lesson; replay: number }) {
   const Icon = scenes[lesson.scene as keyof typeof scenes];
   const scene = isIllustrated(lesson.id) ? lesson.id : null;
   return (
-    <div className={styles.demo} data-scene={lesson.scene}>
+    <div className={styles.demo} data-scene={lesson.scene} data-illustrated={scene ? true : undefined}>
       {scene && <GuideScene lesson={scene} replay={replay + 1} />}
       <div className={styles.demoBody}>
         <h3 className={styles.demoHeading}><Icon aria-hidden />{t('ui.guide.steps')}</h3>
@@ -129,6 +129,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
   const [group, setGroup] = useState('');
   const [selected, setSelected] = useState<string>();
   const [replay, setReplay] = useState(0);
+  const library = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const origin = useRef('');
   const titleId = useId();
@@ -148,11 +149,17 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
   const doneCount = available.filter(item => completed.has(item.id)).length;
 
   useEffect(() => {
-    title.current?.focus();
     if (!selected && origin.current) {
-      document.getElementById(origin.current)?.focus();
+      const row = document.getElementById(origin.current);
       origin.current = '';
+      if (row) {
+        row.focus();
+        return;
+      }
     }
+    // 首頁上方有總覽。先對齊教學開頭，避免新課的示範在畫面下方播完。
+    title.current?.focus({ preventScroll: true });
+    library.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [selected]);
 
   function openLesson(id: string) {
@@ -166,7 +173,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
     : undefined;
 
   return (
-    <section aria-labelledby={titleId} className={styles.library}>
+    <section ref={library} aria-labelledby={titleId} className={styles.library}>
       <header className={styles.toolbar}>
         <Button type="button" variant="ghost" onClick={lesson ? () => setSelected(undefined) : onBack}>
           <ArrowLeft aria-hidden />

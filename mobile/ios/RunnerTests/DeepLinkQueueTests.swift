@@ -55,6 +55,81 @@ class DeepLinkQueueTests: XCTestCase {
     XCTAssertNil(queue.latest(hosts: nil))
   }
 
+  // MARK: - 收哪些連結（和 `test/invite_link_test.dart` 同一組網址）
+
+  private let token = String(repeating: "a1", count: 32)
+  private let page = "https://asset.shao.one/settings/ledgers"
+
+  func test信裡的網址換成App自己的格式() {
+    for link in [
+      "\(page)?invite=\(token)",
+      "\(page)?invite=\(token)&utm_source=mail",
+      "\(page)?fbclid=x&invite=\(token)#top",
+      "\(page)?invited=1&invite=\(token)",
+      "HTTPS://Asset.Shao.One/settings/ledgers?invite=\(token)",
+      "https://asset.shao.one:443/settings/ledgers?invite=\(token)"
+    ] {
+      XCTAssertEqual(
+        DeepLinkQueue.accepted(URL(string: link)!),
+        "assetpilot://ledger/invite?token=\(token)",
+        link
+      )
+    }
+  }
+
+  func test擁有者自己傳的網址沒有權杖() {
+    for query in [
+      "invited=1", "invited=1&openExternalBrowser=1", "openExternalBrowser=1&invited=1&fbclid=x"
+    ] {
+      let link = DeepLinkQueue.accepted(URL(string: "\(page)?\(query)")!)
+      XCTAssertEqual(link, "assetpilot://ledger/invites", query)
+      // 換好以後和記帳入口一樣，可以依 host 取回。
+      XCTAssertEqual(DeepLinkQueue.host(of: link ?? ""), "ledger")
+    }
+  }
+
+  func test被切斷的邀請碼也打開但內容不帶進來() {
+    for cut in ["a1b2", "\(token)0", "../../x", "%E4%BD%A0"] {
+      XCTAssertEqual(
+        DeepLinkQueue.accepted(URL(string: "\(page)?invite=\(cut)")!),
+        "assetpilot://ledger/invite?token=broken",
+        cut
+      )
+    }
+  }
+
+  func test其他網址一律不收() {
+    for link in [
+      "http://asset.shao.one/settings/ledgers?invite=\(token)",
+      "http://asset.shao.one/settings/ledgers?invited=1",
+      "https://asset.shao.one.evil.example/settings/ledgers?invite=\(token)",
+      "https://evil.example/settings/ledgers?invite=\(token)",
+      "https://evil.example/settings/ledgers?invited=1",
+      "https://www.asset.shao.one/settings/ledgers?invite=\(token)",
+      "https://asset.shao.one@evil.example/settings/ledgers?invite=\(token)",
+      "https://user@asset.shao.one/settings/ledgers?invited=1",
+      "https://asset.shao.one:8443/settings/ledgers?invite=\(token)",
+      page,
+      "\(page)?invite=",
+      "\(page)?token=\(token)",
+      "\(page)?invite=\(token)&invite=x",
+      "\(page)?invited=",
+      "\(page)?invited=0",
+      "\(page)?invited=true",
+      "\(page)?invited=1&invited=1",
+      "\(page)/x?invite=\(token)",
+      "\(page)x?invited=1",
+      "https://asset.shao.one/settings/account?invited=1",
+      "https://asset.shao.one/transaction/new?amount=1",
+      "https://transaction/new?amount=1",
+      "https://ledger/invite?token=\(token)",
+      "https://ledger/invites",
+      "intent://asset.shao.one/settings/ledgers?invite=\(token)"
+    ] {
+      XCTAssertNil(DeepLinkQueue.accepted(URL(string: link)!), link)
+    }
+  }
+
   // MARK: - 依 host 分取
 
   func test依Host過濾只取回對應類別的連結() {

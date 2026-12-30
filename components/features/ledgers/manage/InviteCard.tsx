@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { useToast } from '@/components/ui/Toast';
 import { ApiResponseError } from '@/lib/clientApi';
+import { signOut } from '@/lib/signOut';
 import { useHomeData } from '../../home/useHomeData';
 import { StepUpError } from '../../settings/Reauth';
 import { send, useAct } from '../../settings/shared/act';
@@ -39,6 +39,8 @@ export function InviteCard({ token, broken, onJoined, onClose, onUnsure }: {
     toast(tj('joined'), 'success');
     onJoined(String(ledgerId));
   };
+  /** 換收到信的那個帳號登入，登入後回到這份邀請，不必回去找信。 */
+  const switchAccount = () => run(() => signOut(`/settings/ledgers?invite=${token}`), t('ui.settings.leave.signOutFailed'));
   return (
     <Card className="desktop:p-6" aria-labelledby="invite-title" data-invite={problem ?? 'open'}>
       <div role="status">
@@ -49,7 +51,7 @@ export function InviteCard({ token, broken, onJoined, onClose, onUnsure }: {
         <StepUpError flush error={error} />
         <div className="flex flex-wrap gap-2">
           {!problem && <Button type="button" variant="secondary" loading={busy} onClick={accept}>{tj('accept')}</Button>}
-          {problem === 'wrong' && <Link href="/settings/account" className={buttonVariants({ variant: 'secondary' })}>{tj('account')}</Link>}
+          {problem === 'wrong' && <Button type="button" variant="secondary" loading={busy} onClick={switchAccount}>{tj('account')}</Button>}
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>{problem ? tj('close') : t('ui.settings.notNow')}</Button>
         </div>
       </div>

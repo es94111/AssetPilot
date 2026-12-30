@@ -90,6 +90,40 @@ struct DeepLinkQueue {
     pending = []
   }
 
+  /// 帳本邀請的網址，和 `lib/platform/invite_link.dart` 相同。
+  static let inviteHost = "asset.shao.one"
+  static let invitePath = "/settings/ledgers"
+
+  /// 可以交給 Dart 的連結。不收的回傳 `nil`。
+  ///
+  /// - App 自己的 `assetpilot://…` 原樣交出。
+  /// - 帳本邀請的 `https://asset.shao.one/settings/ledgers`（Universal Link）換成 App
+  ///   自己的格式：信裡的 `?invite=<64 位十六進位>` 是 `assetpilot://ledger/invite?token=…`，
+  ///   擁有者自己傳的 `?invited=1` 是 `assetpilot://ledger/invites`。先換好，依 host
+  ///   分取和 Dart 端都只需要認得一種寫法。
+  /// - 其他網址一律不收。網址是別人給的，每一項都要完全相同。
+  static func accepted(_ url: URL) -> String? {
+    if url.scheme == "assetpilot" { return url.absoluteString }
+    guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+          parts.scheme?.lowercased() == "https",
+          parts.host?.lowercased() == inviteHost,
+          parts.port == nil || parts.port == 443,
+          parts.user == nil, parts.password == nil,
+          parts.path == invitePath
+    else { return nil }
+    func values(_ name: String) -> [String] {
+      (parts.queryItems ?? []).filter { $0.name == name }.map { $0.value ?? "" }
+    }
+    let tokens = values("invite")
+    if tokens.isEmpty {
+      return values("invited") == ["1"] ? "assetpilot://ledger/invites" : nil
+    }
+    guard tokens.count == 1, !tokens[0].isEmpty else { return nil }
+    // 被信箱軟體切斷的也打開，由畫面說明不能用。內容不帶進來，只留一個一定不對的值。
+    let whole = tokens[0].range(of: "^[A-Fa-f0-9]{64}$", options: .regularExpression) != nil
+    return "assetpilot://ledger/invite?token=\(whole ? tokens[0] : "broken")"
+  }
+
   /// 取出連結的 host（`assetpilot://transaction/new` → `transaction`）。
   static func host(of link: String) -> String {
     guard let url = URL(string: link) else { return "" }

@@ -516,20 +516,32 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (!mounted) return;
     if (uri.host == 'notification') return _openNotification(uri);
     // 同一個連結的畫面還開著，裡面可能已經填了東西，回到那一張，不另外開空白的。
-    if (_forms[uri] case final form? when form.isActive) {
+    // 邀請按過「先不要」就不在那一頁上了，再點一次連結要重新打開。
+    final invite = _isLedgerInviteLink(uri);
+    if (_forms[uri] case final form?
+        when form.isActive && (!invite || _deepLinks.isInviteOpen(uri))) {
       return OpenPages.of(context)?.reveal(form);
     }
-    if (_isLedgerInviteLink(uri)) {
+    if (invite) {
+      _deepLinks.inviteOpened(uri);
       final closed = _pushForm<void>(
         uri,
         KeepOpen(
           child: LedgerScreen(
-            invitationToken:
-                uri.queryParameters['token'] ?? uri.queryParameters['invite'],
+            invitationToken: uri.queryParameters['token'],
+            invited: uri.path == '/invites',
+            onInvitationClosed: () => _deepLinks.inviteClosed(uri),
           ),
         ),
       );
-      unawaited(closed.then((_) => _reloadAll()));
+      unawaited(
+        closed.then((_) {
+          // 登入過期或換帳號時這一頁也會關掉，那時邀請要留到下次登入。
+          if (!mounted || !ApiClient.instance.isLoggedIn) return;
+          _deepLinks.inviteClosed(uri);
+          _reloadAll();
+        }),
+      );
       return;
     }
     if (!_isNewTransactionLink(uri)) return;
@@ -642,20 +654,16 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       uri.host == 'transaction' &&
       uri.path == '/new';
 
-  /// 共享帳本邀請連結：assetpilot://ledger/invite?token=…
-  bool _isLedgerInviteLink(Uri uri) {
-    final customScheme =
-        uri.scheme == 'assetpilot' &&
-        uri.host == 'ledger' &&
-        uri.path == '/invite';
-    final verifiedWebLink =
-        uri.scheme == 'https' &&
-        uri.host == 'asset.shao.one' &&
-        uri.path == '/settings/ledgers';
-    final token =
-        uri.queryParameters['token'] ?? uri.queryParameters['invite'] ?? '';
-    return (customScheme || verifiedWebLink) && token.isNotEmpty;
-  }
+  /// 共享帳本的邀請。`/invite?token=…` 是信裡的那一份，`/invites` 是擁有者自己傳的，
+  /// 沒有權杖。https 網址進來時就換成這兩種寫法了，見 `platform/invite_link.dart`。
+  bool _isLedgerInviteLink(Uri uri) =>
+      uri.scheme == 'assetpilot' &&
+      uri.host == 'ledger' &&
+      switch (uri.path) {
+        '/invite' => (uri.queryParameters['token'] ?? '').isNotEmpty,
+        '/invites' => true,
+        _ => false,
+      };
 
   void _backToSectionRoot(String section) {
     _sectionNavigators[section]?.currentState?.popUntil(

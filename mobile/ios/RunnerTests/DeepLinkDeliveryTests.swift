@@ -51,6 +51,21 @@ class DeepLinkDeliveryTests: XCTestCase {
     )
   }
 
+  func test邀請的網址會送到Dart端() {
+    // 從信箱或 LINE 點連結時，系統以使用者活動送來 https 網址，三個場景入口都走這裡。
+    let token = String(repeating: "a", count: 64)
+    SceneDelegate.routeDeepLinks([
+      URL(string: "https://asset.shao.one/settings/ledgers?invite=\(token)")!,
+      URL(string: "https://asset.shao.one/settings/ledgers?invited=1&openExternalBrowser=1")!
+    ])
+
+    XCTAssertEqual(
+      DeepLinkChannel.receivedLinksForTesting,
+      ["assetpilot://ledger/invite?token=\(token)", "assetpilot://ledger/invites"]
+    )
+    XCTAssertEqual(DeepLinkChannel.pendingCountForTesting, 2, "Dart 端還沒監聽時要留著")
+  }
+
   func testDart端未監聽時連結會留在待處理佇列() {
     // 冷啟動情境：連結在 Flutter 引擎就緒前抵達。
     DeepLinkChannel.handle(url: URL(string: "assetpilot://transaction/new")!)

@@ -23,8 +23,9 @@ import 'platform_info.dart';
 ///
 /// - `assetpilot://transaction/new?type=expense&amount=120&category=餐費`
 ///   — 開啟記帳表單（Widget 與 Siri 共用）。
-/// - `assetpilot://ledger/invite?token=…`
-///   — 開啟共享帳本邀請。
+/// - `assetpilot://ledger/invite?token=…`、`assetpilot://ledger/invites`
+///   — 開啟共享帳本邀請。別人給的是 https 網址，進來時已經換成這兩種寫法，
+///   見 `invite_link.dart`。
 /// - `assetpilot://notification/<頁面>`
 ///   — 點了手機通知，見 `push_service.dart`。
 class DeepLinkService {
@@ -60,6 +61,9 @@ class DeepLinkService {
   /// 非 null 代表「有連結等著被處理」。主畫面在建立時會先取走
   /// （[takePending]），避免同一個連結被處理兩次。
   Uri? _pending;
+
+  /// 正在畫面上、還沒決定要不要加入的邀請。
+  Uri? _openInvite;
 
   /// 最近觀察到的連結及其時間戳（毫秒）。用於 [dedupWindow] 內的去重。
   final Map<String, int> _handled = <String, int>{};
@@ -118,6 +122,17 @@ class DeepLinkService {
     _markSeen(uri);
   }
 
+  /// 打開了 [uri] 這份邀請。
+  void inviteOpened(Uri uri) => _openInvite = uri;
+
+  /// 加入了、按了「先不要」或離開了那一頁，登入以後不用再接著打開。
+  void inviteClosed(Uri uri) {
+    if (_openInvite == uri) _openInvite = null;
+  }
+
+  /// [uri] 這份邀請是不是還在畫面上等使用者決定。
+  bool isInviteOpen(Uri uri) => _openInvite == uri;
+
   /// 清除尚未被主畫面接走的連結。
   ///
   /// 登出、切換帳號或權限失效時呼叫（計畫書 5.2 步驟 7：
@@ -128,8 +143,12 @@ class DeepLinkService {
   /// 只清「待處理」，不碰 [_handled] 去重紀錄：去重紀錄的作用是
   /// 避免同一筆連結被重複交接，跨帳號清除反而可能讓同一個連結
   /// 在短時間內被處理兩次。
+  ///
+  /// 還在畫面上的邀請留給下一次登入：登入過期，或信箱不對、正要換帳號時，
+  /// 登入以後要接著顯示。它不含上一個帳號的資料，也只有收到信的那個信箱能接受。
   Future<void> clearPending() async {
-    _pending = null;
+    _pending = _openInvite;
+    _openInvite = null;
     await _appLinks.clearPending();
   }
 

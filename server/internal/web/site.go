@@ -127,9 +127,14 @@ func isPublicFile(path string) bool {
 var inviteToken = regexp.MustCompile(`^[A-Fa-f0-9]{64}$`)
 
 // inviteReturn 對應 requireLedgerSettingsAuth：登入後回到同一份共用帳本邀請。
+// 擁有者自己傳的網址沒有權杖，只有 invited=1，登入後由那一頁列出這個帳號收到的邀請。
 func inviteReturn(r *http.Request) string {
-	if token := r.URL.Query().Get("invite"); inviteToken.MatchString(token) {
+	query := r.URL.Query()
+	if token := query.Get("invite"); inviteToken.MatchString(token) {
 		return ledgersPage + "?invite=" + strings.ToLower(token)
+	}
+	if query.Get("invited") == "1" {
+		return ledgersPage + "?invited=1"
 	}
 	return ledgersPage
 }

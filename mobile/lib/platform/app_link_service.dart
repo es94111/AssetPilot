@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/services.dart';
 
+import 'invite_link.dart';
 import 'platform_info.dart';
 
 /// 使用者在等瀏覽器時按了「取消」。不是登入失敗，不用說明原因。
@@ -112,8 +113,9 @@ class AppLinkService {
     // Android：app_links 的 initial link 只有一格，無法依 host 分取。
     // 取回後若不符合條件則丟棄（與原本的行為一致）。
     try {
-      final uri = await _appLinks.getInitialLink();
-      if (uri == null) return null;
+      final link = await _appLinks.getInitialLink();
+      if (link == null) return null;
+      final uri = canonicalLink(link);
       if (hosts != null && hosts.isNotEmpty && !hosts.contains(uri.host)) {
         return null;
       }
@@ -179,7 +181,7 @@ class AppLinkService {
   /// 記住連結並通知訂閱者。
   ///
   /// iOS 原生層送來的是字串，Android 的 `app_links` 送來的是 [Uri]，
-  /// 這裡統一轉成 [Uri]。
+  /// 這裡統一轉成 [Uri]，邀請信的網址也在這裡換成 App 自己的格式。
   void _handle(dynamic raw) {
     final Uri? uri;
     if (raw is Uri) {
@@ -190,7 +192,7 @@ class AppLinkService {
       uri = null;
     }
     if (uri == null) return;
-    if (!_controller.isClosed) _controller.add(uri);
+    if (!_controller.isClosed) _controller.add(canonicalLink(uri));
   }
 
   Future<void> dispose() async {

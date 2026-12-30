@@ -63,8 +63,20 @@ class LedgerOption {
 /// `x-ledger-id` 決定（見 lib/api_client.dart）。
 class LedgerScreen extends StatefulWidget {
   final String? invitationToken;
+
+  /// 從擁有者傳的網址（`invited=1`）進來的。這個帳號沒有邀請時，要說明原因。
+  final bool invited;
+
+  /// 加入了或按了「先不要」，邀請不再顯示。
+  final VoidCallback? onInvitationClosed;
   final VoidCallback? onLedgerChanged;
-  const LedgerScreen({super.key, this.invitationToken, this.onLedgerChanged});
+  const LedgerScreen({
+    super.key,
+    this.invitationToken,
+    this.invited = false,
+    this.onInvitationClosed,
+    this.onLedgerChanged,
+  });
 
   @override
   State<LedgerScreen> createState() => _LedgerScreenState();
@@ -140,8 +152,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
     await _feed.load();
   }
 
-  Future<void> _joined(String id, {required bool readOnly}) async {
+  void _closeInvitation() {
     setState(() => _invitation = '');
+    widget.onInvitationClosed?.call();
+  }
+
+  Future<void> _joined(String id, {required bool readOnly}) async {
+    _closeInvitation();
     await _adopt(id, readOnly: readOnly);
     _say(trKey('uiLedgersJoinJoined'));
   }
@@ -254,7 +271,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
               InviteCard(
                 token: _invitation,
                 onJoined: _joined,
-                onClose: () => setState(() => _invitation = ''),
+                onClose: _closeInvitation,
                 onUnsure: _feed.load,
               ),
             if (ledgers == null && _feed.error != null)

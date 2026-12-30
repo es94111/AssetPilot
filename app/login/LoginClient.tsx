@@ -24,11 +24,21 @@ import { arrive } from "@/lib/motion";
 
 const returnTo = () => safeOAuthReturnTo(new URLSearchParams(window.location.search).get("returnTo"));
 
+/** 從網頁信箱、通訊軟體或 Apple 的登入頁來的，不是站內轉過來。站內轉來的一定是登入真的失效。 */
+function fromOutside() {
+  try {
+    return new URL(document.referrer).origin !== window.location.origin;
+  } catch {
+    return true; // 沒有帶來源
+  }
+}
+
 /** 為什麼要登入：打開邀請、連接 AI 工具，或是做重要的設定以前再登入一次。 */
 function reasonOf(target: string) {
   if (!target) return "line" as const;
   if (target.startsWith("/oauth/authorize")) return "tool" as const;
-  if (target.startsWith("/settings/ledgers")) return target.includes("invite=") ? "invite" as const : "line" as const;
+  // 信裡的連結是 invite=…，擁有者自己傳的是 invited=1。
+  if (target.startsWith("/settings/ledgers")) return /[?&](invite=|invited=1)/.test(target) ? "invite" as const : "line" as const;
   return "again" as const;
 }
 
@@ -69,6 +79,18 @@ export default function LoginClient() {
     fetch("/api/setup/status", { cache: "no-store", signal: controller.signal })
       .then((r) => r.json())
       .then((s) => { if (s?.required && !controller.signal.aborted) router.replace("/setup"); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [router]);
+
+  // 登入 Cookie 是 SameSite=Strict，從別的網站點連結進來時瀏覽器不會帶上，伺服器以為還沒登入，
+  // 才轉到這裡。由站內再問一次就帶得到：已經登入的人直接去要去的地方，不用再登入一次。
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    if (!fromOutside() || query.get("renew") === "1") return;
+    const controller = new AbortController();
+    fetch("/api/auth/me", { cache: "no-store", signal: controller.signal })
+      .then((r) => { if (r.ok && !controller.signal.aborted) router.replace(returnTo() || "/dashboard"); })
       .catch(() => {});
     return () => controller.abort();
   }, [router]);

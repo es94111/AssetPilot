@@ -112,13 +112,19 @@ void main() {
       );
     });
 
-    test('只有本 App 自己的 scheme 會被轉送', () {
-      final source = File('ios/Runner/DeepLinkChannel.swift').readAsStringSync();
+    test('只有本 App 自己的 scheme 和帳本邀請的網址會被轉送', () {
+      // 收哪些網址由 DeepLinkQueue.accepted 決定，規則在 DeepLinkQueueTests.swift
+      // 與 invite_link_test.dart 各驗證一次。這裡確認通道真的有先問它。
+      final channel = File('ios/Runner/DeepLinkChannel.swift').readAsStringSync();
       expect(
-        source,
-        contains('url.scheme == "assetpilot"'),
+        channel,
+        contains('guard let link = DeepLinkQueue.accepted(url) else { return }'),
         reason: '其他 App 的連結不應被送進本 App。',
       );
+      final queue = File('ios/Runner/DeepLinkQueue.swift').readAsStringSync();
+      expect(queue, contains('url.scheme == "assetpilot"'));
+      expect(queue, contains('parts.host?.lowercased() == inviteHost'));
+      expect(queue, contains('parts.path == invitePath'));
     });
   });
 

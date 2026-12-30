@@ -38,6 +38,44 @@ func (q *Queries) UserDataAttachmentExists(ctx context.Context, id string) (bool
 	return exists, err
 }
 
+const userDataBudgetPlaces = `-- name: UserDataBudgetPlaces :many
+SELECT DISTINCT b.year_month::text AS year_month, COALESCE(b.category_id, '')::text AS category_id
+FROM budgets b JOIN (SELECT unnest($1::text[]) AS month, unnest($2::text[]) AS category) w ON b.year_month = w.month AND COALESCE(b.category_id, '') = w.category
+WHERE b.user_id = $3
+`
+
+type UserDataBudgetPlacesParams struct {
+	Months     []string
+	Categories []string
+	UserID     string
+}
+
+type UserDataBudgetPlacesRow struct {
+	YearMonth  string
+	CategoryID string
+}
+
+// 這些月份與分類目前已經有的預算。沒有分類的是總預算，用空字串表示。
+func (q *Queries) UserDataBudgetPlaces(ctx context.Context, arg UserDataBudgetPlacesParams) ([]UserDataBudgetPlacesRow, error) {
+	rows, err := q.db.Query(ctx, userDataBudgetPlaces, arg.Months, arg.Categories, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserDataBudgetPlacesRow{}
+	for rows.Next() {
+		var i UserDataBudgetPlacesRow
+		if err := rows.Scan(&i.YearMonth, &i.CategoryID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const userDataCategories = `-- name: UserDataCategories :many
 SELECT id, type, name, COALESCE(parent_id, '')::text AS parent_id FROM categories WHERE user_id = $1 ORDER BY sort_order, id
 `

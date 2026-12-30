@@ -56,6 +56,12 @@ SELECT EXISTS (SELECT 1 FROM categories WHERE user_id = $1 AND id = $2 AND type 
 -- name: UserDataCategories :many
 SELECT id, type, name, COALESCE(parent_id, '')::text AS parent_id FROM categories WHERE user_id = $1 ORDER BY sort_order, id;
 
+-- name: UserDataBudgetPlaces :many
+-- 這些月份與分類目前已經有的預算。沒有分類的是總預算，用空字串表示。
+SELECT DISTINCT b.year_month::text AS year_month, COALESCE(b.category_id, '')::text AS category_id
+FROM budgets b JOIN (SELECT unnest(@months::text[]) AS month, unnest(@categories::text[]) AS category) w ON b.year_month = w.month AND COALESCE(b.category_id, '') = w.category
+WHERE b.user_id = @user_id;
+
 -- name: UserDataTagByNameKey :one
 SELECT id FROM transaction_tags WHERE user_id = $1 AND name_key = $2;
 

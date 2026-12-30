@@ -82,36 +82,57 @@ func (m *merger) invoiceItem(ctx context.Context, v row) (bool, error) {
 	return true, nil
 }
 
+// maxID 是識別碼合理的長度，正常的不到 40 個字。備份檔可以自己改，要記到還原結束的識別碼不能太長。
+const maxID = 128
+
 // sameCategories 找出備份裡和目前同名、識別碼卻不同的分類。新帳號與新的共用帳本一開始就有預設分類，
 // 照樣寫入會變成兩個「餐飲」。收支類型、上層與名稱都相同才沿用目前的那一個。
+//
+// 只記下和目前同名的，而且文字用目前的那一份，記憶體用量才不會跟著備份檔變大。
 func (m *merger) sameCategories(ctx context.Context, files bundleReader) error {
-	type place struct{ kind, parent, name string }
+	type label struct{ kind, name string }
+	type place struct {
+		label
+		parent string
+	}
 	rows, err := m.q.UserDataCategories(ctx, m.scope.OwnerID)
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	current, known := map[place]string{}, map[string]bool{}
+	current, known, labels := map[place]string{}, map[string]bool{}, map[label]label{}
 	for _, c := range rows {
-		known[c.ID] = true
-		if at := (place{c.Type, c.ParentID, jsin.Trim(c.Name)}); current[at] == "" {
+		at := place{label{c.Type, jsin.Trim(c.Name)}, c.ParentID}
+		known[c.ID], labels[at.label] = true, at.label
+		if current[at] == "" {
 			current[at] = c.ID
 		}
 	}
-	var parents, children []row
+	type twin struct {
+		id string
+		at place
+	}
+	var parents, children []twin
 	if _, err := files.each("categories", map[string]bool{"id": true, "type": true, "name": true, "parent_id": true}, func(v row) error {
+		id, parent := jsText(v["id"]), ""
 		if jsin.Truthy(v["parent_id"]) {
-			children = append(children, v)
-		} else {
-			parents = append(parents, v)
+			parent = jsText(v["parent_id"])
+		}
+		same, ok := labels[label{jsText(v["type"]), jsin.Trim(jsText(v["name"]))}]
+		switch one := (twin{id, place{same, parent}}); {
+		case !ok, known[id], len(id) > maxID, len(parent) > maxID:
+		case parent == "":
+			parents = append(parents, one)
+		default:
+			children = append(children, one)
 		}
 		return nil
 	}); err != nil {
 		return err
 	}
 	for _, v := range append(parents, children...) { // 先認出父分類，子分類才知道要找哪一個底下
-		id, parent := jsText(v["id"]), m.categoryID(jsText(v["parent_id"]))
-		if same := current[place{jsText(v["type"]), parent, jsin.Trim(jsText(v["name"]))}]; same != "" && !known[id] {
-			m.categories[id] = same
+		v.at.parent = m.categoryID(v.at.parent)
+		if same := current[v.at]; same != "" {
+			m.categories[v.id] = same
 		}
 	}
 	return nil
@@ -131,6 +152,44 @@ func (m *merger) category(_ context.Context, v row) (bool, error) {
 	return true, nil
 }
 
+// sameBudgets 回傳的函式判斷這一筆的月份和分類是不是已經有預算了，和平常新增預算的規則相同。
+// 同名的分類合併以後，兩邊的預算會落在同一個分類；都留著的話，同一筆支出會算兩次，所以沿用先有的那一筆。
+func (m *merger) sameBudgets(ctx context.Context, rows []row) (func(row) bool, error) {
+	type place struct{ month, category string }
+	at := func(v row) (p place) {
+		if jsin.Truthy(v["category_id"]) {
+			p.category = jsText(v["category_id"])
+		}
+		if jsin.Truthy(v["year_month"]) {
+			p.month = jsText(v["year_month"])
+		}
+		return p
+	}
+	var ask dbq.UserDataBudgetPlacesParams
+	ask.UserID = m.scope.OwnerID
+	for _, v := range rows {
+		p := at(v)
+		ask.Months, ask.Categories = append(ask.Months, p.month), append(ask.Categories, p.category)
+	}
+	found, err := m.q.UserDataBudgetPlaces(ctx, ask)
+	if err != nil {
+		return nil, err
+	}
+	taken := map[place]bool{}
+	for _, b := range found {
+		taken[place{b.YearMonth, b.CategoryID}] = true
+	}
+	return func(v row) bool {
+		p := at(v)
+		if p.month == "" { // 沒有月份的舊資料不會顯示，也不會算進去，照原樣補回
+			return false
+		}
+		before := taken[p]
+		taken[p] = true
+		return before
+	}, nil
+}
+
 // tag 遇到同名但識別碼不同的標籤時，沿用目前的標籤，並記下對照。
 func (m *merger) tag(ctx context.Context, v row) (bool, error) {
 	if !jsin.Truthy(v["name_key"]) {
@@ -142,7 +201,9 @@ func (m *merger) tag(ctx context.Context, v row) (bool, error) {
 		return true, nil
 	}
 	if id := jsText(v["id"]); err == nil && same != id {
-		m.tags[id] = same
+		if len(id) <= maxID {
+			m.tags[id] = same
+		}
 		return false, nil
 	}
 	return true, err

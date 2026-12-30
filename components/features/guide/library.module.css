@@ -3,6 +3,7 @@
   color: var(--text);
   background: var(--surface);
   container: guide / inline-size;
+  overflow-x: clip; /* 換課時從旁邊滑進來，不要多出捲軸 */
 }
 
 .library :is(button, a) {
@@ -83,7 +84,7 @@
 .progress progress::-webkit-progress-value {
   background: var(--accent-text);
   border-radius: var(--r-pill);
-  transition: inline-size 240ms ease-out;
+  transition: inline-size var(--m-chart) var(--ease);
 }
 
 .progress progress::-moz-progress-bar {
@@ -143,7 +144,7 @@
   border-block-start: 1px solid var(--line);
   font-size: 1rem;
   line-height: 1.45;
-  transition: background-color 160ms ease-out;
+  transition: background-color var(--m-press);
 }
 
 .lessonRow :is(.pending, .done, .chevron) {
@@ -288,8 +289,10 @@
   }
 }
 
+/* 下一課從右邊進來，上一課從左邊，和 App 的 ApStep 相同。 */
 @media (prefers-reduced-motion: no-preference) {
-  .article { animation: lesson-enter 320ms cubic-bezier(.19, 1, .22, 1) both; }
+  .article { animation: lesson-enter var(--m-sheet) var(--ease) both; }
+  .article[data-back] { --from: -1.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -300,8 +303,7 @@
 }
 
 @keyframes lesson-enter {
-  from { opacity: .72; transform: translateY(.375rem); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateX(var(--from, 1.5rem)); }
 }
 
 @media (forced-colors: active) {

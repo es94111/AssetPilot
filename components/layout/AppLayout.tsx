@@ -1,12 +1,12 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { LoadErrorState } from '@/components/ui/AsyncState';
 import { ApiResponseError } from '@/lib/clientApi';
 import { shellLanded } from '@/lib/motion';
 import { ActiveLedgerProvider, useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
+import { GuideDialog } from '@/components/features/guide/LazyGuide';
 import OfflineSyncStatus from '@/components/features/offline/OfflineSyncStatus';
 import UnsentSheet from '@/components/features/offline/UnsentSheet';
 import PwaRegistrar from '@/components/features/pwa/PwaRegistrar';
@@ -63,9 +63,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </CurrentUserProvider>
   );
 }
-
-/** 教學有課文和動畫，打開才下載，其他頁面不必等它。 */
-const GuideDialog = dynamic(() => import('@/components/features/guide/Guide').then(file => file.GuideDialog), { ssr: false });
 
 /** 往下捲之後，頂欄換成有底色的樣子。直接改屬性，捲動時不必重畫 React。 */
 function useScrolled() {
@@ -134,9 +131,6 @@ function AppShell({ children }: { children: React.ReactNode }) {
   useLayoutEffect(shellLanded, []);
   useKeepFocus(pathname);
   const close = () => setPanel(null);
-  // 打開過就留著，關閉時才有淡出，再打開也不必重新下載。
-  const [guide, setGuide] = useState(false);
-  if (panel === 'guide' && !guide) setGuide(true);
 
   // 綁定目前登入使用者由 OfflineSyncStatus 在啟動同步前完成，避免 child effect
   // 先於此 layout effect 執行、使舊佇列以未綁定使用者的 key 開始同步。
@@ -157,7 +151,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
           <PwaRegistrar />
         </div>
       </div>
-      {guide && <GuideDialog />}
+      <GuideDialog />
       <SearchPanel open={panel === 'search'} onClose={close} />
       <Suspense fallback={null}><QuickAddHost /></Suspense>
       <ReadOnlyDialog open={panel === 'readOnly'} onClose={close} />

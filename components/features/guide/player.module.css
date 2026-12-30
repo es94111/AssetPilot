@@ -1,6 +1,8 @@
 /* 斷點看教學實際可用的寬度：首頁的卡片、對話框、手機都用同一份。 */
 .player { container-type: inline-size; }
 .layout { display: grid; gap: .75rem; }
+/* 捲回來看示範時，上面留一點。 */
+.frame { scroll-margin-block: .75rem; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-block-start: .5rem; font: var(--t-sub); color: var(--text2); }
 .steps, .strip { margin: 0; padding: 0; list-style: none; }
 .steps button {

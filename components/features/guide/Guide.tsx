@@ -5,10 +5,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
-import { useShell } from '@/components/layout/ShellContext';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { useBackToClose } from '@/components/ui/useBackToClose';
 import { GuideLibrary } from './GuideLibrary';
 import { GuideScene } from './GuideScene';
 import styles from './guide.module.css';
@@ -19,9 +16,10 @@ const steps = [
   ['report', 'ui.app.start.more.title', 'ui.app.start.more.body'],
 ] as const;
 
-type Props = { onClose: () => void; onAdd: () => void; first?: boolean };
+export type GuideProps = { onClose: () => void; onAdd: () => void; first?: boolean };
 
-export function Guide({ onClose, onAdd, first }: Props) {
+/** 三步入門，可以再進到完整的課程目錄。程式不小，頁面要用 LazyGuide.tsx 裡的，不要直接匯入這一支。 */
+export function Guide({ onClose, onAdd, first }: GuideProps) {
   const { t } = useT();
   const { canWrite } = useActiveLedger();
   const [index, setIndex] = useState(0);
@@ -89,22 +87,5 @@ export function Guide({ onClose, onAdd, first }: Props) {
         </div>
       </>}
     </section>
-  );
-}
-
-/** 從帳號選單或「更多」重看，不必先離開原本的頁面。 */
-export function GuideDialog() {
-  const { panel, setPanel, quickAdd } = useShell();
-  const { t } = useT();
-  const open = panel === 'guide';
-  const close = () => setPanel(null);
-  useBackToClose(open, close);
-  return (
-    <Dialog open={open} onOpenChange={next => { if (!next) close(); }}>
-      <DialogContent className="gap-0 p-0 sm:max-w-[53rem]" showCloseButton={false}>
-        <DialogTitle className="sr-only">{t('ui.guide.title')}</DialogTitle>
-        <Guide onClose={close} onAdd={() => quickAdd()} />
-      </DialogContent>
-    </Dialog>
   );
 }

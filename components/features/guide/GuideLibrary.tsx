@@ -110,6 +110,8 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const [selected, setSelected] = useState<string>();
+  /** 按的是上一課。 */
+  const [back, setBack] = useState(false);
   const library = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const origin = useRef('');
@@ -143,7 +145,8 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
     library.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [selected]);
 
-  function openLesson(id: string) {
+  function openLesson(id: string, back = false) {
+    setBack(back);
     setSelected(id);
   }
 
@@ -162,7 +165,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
         <IconButton label={t('common.close')} onClick={onClose} icon={<X aria-hidden />} />
       </header>
       {lesson ? (
-        <article className={styles.article} key={lesson.id}>
+        <article className={styles.article} data-back={back || undefined} key={lesson.id}>
           <header className={styles.lessonHeader}>
             <h2 id={titleId} className="type-title" ref={title} tabIndex={-1}>{lesson.title}</h2>
             <span className="type-sub text-text2">{lesson.group}</span>
@@ -195,7 +198,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
           {progressUnavailable && <p className="type-sub text-text2" role="status">{t('ui.guide.progressUnavailable')}</p>}
           <nav className={styles.chapterNav} aria-label={t('ui.guide.topics')}>
             {[available[index - 1], available[index + 1]].map((item, direction) => item ? (
-              <button type="button" key={item.id} className={styles.chapterButton} onClick={() => openLesson(item.id)}>
+              <button type="button" key={item.id} className={styles.chapterButton} onClick={() => openLesson(item.id, direction === 0)}>
                 {direction === 0 ? <ArrowLeft aria-hidden /> : <ArrowRight aria-hidden />}
                 <span><small>{t(direction === 0 ? 'ui.guide.prevLesson' : 'ui.guide.nextLesson')}</small>{item.title}</span>
               </button>

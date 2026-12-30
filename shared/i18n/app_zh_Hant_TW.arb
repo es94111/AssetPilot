@@ -39456,5 +39456,11 @@
   "@uiGuideProgressUnavailable": {
     "description": "Web path: ui.guide.progressUnavailable",
     "x-webPath": "ui.guide.progressUnavailable"
+  },
+  "uiGuideNotReady": "教學打不開。先看看網路，還是不行就重新整理這一頁。",
+  "@uiGuideNotReady": {
+    "description": "Web path: ui.guide.notReady",
+    "x-webPath": "ui.guide.notReady",
+    "x-only": "web"
   }
 }

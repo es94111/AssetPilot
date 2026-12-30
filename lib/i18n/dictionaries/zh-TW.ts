@@ -4997,6 +4997,7 @@ export const zhTW = {
       go: "前往功能",
       local: "學習進度只保存在這台裝置。",
       progressUnavailable: "目前無法保存教學進度，請稍後再試。",
+      notReady: "教學打不開。先看看網路，還是不行就重新整理這一頁。",
     },
   },
   settings: {

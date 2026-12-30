@@ -5,7 +5,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { useSky } from '@/components/charts/hooks';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
+import { MOTION } from '@/lib/generated/design';
 import { compile, compileCard, type Scene, type Timeline, type Track } from '@/lib/guide/stage';
+import { canMove } from '@/lib/motion';
 import { cuesOf, GuideStage, type StageValues } from './GuideStage';
 import styles from './player.module.css';
 
@@ -23,8 +25,9 @@ function frames(track: Track, size: number, total: number, style: (value: number
   return list;
 }
 
+/** 不走 lib/motion.ts 的 play()：這裡要能暫停、跳到任何一步。減少動態效果時不會用到，見 GuidePlayer。 */
 function animate(svg: SVGSVGElement, timeline: Timeline): Animation[] {
-  const ease = getComputedStyle(svg).getPropertyValue('--ease').trim() || 'ease-out', { total } = timeline, out: Animation[] = [];
+  const { ease } = MOTION, { total } = timeline, out: Animation[] = [];
   const run = (el: Element, keys: Keyframe[]) => { const animation = el.animate(keys, { duration: total, fill: 'both' }); animation.pause(); out.push(animation); };
   cuesOf(timeline).forEach((cue, i) => {
     const el = svg.querySelector(`[data-cue="${i}"]`);
@@ -61,7 +64,7 @@ function Playing({ timeline, steps, auto, sky }: { timeline: Timeline; steps: re
   const svg = useRef<SVGSVGElement>(null), frame = useRef<HTMLDivElement>(null), list = useRef<HTMLOListElement>(null);
   const all = useRef<Animation[]>([]), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** 是使用者想播，還是只是暫時看不到。 */
-  const wants = useRef(auto);
+  const wants = useRef(auto), visible = useRef(false);
   const [state, setState] = useState<State>(auto ? 'playing' : 'paused'), [step, setStep] = useState(0);
 
   const now = () => Number(all.current[0]?.currentTime ?? 0);
@@ -76,8 +79,15 @@ function Playing({ timeline, steps, auto, sky }: { timeline: Timeline; steps: re
   const halt = useCallback(() => { clearTimeout(timer.current); for (const a of all.current) a.pause(); }, []);
   const run = useCallback(() => { for (const a of all.current) a.play(); follow(); }, [follow]);
   const seek = useCallback((t: number) => { for (const a of all.current) a.currentTime = t; }, []);
-  const start = (t: number) => { seek(t); wants.current = true; setState('playing'); run(); };
-  const toggle = () => { if (state === 'ended') start(0); else if (state === 'playing') { wants.current = false; halt(); setState('paused'); } else { wants.current = true; setState('playing'); run(); } };
+  /** 使用者按了播放。字放大時圖可能在畫面外面，先捲回來；還看不到時不播，捲到了由下面的觀察器接著播。 */
+  const play = () => {
+    wants.current = true;
+    setState('playing');
+    if (visible.current) run(); else halt();
+    frame.current?.scrollIntoView({ block: 'nearest', behavior: canMove() ? 'smooth' : 'instant' });
+  };
+  const start = (t: number) => { seek(t); setStep(Math.max(0, timeline.steps.findLastIndex((s) => s.start <= t + 1))); play(); };
+  const toggle = () => { if (state === 'ended') start(0); else if (state === 'playing') { wants.current = false; halt(); setState('paused'); } else play(); };
 
   useLayoutEffect(() => {
     if (!svg.current) return;
@@ -93,9 +103,8 @@ function Playing({ timeline, steps, auto, sky }: { timeline: Timeline; steps: re
   }, [timeline]);
 
   useEffect(() => {
-    let visible = false;
-    const sync = () => { if (!wants.current) return; if (visible && !document.hidden) run(); else halt(); };
-    const watch = new IntersectionObserver(([entry]) => { visible = entry.intersectionRatio >= 0.35; sync(); }, { threshold: [0, 0.35] });
+    const sync = () => { if (!wants.current) return; if (visible.current && !document.hidden) run(); else halt(); };
+    const watch = new IntersectionObserver(([entry]) => { visible.current = entry.intersectionRatio >= 0.35; sync(); }, { threshold: [0, 0.35] });
     watch.observe(frame.current!);
     document.addEventListener('visibilitychange', sync);
     return () => { watch.disconnect(); document.removeEventListener('visibilitychange', sync); halt(); };
@@ -105,7 +114,7 @@ function Playing({ timeline, steps, auto, sky }: { timeline: Timeline; steps: re
   return (
     <div className={styles.player} data-guide={state}><div className={styles.layout}>
       <div>
-        <div ref={frame}><GuideStage ref={svg} timeline={timeline} sky={sky} /></div>
+        <div ref={frame} className={styles.frame}><GuideStage ref={svg} timeline={timeline} sky={sky} /></div>
         {/* 控制放在圖外面，才不會蓋住示範的按鈕。文字跟著狀態換，不用 aria-pressed。 */}
         <div className={styles.controls}>
           <Button type="button" variant="secondary" size="sm" onClick={toggle}><Icon aria-hidden />{say(words)}</Button>

@@ -9,6 +9,7 @@ import { ErrorState, LoadErrorState } from '@/components/ui/AsyncState';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Presence } from '@/components/ui/Presence';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { getActiveLedgerId, notifyDataChanged } from '@/lib/clientApi';
@@ -150,7 +151,7 @@ export default function AccountsClient() {
           </div>
         </>
       )}
-      {openId && list && (
+      <Presence>{openId && list && (
         <AccountPanel
           id={openId} desktop={desktop} onClose={closePanel} dialogs={dialogs}
           footer={current && canWrite && (
@@ -168,7 +169,7 @@ export default function AccountsClient() {
             />
           ) : <ErrorState className="px-0" title={t('ui.accounts.detail.missing')} hint={t('ui.accounts.detail.missingHint')} />}
         </AccountPanel>
-      )}
+      )}</Presence>
       {!(openId && list) && dialogs}
     </div>
   );

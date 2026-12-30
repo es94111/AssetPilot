@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
+import { crossfade } from '@/lib/motion';
 import { darkFrameColor, frameColorId, lightFrameColor } from '@/lib/themeScript';
 
 export type Theme = 'light' | 'dark' | 'system';
@@ -20,9 +21,8 @@ export function useTheme() {
     setThemeState((localStorage.getItem('theme') as Theme) || 'system');
   }, []);
 
+  // 第一次的顏色由 <head> 的腳本處理，換的時候由 setTheme 處理，這裡只跟著系統變。
   useEffect(() => {
-    if (!theme) return;
-    applyTheme(theme);
     if (theme !== 'system') return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const handler = () => applyTheme('system');
@@ -32,8 +32,9 @@ export function useTheme() {
 
   const setTheme = useCallback((t: Theme) => {
     localStorage.setItem('theme', t);
-    setThemeState(t);
-  }, []);
+    setThemeState(t); // 選項馬上打勾，不等動畫
+    crossfade(() => applyTheme(t));
+  }, [applyTheme]);
 
   return { theme: theme || 'system', setTheme };
 }

@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useRef, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { IconButton } from '@/components/ui/button';
+import { usePresence } from '@/components/ui/Presence';
 import { isInsideToast } from '@/components/ui/Toast';
 import { useBackToClose } from '@/components/ui/useBackToClose';
 import { cn } from '@/lib/utils';
@@ -40,11 +41,12 @@ export function Sheet({
   const { t } = useT();
   const popup = useRef<HTMLDivElement>(null);
   const wide = useSyncExternalStore(onWidthChange, () => window.matchMedia(WIDE).matches, () => false);
-  useBackToClose(open, () => onOpenChange(false));
+  const presence = usePresence(open);
+  useBackToClose(presence.open, () => onOpenChange(false));
 
   return (
     <Drawer.Root
-      open={open}
+      {...presence}
       swipeDirection={wide ? 'right' : 'down'}
       onOpenChange={(next, details) => {
         // 按通知上的「復原」不算點到外面。

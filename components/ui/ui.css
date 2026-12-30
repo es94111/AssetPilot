@@ -197,6 +197,10 @@
     .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: translateX(100%); }
   }
 
+  /* 電腦版停在右邊的明細：清單馬上讓出位置，面板只滑最後一小段。 */
+  :is(.tx-panel, .acct-panel) { animation: ui-panel-in var(--m-expand) var(--ease); }
+  :is(.tx-panel, .acct-panel)[data-closing] { animation: ui-panel-out var(--m-exit) var(--ease) forwards; }
+
   .ui-dialog { transition: transform var(--m-dialog) var(--ease), opacity var(--m-dialog) var(--ease); }
   .ui-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: scale(0.97); }
   .ui-dialog[data-ending-style] { transition-duration: var(--m-exit); }
@@ -245,6 +249,8 @@
   }
 }
 
+@keyframes ui-panel-in { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes ui-panel-out { to { opacity: 0; transform: translateX(1.5rem); } }
 @keyframes ui-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(0.375rem); } }

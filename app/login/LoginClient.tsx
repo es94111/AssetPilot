@@ -20,6 +20,7 @@ import { notifyOfflineQueueLogout, setOfflineQueueUser } from "@/lib/clientOffli
 import { GOOGLE_SCRIPT, requestGoogleCode } from "@/lib/googleCodeClient";
 import { appleCallbackProblem, appleProblem, googleProblem, PASSKEY_TIMEOUT, passkeyBlocker, passkeyProblem, readReply, type LoginProblem } from "@/lib/loginProblem";
 import { safeOAuthReturnTo } from "@/lib/loginReturn";
+import { arrive } from "@/lib/motion";
 
 const returnTo = () => safeOAuthReturnTo(new URLSearchParams(window.location.search).get("returnTo"));
 
@@ -48,8 +49,7 @@ export default function LoginClient() {
   function enterApp() {
     // 其他分頁可能還綁著前一位使用者，先通知停用，再由新頁面確認身分後重新綁定。
     notifyOfflineQueueLogout();
-    router.push(returnTo() || "/dashboard");
-    router.refresh();
+    arrive(() => { router.push(returnTo() || "/dashboard"); router.refresh(); });
   }
 
   // 站內轉到登入頁時不會重新載入網頁，前一位使用者的離線佇列仍綁在記憶體裡。

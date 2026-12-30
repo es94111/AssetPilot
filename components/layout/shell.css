@@ -124,7 +124,7 @@
   cursor: pointer;
 }
 .shell-menu, .search-field { --tap: 48px; }
-.shell-icon { position: relative; width: var(--tap); color: var(--text2); transition: background-color var(--m-press); }
+.shell-icon { position: relative; width: var(--tap); color: var(--text2); transition: background-color var(--m-press), color var(--m-expand); }
 .shell-icon:hover, .shell-icon[data-popup-open] { background: color-mix(in srgb, currentColor 9%, transparent); }
 .shell-icon[aria-pressed="true"] { color: var(--accent-text); }
 .shell-count {
@@ -265,10 +265,9 @@
   border-radius: 3px 3px 0 0;
   background: var(--accent);
   opacity: 0;
-  transform: scaleX(.65);
-  transition: opacity var(--m-press), transform var(--m-toggle) var(--ease);
+  transform-origin: 0 50%; /* 換分頁時由 SectionTabs 從上一個分頁滑過來 */
 }
-.section-tabs a[aria-current]::after { opacity: 1; transform: none; }
+.section-tabs a[aria-current]::after { opacity: 1; }
 
 /* ── 側欄（手機不顯示） ── */
 
@@ -663,7 +662,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell-bar, .shell-menu, .dock-add, .section-tabs a::after { transition: none; }
+  .shell-bar, .shell-menu, .dock-add { transition: none; }
   .shell-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
   /* globals.css 會讓每個屬性都有 0.01ms 的轉場，量寬度時會讀到舊值，月份就會停在第二行回不來。 */
   .page-head-row, .page-head-row > *, .shell-tools, .shell-find { transition: none; }

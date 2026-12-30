@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/Card';
 import { Money } from '@/components/ui/Money';
 import { Segmented } from '@/components/ui/Segmented';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
+import { useSlide } from '@/lib/motion';
 import { getCalendarRange, listCalendarDates, shiftCalendarAnchor } from '@/lib/calendarDates';
 import { useLedgerToday } from '../accounts/useLedgerToday';
 import { Stale } from '../home/Notices';
@@ -45,6 +46,7 @@ function CalendarView({ today, timezone }: { today: string; timezone: string }) 
   const days = useMemo(() => buildDays(weeksWith(listCalendarDates(data?.range ?? getCalendarRange(anchor, view) ?? { from: anchor, to: anchor }), inside), data, inside), [anchor, data, inside, view]);
   const totals = useMemo(() => (data ? summarize(days.filter(({ date }) => inside(date)), today) : null), [data, days, inside, today]);
   const selected = days.find(({ date }) => date === day);
+  const grid = useSlide<HTMLDivElement>(view === 'month' ? anchor.slice(0, 7) : anchor);
 
   const move = (direction: -1 | 1) => {
     const next = shiftCalendarAnchor(anchor, view, direction);
@@ -73,9 +75,11 @@ function CalendarView({ today, timezone }: { today: string; timezone: string }) 
             {totals ? <Say totals={totals} name={current ? name : view === 'month' ? t('ui.reports.when.month', { month }) : title} future={days.filter(({ date }) => inside(date))[0].date > today} /> : <Skeleton className="inline-block w-64 max-w-full align-middle" />}
           </div>
           <div className="cal-layout" aria-busy={!data || undefined}>
-            <Card className="cal-card">
-              <Grid days={days} view={view} today={today} selected={day} inside={inside} onSelect={(date) => go({ day: date })} />
-              <Legend days={days} />
+            <Card className="cal-card overflow-x-clip">
+              <div ref={grid}>
+                <Grid days={days} view={view} today={today} selected={day} inside={inside} onSelect={(date) => go({ day: date })} />
+                <Legend days={days} />
+              </div>
             </Card>
             <DayPanel key={day} date={day} day={selected} today={today} loading={!data} />
           </div>

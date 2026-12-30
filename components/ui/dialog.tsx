@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { usePresence } from "@/components/ui/Presence"
 import { isInsideToast } from "@/components/ui/Toast"
 import { useT } from "@/components/i18n/I18nProvider"
 import { XIcon } from "lucide-react"
@@ -19,7 +20,8 @@ type DialogRootProps = {
 }
 
 /** 需要馬上回答的小視窗：確認刪除、短表單。看明細或長表單用 <Sheet>。 */
-function Dialog({ onOpenChange, ...props }: DialogRootProps) {
+function Dialog({ onOpenChange, open, ...props }: DialogRootProps) {
+  const presence = usePresence(open)
   return (
     <DialogPrimitive.Root
       data-slot="dialog"
@@ -28,6 +30,7 @@ function Dialog({ onOpenChange, ...props }: DialogRootProps) {
         if (!open && isInsideToast(details.event.target)) details.cancel()
         else onOpenChange?.(open)
       }}
+      {...(open === undefined ? null : presence)}
       {...props}
     />
   )

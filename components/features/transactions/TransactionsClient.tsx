@@ -7,6 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import PageHeader from '@/components/layout/PageHeader';
 import { useShell } from '@/components/layout/ShellContext';
 import { Button } from '@/components/ui/button';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import { todayInUserTz } from '@/lib/userTime';
 import TransactionForm from './form/LazyTransactionForm';
@@ -131,7 +132,7 @@ export default function TransactionsClient() {
           onSelectAll={selection.selectAll} isCurrent={selection.isCurrent} onDrop={selection.drop} onClear={clearSelection}
         />
       )}
-      {openId && (
+      <Presence>{openId && (
         <DetailPanel
           id={openId} row={openRow} meta={meta} nameOf={nameOf} today={today} canWrite={canWrite} desktop={desktop}
           onClose={() => { close(); if (desktop) focusRow(openId); }} onPrevious={step(-1)} onNext={step(1)} onOpen={open}
@@ -144,8 +145,8 @@ export default function TransactionsClient() {
             onClose={() => setForm((current) => ({ ...current, open: false }))} onDeleted={() => { if (form.transaction) deleted(form.transaction); }}
           />
         </DetailPanel>
-      )}
-      {help && <ShortcutHelp onClose={() => setHelp(false)} />}
+      )}</Presence>
+      <Presence>{help && <ShortcutHelp onClose={() => setHelp(false)} />}</Presence>
     </div>
   );
 }

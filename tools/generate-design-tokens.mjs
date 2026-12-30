@@ -121,6 +121,9 @@ ${['night', 'dusk', 'day', 'dawn'].map((name) => `  if (hour >= ${tokens.sky.hou
   return 'night';
 }
 
+/** 動畫的毫秒數與曲線。不要從 CSS 變數讀：正式版的 CSS 會把 150ms 縮成 .15s。 */
+export const MOTION = { ${Object.entries(tokens.motion).filter(([name]) => name !== 'ease').map(([name, value]) => `${name}: ${value}`).join(', ')}, ease: 'cubic-bezier(${tokens.motion.ease.join(', ')})' } as const;
+
 export const CATEGORY_COLORS = [${CATEGORIES.map((name) => `'var(--${name})'`).join(', ')}] as const;
 `;
 

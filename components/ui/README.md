@@ -105,11 +105,34 @@
 
 `<Dialog>`：需要馬上回答的小視窗。按鈕寫動作的名稱（「刪除」），不要寫「確定」。
 
+`<Presence>`：「有才顯示」的面板和對話框都包在裡面，關閉時才會播完離場再拿掉。漏了包，`tests/lib/presence.test.ts` 會擋下來。關閉的那 150 毫秒按到什麼都不算。點另一列會在原地換內容的明細加 `swap`。不是用 `<Sheet>` 做的面板，最外層放 `{...useLeaving()}`。
+
+```tsx
+<Presence>{asking && <DeleteDialog item={asking} onClose={() => setAsking(null)} />}</Presence>
+```
+
 `useToast()`：操作結果。成功 5 秒、有按鈕 8 秒、錯誤留到關閉。外框的 `--shell-bottom` 會讓通知停在底部導覽上面。
 
 ```tsx
 const show = useToast();
 show('已刪除「午餐」', 'success', { action: { label: '復原', onClick: restore } });
+```
+
+## 動態
+
+只在使用者做了事、或同一個東西換了內容時動，第一次出現不動。能用 CSS 就用 CSS，時間用 `var(--m-…)`；要用 `element.animate()` 時走 `lib/motion.ts`，會自己處理「減少動態效果」。
+
+`<ListMotion version scope>`：清單多一筆、少一筆、換順序時，其他列滑過去，剛記的那一列亮一下。`version` 是內容的第幾版，`scope` 是現在看的是哪一份（月份、篩選），換一份時不動。列加 `data-move={id}` 和 `data-version`。
+
+`<Live value of>`：會跟著記帳變動的重要數字，變了就亮一下。金額不滾動，中間的數字都是假的。隱藏金額時不亮。
+
+`<Collapse open>`：清單裡按一列才展開的內容，按鈕自己寫 `aria-expanded`。有標題、自成一塊的用 `<Disclosure>`。
+
+```tsx
+<ListMotion version={list.revision} scope={month}>
+  {rows.map((row) => <Row key={row.id} data-move={row.id} data-version={row.updatedAt} … />)}
+</ListMotion>
+<Live value={total} of={month}><Money value={total} symbol /></Live>
 ```
 
 ## 高對比模式

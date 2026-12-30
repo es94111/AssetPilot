@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { useHomeData } from '@/components/features/home/useHomeData';
 import { useT } from '@/components/i18n/I18nProvider';
 import { TextareaField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import type { SectionProps } from '../AdminClient';
 import { API, type Login, type Settings } from '../data';
 import { Check, ConfirmDialog, Failure, Loaded, Note, Panel, SaveBar, Values } from '../parts';
@@ -91,13 +92,13 @@ function Addresses({ canWrite }: { canWrite: boolean }) {
           </form>
         ))}
       </Loaded>
-      {asking && (
+      <Presence>{asking && (
         <ConfirmDialog
           title={t('ui.admin.signup.lockTitle')} description={t('ui.admin.signup.lockHint')} subject={<Lines items={list} empty="" />}
           effects={[t('ui.admin.signup.lockAll'), t(mine ? 'ui.admin.signup.lockYou' : 'ui.admin.signup.lockUnknown', { ip: mine?.ipAddress ?? '' }), t('ui.admin.signup.lockFix')]}
           action={t('ui.admin.signup.lockGo')} busy={busy} failure={failure} onClose={() => setAsking(false)} onConfirm={() => void save().then((ok) => { if (ok) setAsking(false); })}
         />
-      )}
+      )}</Presence>
     </Panel>
   );
 }

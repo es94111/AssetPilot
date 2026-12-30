@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
 import { ErrorState } from '@/components/ui/AsyncState';
 import { Button, IconButton } from '@/components/ui/button';
 import { Money } from '@/components/ui/Money';
+import { useLeaving } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -191,10 +192,11 @@ export function InvoicePanel({ id, desktop, today, position, onChanged, onDecide
     </>
   ) : covered ? undefined : !skipped ? skipButton : <Button type="button" variant="outline" loading={busy === 'ignore'} disabled={!!busy && busy !== 'ignore'} onClick={() => void ignore(false)}><Undo2 strokeWidth={1.75} aria-hidden="true" />{t('ui.invoices.skip.back')}</Button>;
 
+  const leaving = useLeaving();
   const title = t(deciding ? 'ui.invoices.panel.decide' : 'ui.invoices.panel.title');
   if (!desktop) return <Sheet open onOpenChange={(open) => { if (!open) onClose(); }} title={title} footer={footer} className="tx-sheet">{body}</Sheet>;
   return (
-    <aside ref={panel} id="invoice-detail" className="tx-panel" aria-label={title} tabIndex={-1}>
+    <aside ref={panel} {...leaving} id="invoice-detail" className="tx-panel" aria-label={title} tabIndex={-1}>
       <header><h2>{title}</h2><IconButton label={t('features.invoices.closeDetail')} icon={<X strokeWidth={1.75} />} onClick={onClose} /></header>
       <div className="tx-panel-body">{body}</div>
       {footer && <footer>{footer}</footer>}

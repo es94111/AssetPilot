@@ -6,6 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Relogin, StepUpError } from '@/components/features/settings/Reauth';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
+import { Presence } from '@/components/ui/Presence';
 import { BACKUP_ARCHIVE_PREFIX } from '@/lib/backupPassphrase';
 import { mustSignInAgain, ReauthNeeded } from '@/lib/reauthClient';
 import { Note } from '../Note';
@@ -67,8 +68,8 @@ export function DatabasePanel() {
         </li>
       </ul>
       {outcome && <Note tone={outcome.tone} title={outcome.title} role={outcome.tone === 'good' ? 'status' : 'alert'} action={outcome.login && <Relogin variant="outline" returnTo={RETURN_TO} />}>{outcome.text}</Note>}
-      {asking === 'download' && <PassphraseDialog kind="download" onClose={() => setAsking(null)} onDone={(text) => { setAsking(null); setOutcome({ tone: 'good', text }); }} />}
-      {asking && asking !== 'download' && <RestoreDialog {...asking} onClose={() => setAsking(null)} onBackupFirst={() => setAsking('download')} onDone={(next) => { setAsking(null); setOutcome(next); }} />}
+      <Presence>{asking === 'download' && <PassphraseDialog kind="download" onClose={() => setAsking(null)} onDone={(text) => { setAsking(null); setOutcome({ tone: 'good', text }); }} />}</Presence>
+      <Presence>{asking && asking !== 'download' && <RestoreDialog {...asking} onClose={() => setAsking(null)} onBackupFirst={() => setAsking('download')} onDone={(next) => { setAsking(null); setOutcome(next); }} />}</Presence>
     </Card>
   );
 }

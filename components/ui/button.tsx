@@ -49,7 +49,7 @@ const buttonVariants = (options?: Parameters<typeof variants>[0]) => cn(variants
 type ButtonProps = React.ComponentPropsWithoutRef<"button"> & VariantProps<typeof variants> & {
   /** 送出中：顯示轉圈並擋住重複按，寬度與焦點都不變。 */
   loading?: boolean
-  /** 做好了：轉圈換成勾。視窗正在關、或連續記帳時看得到一下，文字不變。 */
+  /** 做好了：轉圈換成勾。視窗正在關、或連續記帳時看得到一下，文字不變。又在送出時先轉圈。 */
   done?: boolean
 }
 
@@ -77,7 +77,7 @@ function Button({
         <>
           {/* 文字變透明而不是藏起來：寬度不變，報讀軟體也還讀得到按鈕的名稱。 */}
           <span className="contents text-transparent">{children}</span>
-          {done ? <Check aria-hidden="true" className="ui-done absolute size-5" /> : <LoaderCircle aria-hidden="true" className="absolute size-5 animate-spin" />}
+          {loading ? <LoaderCircle aria-hidden="true" className="absolute size-5 animate-spin" /> : <Check aria-hidden="true" className="ui-done absolute size-5" />}
         </>
       ) : children}
     </ButtonPrimitive>

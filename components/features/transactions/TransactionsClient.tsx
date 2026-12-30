@@ -132,7 +132,7 @@ export default function TransactionsClient() {
           onSelectAll={selection.selectAll} isCurrent={selection.isCurrent} onDrop={selection.drop} onClear={clearSelection}
         />
       )}
-      <Presence>{openId && (
+      <Presence swap>{openId && (
         <DetailPanel
           id={openId} row={openRow} meta={meta} nameOf={nameOf} today={today} canWrite={canWrite} desktop={desktop}
           onClose={() => { close(); if (desktop) focusRow(openId); }} onPrevious={step(-1)} onNext={step(1)} onOpen={open}

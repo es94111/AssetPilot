@@ -5,6 +5,7 @@ import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Presence } from '@/components/ui/Presence';
 import { useBackToClose } from '@/components/ui/useBackToClose';
 import type { AmountHandle } from './AmountInput';
 import { EditConflict } from './EditConflict';
@@ -81,7 +82,7 @@ export default function TransactionForm({ open, mode, initial, onClose, onSaved,
     <Dialog open={shown} onOpenChange={(next) => { if (!next) close.current(); }}>
       <DialogContent
         showCloseButton={wide}
-        className={wide ? 'max-w-[calc(100%-2rem)] p-6 sm:max-w-[35rem]' : 'txf-screen top-0 left-0 block max-h-none max-w-none translate-x-0 translate-y-0 rounded-none border-0 p-0 sm:max-w-none dark:border-0'}
+        className={wide ? 'max-w-[calc(100%-2rem)] p-6 sm:max-w-[35rem]' : 'txf-screen ui-rise top-0 left-0 block max-h-none max-w-none translate-x-0 translate-y-0 rounded-none border-0 p-0 sm:max-w-none dark:border-0'}
         initialFocus={() => { amount.current?.focus(); return false; }}
         finalFocus={() => {
           const from = origin.current;
@@ -184,8 +185,8 @@ function FormBody({ mode, initial, wide, amountBox, asking, setAsking, closeRef,
         </fieldset>
       </form>
       <p role="status" className="sr-only">{saving && t('common.saving')}</p>
-      {conflict && <EditConflict form={form} latest={conflict} onLatest={() => onLatest(conflict)} onMine={save.overwrite} onClose={save.dismissConflict} />}
-      {deleting && <EditDelete form={form} tx={initial?.transaction} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); onDeleted(); }} />}
+      <Presence>{conflict && <EditConflict form={form} latest={conflict} onLatest={() => onLatest(conflict)} onMine={save.overwrite} onClose={save.dismissConflict} />}</Presence>
+      <Presence>{deleting && <EditDelete form={form} tx={initial?.transaction} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); onDeleted(); }} />}</Presence>
       <Dialog open={asking} onOpenChange={setAsking}>
         <DialogContent showCloseButton={false}>
           <DialogHeader><DialogTitle>{t('ui.add.discardTitle')}</DialogTitle></DialogHeader>

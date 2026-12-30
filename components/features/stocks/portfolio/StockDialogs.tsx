@@ -27,13 +27,12 @@ export type Doing =
   | { kind: 'remove'; stock: Holding; item: RecordItem };
 
 export function StockDialogs({ doing, stocks, source, api, onChange, onOpen, onStockDeleted }: {
-  doing: Doing | null; stocks: readonly Holding[]; source: Records; api: LedgerApi;
+  doing: Doing; stocks: readonly Holding[]; source: Records; api: LedgerApi;
   onChange: (doing: Doing | null) => void;
   /** 記好之後切到那一檔。 */
   onOpen: (id: string) => void; onStockDeleted: () => void;
 }) {
   const { t } = useT();
-  if (!doing) return null;
   const close = () => onChange(null);
   if (doing.kind === 'add') return <AddStockForm onClose={close} onSaved={onOpen} />;
   if (doing.kind === 'buy' || doing.kind === 'sell') return <TradeForm stocks={stocks} stockId={doing.stock?.id} type={doing.kind} onClose={close} onSaved={doing.stock ? undefined : onOpen} />;

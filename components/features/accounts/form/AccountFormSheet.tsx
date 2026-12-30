@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { currencyName } from '@/lib/currencyName';
 import { KIND_IDS, type Account, type Rates } from '../model';
@@ -93,7 +94,7 @@ export function AccountForm({ account, accounts, rates, onClose, onSaved }: { ac
         {form.unsure && <p role="alert" className="acct-note is-warn">{t(form.saving ? 'ui.accounts.save.checking' : 'ui.accounts.save.unsure')}</p>}
         {error?.field === 'form' && !form.unsure && <p role="alert" className="acct-error">{error.text}</p>}
       </form>
-      {form.conflict && base && <AccountConflict latest={form.conflict} mine={values} accounts={accounts} onLatest={form.useLatest} onMine={form.useMine} onClose={form.dismissConflict} />}
+      <Presence>{form.conflict && base && <AccountConflict latest={form.conflict} mine={values} accounts={accounts} onLatest={form.useLatest} onMine={form.useMine} onClose={form.dismissConflict} />}</Presence>
     </Sheet>
   );
 }

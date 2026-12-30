@@ -8,6 +8,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { DateHeader } from '@/components/ui/DateHeader';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import { apiPost, notifyDataChanged } from '@/lib/clientApi';
 import { CategoryList, MenuItem, MenuPopup } from './FilterMenu';
@@ -76,9 +77,9 @@ export default function DetailBody({ tx, meta, nameOf, today, canWrite, onEdit, 
       {personal && tx.type === 'expense' && !tx.isFxFee && <InvoiceReceipt key={tx.linkedInvoice?.id ?? ''} tx={tx} categories={meta?.categories ?? []} canWrite={canWrite} />}
       {!transfer && <PhotoStrip tx={tx} canWrite={canWrite} />}
 
-      {dialog === 'repayment' && <RepaymentDialog id={tx.repaymentSummaryId!} onClose={() => setDialog(null)} />}
-      {dialog === 'created' && <RestoreCreatedDialog id={tx.id} title={names.title} onClose={() => setDialog(null)} />}
-      {dialog === 'note' && <RestoreNoteDialog id={tx.id} onClose={() => setDialog(null)} />}
+      <Presence>{dialog === 'repayment' && <RepaymentDialog id={tx.repaymentSummaryId!} onClose={() => setDialog(null)} />}</Presence>
+      <Presence>{dialog === 'created' && <RestoreCreatedDialog id={tx.id} title={names.title} onClose={() => setDialog(null)} />}</Presence>
+      <Presence>{dialog === 'note' && <RestoreNoteDialog id={tx.id} onClose={() => setDialog(null)} />}</Presence>
     </div>
   );
 }

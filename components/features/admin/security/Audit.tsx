@@ -8,6 +8,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { errorText, isNetworkError, isUncertain } from '@/lib/clientApi';
@@ -131,7 +132,7 @@ function AuditList({ canWrite, version }: { canWrite: boolean; version: number }
           )}
         </Loaded>
       </div>
-      {opened && (
+      <Presence>{opened && (
         <Sheet open onOpenChange={(open) => { if (!open) setOpened(null); }} title={words.action(opened)} description={exact(opened.timestamp)}>
           <Values items={[
             { label: t('ui.admin.audit.who'), value: words.who(opened), note: words.role(opened) }, { label: t('ui.admin.logins.result'), value: words.result(opened) },
@@ -139,7 +140,7 @@ function AuditList({ canWrite, version }: { canWrite: boolean; version: number }
             { label: t('ui.admin.logins.agent'), value: <span className="type-sub">{opened.user_agent || '—'}</span> },
           ]} />
         </Sheet>
-      )}
+      )}</Presence>
     </Card>
     </div>
   );
@@ -198,12 +199,12 @@ function Retention({ canWrite, onPurged }: { canWrite: boolean; onPurged: () => 
                 </li>
               </ul>
               {done && <Note tone="good" role="status">{done}</Note>}
-              {asking && (
+              <Presence>{asking && (
                 <ConfirmDialog
                   title={t('ui.admin.audit.purgeAsk')} description={t('ui.plan.noUndo')} effects={[t('ui.admin.audit.purgeWhat', { days: asking }), t('ui.admin.audit.purgeSafe'), t('ui.admin.audit.purgeTrace')]}
                   action={t('ui.admin.audit.purge')} busy={!!busy} failure={failure?.name === 'purge' ? failure.text : null} onClose={() => setAsking('')} onConfirm={purge}
                 />
-              )}
+              )}</Presence>
             </>
           );
         }}

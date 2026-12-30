@@ -8,6 +8,7 @@ import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Presence } from '@/components/ui/Presence';
 import { useApiData } from '@/hooks/useApiData';
 import { apiGet } from '@/lib/clientApi';
 import type { InvoiceBindingStatus, InvoiceDetail } from '@/types/api';
@@ -139,14 +140,14 @@ function PersonalInvoices() {
           )}
         </>
       )}
-      {openId && (
+      <Presence swap>{openId && (
         <InvoicePanel
           id={openId} desktop={desktop} today={today}
           position={inTodo ? { at: todo.findIndex((invoice) => invoice.id === openId) + 1, of: todo.length } : null}
           onChanged={changed} onDecided={advance} onClose={close}
         />
-      )}
-      {settingsOpen && <ConnectionSheet key={settings.data ? 'ready' : 'waiting'} settings={settings.data} error={settings.error} onSaved={settings.reload} onClose={() => setSettingsOpen(false)} />}
+      )}</Presence>
+      <Presence>{settingsOpen && <ConnectionSheet key={settings.data ? 'ready' : 'waiting'} settings={settings.data} error={settings.error} onSaved={settings.reload} onClose={() => setSettingsOpen(false)} />}</Presence>
     </>
   );
 }

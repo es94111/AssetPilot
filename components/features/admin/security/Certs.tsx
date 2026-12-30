@@ -6,6 +6,7 @@ import { useHomeData } from '@/components/features/home/useHomeData';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { TextareaField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import type { SectionProps } from '../AdminClient';
 import { send, useAction } from '../api';
 import { API, type Cert, type Certs } from '../data';
@@ -70,13 +71,13 @@ export function CertsSection({ canWrite }: SectionProps) {
           )}
         </Loaded>
       </Panel>
-      {asking && (
+      <Presence>{asking && (
         <ConfirmDialog
           title={t(`ui.admin.certs.ask.${asking}`)} description={t(asking === 'key' ? 'ui.admin.certs.noKeyBack' : 'ui.admin.certs.canPaste')} effects={[t(`ui.admin.certs.effect.${asking}`), t('ui.admin.certs.others'), t('ui.admin.certs.restart')]}
           word={asking === 'key' ? t('ui.admin.certs.word') : undefined} action={t(`ui.admin.certs.${asking === 'ca' ? 'removeCa' : asking === 'key' ? 'removeKey' : 'removeCert'}`)}
           busy={!!busy} failure={failure?.text} onClose={() => setAsking(null)} onConfirm={remove}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

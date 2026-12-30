@@ -554,7 +554,11 @@
   overflow: hidden;
   border-radius: 0;
   translate: none;
+  transition: opacity var(--m-press);
 }
+/* 搜尋一天會開很多次，只淡入。用鍵盤打開的馬上出現，不等動畫。 */
+[data-slot="dialog-content"].shell-search:is([data-starting-style], [data-ending-style]) { transform: none; }
+[data-slot="dialog-content"].shell-search[data-instant], .ui-scrim:has(~ [data-instant]) { transition: none; }
 .search-field { display: flex; flex: none; align-items: center; gap: 12px; min-height: 3.5rem; padding-inline: 16px 8px; border-bottom: 1px solid var(--line); }
 .search-field > svg { flex: none; color: var(--text2); }
 .search-field input { flex: 1; min-width: 0; height: 3.5rem; border: 0; background: transparent !important; color: var(--text); font: var(--t-row); outline: none; }
@@ -615,6 +619,7 @@
     max-height: calc(100dvh - 92px);
     padding: 20px 20px 8px;
     border-radius: var(--r-card);
+    transform-origin: 100% 0; /* 從鈴鐺的方向出來 */
   }
 }
 

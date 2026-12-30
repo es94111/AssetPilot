@@ -47,6 +47,9 @@ export function useRouteMotion(pathname: string) {
   useLayoutEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
+    // 離開首頁時留下的天空只給這一次用。這次不播也要清掉，不然會蓋到之後才打開的頁面上。
+    const sky = backdrop?.isConnected ? null : backdrop;
+    if (sky) backdrop = null;
     const column = main.current?.closest<HTMLElement>('.shell-col');
     if (!main.current || !column || !movesByHand()) return;
 
@@ -54,9 +57,7 @@ export function useRouteMotion(pathname: string) {
     running.push(play(main.current.querySelector('.page-backdrop'), FADE_IN, { id: 'shell-sky', delay: -FRAME }));
 
     // 離開首頁：React 已經把天空拿掉，放回來淡出，才不會從深色一瞬間變成淺色。
-    const sky = backdrop;
-    if (sky && !sky.isConnected) {
-      backdrop = null;
+    if (sky) {
       sky.dataset.sky = column.dataset.sky;
       sky.style.top = `${-scrolled}px`;
       column.append(sky);

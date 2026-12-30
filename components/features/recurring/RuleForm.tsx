@@ -5,6 +5,7 @@ import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Segmented } from '@/components/ui/Segmented';
 import { Sheet } from '@/components/ui/Sheet';
 import { Switch } from '@/components/ui/Switch';
@@ -196,7 +197,7 @@ export function RuleForm({ open, item, suggestion, today, accounts, categories, 
           <Failure text={failure} className="mt-5" />
         </form>
       </Sheet>
-      {now && (
+      <Presence>{now && (
         <ConflictDialog
           rows={[
             row(t('ui.recurring.form.amount'), (from) => say(Number(evaluateAmount(from.amount, currencyDecimals(from.currency)).text) || 0, from.currency), true),
@@ -211,7 +212,7 @@ export function RuleForm({ open, item, suggestion, today, accounts, categories, 
           ]}
           onLatest={takeLatest} onMine={() => void save(edit.accept())} onClose={edit.dismiss}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

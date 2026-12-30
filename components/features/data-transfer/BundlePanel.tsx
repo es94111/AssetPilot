@@ -6,6 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Presence } from '@/components/ui/Presence';
 import { announceTransactionsChanged } from '@/hooks/useTransactionsChanged';
 import { ApiResponseError, errorText, notifyDataChanged, REFERENCE_SCOPE } from '@/lib/clientApi';
 import { downloadBundle } from './bundle';
@@ -70,7 +71,7 @@ export function BundlePanel() {
       {busy && <Note role="status">{t(busy === 'restore' ? 'ui.transfer.bundle.restoring' : 'ui.transfer.bundle.packing')}</Note>}
       {outcome && <Note tone={outcome.good ? 'good' : 'bad'} role={outcome.good ? 'status' : 'alert'}>{outcome.text}</Note>}
       {outcome?.warn && <Note tone="warn" role="status">{outcome.warn}</Note>}
-      {file && (
+      <Presence>{file && (
         <Dialog open onOpenChange={(open) => { if (!open) setFile(null); }}>
           <DialogContent initialFocus={() => document.getElementById('bundle-cancel')}>
             <DialogHeader>
@@ -83,7 +84,7 @@ export function BundlePanel() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      )}
+      )}</Presence>
     </Card>
   );
 }

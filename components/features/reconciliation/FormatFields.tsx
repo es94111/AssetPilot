@@ -5,6 +5,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import type { useApiData } from '@/hooks/useApiData';
 import { ApiResponseError } from '@/lib/clientApi';
@@ -117,7 +118,7 @@ export function FormatFields({ settings, headers, issue, locked, profiles, profi
           {using && <Button type="button" variant="ghost" onClick={() => setAsking(true)}>{t('ui.reconcile.format.delete')}</Button>}
         </div>
       </div>
-      {asking && using && (
+      <Presence>{asking && using && (
         <Dialog open onOpenChange={(open) => { if (!open && !busy) setAsking(false); }}>
           <DialogContent>
             <DialogHeader>
@@ -130,7 +131,7 @@ export function FormatFields({ settings, headers, issue, locked, profiles, profi
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      )}
+      )}</Presence>
     </fieldset>
   );
 }

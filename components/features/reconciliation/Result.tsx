@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import Disclosure from '@/components/ui/Disclosure';
+import { Presence } from '@/components/ui/Presence';
 import { Loading, Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useApiData } from '@/hooks/useApiData';
@@ -116,9 +117,9 @@ export function Result({ id, ledgerId, canWrite, today, accounts, accountsFailed
           </Disclosure>
         )}
       </div>
-      {adding && (
+      <Presence>{adding && (
         <AddMissing item={adding} currency={currency || statementCurrency(session, accounts)} onCurrency={setCurrency} ledgerId={ledgerId} accountId={session.accountId ?? ''} accounts={accounts} accountsFailed={accountsFailed} onRetryAccounts={onRetryAccounts} categories={categories} onClose={() => setAdding(null)} onAdded={(item, money) => setMark(item.id, 'added', money)} onUndone={(item) => setMark(item.id, null)} />
-      )}
+      )}</Presence>
     </>
   );
 }

@@ -10,6 +10,7 @@ import { Button, buttonVariants, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { Segmented } from '@/components/ui/Segmented';
 import type { FormAccount } from './shared/useFormContext';
 import { useCurrencyLabel } from './shared/Figures';
@@ -133,14 +134,14 @@ export default function StockTxClient() {
             </>
           )}
           {selected.on && <SelectedBar selected={selected} />}
-          {(doing?.kind === 'buy' || doing?.kind === 'sell') && <TradeForm stocks={stocks} stockId={filter.stockId || undefined} type={doing.kind} onClose={() => setDoing(null)} />}
-          {(doing?.kind === 'edit' || doing?.kind === 'remove') && <RecordDialogs doing={doing} stocks={stocks} onChange={setDoing} onDeleted={() => setTimeout(() => list.current?.focus(), 300)} />}
-          {looking && (
+          <Presence>{(doing?.kind === 'buy' || doing?.kind === 'sell') && <TradeForm stocks={stocks} stockId={filter.stockId || undefined} type={doing.kind} onClose={() => setDoing(null)} />}</Presence>
+          <Presence>{(doing?.kind === 'edit' || doing?.kind === 'remove') && <RecordDialogs doing={doing} stocks={stocks} onChange={setDoing} onDeleted={() => setTimeout(() => list.current?.focus(), 300)} />}</Presence>
+          <Presence>{looking && (
             <TradeDetail
               trade={looking} canWrite={canWrite} onClose={() => setDoing(null)} account={accounts.value?.find(({ id }) => id === looking.account_id)?.name}
               profit={sales.value?.find((sale) => sale.transactionId === looking.id)?.realizedPL}
             />
-          )}
+          )}</Presence>
         </>
       )}
     </InvestPage>

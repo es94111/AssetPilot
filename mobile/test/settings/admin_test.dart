@@ -1,4 +1,5 @@
 // 管理後台：先說有沒有事、只送改過的欄位、危險的事先問、沒做完不說做好了。
+import 'package:assetpilot/screens/admin/admin_parts.dart' show ValueList;
 import 'package:assetpilot/screens/admin/backup_section.dart';
 import 'package:assetpilot/screens/admin_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +144,28 @@ void main() {
     expect(lastSettings(), {
       'adminIpAllowlist': ['203.0.113.3'],
     });
+  });
+
+  testWidgets('使用者明細顯示 Apple 帳號的連結狀態', (tester) async {
+    final users = server.admin['users'] as List<Json>;
+    server.admin['users'] = [
+      for (final user in users) {...user, 'appleLinked': user['id'] == 'u2'},
+    ];
+    await open(tester, '使用者與權限');
+    final detail = find.byType(ValueList);
+
+    await press(tester, 'mei@example.com');
+    expect(
+      tester.widget<ValueList>(detail).items,
+      contains(('Apple 帳號', '已連結')),
+    );
+
+    await press(tester, find.byTooltip('關閉'));
+    await press(tester, 'demo@example.com');
+    expect(
+      tester.widget<ValueList>(detail).items,
+      contains(('Apple 帳號', '沒有連結')),
+    );
   });
 
   testWidgets('改角色：提高權限要確認身分，最後一位說得出原因', (tester) async {

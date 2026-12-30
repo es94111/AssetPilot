@@ -18,7 +18,7 @@ import { LoginResponseError, passkeyBlocker, passkeyProblem, readReply, type Log
 
 type Step = "verify" | "register" | "done";
 type Failure = { kind: "expired" | "used" | "cancelled" | "failed" | "unsure" } | { kind: "known"; problem: LoginProblem };
-interface Handled { passkeys: number; tokens: number; connections: number; webhooks: number; pushes: number; google: boolean; admin: boolean }
+interface Handled { passkeys: number; tokens: number; connections: number; webhooks: number; pushes: number; google: boolean; apple: boolean; admin: boolean }
 
 /** 伺服器用這些狀態碼回應時，復原碼一定還沒有用掉。 */
 const EXPIRED = 401, USED = 409;
@@ -114,6 +114,7 @@ export default function RecoveryPage() {
         webhooks: Number(result.disabledWebhooks) || 0,
         pushes: Number(result.removedPushSubscriptions) || 0,
         google: result.unlinkedGoogle === true,
+        apple: result.unlinkedApple === true,
         admin: result.user?.isSuperAdmin === true,
       });
       go("done");
@@ -217,6 +218,7 @@ function Done({ handled, leave }: { handled: Handled; leave: (path: string) => v
     { key: "devices", text: t("ui.entry.recovery.doneDevices") },
     ...(handled.passkeys ? [{ key: "passkeys", text: t("ui.entry.recovery.donePasskeys", { count: handled.passkeys }) }] : []),
     ...(handled.google ? [{ key: "google", text: t("ui.entry.recovery.doneGoogle"), more: t("ui.entry.recovery.doneGoogleHint") }] : []),
+    ...(handled.apple ? [{ key: "apple", text: t("ui.entry.recovery.doneApple"), more: t("ui.entry.recovery.doneAppleHint") }] : []),
     ...(handled.tokens ? [{ key: "tokens", text: t("ui.entry.recovery.doneTokens", { count: handled.tokens }), action: link("/settings/api-integration", t("ui.shell.tabs.api")) }] : []),
     ...(handled.connections ? [{ key: "connections", text: t("ui.entry.recovery.doneConnections", { count: handled.connections }), action: link("/settings/mcp", t("ui.shell.tabs.ai")) }] : []),
     ...(handled.webhooks ? [{ key: "webhooks", text: t("ui.entry.recovery.doneWebhooks", { count: handled.webhooks }), more: t("ui.entry.recovery.doneWebhooksHint"), action: link("/settings/api-integration", t("ui.shell.tabs.api")) }] : []),

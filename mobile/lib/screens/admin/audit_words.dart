@@ -261,6 +261,7 @@ String auditMeta(String code) => switch (code) {
     'uiAdminAuditMetaRevokedAiConnectionCount',
   ),
   'unlinked_google' => trKey('uiAdminAuditMetaUnlinkedGoogle'),
+  'unlinked_apple' => trKey('uiAdminAuditMetaUnlinkedApple'),
   'disabled_webhook_count' => trKey('uiAdminAuditMetaDisabledWebhookCount'),
   'removed_push_subscription_count' => trKey(
     'uiAdminAuditMetaRemovedPushSubscriptionCount',

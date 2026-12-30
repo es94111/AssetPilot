@@ -52,6 +52,15 @@
 | 更換復原碼、刪除帳號 | 規則不變，登入超過五分鐘要再確認身分。只有 Google 的人改請他重新登入，登入後回到原本的畫面，以前會跳出沒有 Passkey 可選的視窗。沒有任何登入方式的人，訊息改請他先新增 Passkey，`reauthRequired` 是 `false`（只有 Go） |
 | 復原碼（兩邊） | 救回帳號時一併撤銷 API Token 與 AI 工具連線、解除 Google 連結、停用 Webhook、刪除推播訂閱，完成後列出處理了哪些。用相同信箱的 Google 帳號登入會自動連回。只依來源 IP 限制次數，知道信箱的人不能擋住別人復原 |
 | 復原與首次設定 | 已經生效時，登入紀錄寫不進去仍回成功。開始復原後才停用的帳號不能完成 |
+
+### iOS 與 Web 的 Apple 登入
+
+Go 恢復 Apple 登入。伺服器具備 Apple 設定時，iOS 和 Web 可按各自的用戶端身分驗證 Apple 授權。新帳號遵守既有註冊政策，已有帳號從登入後的設定頁主動綁定。Web 的授權入口和回呼是 Go 新增的路由。
+
+雙站比對的提供者情境維持 Google 與 Passkey 的既有行為。測試環境未設定 Apple 時，原有 iOS 入口仍回 410，與 Node 參考站相同。已啟用的 Apple 流程由 Go 的本機提供者測試驗證。
+
+Go 的使用者清單與角色異動回應包含 `appleLinked`，供管理員查看 Apple 帳號連結狀態。雙站比對容許這個布林欄位，管理員 API 測試核對資料庫狀態與回應。
+
 | 綁定 Google（兩邊） | 網頁使用正常的 Google 授權視窗。已綁定另一個 Google 帳號時要先解除 |
 | 資料庫離線 | 回 503 並保留登入，不把人登出 |
 | 登出所有裝置 | 先前發出的 App 登入票券一起失效 |
@@ -108,7 +117,7 @@
 | 固定收支入帳 | 帳本正在匯入或還原時，看畫面的請求最多等半秒，寫完之後的請求再補記 |
 | 現在補記 | `POST /api/recurring/process` 不再先自動補記，`generated` 就是這次補了幾筆。v6 驗證登入時會先補好，所以回 0，網頁說成「沒有需要補記的」 |
 | 貸款的說法 | 找不到時說「貸款不存在或無權限」，和畫面上的名稱相同，v6 說「還款計畫」。`code` 與狀態碼不變 |
-| 外部服務清單 | `GET /api/external-apis` 在最後多發票存摺、Firebase Cloud Messaging、APNs、Turnstile、Play Integrity 與 Sentry 六項，原本的九項不變 |
+| 外部服務清單 | `GET /api/external-apis` 在最後增加發票存摺、Firebase Cloud Messaging、APNs、Turnstile、Play Integrity、Sentry 和「使用 Apple 登入」，原本的九項不變 |
 | Google 重新確認身分 | `POST /api/auth/google` 接受 `sameUser`。選到別的帳號時回 409 `other_account`，不登入也不建立帳號。沒有送時和以前相同 |
 | 固定收支的切換（兩邊） | 同時接受 `PATCH` 與 `POST`，已上架的 App 才能使用 |
 | 共用帳本行事曆（兩邊） | 顯示帳本的股利，不是檢視者自己的 |

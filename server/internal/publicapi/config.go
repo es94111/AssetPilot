@@ -11,11 +11,11 @@ import (
 
 type loginConfig struct {
 	config.WebLogin
-	TurnstileEnabled             bool `json:"turnstileEnabled"`
-	TurnstileVerificationEnabled bool `json:"turnstileVerificationEnabled"`
-	// Apple 登入已停用，固定是 null 和 false。欄位保留，舊版 App 才會隱藏按鈕。
-	AppleClientID *string `json:"appleClientId"`
-	AppleEnabled  bool    `json:"appleEnabled"`
+	TurnstileEnabled             bool    `json:"turnstileEnabled"`
+	TurnstileVerificationEnabled bool    `json:"turnstileVerificationEnabled"`
+	AppleClientID                *string `json:"appleClientId"`
+	AppleEnabled                 bool    `json:"appleEnabled"`
+	AppleWebEnabled              bool    `json:"appleWebEnabled,omitzero"`
 	// 密碼註冊已停用，保留 false 讓舊版用戶端不顯示註冊畫面。
 	RegistrationEnabled      bool `json:"registrationEnabled"`
 	OAuthRegistrationEnabled bool `json:"oauthRegistrationEnabled"`
@@ -45,6 +45,11 @@ func (h handlers) config(r *http.Request) (*httpapi.Response, error) {
 		TurnstileVerificationEnabled: h.turnstile.Configured(),
 		PublicRegistration:           settings.PublicRegistration,
 		AllowlistEnabled:             len(settings.AllowedRegistrationEmails) > 0,
+	}
+	apple := config.AppleLogin(h.d.Env)
+	out.AppleEnabled, out.AppleWebEnabled = apple.NativeEnabled(), apple.WebEnabled()
+	if out.AppleEnabled {
+		out.AppleClientID = &apple.NativeID
 	}
 	out.TurnstileEnabled = out.TurnstileSiteKey != nil
 	out.OAuthRegistrationEnabled = users == 0 || out.PublicRegistration || out.AllowlistEnabled

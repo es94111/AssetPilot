@@ -192,6 +192,12 @@ String adminMethodWords(String method) => switch (method) {
 
 /// 登入失敗的原因，沒有對應的說法時寫原本的代號。
 String loginReasonWords(String reason) => switch (reason) {
+  'account_mismatch' => trKey('uiAdminLoginsReasonAccountMismatch'),
+  'apple_duplicate_link' => trKey('uiAdminLoginsReasonAppleDuplicateLink'),
+  'apple_email_unverified' => trKey('uiAdminLoginsReasonAppleEmailUnverified'),
+  'apple_explicit_link_required' => trKey(
+    'uiAdminLoginsReasonAppleExplicitLinkRequired',
+  ),
   'account_disabled' => trKey('uiAdminLoginsReasonAccountDisabled'),
   'credential_not_found' => trKey('uiAdminLoginsReasonCredentialNotFound'),
   'verification_failed' => trKey('uiAdminLoginsReasonVerificationFailed'),

@@ -8,8 +8,11 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     let defaults = UserDefaults.standard
-    if let language = defaults.string(forKey: "assetpilot.appLanguage") {
-      if defaults.stringArray(forKey: "AppleLanguages") == [language] {
+    // 只清除 App 舊版自行寫入的語系設定。
+    if let bundleID = Bundle.main.bundleIdentifier,
+       let preferences = defaults.persistentDomain(forName: bundleID),
+       let language = preferences["assetpilot.appLanguage"] as? String {
+      if preferences["AppleLanguages"] as? [String] == [language] {
         defaults.removeObject(forKey: "AppleLanguages")
       }
       defaults.removeObject(forKey: "assetpilot.appLanguage")

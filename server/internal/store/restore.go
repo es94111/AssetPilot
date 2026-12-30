@@ -15,7 +15,7 @@ import (
 
 // LaterTables 是舊備份可能沒有的資料表，順序是先子表再母表。前三張對應 INVOICE_TABLES，
 // 之後是 db.Upgrades 新增的。
-var LaterTables = []string{"expense_invoice_items", "expense_invoices", "invos_connections", "push_devices"}
+var LaterTables = []string{"expense_invoice_items", "expense_invoices", "invos_connections", "push_devices", "apple_grants", "apple_grant_flights"}
 
 // DisableReportsWithoutEmail 停用沒有設定 Email 的報表排程。
 func DisableReportsWithoutEmail(ctx context.Context, tx pgx.Tx) error {

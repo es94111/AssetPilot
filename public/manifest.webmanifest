@@ -1,7 +1,7 @@
 {
   "name": "AssetPilot 資產管理",
   "short_name": "AssetPilot",
-  "description": "自託管的資產管理平台：記帳、預算、台股持倉與統計報表，交易畫面已載入時可先離線記帳。",
+  "description": "記錄日常收支、管理預算與帳戶，追蹤台股、美股與整體資產。",
   "lang": "zh-TW",
   "start_url": "/dashboard",
   "scope": "/",

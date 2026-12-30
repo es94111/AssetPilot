@@ -5,15 +5,15 @@
 </p>
 
 <p align="center">
-  自架的開源個人資產管理平台，包含 Web、Android 與 iOS 用戶端。<br>
-  整理收支、預算、臺股與美股投資，並在自有伺服器管理報表、備份和稽核紀錄。
+  記錄日常收支、安排每月預算，並在同一處查看帳戶、持股與股利。<br>
+  現可使用網頁版，iPhone 與 Android 商店版正在準備。
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-8.4.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
-  <img src="https://img.shields.io/badge/認證-Google%2FPasskey-green" alt="auth">
+  <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
   <img src="https://img.shields.io/badge/openapi-3.2.0-6BA539" alt="openapi">
   <img src="https://img.shields.io/badge/docker-ready-2496ED" alt="docker">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="license">
@@ -41,7 +41,7 @@
 
 ## 專案優勢
 
-> 為什麼要自托管一個資產管理平台，而不是用現成的記帳 App？因為 **你的財務資料，應該由你自己掌控。**
+AssetPilot 把記帳、每月預算和資產追蹤放在一起，也可透過共用帳本和家人分工記錄。
 
 | 優勢 | 說明 |
 | ---- | ---- |
@@ -464,7 +464,7 @@ Keyring 啟用後，可在「設定 → 管理後台 → 金鑰輪替」為各�
 
 ## 認證機制
 
-Web 與行動 App 可使用 Passkey 或已啟用的 Google 登入。首次部署由 `/setup` 建立管理員，既有實例依系統設定處理新帳號。
+Web 與行動 App 可使用 Passkey 或已啟用的 Google 登入。iOS 與 Web 也支援使用 Apple 登入。首次部署由 `/setup` 建立管理員，既有實例依系統設定處理新帳號。
 
 ### 首次部署初始化
 
@@ -486,6 +486,16 @@ API：`GET /api/setup/status`、`POST /api/setup/passkey/challenge`、`POST /api
 5. 未設定時 Google 登入按鈕自動隱藏，不影響其他登入方式
 
 > ⚠️ 若登入後停在 `/?code=...`，請確認重新導向 URI 與網域完全一致（含 `https://` 與尾端 `/`）。
+
+### 使用 Apple 登入（iOS 與 Web）
+
+1. 在 Apple Developer 為 iOS Bundle ID 開啟 Sign in with Apple。啟用 Web 時，另外登記 Services ID，並將它和網站網域關聯至同一個主要 App ID。Apple 的 Return URL 填入該網域的 `https://<網域>/api/auth/apple/callback`。 [Apple Web 設定](https://developer.apple.com/help/account/capabilities/configure-sign-in-with-apple-for-the-web/)
+2. 由憑證管理者保管 Apple 登入專用的 `.p8` 私鑰。在伺服器設好 `APPLE_TEAM_ID`、`APPLE_KEY_ID` 及 `APPLE_PRIVATE_KEY`。另設 `APPLE_GRANT_ENCRYPTION_KEY` 為 32 bytes 的十六進位密鑰，保護資料庫中的 Apple 授權權杖，並保留原密鑰供備份還原。iOS 設定 `APPLE_CLIENT_ID` 為 App 的 Bundle ID，Web 設定 `APPLE_WEB_CLIENT_ID` 為 Services ID，及 `APPLE_WEB_REDIRECT_URI` 為 Apple 後台登記的 Return URL。參考 [環境變數範例](.env.example)。
+3. 先在測試站使用同一個 Apple 帳號驗證 iOS 和 Web 的首次註冊、第二次登入、隱藏電子郵件、既有帳號綁定及刪除。若啟用了允許清單，需以 Apple 提供的登入信箱核對註冊資格，這個信箱可以是 Apple 的轉寄地址。
+
+若部署多個伺服器副本，負載平衡器需讓發起 Apple 授權的請求與同一次回呼到達同一個副本，以讀取該副本持有的短效授權狀態。
+
+既有使用者可先用原本的方式登入，再到「設定 → 帳號」綁定 Apple。解除綁定、復原帳號或刪除帳號時，伺服器會將加密的 Apple 權杖排入撤銷。遇到暫時性錯誤時會重試，待撤銷權杖最多保留 30 天。若舊帳號缺少撤銷所需的權杖，使用者仍可刪除帳號，並可從 Apple 帳號設定停止使用「使用 Apple 登入」。若服務會寄信到 Apple 轉寄地址，請另外登記寄件來源。 [Apple 刪除帳號與撤銷](https://developer.apple.com/documentation/technotes/tn3194-handling-account-deletions-and-revoking-tokens-for-sign-in-with-apple) · [Apple 電子郵件轉寄](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service/)
 
 ### Passkey（WebAuthn）
 

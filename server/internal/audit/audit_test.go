@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json/jsontext"
 	"encoding/json/v2"
+	"fmt"
 	"log/slog"
 	"math"
 	"net/http"
@@ -168,7 +169,7 @@ func TestOperationsMatchNode(t *testing.T) {
 	if log.Len() > 0 {
 		t.Errorf("不應有失敗紀錄：%s", &log)
 	}
-	if n := len(allowedMetadata); n != 91 { // 比 Node 多一個 ledger_name
+	if n := len(allowedMetadata); n != 92 { // 比 Node 多 ledger_name 和 unlinked_apple
 		t.Errorf("允許的欄位有 %d 個", n)
 	}
 }
@@ -185,6 +186,21 @@ func TestMetadataOrder(t *testing.T) {
 	}
 	if got, err := filterMetadata(map[string]any{"token": 1}); err != nil || got != "{}" {
 		t.Errorf("得到 %s (%v)", got, err)
+	}
+}
+
+func TestAppleUnlinkMetadata(t *testing.T) {
+	for _, unlinked := range []bool{false, true} {
+		got, err := filterMetadata(map[string]any{
+			"unlinked_apple":     unlinked,
+			"token":              "hidden",
+			"authorization_code": "hidden",
+			"refresh_token":      "hidden",
+		})
+		want := fmt.Sprintf(`{"unlinked_apple":%t}`, unlinked)
+		if err != nil || got != want {
+			t.Errorf("得到 %s (%v)，應為 %s", got, err, want)
+		}
 	}
 }
 

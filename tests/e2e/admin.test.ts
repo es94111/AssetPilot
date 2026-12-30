@@ -107,6 +107,21 @@ test('a read-only admin sees every section without any button that would be refu
   expect(refused).toEqual([]);
 });
 
+test('a read-only admin sees an Apple account link in the user list and details', async ({ authedPage: page, testUser }) => {
+  await setAdminRole(testUser.id, 'readonly');
+  await query('UPDATE users SET apple_id = $2 WHERE id = $1', [testUser.id, `apple-${testUser.id}`]);
+  await page.goto(section('users'));
+
+  await expect(page.getByRole('columnheader', { name: 'Apple 帳號', exact: true })).toBeVisible();
+  const open = page.getByRole('button', { name: testUser.email, exact: true });
+  const row = page.getByRole('row').filter({ has: open });
+  await expect(row.getByRole('cell', { name: '已連結', exact: true })).toBeVisible();
+
+  await open.click();
+  const detail = page.getByRole('dialog').locator('dt:text-is("Apple 帳號") + dd');
+  await expect(detail).toHaveText('已連結');
+});
+
 test('deleting a user names the person, asks for the email and never claims success without an answer', async ({ authedPage: page, testUser }, testInfo) => {
   await setAdminRole(testUser.id, 'super');
   const other = await createE2ETestUser();

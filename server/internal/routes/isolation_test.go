@@ -41,6 +41,11 @@ func (isoOffline) RoundTrip(r *http.Request) (*http.Response, error) {
 
 func isoNew(t testing.TB) *isoSite {
 	t.Helper()
+	return isoNewWithEnv(t, nil)
+}
+
+func isoNewWithEnv(t testing.TB, extra map[string]string) *isoSite {
+	t.Helper()
 	s, root := testdb.New(t), t.TempDir()
 	for owner, user := range map[string]string{"jia": "jia", "yi": "yi", "yishared": "yi"} {
 		isoFill(t, s, owner, user)
@@ -50,7 +55,11 @@ func isoNew(t testing.TB) *isoSite {
 	}
 	testdb.User(t, s, "memberyi")
 	testdb.Exec(t, s, "INSERT INTO ledger_members (ledger_id, user_id, role, joined_at) VALUES ('ledger-yishared', 'memberyi', 'editor', 1)")
-	a := testapp.New(t, s, testapp.Options{Env: map[string]string{"APP_URL": "https://app.example.test", "TRANSACTION_PHOTO_LOCAL_DIR": root, "API_TOKEN_ENCRYPTION_KEY": strings.Repeat("a1", 32)}, HTTP: isoOffline{}})
+	env := map[string]string{"APP_URL": "https://app.example.test", "TRANSACTION_PHOTO_LOCAL_DIR": root, "API_TOKEN_ENCRYPTION_KEY": strings.Repeat("a1", 32)}
+	for key, value := range extra {
+		env[key] = value
+	}
+	a := testapp.New(t, s, testapp.Options{Env: env, HTTP: isoOffline{}})
 	return &isoSite{App: a, t: t, s: s, tokens: map[string]string{}, photos: root}
 }
 

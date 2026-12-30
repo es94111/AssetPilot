@@ -12,6 +12,13 @@ import { countE2EPasskeys } from './support/testUser';
 const GOOGLE = { googleClientId: 'e2e-client', googleCodeFlow: true, turnstileSiteKey: null, oauthRegistrationEnabled: true, publicRegistration: false, allowlistEnabled: true };
 const CHALLENGE = { key: 'k', challenge: 'dGVzdC1jaGFsbGVuZ2U', user: { id: 'u', name: 'a@b.co', displayName: 'a@b.co' } };
 
+test('account deletion has a public request route without downloading the app', async ({ page, testUser }) => {
+  await page.goto('/account-deletion');
+  await expect(page.getByRole('heading', { name: '刪除 AssetPilot 帳號' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '前往帳號設定' })).toHaveAttribute('href', '/settings/account');
+  await expect(page.getByRole('link', { name: '寄信提出刪除請求' })).toHaveAttribute('href', /^mailto:assetpilot@shao\.one\?/);
+});
+
 type Reply = { status: number; error: string } | 'popup_closed' | 'popup_failed_to_open';
 
 /** 有 Google 登入的網站。Google 視窗與伺服器的回答由測試決定。 */
@@ -33,10 +40,10 @@ const problem = (page: Page, text: string) => page.getByRole('alert').filter({ h
 
 test.describe('login problems say what happened and what to do', () => {
   const cases: [name: string, reply: Reply, title: string, hint: string][] = [
-    ['closed registration', { status: 403, error: '目前已關閉第三方服務註冊，請聯絡管理員開放第三方登入' }, '這裡目前不開放新帳號', '當初用的 Google 帳號'],
-    ['an email that is not allowed', { status: 403, error: '此 Email 未被管理員允許註冊' }, '這個 Google 信箱還不能使用這裡', '請管理員加入你的信箱'],
+    ['closed registration', { status: 403, error: '目前已關閉第三方服務註冊，請聯絡管理員開放第三方登入' }, '這裡目前不開放新帳號', '請使用原本的登入方式'],
+    ['an email that is not allowed', { status: 403, error: '此 Email 未被管理員允許註冊' }, '這個信箱還不能註冊', '請使用管理員已允許的信箱'],
     ['another Google account', { status: 403, error: '這個信箱的帳號已連結另一個 Google 帳號，請用原本的 Google 帳號或 Passkey 登入，再到「帳號設定」更換。' }, '這個信箱連結的是另一個 Google 帳號', '用 Passkey 登入'],
-    ['a disabled account', { status: 403, error: '帳號已停用，請聯繫管理員' }, '這個帳號被停用了', '請聯絡管理員'],
+    ['a disabled account', { status: 403, error: '帳號已停用，請聯繫管理員' }, '這個帳號被停用了', '停用期間無法登入'],
     ['a stale window', { status: 400, error: 'state_mismatch' }, 'Google 登入放太久了', '再按一次'],
     ['a closed window', 'popup_closed', 'Google 登入已取消', '再按一次'],
     ['a blocked window', 'popup_failed_to_open', 'Google 視窗沒有打開', '允許這個網站開啟視窗'],
@@ -66,10 +73,13 @@ test.describe('login problems say what happened and what to do', () => {
     await expect(problem(page, '這個網址不能用 Passkey')).toContainText('https://');
   });
 
-  test('without Google only Passkey is offered, and Apple never is', async ({ page, testUser }) => {
+  test('only Passkey is offered when Google and Apple are disabled', async ({ page, testUser }) => {
     await page.goto('/login');
-    await expect(page.getByText('這個網站沒有開放 Google 登入，請用 Passkey。')).toBeVisible();
+    await expect(page.getByText('目前可使用 Passkey 登入。')).toBeVisible();
     await expect(page.getByRole('main').getByRole('button')).toHaveText(['使用 Passkey 登入']);
+    await page.getByText('登不進去？', { exact: true }).click();
+    await expect(page.getByRole('link', { name: '用復原碼救回帳號' })).toBeVisible();
+    await expect(page.getByText(/看得到你登入失敗的紀錄/)).toHaveCount(0);
     await withGoogle(page, 'popup_closed');
     await page.reload();
     await expect(page.getByRole('main').getByRole('button')).toHaveText(['使用 Passkey 登入', '使用 Google 登入']);

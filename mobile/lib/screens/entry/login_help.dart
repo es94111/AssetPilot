@@ -119,10 +119,6 @@ class _LoginHelpState extends State<LoginHelp> {
                   hint: trKey('uiEntryLoginPasskeyHint'),
                 ),
                 _Item(
-                  title: trKey('uiEntryLoginAskTitle'),
-                  hint: trKey('uiEntryLoginAskHint'),
-                ),
-                _Item(
                   title: trKey('uiAppEntryServerTitle'),
                   hint:
                       '${trKey('uiAppEntryServerHint', {'host': widget.host})}\n'

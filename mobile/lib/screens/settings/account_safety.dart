@@ -43,7 +43,7 @@ Safety judgeSafety(int methods, int codes) => methods == 0
 typedef CodeStatus = ({bool generated, int remaining, int total, num? at});
 
 /// 網站開放哪些登入方式。
-typedef LoginOptions = ({bool google, bool apple});
+typedef LoginOptions = ({bool google, bool apple, bool appleNative});
 
 /// 帳號與安全的每一塊資料，各自讀取。設定首頁也用它判斷安不安全。
 class AccountFeeds {
@@ -74,7 +74,8 @@ class AccountFeeds {
     bool given(String key) => '${reply[key] ?? ''}'.isNotEmpty;
     return (
       google: reply['googleCodeFlow'] == true && given('googleClientId'),
-      apple: given('appleClientId'),
+      apple: reply['appleEnabled'] == true || reply['appleWebEnabled'] == true,
+      appleNative: reply['appleEnabled'] == true && given('appleClientId'),
     );
   });
 
@@ -98,7 +99,9 @@ class AccountFeeds {
   int? get methods {
     final user = me.data, keys = passkeys.data, open = options.data;
     if (user == null || keys == null || open == null) return null;
-    return (user.googleLinked && open.google ? 1 : 0) + keys.length;
+    return (user.googleLinked && open.google ? 1 : 0) +
+        (user.appleLinked && open.apple ? 1 : 0) +
+        keys.length;
   }
 
   Safety? get safety {

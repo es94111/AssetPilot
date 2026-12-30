@@ -1,7 +1,7 @@
 // Package oauthlogin 處理 Google 登入，以及帳號的綁定與解除綁定。
 //
 // 對應 lib/googleOAuthState.ts 與六個路由。Google 可以用已驗證的信箱登入既有帳號並順便綁定。
-// Apple 登入已停用（見 publicapi 的 appleRetired），這裡只留下解除既有綁定。
+// Apple 原生與網頁授權使用獨立的一次性 state。
 package oauthlogin
 
 import (
@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/login"
@@ -30,13 +31,14 @@ type Service struct {
 	d         *core.Deps
 	turnstile *httpapi.Turnstile
 	google    *states
+	apple     *states
 }
 
 // From 取得共用的 Service。發出和使用 state 一定要用同一份。
 func From(d *core.Deps) *Service { return core.Shared(d, build) }
 
 func build(d *core.Deps) *Service {
-	return &Service{d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), google: newStates(d.Now)}
+	return &Service{d: d, turnstile: httpapi.NewTurnstile(d.Env, d.HTTP), google: newStates(d.Now), apple: newStates(d.Now)}
 }
 
 // RegisterLogin 登記 login 群組裡的 Google 登入。
@@ -44,6 +46,12 @@ func RegisterLogin(rt *httpapi.Router, d *core.Deps) {
 	s := From(d)
 	rt.API("login", "GET /api/auth/google/state", s.googleState)
 	rt.API("login", "POST /api/auth/google", s.googleLogin)
+	if config.AppleLogin(d.Env).NativeEnabled() {
+		rt.API("login", "GET /api/auth/apple/state", s.appleState)
+		rt.API("login", "POST /api/auth/apple", s.appleLogin)
+	}
+	rt.API("login", "POST /api/auth/apple/start", s.appleStart)
+	rt.API("login", "POST /api/auth/apple/callback", s.appleCallback)
 }
 
 // RegisterAccount 登記 account 群組裡的綁定與解除綁定。
@@ -52,6 +60,10 @@ func RegisterAccount(rt *httpapi.Router, d *core.Deps) {
 	rt.API("account", "POST /api/account/link-google", d.Access.User(s.linkGoogle))
 	rt.API("account", "POST /api/account/unlink-google", d.Access.User(s.unlink(login.Google, "尚未綁定 Google 帳號", "success")))
 	rt.API("account", "DELETE /api/account/settings/google", d.Access.User(s.unlink(login.Google, "尚未綁定 Google 帳號", "ok")))
+	if config.AppleLogin(d.Env).NativeEnabled() {
+		rt.API("account", "POST /api/account/link-apple", d.Access.User(s.linkApple))
+	}
+	rt.API("account", "POST /api/account/link-apple/start", d.Access.User(s.linkAppleStart))
 	rt.API("account", "POST /api/account/unlink-apple", d.Access.User(s.unlink(login.Apple, "尚未綁定 Apple 帳號", "success")))
 }
 

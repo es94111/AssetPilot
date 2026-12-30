@@ -1,6 +1,6 @@
 # iOS 發佈檢查表（TestFlight → App Store）
 
-> **2026-12-24 更新：** 伺服器從 v7 起只提供 Google 與 Passkey 登入，本文件中關於 Apple 登入與帳號連結的項目不再適用。App Store 審查規定 4.8 要求有 Google 登入時提供等同的登入方式，送審前要再決定做法。伺服器改用 Go 之後，`app/api/`、伺服器用的 `lib/` 路徑與相關的 `npm run test:*` 指令也不再存在。
+> 送審前先依 [Apple 登入設定](../README.md#使用-apple-登入ios-與-web) 啟用 iOS 與 Web，驗證首次註冊、既有帳號綁定及帳號刪除。Apple 審查指南第 4.8 條要求第三方登入有保護電子郵件隱私的等效選項。 [Apple 4.8 登入服務](https://developer.apple.com/app-store/review/guidelines/#login-services)
 
 配合 `docs/ios-app-development-plan.md` 第 6 節的 M8／M9 里程碑使用。
 每個項目都要有**可查核的證據**（截圖、建置號、審核回覆編號），不能只打勾。
@@ -162,6 +162,10 @@
 | 變數 | 說明 | 狀態 |
 | --- | --- | --- |
 | `APPLE_CLIENT_ID` | iOS App 的 Bundle ID（`com.assetpilot.assetpilot`），用於比對身分權杖的 audience | ☐ |
+| `APPLE_WEB_CLIENT_ID` | Web 的 Services ID，關聯至同一個主要 App ID | ☐ |
+| `APPLE_WEB_REDIRECT_URI` | HTTPS 回呼 `/api/auth/apple/callback`，與 Apple 帳號後台的 Return URL 完全相同 | ☐ |
+| `APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY` | 簽發 Apple 登入用戶端權證，由伺服器使用 Apple 登入專用的 `.p8` 私鑰 | ☐ |
+| `APPLE_GRANT_ENCRYPTION_KEY` | 32 bytes 的十六進位密鑰，加密供撤銷使用的 Apple 授權權杖 | ☐ |
 
 > Bundle ID 是公開識別碼。簽署私鑰及 App Store Connect 的 API 金鑰請使用既有的憑證保管流程。
 
@@ -283,8 +287,8 @@ GitHub CI（`.github/workflows/ios-build.yml`）只做不需簽署的建置檢�
 | 項目 | 依據 | 狀態 |
 | --- | --- | --- |
 | App 內有帳號刪除流程 | 4.8 / 5.1.1(v) | ☐ |
-| 刪除時處理 Apple 授權撤銷 | 4.8 | ☐ |
-| 提供 Apple 登入以外的其他登入選項 | 4.8 | ☐ |
+| 刪除時處理 Apple 授權撤銷 | Apple TN3194 | ☐ |
+| 新使用者可用 Apple 登入及「隱藏我的電子郵件」完成註冊 | 4.8 | ☐ |
 | 隱私政策與支援頁面公開可讀 | 1.1.2 | ☐ |
 
 ---

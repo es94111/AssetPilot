@@ -230,6 +230,8 @@ export interface DashboardResponse {
 // ── 登入頁 ──
 
 export interface WebLoginConfig {
+  appleEnabled?: boolean;
+  appleWebEnabled?: boolean;
   googleClientId: string | null;
   googleCodeFlow: boolean;
   turnstileSiteKey: string | null;

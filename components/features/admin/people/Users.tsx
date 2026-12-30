@@ -37,12 +37,14 @@ export function UsersSection({ canWrite, onRoleChanged }: SectionProps) {
   const list = all.filter((user) => (kind === 'all' || roleOf(user) !== 'user') && (!word || `${user.email} ${user.displayName}`.toLowerCase().includes(word)));
   const user = all.find((item) => item.id === opened);
   const roleName = (item: User) => t(`ui.admin.role.${roleOf(item)}`);
-  const google = (item: User) => t(item.googleId ? 'ui.admin.users.linked' : 'ui.admin.users.notLinked');
+  const linkStatus = (linked?: boolean) =>
+    linked === undefined ? '—' : t(linked ? 'ui.admin.users.linked' : 'ui.admin.users.notLinked');
   const columns: Column<User>[] = [
     { head: t('ui.admin.users.who'), cell: (item) => item.email },
     { head: t('ui.admin.users.name'), cell: (item) => item.displayName || '—' },
     { head: t('ui.admin.users.role'), cell: (item) => roleName(item) },
-    { head: t('ui.admin.users.google'), cell: google },
+    { head: t('ui.admin.users.google'), cell: (item) => linkStatus(Boolean(item.googleId)) },
+    { head: t('ui.admin.users.apple'), cell: (item) => linkStatus(item.appleLinked) },
     { head: t('ui.admin.users.joined'), cell: (item) => date(item.createdAt) },
   ];
   const ask = (target: User, to?: Role) => { setOpened(''); setChange({ userId: target.id, email: target.email, name: target.displayName, from: roleOf(target), to, self: target.id === me }); };
@@ -76,7 +78,8 @@ export function UsersSection({ canWrite, onRoleChanged }: SectionProps) {
           <Values items={[
             { label: t('ui.admin.users.name'), value: user.displayName || t('ui.admin.users.noName') },
             { label: t('ui.admin.users.role'), value: roleName(user), note: t(`ui.admin.roleHint.${roleOf(user)}`) },
-            { label: t('ui.admin.users.google'), value: google(user), note: t('ui.admin.users.passkeyNote') },
+            { label: t('ui.admin.users.google'), value: linkStatus(Boolean(user.googleId)), note: t('ui.admin.users.passkeyNote') },
+            { label: t('ui.admin.users.apple'), value: linkStatus(user.appleLinked) },
             { label: t('ui.admin.users.joined'), value: date(user.createdAt) },
           ]} />
         </UserSheet>

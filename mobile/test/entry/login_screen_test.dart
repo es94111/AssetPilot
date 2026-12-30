@@ -43,7 +43,7 @@ void main() {
     await open(tester, LoginServer(config: loginConfig(google: false)));
     expect(passkey, findsOneWidget);
     expect(google, findsNothing);
-    expect(find.textContaining('沒有開放 Google 登入'), findsOneWidget);
+    expect(find.text('目前可使用 Passkey 登入。'), findsOneWidget);
   });
 
   testWidgets('連不上伺服器時說得出來，可以再載入一次', (tester) async {

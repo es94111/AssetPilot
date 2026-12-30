@@ -15,6 +15,15 @@ test('登入方式只算真的能登入的：網站沒有開放 Google 時不算
   assert.equal(countMethods(true, { googleClientId: 'id', googleCodeFlow: false }, 1), 1);
 });
 
+test('Apple 啟用且已連結時才算登入方式', () => {
+  assert.equal(countMethods(false, { appleWebEnabled: true }, 0, true), 1);
+  assert.equal(countMethods(false, { appleWebEnabled: false }, 0, true), 0);
+  assert.equal(countMethods(false, { appleEnabled: true, appleWebEnabled: false }, 0, true), 1);
+  assert.equal(countMethods(true, { ...OPEN, appleEnabled: true, appleWebEnabled: false }, 0, true), 2);
+  assert.equal(countMethods(false, { appleWebEnabled: true }, 0, false), 0);
+  assert.equal(countMethods(true, { ...OPEN, appleWebEnabled: true }, 1, true), 3);
+});
+
 test('現在安不安全：先看進不進得來，再看救不救得回來', () => {
   assert.equal(judge(0, 10), 'none');
   assert.equal(judge(1, 0), 'risk');

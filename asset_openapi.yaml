@@ -167,6 +167,17 @@ components:
       schema: { type: string }
 
   schemas:
+    AppleNativeCredential:
+      type: object
+      required: [identityToken, authorizationCode, state, bindingToken]
+      properties:
+        identityToken: { type: string, description: Apple 原生授權回傳的身分權杖 }
+        authorizationCode: { type: string, description: Apple 原生授權回傳的一次性授權碼 }
+        state: { type: string }
+        bindingToken: { type: string }
+        fullName: { type: string, description: Apple 首次授權時提供的選填顯示名稱 }
+        turnstileToken: { type: string, description: 登入且啟用真人驗證時帶入 }
+        sameUser: { type: string, description: 重新驗證時須登入的原帳號識別碼 }
 
     # ── 共用寫入結果 ──
     OperationOK:
@@ -3052,6 +3063,25 @@ components:
 
   # 站內 API 的共用錯誤回應（統一錯誤格式 ErrorResponse）
   responses:
+    AppleWebAuthorize:
+      description: Apple 授權網址和短效瀏覽器 Cookie
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [url]
+            properties:
+              url: { type: string, format: uri }
+    AppleSignInUnavailable:
+      description: 伺服器尚未啟用 Apple 登入，或暫時無法儲存 Apple 授權。
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error, code]
+            properties:
+              error: { type: string }
+              code: { type: string, enum: [apple_not_configured, apple_grant_unavailable] }
     McpTransportError:
       description: MCP 傳輸層的錯誤，還沒開始處理訊息
       content:
@@ -3664,8 +3694,9 @@ paths:
                   turnstileSiteKey: { type: [string, "null"] }
                   turnstileEnabled: { type: boolean }
                   turnstileVerificationEnabled: { type: boolean }
-                  appleClientId: { type: "null", description: Apple 登入已停用，固定為 null }
-                  appleEnabled: { type: boolean, enum: [false], description: Apple 登入已停用，固定為 false }
+                  appleClientId: { type: [string, "null"], description: 已啟用的 iOS App ID }
+                  appleEnabled: { type: boolean, description: iOS 可以使用 Apple 登入 }
+                  appleWebEnabled: { type: boolean, description: 目前的網站可以使用 Apple 登入 }
                   registrationEnabled: { type: boolean }
                   oauthRegistrationEnabled: { type: boolean }
                   publicRegistration: { type: boolean }
@@ -4292,7 +4323,7 @@ paths:
     post:
       operationId: completeRecovery
       tags: [Auth]
-      summary: 註冊新 Passkey 後消耗復原碼並登入（可選擇移除其他 Passkey，並登出所有既有工作階段、撤銷 API Token 與 AI 工具連線、解除 Google 連結、停用 Webhook、刪除推播訂閱）
+      summary: 註冊新 Passkey 後消耗復原碼並登入（可選擇移除其他 Passkey，並登出所有既有工作階段、撤銷 API Token 與 AI 工具連線、解除 Google 與 Apple 連結、停用 Webhook、刪除推播訂閱）
       requestBody:
         required: true
         content:
@@ -4328,6 +4359,7 @@ paths:
                   revokedApiTokens: { type: integer, description: 一併撤銷的 API Token 數，只算原本有效的 }
                   revokedAiConnections: { type: integer, description: 一併撤銷的 AI 工具連線數，只算原本有效的 }
                   unlinkedGoogle: { type: boolean, description: 原本有連結 Google，這次已解除 }
+                  unlinkedApple: { type: boolean, description: 原本有連結 Apple 時回傳 true，表示已解除並排程撤銷授權 }
                   disabledWebhooks: { type: integer, description: 一併停用的 Webhook 數，只算原本啟用中的 }
                   removedPushSubscriptions: { type: integer, description: 一併刪除的瀏覽器推播訂閱數 }
         '400':
@@ -10966,13 +10998,61 @@ paths:
       operationId: createAccountLinkApple
       tags:
       - Account
-      summary: 綁定 Apple 帳號（已停用）
-      security: []
-      deprecated: true
-      description: 此端點已停用，固定回覆 410。
+      summary: 用 iOS 原生授權綁定 Apple 帳號
+      description: 使用 flow=link 的授權 state，綁定至發起授權的已登入帳號。
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppleNativeCredential'
       responses:
+        '200':
+          description: 已綁定
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '410':
           $ref: '#/components/responses/Gone'
+        '503':
+          $ref: '#/components/responses/AppleSignInUnavailable'
+
+  /api/account/link-apple/start:
+    post:
+      operationId: startAccountLinkAppleWeb
+      tags: [Account]
+      summary: 開始在 Web 綁定 Apple 帳號
+      description: 需要近期重新驗證。完成授權後回到帳號設定。
+      security:
+      - cookieAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          $ref: '#/components/responses/AppleWebAuthorize'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ReauthRequired'
+        '503':
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/account/link-line:
     post:
@@ -11286,7 +11366,7 @@ paths:
       tags:
       - Account
       summary: 解除 Apple 帳號綁定
-      description: Apple 登入已停用，這裡只用來解除先前的綁定，不檢查剩餘的登入方式。
+      description: 解除綁定並安排撤銷已保存的 Apple 授權。帳號須保留一種可用的登入方式。
       security:
       - cookieAuth: []
       responses:
@@ -11882,26 +11962,128 @@ paths:
       operationId: createAuthApple
       tags:
       - Auth
-      summary: 以 Apple 身分登入（已停用）
+      summary: 以 iOS 的 Apple 身分登入或註冊
       security: []
-      deprecated: true
-      description: 此端點已停用，固定回覆 410。
+      description: 使用當次的原生授權，依 Apple 帳號識別碼登入。新帳號依既有註冊政策處理。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AppleNativeCredential'
       responses:
+        '200':
+          description: 以 Cookie 建立登入工作階段，並回傳使用者
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user:
+                    type: object
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '410':
           $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/auth/apple/state:
     get:
       operationId: getAuthAppleState
       tags:
       - Auth
-      summary: 查詢 Apple 登入 state（已停用）
+      summary: 取得 iOS Apple 授權使用的一次性 state 與 nonce
       security: []
-      deprecated: true
-      description: 此端點已停用，固定回覆 410。
+      parameters:
+      - name: flow
+        in: query
+        description: link 需要先登入並確認身分，state 和該次登入綁定。
+        schema:
+          type: string
+          enum: [login, link]
+          default: login
       responses:
+        '200':
+          description: iOS 原生授權需要的短效值
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [state, bindingToken, nonce]
+                properties:
+                  state: { type: string }
+                  bindingToken: { type: string }
+                  nonce: { type: string }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/ReauthRequired'
         '410':
           $ref: '#/components/responses/Gone'
+        '503':
+          $ref: '#/components/responses/AppleSignInUnavailable'
+
+  /api/auth/apple/start:
+    post:
+      operationId: startAuthAppleWeb
+      tags: [Auth]
+      summary: 開始 Web 的 Apple 登入
+      description: 由網站同源發起授權，並為瀏覽器設定短效授權 Cookie。
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                returnTo: { type: string, description: 登入後回到的站內相對路徑 }
+                turnstileToken: { type: string, description: 啟用真人驗證時帶入 }
+                renew: { type: boolean, description: 已登入的使用者重新驗證時帶入，必須使用原帳號 }
+      responses:
+        '200':
+          $ref: '#/components/responses/AppleWebAuthorize'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/AppleSignInUnavailable'
+
+  /api/auth/apple/callback:
+    post:
+      operationId: completeAuthAppleWeb
+      tags: [Auth]
+      summary: 接收 Apple 網站授權回呼
+      description: 以一次性 state 和授權 Cookie 驗證 form_post 回呼，再導向站內頁面。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { type: string }
+                code: { type: string, description: 成功時回傳的 Apple 授權碼 }
+                id_token: { type: string, description: 成功時回傳的 Apple 身分權杖 }
+                error: { type: string, description: 取消或失敗時回傳的代碼 }
+      responses:
+        '303':
+          description: 回到站內頁面。登入成功時建立登入 Cookie，綁定成功時回帳號設定。
+          headers:
+            Location:
+              schema: { type: string }
+        '503':
+          $ref: '#/components/responses/AppleSignInUnavailable'
 
   /api/auth/line:
     post:
@@ -17459,6 +17641,10 @@ paths:
                 type: array
                 items:
                   type: object
+                  properties:
+                    appleLinked:
+                      type: boolean
+                      description: 是否已連結 Apple 帳號
                   additionalProperties: true
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -17560,6 +17746,9 @@ paths:
                 properties:
                   adminRole:
                     type: string
+                  appleLinked:
+                    type: boolean
+                    description: 是否已連結 Apple 帳號
                   createdAt:
                     type:
                     - integer

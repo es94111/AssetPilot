@@ -133,5 +133,14 @@
     "supportsFree": true,
     "supportsPaid": true,
     "category": "protect"
+  },
+  {
+    "name": "使用 Apple 登入",
+    "description": "部署者完成所需設定後，可用於網站或 iOS 的登入與帳號綁定。也用於撤銷 Apple 授權。",
+    "url": "https://developer.apple.com/sign-in-with-apple/",
+    "attribution": null,
+    "supportsFree": false,
+    "supportsPaid": true,
+    "category": "auth"
   }
 ]

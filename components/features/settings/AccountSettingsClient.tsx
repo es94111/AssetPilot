@@ -5,6 +5,8 @@ import { useT } from '@/components/i18n/I18nProvider';
 import PageHeader from '@/components/layout/PageHeader';
 import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
+import { LoginProblemNote } from '@/components/public/Problem';
+import { appleCallbackProblem, type LoginProblem } from '@/lib/loginProblem';
 import { Button } from '@/components/ui/button';
 import { useHold } from '@/hooks/useHold';
 import { Stale } from '../home/Notices';
@@ -16,9 +18,10 @@ import { Logins, Sessions } from './account/Devices';
 import type { Login, Session } from './account/logins';
 import { HabitSettings, ProfileSettings } from './account/ProfileSettings';
 import { CodesDialog, RecoveryCodes, useRecoveryCodes } from './account/RecoveryCodes';
-import { countMethods, type CodeStatus, type LoginConfig, type Passkey, type Profile } from './account/safety';
+import { appleOpen, countMethods, googleOpen, type CodeStatus, type LoginConfig, type Passkey, type Profile } from './account/safety';
 import { SafetySummary } from './account/SafetySummary';
 import { SignOut } from './account/SignOut';
+import AppleLinkSettings from './AppleLinkSettings';
 import GoogleLinkSettings from './GoogleLinkSettings';
 import AddPasskey, { PasskeyRows, PasskeySheet, useAddPasskey } from './PasskeySettings';
 import { ConfirmDialog, type Confirmation } from './shared/Confirm';
@@ -71,8 +74,10 @@ function Account({ profile, reload, feeds }: { profile: Profile; reload: () => v
   const [opened, setOpened] = useState<Passkey | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
+  const [appleFeedback, setAppleFeedback] = useState<LoginProblem | "linked" | null>(null);
+
   const keys = passkeys.data ? passkeys.data.passkeys ?? [] : null;
-  const methods = keys && config.data ? countMethods(Boolean(profile.googleLinked), config.data, keys.length) : null;
+  const methods = keys && config.data ? countMethods(Boolean(profile.googleLinked), config.data, keys.length, profile.appleLinked) : null;
   const refreshLogin = useCallback(() => { passkeys.reload(); reload(); }, [passkeys.reload, reload]); // eslint-disable-line react-hooks/exhaustive-deps -- 只有 reload 會用到
   const adding = useAddPasskey(profile, refreshLogin);
   const recovery = useRecoveryCodes(codes.data, codes.reload, setConfirmation);
@@ -80,7 +85,16 @@ function Account({ profile, reload, feeds }: { profile: Profile; reload: () => v
   // 為了確認身分而重新登入之後回到這裡，直接停在剛才的那一區。
   const methodsBox = useRef<HTMLDivElement>(null), codesBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('open') !== 'security') return;
+    const url = new URL(window.location.href);
+    const error = url.searchParams.get('appleError');
+    const linked = url.searchParams.get('appleLinked') === '1';
+    if (error || linked) {
+      setAppleFeedback(error ? appleCallbackProblem(error) : 'linked');
+      url.searchParams.delete('appleError');
+      url.searchParams.delete('appleLinked');
+      window.history.replaceState(window.history.state, '', url);
+    }
+    if (url.searchParams.get('open') !== 'security' && !error && !linked) return;
     methodsBox.current?.scrollIntoView({ block: 'start' });
     document.getElementById('sign-in-methods')?.focus({ preventScroll: true });
   }, []);
@@ -98,7 +112,13 @@ function Account({ profile, reload, feeds }: { profile: Profile; reload: () => v
         />
         <div ref={methodsBox} className="scroll-mt-32">
           <Group id="sign-in-methods" title={t('ui.settings.methods.title')} hint={t('ui.settings.methods.hint')} foot={<AddPasskey flow={adding} />}>
-            <GoogleLinkSettings linked={Boolean(profile.googleLinked)} config={config.data} configFailed={Boolean(config.error)} onlyMethod={methods !== null && keys?.length === 0} onChange={refreshLogin} onConfirm={setConfirmation} />
+            <GoogleLinkSettings linked={Boolean(profile.googleLinked)} config={config.data} configFailed={Boolean(config.error)} onlyMethod={methods === 1 && Boolean(config.data && googleOpen(config.data))} onChange={refreshLogin} onConfirm={setConfirmation} />
+            {appleFeedback && <li>{appleFeedback === "linked"
+              ? <p className="px-(--pad) py-2" role="status">{t('ui.settings.methods.appleLinked')}</p>
+              : <LoginProblemNote problem={appleFeedback} />}</li>}
+            <AppleLinkSettings linked={Boolean(profile.appleLinked)} webEnabled={config.data?.appleWebEnabled === true}
+              globallyEnabled={Boolean(config.data && appleOpen(config.data))}
+              onlyMethod={methods === 1 && Boolean(config.data && appleOpen(config.data))} onChange={refreshLogin} onConfirm={setConfirmation} />
             {keys ? (
               keys.length ? <PasskeyRows passkeys={keys} onOpen={setOpened} /> : <Setting name={t('ui.settings.passkey.none')} hint={t('ui.settings.passkey.noneHint')} />
             ) : passkeys.error ? (

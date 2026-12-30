@@ -154,7 +154,8 @@ export function ImportForm({ ledgerId, today, accounts, accountsFailed, onRetryA
   }
 
   const foreign = account && (account.currency ?? 'TWD') !== 'TWD';
-  const blocked = tooMany || picked?.format === 'csv' && (openQuote > 0 || !!issue || good === 0 || (bad.length > 0 && !skipBad));
+  // 帳戶清單還沒讀好就送，會說「選擇帳戶」，清單一來卻又顯示已經選好了。
+  const blocked = !accounts || tooMany || picked?.format === 'csv' && (openQuote > 0 || !!issue || good === 0 || (bad.length > 0 && !skipBad));
   return (
     <form onSubmit={compare} noValidate>
       <Card aria-labelledby="reconcile-import" className="grid grid-cols-1 gap-5">

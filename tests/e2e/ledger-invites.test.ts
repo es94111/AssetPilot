@@ -954,7 +954,8 @@ test.describe('版面與無障礙', () => {
       await page.setViewportSize({ width: 320, height: 640 });
       const ledger = await openLedger(testUser, '我們家');
       try {
-        await addMember(ledger.id, hua, 'editor');
+        const { token } = await invite({ ledger, from: testUser, to: hua.email });
+        await callAs(hua, 'POST', '/api/ledgers/invitations/accept', { token });
         await invite({ ledger, from: testUser, to: 'aunt@example.com' });
         await settle((await invite({ ledger, from: testUser, to: 'no@example.com' })).id, 'declined');
         await home(page);

@@ -125,9 +125,10 @@ class StatementImport extends ChangeNotifier {
 
   bool get _card => account?.category == 'credit_card';
 
-  /// 檔案看不懂，還不能送出。
+  /// 帳戶清單還沒讀好，或檔案看不懂，還不能送出。
   bool get blocked =>
       reading ||
+      refs.data == null && _accountId != all ||
       tooMany ||
       file?.csv == true &&
           (openQuote > 0 ||

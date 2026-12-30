@@ -224,6 +224,24 @@ void main() {
     expect(draft.tooMany, isTrue);
   });
 
+  test('帳戶還在讀的時候先不能比對，才不會說「選擇帳戶」又顯示已經選好', () async {
+    pickNext('明細.csv', statementCsv);
+    final refs = RefsSource();
+    final draft = StatementImport(
+      refs: refs,
+      formats: FormatsSource(),
+      history: HistorySource(),
+      accountId: 'bank',
+    );
+    addTearDown(draft.dispose);
+    await draft.pick();
+    expect(draft.blocked, isTrue);
+    await refs.load();
+    expect(draft.accountId, 'bank');
+    expect(draft.blocked, isFalse);
+    expect(draft.problem, isNull);
+  });
+
   test('Big5 的檔案沒有超過 10 MB，換成 UTF-8 超過時先擋，不送出', () async {
     // 「日」的 Big5 是兩個位元組，UTF-8 是三個。
     final row = [

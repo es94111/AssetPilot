@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleHelp, Download, History, Search, Settings2 } from 'lucide-react';
+import { BookOpen, CircleHelp, Download, History, Search, Settings2 } from 'lucide-react';
 import Link from 'next/link';
 import { useInstall } from '@/components/features/pwa/install';
 import { useT } from '@/components/i18n/I18nProvider';
@@ -69,7 +69,12 @@ export default function MoreDirectory() {
       ))}
       <section aria-labelledby="more-about">
         <h2 id="more-about">{t('ui.shell.more.about')}</h2>
-        <Items items={ABOUT}><VersionInfoButton icon={History} /></Items>
+        <Items items={ABOUT}>
+          <button type="button" className="more-item" onClick={() => setPanel('guide')}>
+            <BookOpen size={20} strokeWidth={1.75} aria-hidden /><span>{t('ui.guide.title')}</span>
+          </button>
+          <VersionInfoButton icon={History} />
+        </Items>
       </section>
     </div>
   );

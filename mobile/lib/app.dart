@@ -77,21 +77,27 @@ class AssetPilotApp extends StatefulWidget {
   State<AssetPilotApp> createState() => _AssetPilotAppState();
 }
 
-class _AssetPilotAppState extends State<AssetPilotApp> {
+class _AssetPilotAppState extends State<AssetPilotApp>
+    with WidgetsBindingObserver {
   final Listenable _appearance = Listenable.merge([themeMode, gainColor]);
   final _openPages = OpenPages();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     amountsHidden.addListener(_rebuildEverything);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     amountsHidden.removeListener(_rebuildEverything);
     super.dispose();
   }
+
+  @override
+  void didChangeAccessibilityFeatures() => setState(() {});
 
   /// 還沒改版的頁面直接呼叫 `twd()` 等函式，不會知道隱藏金額變了，所以整棵重建。
   void _rebuildEverything() {
@@ -125,9 +131,19 @@ class _AssetPilotAppState extends State<AssetPilotApp> {
         theme: buildAssetPilotTheme(Brightness.light, gain: gainColor.value),
         darkTheme: buildAssetPilotTheme(Brightness.dark, gain: gainColor.value),
         builder: (context, child) {
+          // iOS 的「減少動態效果」和 Android 的停用動畫旗標分開。
+          // 在 Navigator 上層整合，路由、面板與圖表都能跟著系統切換。
+          final media = MediaQuery.of(context);
+          final reduce = View.of(context)
+              .platformDispatcher
+              .accessibilityFeatures
+              .reduceMotion;
           final content = AnnotatedRegion<SystemUiOverlayStyle>(
             value: apSystemOverlayStyle(Theme.of(context).brightness),
-            child: child!,
+            child: MediaQuery(
+              data: reduce ? media.copyWith(disableAnimations: true) : media,
+              child: child!,
+            ),
           );
           if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
             return content;
@@ -244,6 +260,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   String _section = 'home';
   final _preferenceStore = const HomePreferenceStore();
   String _preferenceUserId = '';
+  bool _guideIsAdmin = false;
   MobileNavigationPreference _navigation =
       MobileNavigationPreference.defaults();
 
@@ -298,11 +315,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _restoreNavigationPreference(String userId) async {
+  Future<void> _restoreNavigationPreference(
+    String userId, {
+    bool isAdmin = false,
+  }) async {
     final navigation = await _preferenceStore.loadNavigation(userId: userId);
     if (mounted) {
       setState(() {
         _preferenceUserId = userId;
+        _guideIsAdmin = isAdmin;
         _navigation = navigation;
       });
     }
@@ -344,6 +365,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       onEditNavigation: _editNavigationPreference,
       onNavigate: _openDestinationFromMore,
+      guideUserId: _preferenceUserId,
+      guideIsAdmin: _guideIsAdmin,
     ),
   };
 
@@ -374,7 +397,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final me = await ApiClient.instance.me();
       if (!mounted || !ApiClient.instance.isLoggedIn) return;
       final userId = '${me['id'] ?? ''}';
-      if (userId.isNotEmpty) await _restoreNavigationPreference(userId);
+      if (userId.isNotEmpty) {
+        await _restoreNavigationPreference(
+          userId,
+          isAdmin: me['isAdmin'] == true,
+        );
+      }
       unawaited(PushService.instance.sync(userId));
       await OfflineDraftService.instance.bind(
         userId: userId,

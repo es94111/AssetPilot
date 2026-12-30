@@ -2408,37 +2408,37 @@ abstract class AppLocalizations {
   /// Web path: ui.app.start.add.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'記下第一筆收支'**
+  /// **'記下今天的午餐'**
   String get uiAppStartAddTitle;
 
   /// Web path: ui.app.start.add.body
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'點下方的＋，輸入金額並選擇分類。離線時可先存成草稿。'**
+  /// **'按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。'**
   String get uiAppStartAddBody;
 
   /// Web path: ui.app.start.home.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'打開就知道還剩多少'**
+  /// **'這個月還能花多少？'**
   String get uiAppStartHomeTitle;
 
   /// Web path: ui.app.start.home.body
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。'**
+  /// **'在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。'**
   String get uiAppStartHomeBody;
 
   /// Web path: ui.app.start.more.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'在「更多」找到其他功能'**
+  /// **'找回這筆午餐費'**
   String get uiAppStartMoreTitle;
 
   /// Web path: ui.app.start.more.body
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'到「更多」查看帳戶、預算、固定收支與投資。想再看這份教學，選「使用教學」。'**
+  /// **'在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。'**
   String get uiAppStartMoreBody;
 
   /// Web path: ui.app.start.first
@@ -26823,6 +26823,270 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'你的資料都還在，可能是網路或伺服器暫時沒有回應。'**
   String get uiCoreErrorHint;
+
+  /// Web path: ui.guide.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'更多教學'**
+  String get uiGuideMore;
+
+  /// Web path: ui.guide.replay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'重播動畫'**
+  String get uiGuideReplay;
+
+  /// Web path: ui.guide.play
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'播放示範'**
+  String get uiGuidePlay;
+
+  /// Web path: ui.guide.previous
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一步'**
+  String get uiGuidePrevious;
+
+  /// Web path: ui.guide.back
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'回到入門教學'**
+  String get uiGuideBack;
+
+  /// Web path: ui.guide.example
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'示範資料，不會寫入帳本'**
+  String get uiGuideExample;
+
+  /// Web path: ui.guide.practice
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'試記午餐'**
+  String get uiGuidePractice;
+
+  /// Web path: ui.guide.done
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已試記'**
+  String get uiGuideDone;
+
+  /// Web path: ui.guide.lunch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'午餐'**
+  String get uiGuideLunch;
+
+  /// Web path: ui.guide.food
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'餐飲'**
+  String get uiGuideFood;
+
+  /// Web path: ui.guide.cash
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現金'**
+  String get uiGuideCash;
+
+  /// Web path: ui.guide.bank
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'銀行'**
+  String get uiGuideBank;
+
+  /// Web path: ui.guide.rent
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'房租'**
+  String get uiGuideRent;
+
+  /// Web path: ui.guide.month
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每月 5 日'**
+  String get uiGuideMonth;
+
+  /// Web path: ui.guide.budget
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'餐飲預算'**
+  String get uiGuideBudget;
+
+  /// Web path: ui.guide.left
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還能花'**
+  String get uiGuideLeft;
+
+  /// Web path: ui.guide.used
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已花'**
+  String get uiGuideUsed;
+
+  /// Web path: ui.guide.match
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'核對明細'**
+  String get uiGuideMatch;
+
+  /// Web path: ui.guide.buy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'買進'**
+  String get uiGuideBuy;
+
+  /// Web path: ui.guide.shares
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'持股'**
+  String get uiGuideShares;
+
+  /// Web path: ui.guide.stock
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'範例公司'**
+  String get uiGuideStock;
+
+  /// Web path: ui.guide.preview
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'預覽'**
+  String get uiGuidePreview;
+
+  /// Web path: ui.guide.report
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'本月支出'**
+  String get uiGuideReport;
+
+  /// Web path: ui.guide.units
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'10 股'**
+  String get uiGuideUnits;
+
+  /// Web path: ui.guide.transfer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳戶與轉帳'**
+  String get uiGuideTransfer;
+
+  /// Web path: ui.guide.recurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'固定收支'**
+  String get uiGuideRecurring;
+
+  /// Web path: ui.guide.invest
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'投資與持股'**
+  String get uiGuideInvest;
+
+  /// Web path: ui.guide.import
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入與對帳'**
+  String get uiGuideImport;
+
+  /// Web path: ui.guide.search
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'搜尋教學'**
+  String get uiGuideSearch;
+
+  /// Web path: ui.guide.all
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'全部'**
+  String get uiGuideAll;
+
+  /// Web path: ui.guide.complete
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'標為已學'**
+  String get uiGuideComplete;
+
+  /// Web path: ui.guide.completed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已學完'**
+  String get uiGuideCompleted;
+
+  /// Web path: ui.guide.empty
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到相關教學，試試其他關鍵字。'**
+  String get uiGuideEmpty;
+
+  /// Web path: ui.guide.progress
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已學'**
+  String get uiGuideProgress;
+
+  /// Web path: ui.guide.nextLesson
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'下一課'**
+  String get uiGuideNextLesson;
+
+  /// Web path: ui.guide.prevLesson
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'上一課'**
+  String get uiGuidePrevLesson;
+
+  /// Web path: ui.guide.topics
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'教學目錄'**
+  String get uiGuideTopics;
+
+  /// Web path: ui.guide.web
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網頁'**
+  String get uiGuideWeb;
+
+  /// Web path: ui.guide.app
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'App'**
+  String get uiGuideApp;
+
+  /// Web path: ui.guide.result
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'確認結果'**
+  String get uiGuideResult;
+
+  /// Web path: ui.guide.reset
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'取消已學'**
+  String get uiGuideReset;
+
+  /// Web path: ui.guide.steps
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'操作步驟'**
+  String get uiGuideSteps;
+
+  /// Web path: ui.guide.clearSearch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'清除搜尋'**
+  String get uiGuideClearSearch;
+
+  /// Web path: ui.guide.progressUnavailable
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'目前無法保存教學進度，請稍後再試。'**
+  String get uiGuideProgressUnavailable;
 }
 
 class _AppLocalizationsDelegate

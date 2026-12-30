@@ -1264,22 +1264,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppEntryProblemAppleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
-  String get uiAppStartAddTitle => '記下第一筆收支';
+  String get uiAppStartAddTitle => '記下今天的午餐';
 
   @override
-  String get uiAppStartAddBody => '點下方的＋，輸入金額並選擇分類。離線時可先存成草稿。';
+  String get uiAppStartAddBody =>
+      '按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。';
 
   @override
-  String get uiAppStartHomeTitle => '打開就知道還剩多少';
+  String get uiAppStartHomeTitle => '這個月還能花多少？';
 
   @override
-  String get uiAppStartHomeBody => '首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。';
+  String get uiAppStartHomeBody =>
+      '在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。';
 
   @override
-  String get uiAppStartMoreTitle => '在「更多」找到其他功能';
+  String get uiAppStartMoreTitle => '找回這筆午餐費';
 
   @override
-  String get uiAppStartMoreBody => '到「更多」查看帳戶、預算、固定收支與投資。想再看這份教學，選「使用教學」。';
+  String get uiAppStartMoreBody => '在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。';
 
   @override
   String get uiAppStartFirst => '記第一筆';
@@ -15326,6 +15328,138 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
+
+  @override
+  String get uiGuideMore => '更多教學';
+
+  @override
+  String get uiGuideReplay => '重播動畫';
+
+  @override
+  String get uiGuidePlay => '播放示範';
+
+  @override
+  String get uiGuidePrevious => '上一步';
+
+  @override
+  String get uiGuideBack => '回到入門教學';
+
+  @override
+  String get uiGuideExample => '示範資料，不會寫入帳本';
+
+  @override
+  String get uiGuidePractice => '試記午餐';
+
+  @override
+  String get uiGuideDone => '已試記';
+
+  @override
+  String get uiGuideLunch => '午餐';
+
+  @override
+  String get uiGuideFood => '餐飲';
+
+  @override
+  String get uiGuideCash => '現金';
+
+  @override
+  String get uiGuideBank => '銀行';
+
+  @override
+  String get uiGuideRent => '房租';
+
+  @override
+  String get uiGuideMonth => '每月 5 日';
+
+  @override
+  String get uiGuideBudget => '餐飲預算';
+
+  @override
+  String get uiGuideLeft => '還能花';
+
+  @override
+  String get uiGuideUsed => '已花';
+
+  @override
+  String get uiGuideMatch => '核對明細';
+
+  @override
+  String get uiGuideBuy => '買進';
+
+  @override
+  String get uiGuideShares => '持股';
+
+  @override
+  String get uiGuideStock => '範例公司';
+
+  @override
+  String get uiGuidePreview => '預覽';
+
+  @override
+  String get uiGuideReport => '本月支出';
+
+  @override
+  String get uiGuideUnits => '10 股';
+
+  @override
+  String get uiGuideTransfer => '帳戶與轉帳';
+
+  @override
+  String get uiGuideRecurring => '固定收支';
+
+  @override
+  String get uiGuideInvest => '投資與持股';
+
+  @override
+  String get uiGuideImport => '匯入與對帳';
+
+  @override
+  String get uiGuideSearch => '搜尋教學';
+
+  @override
+  String get uiGuideAll => '全部';
+
+  @override
+  String get uiGuideComplete => '標為已學';
+
+  @override
+  String get uiGuideCompleted => '已學完';
+
+  @override
+  String get uiGuideEmpty => '找不到相關教學，試試其他關鍵字。';
+
+  @override
+  String get uiGuideProgress => '已學';
+
+  @override
+  String get uiGuideNextLesson => '下一課';
+
+  @override
+  String get uiGuidePrevLesson => '上一課';
+
+  @override
+  String get uiGuideTopics => '教學目錄';
+
+  @override
+  String get uiGuideWeb => '網頁';
+
+  @override
+  String get uiGuideApp => 'App';
+
+  @override
+  String get uiGuideResult => '確認結果';
+
+  @override
+  String get uiGuideReset => '取消已學';
+
+  @override
+  String get uiGuideSteps => '操作步驟';
+
+  @override
+  String get uiGuideClearSearch => '清除搜尋';
+
+  @override
+  String get uiGuideProgressUnavailable => '目前無法保存教學進度，請稍後再試。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -16588,22 +16722,24 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppEntryProblemAppleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
-  String get uiAppStartAddTitle => '記下第一筆收支';
+  String get uiAppStartAddTitle => '記下今天的午餐';
 
   @override
-  String get uiAppStartAddBody => '點下方的＋，輸入金額並選擇分類。離線時可先存成草稿。';
+  String get uiAppStartAddBody =>
+      '按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。';
 
   @override
-  String get uiAppStartHomeTitle => '打開就知道還剩多少';
+  String get uiAppStartHomeTitle => '這個月還能花多少？';
 
   @override
-  String get uiAppStartHomeBody => '首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。';
+  String get uiAppStartHomeBody =>
+      '在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。';
 
   @override
-  String get uiAppStartMoreTitle => '在「更多」找到其他功能';
+  String get uiAppStartMoreTitle => '找回這筆午餐費';
 
   @override
-  String get uiAppStartMoreBody => '到「更多」查看帳戶、預算、固定收支與投資。想再看這份教學，選「使用教學」。';
+  String get uiAppStartMoreBody => '在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。';
 
   @override
   String get uiAppStartFirst => '記第一筆';
@@ -30650,4 +30786,136 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
+
+  @override
+  String get uiGuideMore => '更多教學';
+
+  @override
+  String get uiGuideReplay => '重播動畫';
+
+  @override
+  String get uiGuidePlay => '播放示範';
+
+  @override
+  String get uiGuidePrevious => '上一步';
+
+  @override
+  String get uiGuideBack => '回到入門教學';
+
+  @override
+  String get uiGuideExample => '示範資料，不會寫入帳本';
+
+  @override
+  String get uiGuidePractice => '試記午餐';
+
+  @override
+  String get uiGuideDone => '已試記';
+
+  @override
+  String get uiGuideLunch => '午餐';
+
+  @override
+  String get uiGuideFood => '餐飲';
+
+  @override
+  String get uiGuideCash => '現金';
+
+  @override
+  String get uiGuideBank => '銀行';
+
+  @override
+  String get uiGuideRent => '房租';
+
+  @override
+  String get uiGuideMonth => '每月 5 日';
+
+  @override
+  String get uiGuideBudget => '餐飲預算';
+
+  @override
+  String get uiGuideLeft => '還能花';
+
+  @override
+  String get uiGuideUsed => '已花';
+
+  @override
+  String get uiGuideMatch => '核對明細';
+
+  @override
+  String get uiGuideBuy => '買進';
+
+  @override
+  String get uiGuideShares => '持股';
+
+  @override
+  String get uiGuideStock => '範例公司';
+
+  @override
+  String get uiGuidePreview => '預覽';
+
+  @override
+  String get uiGuideReport => '本月支出';
+
+  @override
+  String get uiGuideUnits => '10 股';
+
+  @override
+  String get uiGuideTransfer => '帳戶與轉帳';
+
+  @override
+  String get uiGuideRecurring => '固定收支';
+
+  @override
+  String get uiGuideInvest => '投資與持股';
+
+  @override
+  String get uiGuideImport => '匯入與對帳';
+
+  @override
+  String get uiGuideSearch => '搜尋教學';
+
+  @override
+  String get uiGuideAll => '全部';
+
+  @override
+  String get uiGuideComplete => '標為已學';
+
+  @override
+  String get uiGuideCompleted => '已學完';
+
+  @override
+  String get uiGuideEmpty => '找不到相關教學，試試其他關鍵字。';
+
+  @override
+  String get uiGuideProgress => '已學';
+
+  @override
+  String get uiGuideNextLesson => '下一課';
+
+  @override
+  String get uiGuidePrevLesson => '上一課';
+
+  @override
+  String get uiGuideTopics => '教學目錄';
+
+  @override
+  String get uiGuideWeb => '網頁';
+
+  @override
+  String get uiGuideApp => 'App';
+
+  @override
+  String get uiGuideResult => '確認結果';
+
+  @override
+  String get uiGuideReset => '取消已學';
+
+  @override
+  String get uiGuideSteps => '操作步驟';
+
+  @override
+  String get uiGuideClearSearch => '清除搜尋';
+
+  @override
+  String get uiGuideProgressUnavailable => '目前無法保存教學進度，請稍後再試。';
 }

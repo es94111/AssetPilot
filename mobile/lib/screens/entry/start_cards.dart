@@ -1,236 +1,257 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
-import '../../ui/charts/charts.dart';
-import '../../ui/charts/sky_painter.dart';
 import '../../ui/ui.dart';
-import 'entry_sky.dart';
+import 'guide_scene.dart';
 
-/// 使用教學的三張說明。圖是縮小的實際畫面，報讀時略過，文字已經說完了。
-List<({Widget picture, String title, String body})> startCards() => [
+typedef GuideLesson = ({GuideExample example, String title, String body});
+
+List<GuideLesson> startCards() => [
   (
-    picture: const _AddPicture(),
+    example: GuideExample.lunch,
     title: trKey('uiAppStartAddTitle'),
     body: trKey('uiAppStartAddBody'),
   ),
   (
-    picture: const _HomePicture(),
+    example: GuideExample.budget,
     title: trKey('uiAppStartHomeTitle'),
     body: trKey('uiAppStartHomeBody'),
   ),
   (
-    picture: const _MorePicture(),
+    example: GuideExample.report,
     title: trKey('uiAppStartMoreTitle'),
     body: trKey('uiAppStartMoreBody'),
   ),
 ];
 
-/// 一張說明：圖、標題、一兩句話。
-///
-/// 手機橫放或字放很大時不放圖，把位置留給字；還是放不下就能捲動。
-class StartCard extends StatelessWidget {
-  const StartCard({
-    super.key,
-    required this.picture,
-    required this.title,
-    required this.body,
-  });
+bool guideReduceMotion(BuildContext context) {
+  final disableAnimations = MediaQuery.disableAnimationsOf(context);
+  // Flutter 的 MediaQuery 對應 Android，iOS 則提供自己的減少動態開關。
+  return disableAnimations ||
+      View.of(context).platformDispatcher.accessibilityFeatures.reduceMotion;
+}
 
-  final Widget picture;
-  final String title;
-  final String body;
+/// 三段入門教學在窄螢幕和大字級時會優先呈現文字。
+class StartCard extends StatelessWidget {
+  const StartCard({super.key, required this.lesson, this.active = true});
+
+  final GuideLesson lesson;
+  final bool active;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: box.maxHeight),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (box.maxHeight >= 340 &&
-                MediaQuery.textScalerOf(context).scale(16) < 24) ...[
-              ExcludeSemantics(
-                child: MediaQuery.withNoTextScaling(
-                  child: IgnorePointer(
-                    child: SizedBox(width: 288, height: 208, child: picture),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    excluding: !active,
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final showScene =
+            box.maxHeight >= 300 &&
+            MediaQuery.textScalerOf(context).scale(16) < 24;
+        return SingleChildScrollView(
+          primary: false,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 436),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: GuideDemo(
+                    example: lesson.example,
+                    active: active,
+                    showScene: showScene,
+                    showHeading: true,
+                    sceneLabel: lesson.title,
+                    explanation: lesson.body,
                   ),
                 ),
               ),
-              const SizedBox(height: 32),
-            ],
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: MergeSemantics(
-                child: Column(
-                  children: [
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: ApType.title,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      body,
-                      textAlign: TextAlign.center,
-                      style: ApType.row.copyWith(
-                        color: context.ap.text2,
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     ),
   );
 }
 
-class _AddPicture extends StatelessWidget {
-  const _AddPicture();
+/// 動畫僅更新示範區，在教學目錄詳細頁和三步入門共用。
+class GuideDemo extends StatefulWidget {
+  const GuideDemo({
+    super.key,
+    required this.example,
+    required this.showScene,
+    required this.sceneLabel,
+    this.active = true,
+    this.showHeading = false,
+    this.standardScene = true,
+    this.sceneSteps = const [],
+    this.explanation,
+  });
+
+  final GuideExample example;
+  final bool showScene;
+  final bool active;
+  final bool showHeading;
+  final bool standardScene;
+  final List<String> sceneSteps;
+  final String sceneLabel;
+  final String? explanation;
+
+  @override
+  State<GuideDemo> createState() => _GuideDemoState();
+}
+
+class _GuideDemoState extends State<GuideDemo>
+    with
+        SingleTickerProviderStateMixin,
+        AutomaticKeepAliveClientMixin,
+        WidgetsBindingObserver {
+  late final AnimationController _playback;
+  bool _played = false;
+  bool _still = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  bool get _practice =>
+      widget.standardScene && widget.example == GuideExample.lunch;
+
+  @override
+  void initState() {
+    super.initState();
+    _playback = AnimationController(
+      vsync: this,
+      duration: widget.standardScene
+          ? const Duration(milliseconds: 760)
+          : const Duration(milliseconds: 2000),
+      value: _practice ? 0 : 1,
+    )..addStatusListener(_markComplete);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  void _markComplete(AnimationStatus status) {
+    if (status == AnimationStatus.completed && !_played) {
+      setState(() => _played = true);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _updateMotion();
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() {
+    final before = _still;
+    _updateMotion();
+    if (before != _still) setState(() {});
+  }
+
+  void _updateMotion() {
+    _still = guideReduceMotion(context);
+    if (_still && _playback.isAnimating) _playback.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(GuideDemo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.active && _playback.isAnimating) _playback.value = 1;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _playback.dispose();
+    super.dispose();
+  }
+
+  void _play({required bool showScene}) {
+    if (_still || !showScene) {
+      _playback.stop();
+      _playback.value = 1;
+    } else {
+      _playback.forward(from: 0);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final p = context.ap;
-    return Stack(
-      alignment: Alignment.center,
+    super.build(context);
+    final showScene = widget.showScene;
+    final explanation = widget.explanation;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          top: 8,
-          child: ApCard(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 44),
-            child: Column(
-              children: [
-                Text(
-                  r'NT$ 85',
-                  style: ApType.amountLarge.copyWith(color: p.text),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final (index, name) in const [
-                      '早餐',
-                      '飲料',
-                      '捷運',
-                      '日用品',
-                    ].indexed)
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          // 第一個是選到的樣子。
-                          border: Border.all(
-                            width: 2,
-                            color: p.accent.withValues(
-                              alpha: index == 0 ? 1 : 0,
-                            ),
-                          ),
-                        ),
-                        child: ApCategoryBadge(name: name),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: 0,
-          child: Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: p.accent,
-              shape: BoxShape.circle,
-              border: Border.all(color: p.bg, width: 4),
-            ),
-            child: Icon(ApIcons.plus, size: 26, color: p.onAccent),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _HomePicture extends StatelessWidget {
-  const _HomePicture();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.ap;
-    final sky = apSkyFor(12, Theme.of(context).brightness);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(ApCorner.card),
-      child: ApSkyScope(
-        sky: sky,
-        child: CustomPaint(
-          painter: ApSkyPainter(
-            sky: sky,
-            ground: p.bg,
-            clouds: const [(x: .86, y: .14, reach: 48)],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      trKey('uiRouteBalance'),
-                      style: ApType.body.copyWith(color: sky.text2),
-                    ),
-                    Text(
-                      r'NT$ 7,264',
-                      maxLines: 1,
-                      style: ApType.amountLarge.copyWith(color: sky.text),
-                    ),
-                  ],
+        if (showScene)
+          ExcludeSemantics(
+            child: MediaQuery.withNoTextScaling(
+              child: IgnorePointer(
+                child: RepaintBoundary(
+                  child: GuideScene(
+                    example: widget.example,
+                    progress: _playback,
+                    label: widget.sceneLabel,
+                    standardScene: widget.standardScene,
+                    steps: widget.sceneSteps,
+                  ),
                 ),
               ),
-              const Spacer(),
-              const EntryFlight(height: 40),
-              const SizedBox(height: 56),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MorePicture extends StatelessWidget {
-  const _MorePicture();
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: ApCard.rows(
-      rows: [
-        for (final (icon, key) in [
-          (ApIcons.wallet, 'uiShellNavAccounts'),
-          (ApIcons.piggyBank, 'uiShellTabsBudget'),
-          (ApIcons.chartLine, 'uiShellNavInvest'),
-        ])
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                ApIconBadge(icon: icon),
-                const SizedBox(width: 12),
-                Text(trKey(key), style: ApType.row),
-              ],
             ),
           ),
+        if (widget.showHeading) ...[
+          if (showScene) const SizedBox(height: 16),
+          Semantics(
+            header: true,
+            child: Text(
+              widget.sceneLabel,
+              textAlign: TextAlign.center,
+              style: ApType.title,
+            ),
+          ),
+        ],
+        if (explanation != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            explanation,
+            textAlign: TextAlign.center,
+            style: ApType.body.copyWith(color: context.ap.text2),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Text(
+          trKey('uiGuideExample'),
+          textAlign: TextAlign.center,
+          style: ApType.sub.copyWith(color: context.ap.text2),
+        ),
+        if (_practice && _played && (_still || !showScene))
+          Semantics(
+            liveRegion: true,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              child: Text(
+                trKey('uiGuideDone'),
+                style: ApType.body.copyWith(color: context.ap.accentText),
+              ),
+            ),
+          )
+        else if (_practice || (showScene && !_still))
+          ApButton.text(
+            label: _played
+                ? trKey('uiGuideReplay')
+                : _practice
+                ? trKey('uiGuidePractice')
+                : trKey('uiGuidePlay'),
+            icon: _played ? ApIcons.rotateCcw : ApIcons.play,
+            onPressed: () => _play(showScene: showScene),
+          ),
+        if (_practice && showScene && !_still && _played)
+          Semantics(
+            liveRegion: true,
+            label: trKey('uiGuideDone'),
+            child: const SizedBox.shrink(),
+          ),
       ],
-    ),
-  );
+    );
+  }
 }

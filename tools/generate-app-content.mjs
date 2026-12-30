@@ -3,7 +3,7 @@
 //
 //   npm run app:content            隱私權政策、服務條款、外部服務清單（legal_texts.dart）
 //   npm run app:content -- --zones 另外更新時區清單與名稱（time_zones.dart）
-//   加上 --check 只檢查 legal_texts.dart 是不是最新的
+//   加上 --check 檢查條款與教學內容是否同步
 //
 // 條款打包在 App 裡，沒有登入、沒有網路也看得到。
 // 時區的名稱來自 Node 內建的 ICU，換一版 Node 就可能不同，所以要更新時才加 --zones，不在 CI 比對。
@@ -76,6 +76,32 @@ const commonTimeZones = ${list(COMMON_ZONES, '', text)};
 const timeZoneNames = {
 ${Intl.supportedValuesOf('timeZone').map((zone) => `  ${text(zone)}: ${text(zoneName(zone, localeTag('zh-TW')))},\n`).join('')}};
 `;
+
+// 教學以共同的 JSON 為準，App 離線時也能瀏覽與查找。
+const lessons = JSON.parse(fs.readFileSync(path.join(root, 'shared/guide/lessons.json'), 'utf8'));
+const course = `${HEAD}
+typedef GuideLessonData = ({
+  String id, String group, String title, String path, String web, String app,
+  List<String> steps, String result, String scene, bool admin,
+});
+
+const guideLessons = <GuideLessonData>${list(lessons, '', (lesson, at) => `(
+    id: ${text(lesson.id)}, group: ${text(lesson.group)}, title: ${text(lesson.title)},
+    path: ${text(lesson.path)}, web: ${text(lesson.web)}, app: ${text(lesson.app)},
+    steps: ${list(lesson.steps, at + '  ', text)},
+    result: ${text(lesson.result)}, scene: ${text(lesson.scene)}, admin: ${lesson.admin === true},
+  )`)};
+`;
+const courseFile = path.join(root, 'mobile/lib/generated/guide_lessons.dart');
+if (process.argv.includes('--check')) {
+  if (!fs.existsSync(courseFile) || fs.readFileSync(courseFile, 'utf8').replaceAll('\r\n', '\n') !== course) {
+    console.error('App 的教學和網頁不一樣，請執行 npm run app:content。');
+    process.exit(1);
+  }
+  console.log('App 和網頁共用 ' + lessons.length + ' 個教學主題。');
+} else {
+  fs.writeFileSync(courseFile, course);
+}
 
 const file = path.join(root, 'mobile/lib/generated/legal_texts.dart');
 if (process.argv.includes('--check')) {

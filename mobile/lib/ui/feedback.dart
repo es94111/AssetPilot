@@ -31,6 +31,12 @@ void apToast(
   const p = ApPalette.dark;
   final messenger = ScaffoldMessenger.of(context);
   final error = kind == ApToastKind.error;
+  final motion = MediaQuery.disableAnimationsOf(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: ApTime.dialog,
+          reverseDuration: ApTime.exit,
+        );
   messenger
     ..clearSnackBars()
     ..showSnackBar(
@@ -75,6 +81,7 @@ void apToast(
           ),
         ),
       ),
+      snackBarAnimationStyle: motion,
     );
 }
 

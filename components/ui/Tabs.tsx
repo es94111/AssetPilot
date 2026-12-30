@@ -37,7 +37,7 @@ export function Tabs<T extends string>({ label, current, items, className }: Tab
           key={id}
           href={href}
           aria-current={id === current ? 'page' : undefined}
-          className="type-body relative flex min-h-12 min-w-11 shrink-0 items-center justify-center font-medium whitespace-nowrap text-text2 hover:text-text focus-visible:-outline-offset-2 aria-[current=page]:font-bold aria-[current=page]:text-text aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-[3px] aria-[current=page]:after:rounded-t-[3px] aria-[current=page]:after:bg-accent forced-colors:aria-[current=page]:after:bg-[Highlight]"
+          className="ui-tab-link type-body relative flex min-h-12 min-w-11 shrink-0 items-center justify-center font-medium whitespace-nowrap text-text2 hover:text-text focus-visible:-outline-offset-2 aria-[current=page]:font-bold aria-[current=page]:text-text"
         >
           {text}
         </Link>

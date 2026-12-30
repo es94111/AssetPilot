@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-8.4.0-blue" alt="version">
+  <img src="https://img.shields.io/badge/version-8.5.0-blue" alt="version">
   <img src="https://img.shields.io/badge/go-1.27-00ADD8" alt="go">
   <img src="https://img.shields.io/badge/next.js-16.x-000000" alt="next.js">
   <img src="https://img.shields.io/badge/認證-Google%2FApple%2FPasskey-green" alt="auth">
@@ -687,6 +687,16 @@ curl -fsS "$ASSETPILOT_URL/api/v1/invoices?bindingStatus=unlinked" \
 ---
 
 ## 使用指南
+
+### 使用教學
+
+第一次打開空帳本，可以先試記一筆 120 元的午餐，再看餐飲預算、查回這筆交易。試記使用示範資料。按「記一筆」才會打開真正的表單，儲存後才會寫進帳本。
+
+- **電腦網頁**　從側欄的帳號選單開啟「使用教學」。手機網頁或 App 從「更多」找到「使用教學」。
+- **找功能**　選「更多教學」，輸入「發票」、「轉帳」或「定期定額」。每課列出網頁和 App 的入口、三個步驟與確認結果。一般使用者可看 50 課，管理員另有 10 課。
+- **稍後繼續**　「標為已學」的進度依帳號留在目前的瀏覽器或裝置。換裝置時各自記錄。開啟系統的「減少動態效果」可直接查看示範結果。
+
+教學內容在 [共用課表](shared/guide/lessons.json)。修改後執行 `npm run app:content` 更新 App 的離線版本，`npm run check:i18n` 會確認兩端一致。
 
 ### 首次使用
 

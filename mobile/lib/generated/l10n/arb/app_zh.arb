@@ -2129,41 +2129,35 @@
     "x-webPath": "ui.app.entry.problem.apple.hint",
     "x-only": "app"
   },
-  "uiAppStartAddTitle": "記下第一筆收支",
+  "uiAppStartAddTitle": "記下今天的午餐",
   "@uiAppStartAddTitle": {
     "description": "Web path: ui.app.start.add.title",
-    "x-webPath": "ui.app.start.add.title",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.add.title"
   },
-  "uiAppStartAddBody": "點下方的＋，輸入金額並選擇分類。離線時可先存成草稿。",
+  "uiAppStartAddBody": "按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。",
   "@uiAppStartAddBody": {
     "description": "Web path: ui.app.start.add.body",
-    "x-webPath": "ui.app.start.add.body",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.add.body"
   },
-  "uiAppStartHomeTitle": "打開就知道還剩多少",
+  "uiAppStartHomeTitle": "這個月還能花多少？",
   "@uiAppStartHomeTitle": {
     "description": "Web path: ui.app.start.home.title",
-    "x-webPath": "ui.app.start.home.title",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.home.title"
   },
-  "uiAppStartHomeBody": "首頁最上面是這個月的結餘。設好每月預算，就會改成還能花多少、平均每天多少。",
+  "uiAppStartHomeBody": "在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。",
   "@uiAppStartHomeBody": {
     "description": "Web path: ui.app.start.home.body",
-    "x-webPath": "ui.app.start.home.body",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.home.body"
   },
-  "uiAppStartMoreTitle": "在「更多」找到其他功能",
+  "uiAppStartMoreTitle": "找回這筆午餐費",
   "@uiAppStartMoreTitle": {
     "description": "Web path: ui.app.start.more.title",
-    "x-webPath": "ui.app.start.more.title",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.more.title"
   },
-  "uiAppStartMoreBody": "到「更多」查看帳戶、預算、固定收支與投資。想再看這份教學，選「使用教學」。",
+  "uiAppStartMoreBody": "在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。",
   "@uiAppStartMoreBody": {
     "description": "Web path: ui.app.start.more.body",
-    "x-webPath": "ui.app.start.more.body",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.more.body"
   },
   "uiAppStartFirst": "記第一筆",
   "@uiAppStartFirst": {
@@ -2174,8 +2168,7 @@
   "uiAppStartLook": "先看看",
   "@uiAppStartLook": {
     "description": "Web path: ui.app.start.look",
-    "x-webPath": "ui.app.start.look",
-    "x-only": "app"
+    "x-webPath": "ui.app.start.look"
   },
   "publicHomeTagline": "個人資產管理",
   "@publicHomeTagline": {
@@ -26721,5 +26714,230 @@
   "@uiCoreErrorHint": {
     "description": "Web path: ui.core.errorHint",
     "x-webPath": "ui.core.errorHint"
+  },
+  "uiGuideMore": "更多教學",
+  "@uiGuideMore": {
+    "description": "Web path: ui.guide.more",
+    "x-webPath": "ui.guide.more"
+  },
+  "uiGuideReplay": "重播動畫",
+  "@uiGuideReplay": {
+    "description": "Web path: ui.guide.replay",
+    "x-webPath": "ui.guide.replay"
+  },
+  "uiGuidePlay": "播放示範",
+  "@uiGuidePlay": {
+    "description": "Web path: ui.guide.play",
+    "x-webPath": "ui.guide.play",
+    "x-only": "app"
+  },
+  "uiGuidePrevious": "上一步",
+  "@uiGuidePrevious": {
+    "description": "Web path: ui.guide.previous",
+    "x-webPath": "ui.guide.previous"
+  },
+  "uiGuideBack": "回到入門教學",
+  "@uiGuideBack": {
+    "description": "Web path: ui.guide.back",
+    "x-webPath": "ui.guide.back"
+  },
+  "uiGuideExample": "示範資料，不會寫入帳本",
+  "@uiGuideExample": {
+    "description": "Web path: ui.guide.example",
+    "x-webPath": "ui.guide.example"
+  },
+  "uiGuidePractice": "試記午餐",
+  "@uiGuidePractice": {
+    "description": "Web path: ui.guide.practice",
+    "x-webPath": "ui.guide.practice"
+  },
+  "uiGuideDone": "已試記",
+  "@uiGuideDone": {
+    "description": "Web path: ui.guide.done",
+    "x-webPath": "ui.guide.done"
+  },
+  "uiGuideLunch": "午餐",
+  "@uiGuideLunch": {
+    "description": "Web path: ui.guide.lunch",
+    "x-webPath": "ui.guide.lunch"
+  },
+  "uiGuideFood": "餐飲",
+  "@uiGuideFood": {
+    "description": "Web path: ui.guide.food",
+    "x-webPath": "ui.guide.food"
+  },
+  "uiGuideCash": "現金",
+  "@uiGuideCash": {
+    "description": "Web path: ui.guide.cash",
+    "x-webPath": "ui.guide.cash"
+  },
+  "uiGuideBank": "銀行",
+  "@uiGuideBank": {
+    "description": "Web path: ui.guide.bank",
+    "x-webPath": "ui.guide.bank"
+  },
+  "uiGuideRent": "房租",
+  "@uiGuideRent": {
+    "description": "Web path: ui.guide.rent",
+    "x-webPath": "ui.guide.rent"
+  },
+  "uiGuideMonth": "每月 5 日",
+  "@uiGuideMonth": {
+    "description": "Web path: ui.guide.month",
+    "x-webPath": "ui.guide.month"
+  },
+  "uiGuideBudget": "餐飲預算",
+  "@uiGuideBudget": {
+    "description": "Web path: ui.guide.budget",
+    "x-webPath": "ui.guide.budget"
+  },
+  "uiGuideLeft": "還能花",
+  "@uiGuideLeft": {
+    "description": "Web path: ui.guide.left",
+    "x-webPath": "ui.guide.left"
+  },
+  "uiGuideUsed": "已花",
+  "@uiGuideUsed": {
+    "description": "Web path: ui.guide.used",
+    "x-webPath": "ui.guide.used"
+  },
+  "uiGuideMatch": "核對明細",
+  "@uiGuideMatch": {
+    "description": "Web path: ui.guide.match",
+    "x-webPath": "ui.guide.match"
+  },
+  "uiGuideBuy": "買進",
+  "@uiGuideBuy": {
+    "description": "Web path: ui.guide.buy",
+    "x-webPath": "ui.guide.buy"
+  },
+  "uiGuideShares": "持股",
+  "@uiGuideShares": {
+    "description": "Web path: ui.guide.shares",
+    "x-webPath": "ui.guide.shares"
+  },
+  "uiGuideStock": "範例公司",
+  "@uiGuideStock": {
+    "description": "Web path: ui.guide.stock",
+    "x-webPath": "ui.guide.stock"
+  },
+  "uiGuidePreview": "預覽",
+  "@uiGuidePreview": {
+    "description": "Web path: ui.guide.preview",
+    "x-webPath": "ui.guide.preview"
+  },
+  "uiGuideReport": "本月支出",
+  "@uiGuideReport": {
+    "description": "Web path: ui.guide.report",
+    "x-webPath": "ui.guide.report"
+  },
+  "uiGuideUnits": "10 股",
+  "@uiGuideUnits": {
+    "description": "Web path: ui.guide.units",
+    "x-webPath": "ui.guide.units"
+  },
+  "uiGuideTransfer": "帳戶與轉帳",
+  "@uiGuideTransfer": {
+    "description": "Web path: ui.guide.transfer",
+    "x-webPath": "ui.guide.transfer",
+    "x-only": "app"
+  },
+  "uiGuideRecurring": "固定收支",
+  "@uiGuideRecurring": {
+    "description": "Web path: ui.guide.recurring",
+    "x-webPath": "ui.guide.recurring",
+    "x-only": "app"
+  },
+  "uiGuideInvest": "投資與持股",
+  "@uiGuideInvest": {
+    "description": "Web path: ui.guide.invest",
+    "x-webPath": "ui.guide.invest",
+    "x-only": "app"
+  },
+  "uiGuideImport": "匯入與對帳",
+  "@uiGuideImport": {
+    "description": "Web path: ui.guide.import",
+    "x-webPath": "ui.guide.import",
+    "x-only": "app"
+  },
+  "uiGuideSearch": "搜尋教學",
+  "@uiGuideSearch": {
+    "description": "Web path: ui.guide.search",
+    "x-webPath": "ui.guide.search"
+  },
+  "uiGuideAll": "全部",
+  "@uiGuideAll": {
+    "description": "Web path: ui.guide.all",
+    "x-webPath": "ui.guide.all"
+  },
+  "uiGuideComplete": "標為已學",
+  "@uiGuideComplete": {
+    "description": "Web path: ui.guide.complete",
+    "x-webPath": "ui.guide.complete"
+  },
+  "uiGuideCompleted": "已學完",
+  "@uiGuideCompleted": {
+    "description": "Web path: ui.guide.completed",
+    "x-webPath": "ui.guide.completed"
+  },
+  "uiGuideEmpty": "找不到相關教學，試試其他關鍵字。",
+  "@uiGuideEmpty": {
+    "description": "Web path: ui.guide.empty",
+    "x-webPath": "ui.guide.empty"
+  },
+  "uiGuideProgress": "已學",
+  "@uiGuideProgress": {
+    "description": "Web path: ui.guide.progress",
+    "x-webPath": "ui.guide.progress"
+  },
+  "uiGuideNextLesson": "下一課",
+  "@uiGuideNextLesson": {
+    "description": "Web path: ui.guide.nextLesson",
+    "x-webPath": "ui.guide.nextLesson"
+  },
+  "uiGuidePrevLesson": "上一課",
+  "@uiGuidePrevLesson": {
+    "description": "Web path: ui.guide.prevLesson",
+    "x-webPath": "ui.guide.prevLesson"
+  },
+  "uiGuideTopics": "教學目錄",
+  "@uiGuideTopics": {
+    "description": "Web path: ui.guide.topics",
+    "x-webPath": "ui.guide.topics"
+  },
+  "uiGuideWeb": "網頁",
+  "@uiGuideWeb": {
+    "description": "Web path: ui.guide.web",
+    "x-webPath": "ui.guide.web"
+  },
+  "uiGuideApp": "App",
+  "@uiGuideApp": {
+    "description": "Web path: ui.guide.app",
+    "x-webPath": "ui.guide.app"
+  },
+  "uiGuideResult": "確認結果",
+  "@uiGuideResult": {
+    "description": "Web path: ui.guide.result",
+    "x-webPath": "ui.guide.result"
+  },
+  "uiGuideReset": "取消已學",
+  "@uiGuideReset": {
+    "description": "Web path: ui.guide.reset",
+    "x-webPath": "ui.guide.reset"
+  },
+  "uiGuideSteps": "操作步驟",
+  "@uiGuideSteps": {
+    "description": "Web path: ui.guide.steps",
+    "x-webPath": "ui.guide.steps"
+  },
+  "uiGuideClearSearch": "清除搜尋",
+  "@uiGuideClearSearch": {
+    "description": "Web path: ui.guide.clearSearch",
+    "x-webPath": "ui.guide.clearSearch"
+  },
+  "uiGuideProgressUnavailable": "目前無法保存教學進度，請稍後再試。",
+  "@uiGuideProgressUnavailable": {
+    "description": "Web path: ui.guide.progressUnavailable",
+    "x-webPath": "ui.guide.progressUnavailable"
   }
 }

@@ -1,10 +1,11 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { LoadErrorState } from '@/components/ui/AsyncState';
 import { ApiResponseError } from '@/lib/clientApi';
 import { ActiveLedgerProvider, useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
+import { GuideDialog } from '@/components/features/guide/Guide';
 import OfflineSyncStatus from '@/components/features/offline/OfflineSyncStatus';
 import UnsentSheet from '@/components/features/offline/UnsentSheet';
 import PwaRegistrar from '@/components/features/pwa/PwaRegistrar';
@@ -114,6 +115,42 @@ function useKeepFocus(pathname: string) {
   }, []);
 }
 
+/** 只在路徑換好後淡入主內容。維持同一個 main，頂欄、側欄與底部導覽留在原位。 */
+function useRouteMotion(pathname: string) {
+  const main = useRef<HTMLElement>(null);
+  const previousPath = useRef(pathname);
+
+  useLayoutEffect(() => {
+    const changed = previousPath.current !== pathname;
+    previousPath.current = pathname;
+    const content = main.current;
+    if (!changed || !content?.animate) return;
+
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const highContrast = window.matchMedia('(forced-colors: active)');
+    if (motion.matches || highContrast.matches) return;
+
+    // 只淡入新內容，不擷取上一頁的畫面，也不延遲導覽、焦點或捲動。
+    const style = getComputedStyle(content);
+    const duration = Number.parseFloat(style.getPropertyValue('--m-toggle'));
+    const easing = style.getPropertyValue('--ease').trim();
+    if (!Number.isFinite(duration) || !easing) return;
+    const animation = content.animate([{ opacity: 0.86 }, { opacity: 1 }], { duration, easing });
+    animation.id = 'shell-route';
+
+    const respectSettings = () => { if (motion.matches || highContrast.matches) animation.cancel(); };
+    motion.addEventListener('change', respectSettings);
+    highContrast.addEventListener('change', respectSettings);
+    return () => {
+      motion.removeEventListener('change', respectSettings);
+      highContrast.removeEventListener('change', respectSettings);
+      animation.cancel();
+    };
+  }, [pathname]);
+
+  return main;
+}
+
 function AppShell({ children }: { children: React.ReactNode }) {
   const { user, error: userError, retry: retryUser } = useCurrentUser();
   const { error: ledgerError } = useActiveLedger();
@@ -123,6 +160,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useT();
   const dark = useIsDark();
   const column = useScrolled();
+  const main = useRouteMotion(pathname);
   useKeyboardInset();
   useKeepFocus(pathname);
   const close = () => setPanel(null);
@@ -136,7 +174,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       {/* 首頁會在程式載入前先填上 data-sky，第一眼就是對的天空。 */}
       <div ref={column} className="shell-col" suppressHydrationWarning data-sky={sky ? (dark ? 'night' : sky) : undefined}>
         <TopNav />
-        <main id="main-content" tabIndex={-1} className="shell-main">
+        <main ref={main} id="main-content" tabIndex={-1} className="shell-main">
           <FallbackHeader heading={LEGACY_HEADINGS[pathname] ? t(LEGACY_HEADINGS[pathname]) : null} />
           {sessionExpired ? <LoadErrorState error={sessionExpired} onRetry={retryUser} /> : children}
         </main>
@@ -146,6 +184,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
           <PwaRegistrar />
         </div>
       </div>
+      <GuideDialog />
       <SearchPanel open={panel === 'search'} onClose={close} />
       <Suspense fallback={null}><QuickAddHost /></Suspense>
       <ReadOnlyDialog open={panel === 'readOnly'} onClose={close} />

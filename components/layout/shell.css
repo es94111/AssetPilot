@@ -257,14 +257,18 @@
 .section-tabs a:hover { color: var(--text); }
 .section-tabs a:focus-visible { outline-offset: -2px; border-radius: var(--r-tag); }
 .section-tabs a[aria-current] { color: var(--text); font-weight: 700; }
-.section-tabs a[aria-current]::after {
+.section-tabs a::after {
   content: "";
   position: absolute;
   inset: auto var(--reach) 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--accent);
+  opacity: 0;
+  transform: scaleX(.65);
+  transition: opacity var(--m-press), transform var(--m-toggle) var(--ease);
 }
+.section-tabs a[aria-current]::after { opacity: 1; transform: none; }
 
 /* ── 側欄（手機不顯示） ── */
 
@@ -504,9 +508,11 @@
   box-shadow: var(--shadow-float), 0 0 0 1px var(--line);
   color: var(--text);
   outline: none;
-  transition: opacity var(--m-toggle);
+  transform-origin: var(--transform-origin, center);
+  transition: opacity var(--m-toggle) var(--ease), scale var(--m-toggle) var(--ease);
 }
-.shell-menu[data-starting-style], .shell-menu[data-ending-style] { opacity: 0; }
+.shell-menu:is([data-starting-style], [data-ending-style]) { opacity: 0; scale: .98; }
+.shell-menu[data-ending-style] { transition-duration: var(--m-press); }
 .shell-menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 2.75rem; padding: 0 12px; border-radius: var(--r-control); font: var(--t-body); font-weight: 500; text-align: start; cursor: pointer; }
 .shell-menu-item svg { flex: none; color: var(--text2); }
 .shell-menu-item:hover { background: var(--surface2); }
@@ -657,7 +663,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell-bar, .shell-menu, .dock-add { transition: none; }
+  .shell-bar, .shell-menu, .dock-add, .section-tabs a::after { transition: none; }
+  .shell-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
   /* globals.css 會讓每個屬性都有 0.01ms 的轉場，量寬度時會讀到舊值，月份就會停在第二行回不來。 */
   .page-head-row, .page-head-row > *, .shell-tools, .shell-find { transition: none; }
 }

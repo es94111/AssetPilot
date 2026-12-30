@@ -19,7 +19,7 @@ import { useIsDesktop } from '../transactions/list/urlState';
 import './accounts.css';
 import { AccountPanel } from './detail/AccountPanel';
 import { DetailBody } from './detail/DetailBody';
-import { AccountForm } from './form/AccountForm';
+import { AccountForm } from './form/AccountFormSheet';
 import { DeleteAccount } from './form/DeleteAccount';
 import { AccountGroup } from './list/AccountGroups';
 import { Overview } from './list/Overview';

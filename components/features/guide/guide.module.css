@@ -1,0 +1,115 @@
+/* 首次使用在帳本內，重看則在對話框。斷點跟教學實際可用寬度走。 */
+.guide { container-type: inline-size; min-width: 0; color: var(--text); }
+.tools, .try, .actions, .start, .status, .progress, .steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.tools { justify-content: space-between; padding: .5rem .75rem; }
+.spread {
+  display: grid;
+  gap: 1rem;
+  margin-inline: auto;
+  max-width: 64rem;
+  padding: 0 clamp(.75rem, 5cqi, 2rem) 1.5rem;
+}
+.demo, .copy { min-width: 0; align-self: center; }
+.demo { display: grid; text-align: center; gap: .5rem; }
+.try { justify-content: center; }
+.progress { gap: .75rem; color: var(--text2); font: var(--t-sub); }
+.steps { gap: .375rem; }
+.steps i { height: .5rem; width: .5rem; border-radius: var(--r-pill); background: var(--line-strong); }
+.steps i[data-current] { background: var(--accent); width: 1.25rem; }
+.words { margin-top: .625rem; }
+.actions { margin-top: 1rem; }
+.actions > :last-child { flex: 1; }
+.start { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.status { color: var(--accent-text); font: var(--t-sub); gap: .25rem; }
+.status:empty { display: none; }
+@container (min-width: 42rem) {
+  .spread { grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 5cqi, 4rem); padding-block: 1rem 2.5rem; }
+  .tools { padding: .75rem 1rem; }
+  .actions { margin-top: 1.5rem; }
+  .words { min-height: 6.5rem; }
+}
+
+.sky {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  border-radius: var(--r-card);
+  overflow: clip;
+  background: var(--sky);
+  color: var(--text);
+}
+.sky :global(.entry-sky) { --ridge: 45%; }
+.sky :global(.entry-ridge) { mask-size: 155% 100%; }
+.sky :global(.entry-cloud) { max-width: 39%; }
+.stage { position: relative; padding: 17cqi 6cqi 10cqi; }
+.flight { position: absolute; width: 100%; inset: 0 0 auto; }
+.plane { transform: translate(279px, 19px) rotate(-5deg); }
+.trail { stroke-dasharray: .82 1; }
+.stage[data-start] .plane { transform: translate(49px, 38px) rotate(-5deg); }
+.stage[data-start] .trail { stroke-dasharray: .145 1; }
+.receipt {
+  position: relative;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: max(.65rem, 4.5cqi);
+  min-height: 8.2rem;
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-float);
+  gap: .75rem;
+  font: var(--t-row);
+  font-variant-numeric: tabular-nums;
+}
+.fields, .fields > span, .row, .line, .route, .check, .route span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+}
+.fields > span, .check {
+  font: var(--t-sub);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  padding: .45rem .65rem;
+  gap: .35rem;
+  border-radius: var(--r-pill);
+}
+.fields > span > span { width: 1.1rem; height: 1.1rem; background: none; color: inherit; }
+.row { width: 100%; text-align: left; justify-content: flex-start; }
+.row > :last-child { margin-left: auto; }
+.line, .route { width: 100%; justify-content: space-between; }
+.route span { flex-direction: column; gap: .375rem; font: var(--t-sub); }
+.route span svg, .outcome { color: var(--accent-text); }
+.arrow { color: var(--text2); }
+.meter { width: 100%; height: .75rem; border-radius: var(--r-pill); overflow: clip; background: var(--surface2); }
+.meter i { display: block; width: 4%; height: 100%; background: var(--accent); transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .stage:not([data-start]) .plane { animation: fly 760ms var(--ease) both; }
+  .stage:not([data-start]) .trail { animation: trace 760ms var(--ease) both; }
+  .meter i { animation: spend 560ms var(--ease) both; }
+  .words, .receipt, .row { animation: show var(--m-sheet) var(--ease) both; }
+  .check, .fields > span:last-child, .route > :last-child { animation: show var(--m-sheet) var(--ease) 180ms both; }
+  .arrow { animation: transfer 540ms var(--ease) both; }
+  .outcome { animation: show var(--m-sheet) var(--ease) 340ms both; }
+}
+@media (forced-colors: active) {
+  .steps i[data-current], .meter i { background: Highlight; forced-color-adjust: none; }
+  .steps i, .receipt, .meter { outline: 1px solid CanvasText; }
+}
+@keyframes show { from { opacity: .2; transform: translateY(.45rem); } }
+@keyframes spend { from { transform: scaleX(0); } }
+@keyframes transfer { from { opacity: 0; transform: translateX(-1rem); } }
+@keyframes trace { from { stroke-dasharray: .145 1; } }
+@keyframes fly {
+  from { transform: translate(49px, 38px) rotate(-5deg); }
+  45% { transform: translate(152px, 30px) rotate(-6deg); }
+  to { transform: translate(279px, 19px) rotate(-5deg); }
+}

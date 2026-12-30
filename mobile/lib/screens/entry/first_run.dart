@@ -13,7 +13,8 @@ const _seenKey = 'firstRunSeen';
 Future<void> offerFirstRun(NavigatorState navigator) async {
   final api = ApiClient.instance;
   try {
-    final userId = '${(await api.me())['id'] ?? ''}';
+    final user = await api.me();
+    final userId = '${user['id'] ?? ''}';
     final preferences = await SharedPreferences.getInstance();
     final seen = preferences.getStringList(_seenKey) ?? const [];
     if (userId.isEmpty || seen.contains(userId)) return;
@@ -24,8 +25,17 @@ Future<void> offerFirstRun(NavigatorState navigator) async {
       return;
     }
     await preferences.setStringList(_seenKey, [...seen, userId]);
-    if (reply.total == 0 && navigator.mounted && api.isLoggedIn) {
-      await navigator.push(OnboardingScreen.route(first: true));
+    if (reply.total == 0 &&
+        navigator.mounted &&
+        api.isLoggedIn &&
+        !navigator.canPop()) {
+      await navigator.push(
+        OnboardingScreen.route(
+          first: true,
+          userId: userId,
+          isAdmin: user['isAdmin'] == true,
+        ),
+      );
     }
   } catch (_) {
     // 斷線或伺服器忙：首頁會說明，這裡不用再說一次。

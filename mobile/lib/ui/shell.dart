@@ -4,6 +4,7 @@ import '../generated/design_tokens.dart';
 import '../home_preferences.dart';
 import 'nav_bar.dart';
 import 'nav_editor.dart';
+import 'palette.dart';
 import 'platform.dart';
 import 'scaffold.dart';
 
@@ -48,9 +49,36 @@ class ApShell extends StatefulWidget {
   State<ApShell> createState() => _ApShellState();
 }
 
-class _ApShellState extends State<ApShell> with WidgetsBindingObserver {
+class _ApShellState extends State<ApShell>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   /// 已經建立過的分頁。沒打開過的不建立，免得一啟動就把每一頁的資料都抓一次。
   final Set<String> _built = {};
+
+  late final AnimationController _sectionTransition = AnimationController(
+    vsync: this,
+    duration: ApTime.expand,
+    value: 1,
+  );
+  late final Animation<double> _sectionOpacity = _sectionTransition
+      .drive(CurveTween(curve: ApTime.ease))
+      .drive(Tween(begin: 0.64, end: 1.0));
+
+  @override
+  void didUpdateWidget(covariant ApShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected != oldWidget.selected &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _sectionTransition.forward(from: 0);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _sectionTransition.value = 1;
+    }
+  }
 
   @override
   void initState() {
@@ -61,6 +89,7 @@ class _ApShellState extends State<ApShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _sectionTransition.dispose();
     super.dispose();
   }
 
@@ -112,14 +141,22 @@ class _ApShellState extends State<ApShell> with WidgetsBindingObserver {
     final destinations = [for (final id in visible) apDestination(id)];
     _built.addAll({'home', ...widget.pinned, widget.selected});
 
-    final sections = IndexedStack(
-      index: apSectionIds.indexOf(widget.selected),
-      sizing: StackFit.expand,
-      clipBehavior: Clip.none,
-      children: [
-        for (final id in apSectionIds)
-          _built.contains(id) ? _section(id) : const SizedBox.shrink(),
-      ],
+    // Keep only the selected section on screen. Each section retains its own
+    // navigator, scroll position, and form state, including during fast switches.
+    final sections = ColoredBox(
+      color: context.ap.bg,
+      child: FadeTransition(
+        opacity: _sectionOpacity,
+        child: IndexedStack(
+          index: apSectionIds.indexOf(widget.selected),
+          sizing: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            for (final id in apSectionIds)
+              _built.contains(id) ? _section(id) : const SizedBox.shrink(),
+          ],
+        ),
+      ),
     );
 
     if (!compact) {
@@ -168,12 +205,15 @@ class _ApShellState extends State<ApShell> with WidgetsBindingObserver {
       onPopWithResult: (_) {
         if (active) widget.navigators[id]?.currentState?.maybePop();
       },
-      child: HeroControllerScope.none(
-        child: Navigator(
-          key: widget.navigators[id],
-          clipBehavior: Clip.none,
-          pages: [MaterialPage<void>(child: widget.pageBuilder(id))],
-          onDidRemovePage: (_) {},
+      child: ExcludeFocus(
+        excluding: !active,
+        child: HeroControllerScope.none(
+          child: Navigator(
+            key: widget.navigators[id],
+            clipBehavior: Clip.none,
+            pages: [MaterialPage<void>(child: widget.pageBuilder(id))],
+            onDidRemovePage: (_) {},
+          ),
         ),
       ),
     );

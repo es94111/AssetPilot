@@ -178,7 +178,7 @@ export default function HomeClient() {
           {!fresh && (!wide || !base) && <div className={styles.phoneOnly}><Balance home={home.data} showWorth={shown.includes('netWorth') && !(editing && layout.hidden.includes('netWorth'))} /></div>}
           {base && <Todo home={base} />}
           {editing && <EditBar layout={layout} onChange={save} onDone={() => setEditing(false)} />}
-          {fresh && <Welcome />}
+          {fresh && <Welcome offerGuide={!home.recalled && !home.error} key={userId} />}
         </div>
         {left.length > 0 && (
           <div className={`${styles.stack} ${styles.left}`}>

@@ -1,4 +1,5 @@
 // 交易清單的操作：合計、自動載入、篩選、搜尋、左滑、多選。
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show SocketException;
 
@@ -257,6 +258,27 @@ void main() {
     });
     expect(row('hotel'), findsNothing);
     expect(row('fee'), findsNothing);
+  });
+
+  testWidgets('接連刪兩筆：第一筆還在收，第二筆也刪掉了，兩筆都不會跑回來', (tester) async {
+    final server = TxServer(rows: many(6));
+    await show(tester, server);
+    final list = tester.state<TxListState>(find.byType(TxList));
+    final done = <int>[];
+    Txn at(String id) => tester.widget<TxRow>(row(id)).tx;
+    final first = at('row0'), second = at('row1');
+    unawaited(list.collapse([first]).then((_) => done.add(1)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    unawaited(list.collapse([second]).then((_) => done.add(2)));
+    await tester.pump();
+    expect(row('row0'), findsNothing, reason: '前一批直接拿掉，不會又出現');
+    expect(done, [1], reason: '前一次要有結束，多選的按鈕才會恢復');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    expect(row('row1'), findsNothing);
+    expect(row('row2'), findsOneWidget);
+    expect(done, [1, 2]);
   });
 
   testWidgets('長按進多選，改分類時說明略過幾筆，只送出能改的', (tester) async {

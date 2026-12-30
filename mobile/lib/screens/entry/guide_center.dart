@@ -5,8 +5,28 @@ import '../../generated/guide_lessons.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
 import 'guide_player.dart';
-import 'guide_scene.dart';
 import 'guide_stage.dart';
+
+/// 目錄上每一課的圖示，名稱是 `shared/guide/lessons.json` 的 scene。
+const _topicIcons = <String, IconData>{
+  'lunch': ApIcons.receiptText,
+  'budget': ApIcons.piggyBank,
+  'report': ApIcons.chartBar,
+  'transfer': ApIcons.arrowRightLeft,
+  'recurring': ApIcons.calendarClock,
+  'invest': ApIcons.chartLine,
+  'import': ApIcons.fileText,
+  'home': ApIcons.house,
+  'calendar': ApIcons.calendarDays,
+  'invoice': ApIcons.receiptText,
+  'goal': ApIcons.flag,
+  'settings': ApIcons.settings,
+  'people': ApIcons.users,
+  'security': ApIcons.shieldCheck,
+  'tool': ApIcons.plugZap,
+  'notice': ApIcons.bell,
+  'data': ApIcons.databaseBackup,
+};
 
 /// 教學只讀固定內容。每位已確認身分的使用者有各自的本機進度。
 class GuideCenter extends StatefulWidget {
@@ -185,7 +205,7 @@ class _GuideCenterState extends State<GuideCenter> {
                                 ApRow(
                                   key: ValueKey(lesson.id),
                                   leading: ApIconBadge(
-                                    icon: guideExampleOf(lesson.scene).icon,
+                                    icon: _topicIcons[lesson.scene]!,
                                   ),
                                   title: lesson.title,
                                   subtitle: _progress.has(lesson.id)

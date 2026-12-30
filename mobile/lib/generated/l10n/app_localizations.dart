@@ -26860,24 +26860,6 @@ abstract class AppLocalizations {
   /// **'現金'**
   String get uiGuideCash;
 
-  /// Web path: ui.guide.bank
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'銀行'**
-  String get uiGuideBank;
-
-  /// Web path: ui.guide.rent
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'房租'**
-  String get uiGuideRent;
-
-  /// Web path: ui.guide.month
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'每月 5 日'**
-  String get uiGuideMonth;
-
   /// Web path: ui.guide.budget
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -26896,47 +26878,11 @@ abstract class AppLocalizations {
   /// **'已花'**
   String get uiGuideUsed;
 
-  /// Web path: ui.guide.match
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'核對明細'**
-  String get uiGuideMatch;
-
-  /// Web path: ui.guide.buy
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'買進'**
-  String get uiGuideBuy;
-
-  /// Web path: ui.guide.shares
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'持股'**
-  String get uiGuideShares;
-
-  /// Web path: ui.guide.stock
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'範例公司'**
-  String get uiGuideStock;
-
-  /// Web path: ui.guide.preview
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'預覽'**
-  String get uiGuidePreview;
-
   /// Web path: ui.guide.report
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'本月支出'**
   String get uiGuideReport;
-
-  /// Web path: ui.guide.units
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'10 股'**
-  String get uiGuideUnits;
 
   /// Web path: ui.guide.search
   ///

@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowRight, BriefcaseBusiness, CalendarDays, ChartNoAxesCombined, Check, FileSpreadsheet, House, Landmark, ListChecks, Wallet } from 'lucide-react';
+import { Check, Wallet } from 'lucide-react';
 import { Plane } from '@/components/charts/Plane';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useIsDark } from '@/components/layout/ShellContext';
@@ -9,14 +9,8 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { Money } from '@/components/ui/Money';
 import styles from './guide.module.css';
 
-const routes = {
-  transfer: [Landmark, 'ui.guide.bank', Wallet, 'ui.guide.cash'],
-  recurring: [CalendarDays, 'ui.guide.month', House, 'ui.guide.rent'],
-  invest: [ChartNoAxesCombined, 'ui.guide.buy', BriefcaseBusiness, 'ui.guide.shares'],
-  import: [FileSpreadsheet, 'CSV', ListChecks, 'ui.guide.match'],
-} as const;
-
-export type Scene = 'lunch' | 'budget' | 'report' | keyof typeof routes;
+/** 三步入門的示範：記午餐、看預算、看報表。 */
+export type Scene = 'lunch' | 'budget' | 'report';
 
 function Example({ lesson, practiced }: { lesson: Scene; practiced: boolean }) {
   const { t } = useT();
@@ -45,22 +39,9 @@ function Example({ lesson, practiced }: { lesson: Scene; practiced: boolean }) {
       <span>{t('ui.guide.left')} <Money value={2880} /></span>
     </div>
   </>;
-  if (lesson === 'report') return <>
+  return <>
     <div className={styles.line}>{t('ui.guide.report')}<span className={styles.check}>{food}</span></div>
     {row}
-  </>;
-
-  const [From, from, To, to] = routes[lesson];
-  return <>
-    <div className={styles.route}>
-      <span><From />{from === 'CSV' ? from : t(from)}</span>
-      <ArrowRight className={styles.arrow} />
-      <span><To />{t(to)}</span>
-    </div>
-    <strong className={styles.outcome}>
-      {lesson === 'invest' ? t('ui.guide.stock') + ' · ' + t('ui.guide.units') :
-        lesson === 'import' ? t('ui.guide.preview') : <Money symbol value={lesson === 'transfer' ? 500 : 12000} />}
-    </strong>
   </>;
 }
 

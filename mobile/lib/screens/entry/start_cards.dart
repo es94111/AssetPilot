@@ -24,13 +24,6 @@ List<GuideLesson> startCards() => [
   ),
 ];
 
-bool guideReduceMotion(BuildContext context) {
-  final disableAnimations = MediaQuery.disableAnimationsOf(context);
-  // Flutter 的 MediaQuery 對應 Android，iOS 則提供自己的減少動態開關。
-  return disableAnimations ||
-      View.of(context).platformDispatcher.accessibilityFeatures.reduceMotion;
-}
-
 /// 三段入門教學在窄螢幕和大字級時會優先呈現文字。
 class StartCard extends StatelessWidget {
   const StartCard({super.key, required this.lesson, this.active = true});
@@ -56,13 +49,10 @@ class StartCard extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 436),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: GuideDemo(
-                    example: lesson.example,
+                  child: _Demo(
+                    lesson: lesson,
                     active: active,
                     showScene: showScene,
-                    showHeading: true,
-                    sceneLabel: lesson.title,
-                    explanation: lesson.body,
                   ),
                 ),
               ),
@@ -74,101 +64,62 @@ class StartCard extends StatelessWidget {
   );
 }
 
-/// 動畫僅更新示範區，在教學目錄詳細頁和三步入門共用。
-class GuideDemo extends StatefulWidget {
-  const GuideDemo({
-    super.key,
-    required this.example,
+/// 按了才播，播一次就停。動畫只更新示範區。
+class _Demo extends StatefulWidget {
+  const _Demo({
+    required this.lesson,
+    required this.active,
     required this.showScene,
-    required this.sceneLabel,
-    this.active = true,
-    this.showHeading = false,
-    this.standardScene = true,
-    this.sceneSteps = const [],
-    this.explanation,
   });
 
-  final GuideExample example;
-  final bool showScene;
-  final bool active;
-  final bool showHeading;
-  final bool standardScene;
-  final List<String> sceneSteps;
-  final String sceneLabel;
-  final String? explanation;
+  final GuideLesson lesson;
+  final bool active, showScene;
 
   @override
-  State<GuideDemo> createState() => _GuideDemoState();
+  State<_Demo> createState() => _DemoState();
 }
 
-class _GuideDemoState extends State<GuideDemo>
-    with
-        SingleTickerProviderStateMixin,
-        AutomaticKeepAliveClientMixin,
-        WidgetsBindingObserver {
-  late final AnimationController _playback;
+class _DemoState extends State<_Demo>
+    with SingleTickerProviderStateMixin, AutomaticKeepAliveClientMixin {
+  late final _playback = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 760),
+    value: _practice ? 0 : 1,
+  )..addStatusListener(_markComplete);
   bool _played = false;
   bool _still = false;
 
   @override
   bool get wantKeepAlive => true;
 
-  bool get _practice =>
-      widget.standardScene && widget.example == GuideExample.lunch;
-
-  @override
-  void initState() {
-    super.initState();
-    _playback = AnimationController(
-      vsync: this,
-      duration: widget.standardScene
-          ? const Duration(milliseconds: 760)
-          : const Duration(milliseconds: 2000),
-      value: _practice ? 0 : 1,
-    )..addStatusListener(_markComplete);
-    WidgetsBinding.instance.addObserver(this);
-  }
+  /// 第一步讓人按下去試記，其他兩步直接看結果。
+  bool get _practice => widget.lesson.example == GuideExample.lunch;
 
   void _markComplete(AnimationStatus status) {
-    if (status == AnimationStatus.completed && !_played) {
-      setState(() => _played = true);
-    }
+    if (status.isCompleted && !_played) setState(() => _played = true);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _updateMotion();
-  }
-
-  @override
-  void didChangeAccessibilityFeatures() {
-    final before = _still;
-    _updateMotion();
-    if (before != _still) setState(() {});
-  }
-
-  void _updateMotion() {
-    _still = guideReduceMotion(context);
+    _still = MediaQuery.disableAnimationsOf(context);
     if (_still && _playback.isAnimating) _playback.value = 1;
   }
 
   @override
-  void didUpdateWidget(GuideDemo oldWidget) {
-    super.didUpdateWidget(oldWidget);
+  void didUpdateWidget(_Demo old) {
+    super.didUpdateWidget(old);
     if (!widget.active && _playback.isAnimating) _playback.value = 1;
   }
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _playback.dispose();
     super.dispose();
   }
 
-  void _play({required bool showScene}) {
-    if (_still || !showScene) {
-      _playback.stop();
+  void _play() {
+    if (_still || !widget.showScene) {
       _playback.value = 1;
     } else {
       _playback.forward(from: 0);
@@ -179,45 +130,36 @@ class _GuideDemoState extends State<GuideDemo>
   Widget build(BuildContext context) {
     super.build(context);
     final showScene = widget.showScene;
-    final explanation = widget.explanation;
+    final (example: example, title: title, body: body) = widget.lesson;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showScene)
+        if (showScene) ...[
           ExcludeSemantics(
             child: MediaQuery.withNoTextScaling(
               child: IgnorePointer(
                 child: RepaintBoundary(
-                  child: GuideScene(
-                    example: widget.example,
-                    progress: _playback,
-                    label: widget.sceneLabel,
-                    standardScene: widget.standardScene,
-                    steps: widget.sceneSteps,
-                  ),
+                  child: GuideScene(example: example, progress: _playback),
                 ),
               ),
             ),
           ),
-        if (widget.showHeading) ...[
-          if (showScene) const SizedBox(height: 16),
-          Semantics(
-            header: true,
-            child: Text(
-              widget.sceneLabel,
-              textAlign: TextAlign.center,
-              style: ApType.title,
-            ),
-          ),
+          const SizedBox(height: 16),
         ],
-        if (explanation != null) ...[
-          const SizedBox(height: 6),
-          Text(
-            explanation,
+        Semantics(
+          header: true,
+          child: Text(
+            title,
             textAlign: TextAlign.center,
-            style: ApType.body.copyWith(color: context.ap.text2),
+            style: ApType.title,
           ),
-        ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          body,
+          textAlign: TextAlign.center,
+          style: ApType.body.copyWith(color: context.ap.text2),
+        ),
         const SizedBox(height: 8),
         Text(
           trKey('uiGuideExample'),
@@ -243,7 +185,7 @@ class _GuideDemoState extends State<GuideDemo>
                 ? trKey('uiGuidePractice')
                 : trKey('uiGuidePlay'),
             icon: _played ? ApIcons.rotateCcw : ApIcons.play,
-            onPressed: () => _play(showScene: showScene),
+            onPressed: _play,
           ),
         if (_practice && showScene && !_still && _played)
           Semantics(

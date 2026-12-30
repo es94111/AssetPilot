@@ -48,10 +48,6 @@ abstract final class ApMotion {
   static const Curve emphasized = Curves.easeInOutCubicEmphasized;
 }
 
-/// 尊重系統「減少動態效果」（無障礙）設定。
-bool apReduceMotion(BuildContext context) =>
-    MediaQuery.disableAnimationsOf(context);
-
 // ── Semantic token extension ──────────────────────────────────
 
 /// 舊頁面用的語意色。名稱保留，顏色全部來自 [ApPalette]。

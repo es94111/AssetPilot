@@ -115,8 +115,9 @@ void main() {
     }
   });
 
-  test('頁面與面板只從共用的地方打開，記一筆都從底下升起', () {
+  test('頁面與面板只從共用的地方打開，要填的表單都從底下升起', () {
     final outside = <String>[];
+    var forms = 0;
     for (final file in Directory(
       'lib',
     ).listSync(recursive: true).whereType<File>()) {
@@ -131,14 +132,17 @@ void main() {
       if (code.contains('showModalBottomSheet')) {
         outside.add('${file.path}: showModalBottomSheet');
       }
+      // 左上角是 ✕ 的都算：記一筆、帳戶、分類、權杖、首頁的編輯…
       for (final open in RegExp(
-        r'ApPageRoute(?:<\w+>)?\(((?:(?!ApPageRoute)[\s\S]){0,160}?)\bTransactionFormScreen\(',
+        r'ApPageRoute(?:<\w+>)?\(((?:(?!ApPageRoute)[\s\S]){0,200}?)\b([A-Z]\w*(?:Form|FormScreen|Editor|EditScreen))\(',
       ).allMatches(code)) {
+        forms++;
         if (!open[1]!.contains('fullscreenDialog: true')) {
-          outside.add('${file.path}: TransactionFormScreen');
+          outside.add('${file.path}: ${open[2]}');
         }
       }
     }
     expect(outside, isEmpty);
+    expect(forms, greaterThan(18));
   });
 }

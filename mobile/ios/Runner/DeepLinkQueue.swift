@@ -101,15 +101,16 @@ struct DeepLinkQueue {
   ///   自己的格式：信裡的 `?invite=<64 位十六進位>` 是 `assetpilot://ledger/invite?token=…`，
   ///   擁有者自己傳的 `?invited=1` 是 `assetpilot://ledger/invites`。先換好，依 host
   ///   分取和 Dart 端都只需要認得一種寫法。
-  /// - 其他網址一律不收。網址是別人給的，每一項都要完全相同。
+  /// - 其他網址一律不收。網址是別人給的，每一項都要完全相同，解不出文字的（例如 `%FF`）也不收。
   static func accepted(_ url: URL) -> String? {
-    if url.scheme == "assetpilot" { return url.absoluteString }
+    if url.scheme?.lowercased() == "assetpilot" { return url.absoluteString }
     guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
           parts.scheme?.lowercased() == "https",
           parts.host?.lowercased() == inviteHost,
           parts.port == nil || parts.port == 443,
           parts.user == nil, parts.password == nil,
-          parts.path == invitePath
+          parts.percentEncodedPath == invitePath,
+          (parts.percentEncodedQuery ?? "").removingPercentEncoding != nil
     else { return nil }
     func values(_ name: String) -> [String] {
       (parts.queryItems ?? []).filter { $0.name == name }.map { $0.value ?? "" }

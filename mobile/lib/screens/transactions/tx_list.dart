@@ -127,9 +127,14 @@ class TxListState extends State<TxList> with TickerProviderStateMixin {
     };
     if (ids.isEmpty) return;
     if (!MediaQuery.disableAnimationsOf(context)) {
+      // 前一批還在收。它們已經看不到了，直接拿掉；不然動畫換給這一批用時，會跑回畫面上。
+      if (_leaving.isNotEmpty) _store.drop(_leaving);
       setState(() => _leaving = ids);
-      await _leave.forward(from: 0);
-      if (!mounted) return;
+      try {
+        await _leave.forward(from: 0).orCancel;
+      } on TickerCanceled {
+        return; // 後面又刪了一批，已經由它拿掉，或離開了這一頁
+      }
       _leaving = const {};
     }
     _store.drop(ids);

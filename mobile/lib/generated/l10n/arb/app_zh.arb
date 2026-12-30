@@ -26743,21 +26743,6 @@
     "description": "Web path: ui.guide.cash",
     "x-webPath": "ui.guide.cash"
   },
-  "uiGuideBank": "銀行",
-  "@uiGuideBank": {
-    "description": "Web path: ui.guide.bank",
-    "x-webPath": "ui.guide.bank"
-  },
-  "uiGuideRent": "房租",
-  "@uiGuideRent": {
-    "description": "Web path: ui.guide.rent",
-    "x-webPath": "ui.guide.rent"
-  },
-  "uiGuideMonth": "每月 5 日",
-  "@uiGuideMonth": {
-    "description": "Web path: ui.guide.month",
-    "x-webPath": "ui.guide.month"
-  },
   "uiGuideBudget": "餐飲預算",
   "@uiGuideBudget": {
     "description": "Web path: ui.guide.budget",
@@ -26773,40 +26758,10 @@
     "description": "Web path: ui.guide.used",
     "x-webPath": "ui.guide.used"
   },
-  "uiGuideMatch": "核對明細",
-  "@uiGuideMatch": {
-    "description": "Web path: ui.guide.match",
-    "x-webPath": "ui.guide.match"
-  },
-  "uiGuideBuy": "買進",
-  "@uiGuideBuy": {
-    "description": "Web path: ui.guide.buy",
-    "x-webPath": "ui.guide.buy"
-  },
-  "uiGuideShares": "持股",
-  "@uiGuideShares": {
-    "description": "Web path: ui.guide.shares",
-    "x-webPath": "ui.guide.shares"
-  },
-  "uiGuideStock": "範例公司",
-  "@uiGuideStock": {
-    "description": "Web path: ui.guide.stock",
-    "x-webPath": "ui.guide.stock"
-  },
-  "uiGuidePreview": "預覽",
-  "@uiGuidePreview": {
-    "description": "Web path: ui.guide.preview",
-    "x-webPath": "ui.guide.preview"
-  },
   "uiGuideReport": "本月支出",
   "@uiGuideReport": {
     "description": "Web path: ui.guide.report",
     "x-webPath": "ui.guide.report"
-  },
-  "uiGuideUnits": "10 股",
-  "@uiGuideUnits": {
-    "description": "Web path: ui.guide.units",
-    "x-webPath": "ui.guide.units"
   },
   "uiGuideSearch": "搜尋教學",
   "@uiGuideSearch": {

@@ -282,7 +282,7 @@ const guideIcons = <String, IconData>{
 /// 舞台：畫出 [time]（毫秒）那一刻的樣子。[time] 是動畫時只重畫，不會重排版。
 ///
 /// 對報讀軟體隱藏，同樣的內容寫在旁邊的步驟文字裡。
-class GuideStage extends StatelessWidget {
+class GuideStage extends StatefulWidget {
   const GuideStage({
     super.key,
     required this.timeline,
@@ -302,7 +302,21 @@ class GuideStage extends StatelessWidget {
   final double? hour;
 
   @override
+  State<GuideStage> createState() => _GuideStageState();
+}
+
+class _GuideStageState extends State<GuideStage> {
+  final _words = _Words();
+
+  @override
+  void dispose() {
+    _words.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final GuideStage(:timeline, :time, :values, :hour) = widget;
     final now = DateTime.now();
     final sky = apSkyFor(
       hour ?? now.hour + now.minute / 60,
@@ -331,6 +345,7 @@ class GuideStage extends StatelessWidget {
                     sky: sky,
                     font: DefaultTextStyle.of(context).style,
                     values: values,
+                    words: _words,
                   ),
                 ),
               ),
@@ -339,6 +354,33 @@ class GuideStage extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 排好的字，同一段示範裡重複使用。顏色不含透明度：淡入淡出改用圖層，否則每一格都是
+/// 新的顏色，要重排一次。
+class _Words {
+  final _done = <String, TextPainter>{};
+
+  TextPainter of(
+    String text,
+    TextStyle style, [
+    double max = double.infinity,
+  ]) => _done.putIfAbsent(
+    '$text|$max|${style.fontFamily}|${style.fontSize}|${style.fontWeight}|${style.color!.toARGB32()}',
+    () => TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: max.isFinite ? '…' : null,
+    )..layout(maxWidth: max),
+  );
+
+  void dispose() {
+    for (final word in _done.values) {
+      word.dispose();
+    }
+    _done.clear();
   }
 }
 
@@ -390,6 +432,7 @@ class _StagePainter extends CustomPainter {
     required this.sky,
     required this.font,
     required this.values,
+    required this.words,
   }) : super(repaint: time);
 
   final GuideTimeline timeline;
@@ -398,15 +441,13 @@ class _StagePainter extends CustomPainter {
   final ApSky sky;
   final TextStyle font;
   final Map<String, String> values;
+  final _Words words;
 
   static final _slot = RegExp(r'^\{(\w+)\}$');
   String _fill(String text) => switch (_slot.firstMatch(text)?.group(1)) {
     final name? => values[name] ?? '',
     _ => text,
   };
-
-  /// 量過的字，同一段示範裡重複使用。
-  final _words = <String, TextPainter>{};
 
   late final _colors = <String, Color>{
     'surface': palette.surface,
@@ -434,15 +475,14 @@ class _StagePainter extends CustomPainter {
   };
 
   /// `cat1/14` 是 14% 的顏色疊在卡片上，和網頁的 color-mix 相同。
-  Color _color(String tone, double opacity) {
+  Color _color(String tone) {
     final [name, ...share] = tone.split('/');
     final base = _colors[name]!;
-    final color = share.isEmpty
+    return share.isEmpty
         ? base
         : name == 'accent'
         ? base.withValues(alpha: int.parse(share.first) / 100)
         : Color.lerp(palette.surface, base, int.parse(share.first) / 100)!;
-    return opacity >= 1 ? color : color.withValues(alpha: color.a * opacity);
   }
 
   @override
@@ -451,16 +491,25 @@ class _StagePainter extends CustomPainter {
     canvas.scale(size.width / 320);
     _fly(canvas, t);
     for (final part in timeline._parts) {
-      _draw(canvas, part, t, 1);
+      _draw(canvas, part, t);
     }
   }
 
-  void _draw(Canvas canvas, _Part part, double t, double above) {
-    final opacity = above * (part.o?.at(t, 1) ?? 1);
+  /// 從透明到不透明的那段時間，整個畫在一個圖層上再淡化，和網頁 SVG 的 opacity 相同：
+  /// 疊在一起的字和底不會透出來。同時在淡的最多五個。
+  void _layer(Canvas canvas, double opacity) =>
+      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, opacity));
+
+  void _draw(Canvas canvas, _Part part, double t) {
+    final opacity = part.o?.at(t, 1) ?? 1;
     if (opacity <= .002) return;
-    final moves = part.m != null || part.s != null;
-    if (moves) {
+    final fades = opacity < 1, moves = part.m != null || part.s != null;
+    if (fades) {
+      _layer(canvas, opacity);
+    } else if (moves) {
       canvas.save();
+    }
+    if (moves) {
       if (part.m case final m?) canvas.translate(m.at(t, 1), m.at(t, 2));
       if (part.s case final s?) {
         canvas
@@ -472,7 +521,7 @@ class _StagePainter extends CustomPainter {
     switch (part.kind) {
       case 'g':
         for (final child in part.parts) {
-          _draw(canvas, child, t, opacity);
+          _draw(canvas, child, t);
         }
       case 'box':
         final box = RRect.fromRectAndRadius(
@@ -480,7 +529,7 @@ class _StagePainter extends CustomPainter {
           Radius.circular(part['r']),
         );
         if (part.tone case final tone?) {
-          canvas.drawRRect(box, Paint()..color = _color(tone, opacity));
+          canvas.drawRRect(box, Paint()..color = _color(tone));
         }
         if (part.line case final line?) {
           canvas.drawRRect(
@@ -488,47 +537,33 @@ class _StagePainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1
-              ..color = _color(line, opacity),
+              ..color = _color(line),
           );
         }
       case 'text':
-        _write(canvas, part, _color(part.tone!, opacity));
+        _write(canvas, part, _color(part.tone!));
       case 'icon':
         final icon = guideIcons[part.text]!;
-        final glyph = _word(
+        final glyph = words.of(
           String.fromCharCode(icon.codePoint),
           TextStyle(
             fontFamily: icon.fontFamily,
             package: icon.fontPackage,
             fontSize: part['size'],
             height: 1,
-            color: _color(part.tone!, opacity),
+            color: _color(part.tone!),
           ),
         );
         glyph.paint(canvas, Offset(part['x'], part['y']));
       case 'path':
         _trace(canvas, part.points!, part.p?.at(t, 1) ?? 1, part.dots,
-            part['width'], _color(part.tone!, opacity));
+            part['width'], _color(part.tone!));
     }
-    if (moves) canvas.restore();
+    if (fades || moves) canvas.restore();
   }
 
-  TextPainter _word(
-    String text,
-    TextStyle style, [
-    double max = double.infinity,
-  ]) => _words.putIfAbsent(
-    '$text|$max|${style.fontFamily}|${style.fontSize}|${style.fontWeight}|${style.color!.toARGB32()}',
-    () => TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: 1,
-      ellipsis: max.isFinite ? '…' : null,
-    )..layout(maxWidth: max),
-  );
-
   void _write(Canvas canvas, _Part part, Color color) {
-    final word = _word(
+    final word = words.of(
       _fill(part.text),
       font.copyWith(
         fontSize: part['size'],
@@ -638,12 +673,13 @@ class _StagePainter extends CustomPainter {
   /// 停靠點。課程寫號碼，起步清單走過後打勾。
   void _stop(Canvas canvas, _Stop stop, double seen, {required bool past}) {
     if (seen <= .002) return;
-    final ink = _fade(past ? palette.surface : palette.text, seen);
+    if (seen < 1) _layer(canvas, seen);
+    final ink = past ? palette.surface : palette.text;
     canvas
       ..drawCircle(
         stop.at,
         8.5,
-        Paint()..color = _fade(past ? palette.text : palette.surface, seen),
+        Paint()..color = past ? palette.text : palette.surface,
       )
       ..drawCircle(
         stop.at,
@@ -651,7 +687,7 @@ class _StagePainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.6
-          ..color = _fade(past ? palette.surface : sky.route, seen),
+          ..color = past ? palette.surface : sky.route,
       );
     if (stop.number case final number?) {
       _center(canvas, number, 11, FontWeight.w700, ink,
@@ -670,12 +706,13 @@ class _StagePainter extends CustomPainter {
           ..color = ink,
       );
     }
+    if (seen < 1) canvas.restore();
   }
 
   /// [at] 是字的中間與基線。
   void _center(Canvas canvas, String text, double size, FontWeight weight,
       Color color, Offset at) {
-    final word = _word(
+    final word = words.of(
       text,
       font.copyWith(
         fontSize: size,

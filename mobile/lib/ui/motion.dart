@@ -8,6 +8,27 @@ import 'palette.dart';
 /// 規則：只在使用者做了事、或同一個東西換了內容時動；第一次出現不動。
 /// 減少動態效果時直接到最後的樣子。金額不滑動、不滾動。
 
+/// iPhone 的「減少動態效果」和 Android 的停用動畫是兩個不同的旗標。包在最外層以後，
+/// 裡面一律只問 `MediaQuery.disableAnimationsOf`，路由、面板與圖表都能跟著系統切換。
+class ApMotionScope extends StatelessWidget {
+  const ApMotionScope({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final reduce = View.of(context)
+        .platformDispatcher
+        .accessibilityFeatures
+        .reduceMotion;
+    return MediaQuery(
+      data: reduce ? media.copyWith(disableAnimations: true) : media,
+      child: child,
+    );
+  }
+}
+
 /// [time]，使用者減少動態效果時是零。
 Duration apTime(BuildContext context, Duration time) =>
     MediaQuery.disableAnimationsOf(context) ? Duration.zero : time;

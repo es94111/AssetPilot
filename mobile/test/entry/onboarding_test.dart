@@ -7,6 +7,7 @@ import 'package:assetpilot/screens/login_screen.dart';
 import 'package:assetpilot/screens/onboarding_screen.dart';
 import 'package:assetpilot/screens/transaction_form_screen.dart';
 import 'package:assetpilot/theme.dart';
+import 'package:assetpilot/ui/motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -140,6 +141,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAssetPilotTheme(Brightness.light),
+        builder: (_, child) => ApMotionScope(child: child!),
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () => OnboardingScreen.show(

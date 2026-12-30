@@ -67,7 +67,7 @@
   font: var(--t-row);
   font-variant-numeric: tabular-nums;
 }
-.fields, .fields > span, .row, .line, .route, .check, .route span {
+.fields, .fields > span, .row, .line, .check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -85,10 +85,7 @@
 .fields > span > span { width: 1.1rem; height: 1.1rem; background: none; color: inherit; }
 .row { width: 100%; text-align: left; justify-content: flex-start; }
 .row > :last-child { margin-left: auto; }
-.line, .route { width: 100%; justify-content: space-between; }
-.route span { flex-direction: column; gap: .375rem; font: var(--t-sub); }
-.route span svg, .outcome { color: var(--accent-text); }
-.arrow { color: var(--text2); }
+.line { width: 100%; justify-content: space-between; }
 .meter { width: 100%; height: .75rem; border-radius: var(--r-pill); overflow: clip; background: var(--surface2); }
 .meter i { display: block; width: 4%; height: 100%; background: var(--accent); transform-origin: left; }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -96,9 +93,7 @@
   .stage:not([data-start]) .trail { animation: trace 760ms var(--ease) both; }
   .meter i { animation: spend 560ms var(--ease) both; }
   .words, .receipt, .row { animation: show var(--m-sheet) var(--ease) both; }
-  .check, .fields > span:last-child, .route > :last-child { animation: show var(--m-sheet) var(--ease) 180ms both; }
-  .arrow { animation: transfer 540ms var(--ease) both; }
-  .outcome { animation: show var(--m-sheet) var(--ease) 340ms both; }
+  .check, .fields > span:last-child { animation: show var(--m-sheet) var(--ease) 180ms both; }
 }
 @media (forced-colors: active) {
   .steps i[data-current], .meter i { background: Highlight; forced-color-adjust: none; }
@@ -106,7 +101,6 @@
 }
 @keyframes show { from { opacity: .2; transform: translateY(.45rem); } }
 @keyframes spend { from { transform: scaleX(0); } }
-@keyframes transfer { from { opacity: 0; transform: translateX(-1rem); } }
 @keyframes trace { from { stroke-dasharray: .145 1; } }
 @keyframes fly {
   from { transform: translate(49px, 38px) rotate(-5deg); }

@@ -1,9 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
 import '../../ui/ui.dart';
 import 'guide_stage.dart';
-import 'start_cards.dart' show guideReduceMotion;
 
 /// 示範目前的狀態。
 enum GuidePlayback { playing, paused, ended }
@@ -132,10 +133,32 @@ class GuidePlayerState extends State<GuidePlayer>
     }
   }
 
-  void _start(double at) {
+  /// 使用者按了播放。字放大時圖可能在畫面外面，先捲回來；看得到才開始播。
+  void _play() {
     _wants = true;
     setState(() => _state = GuidePlayback.playing);
-    _clock.forward(from: at / widget.timeline.total);
+    _sync();
+    final frame = _frame.currentContext;
+    if (frame == null) return;
+    // 本來就看得到的不會動，只有在上面或下面的那一邊會捲。
+    for (final edge in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      unawaited(
+        Scrollable.ensureVisible(
+          frame,
+          duration: apTime(context, ApTime.sheet),
+          curve: ApTime.ease,
+          alignmentPolicy: edge,
+        ),
+      );
+    }
+  }
+
+  void _start(double at) {
+    _clock.value = at / widget.timeline.total;
+    _play();
   }
 
   void _toggle() {
@@ -147,9 +170,7 @@ class GuidePlayerState extends State<GuidePlayer>
         _clock.stop();
         setState(() => _state = GuidePlayback.paused);
       case GuidePlayback.paused:
-        _wants = true;
-        setState(() => _state = GuidePlayback.playing);
-        _clock.forward();
+        _play();
     }
   }
 
@@ -157,7 +178,7 @@ class GuidePlayerState extends State<GuidePlayer>
   Widget build(BuildContext context) {
     super.build(context);
     final p = context.ap;
-    if (guideReduceMotion(context)) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -391,7 +412,7 @@ class _GuideCardArtState extends State<GuideCardArt>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (guideReduceMotion(context)) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       _clock.value = 1;
     } else if (!_clock.isAnimating && !_clock.isCompleted) {
       _clock.forward();
@@ -403,7 +424,7 @@ class _GuideCardArtState extends State<GuideCardArt>
     super.didUpdateWidget(old);
     if (old.timeline == widget.timeline) return;
     _clock.duration = Duration(milliseconds: widget.timeline.total.round());
-    guideReduceMotion(context) ? _clock.value = 1 : _clock.forward(from: 0);
+    MediaQuery.disableAnimationsOf(context) ? _clock.value = 1 : _clock.forward(from: 0);
   }
 
   @override

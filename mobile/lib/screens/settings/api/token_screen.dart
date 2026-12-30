@@ -58,6 +58,7 @@ class _TokenScreenState extends State<TokenScreen>
   Future<void> _edit() async {
     final saved = await Navigator.of(context).push(
       ApPageRoute<String>(
+        fullscreenDialog: true,
         builder: (_) =>
             TokenForm(token: item, once: widget.once, feed: widget.feed),
       ),

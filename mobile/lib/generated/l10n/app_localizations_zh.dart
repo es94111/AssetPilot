@@ -15347,15 +15347,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiGuideCash => '現金';
 
   @override
-  String get uiGuideBank => '銀行';
-
-  @override
-  String get uiGuideRent => '房租';
-
-  @override
-  String get uiGuideMonth => '每月 5 日';
-
-  @override
   String get uiGuideBudget => '餐飲預算';
 
   @override
@@ -15365,25 +15356,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiGuideUsed => '已花';
 
   @override
-  String get uiGuideMatch => '核對明細';
-
-  @override
-  String get uiGuideBuy => '買進';
-
-  @override
-  String get uiGuideShares => '持股';
-
-  @override
-  String get uiGuideStock => '範例公司';
-
-  @override
-  String get uiGuidePreview => '預覽';
-
-  @override
   String get uiGuideReport => '本月支出';
-
-  @override
-  String get uiGuideUnits => '10 股';
 
   @override
   String get uiGuideSearch => '搜尋教學';
@@ -31055,15 +31028,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiGuideCash => '現金';
 
   @override
-  String get uiGuideBank => '銀行';
-
-  @override
-  String get uiGuideRent => '房租';
-
-  @override
-  String get uiGuideMonth => '每月 5 日';
-
-  @override
   String get uiGuideBudget => '餐飲預算';
 
   @override
@@ -31073,25 +31037,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiGuideUsed => '已花';
 
   @override
-  String get uiGuideMatch => '核對明細';
-
-  @override
-  String get uiGuideBuy => '買進';
-
-  @override
-  String get uiGuideShares => '持股';
-
-  @override
-  String get uiGuideStock => '範例公司';
-
-  @override
-  String get uiGuidePreview => '預覽';
-
-  @override
   String get uiGuideReport => '本月支出';
-
-  @override
-  String get uiGuideUnits => '10 股';
 
   @override
   String get uiGuideSearch => '搜尋教學';

@@ -98,6 +98,11 @@ class DeepLinkQueueTests: XCTestCase {
     }
   }
 
+  func testApp自己的格式不分大小寫() {
+    XCTAssertEqual(
+      DeepLinkQueue.accepted(URL(string: "AssetPilot://ledger/invites")!), "AssetPilot://ledger/invites")
+  }
+
   func test其他網址一律不收() {
     for link in [
       "http://asset.shao.one/settings/ledgers?invite=\(token)",
@@ -119,6 +124,8 @@ class DeepLinkQueueTests: XCTestCase {
       "\(page)?invited=1&invited=1",
       "\(page)/x?invite=\(token)",
       "\(page)x?invited=1",
+      "https://asset.shao.one/settings%2Fledgers?invited=1",
+      "\(page)?invited=1&a=%FF",
       "https://asset.shao.one/settings/account?invited=1",
       "https://asset.shao.one/transaction/new?amount=1",
       "https://transaction/new?amount=1",

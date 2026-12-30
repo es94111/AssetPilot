@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n.dart';
-import '../theme.dart' show ApMotion, apReduceMotion;
+import '../theme.dart' show ApMotion;
 import '../ui/charts/charts.dart';
 import '../ui/ui.dart';
 import 'entry/entry_sky.dart';
@@ -32,7 +32,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (apReduceMotion(context)) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && !_controller.isCompleted) _controller.value = 1;
       });

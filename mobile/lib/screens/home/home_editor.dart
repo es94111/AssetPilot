@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../home_preferences.dart';
@@ -56,8 +58,28 @@ class _HomeEditorState extends State<HomeEditor> {
     ),
   );
 
+  Future<void> _leave() async {
+    final leave =
+        _layout == widget.initial ||
+        await apConfirm(
+          context,
+          title: trKey('uiAddDiscardTitle'),
+          confirmLabel: trKey('uiAddDiscard'),
+          cancelLabel: trKey('uiAddKeepEditing'),
+        );
+    if (leave && mounted) Navigator.pop(context);
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: _layout == widget.initial,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) unawaited(_leave());
+    },
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final p = context.ap;
     final defaults = HomeLayoutPreference.defaults();
     final order = _layout.order;

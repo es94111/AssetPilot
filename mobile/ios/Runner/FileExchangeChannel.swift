@@ -2,10 +2,10 @@ import Flutter
 import UIKit
 import UniformTypeIdentifiers
 
-/// 用系統的「檔案」畫面挑檔案和存檔案，不需要任何權限。
+/// 用系統的「檔案」畫面挑檔案和存檔案，以及用分享選單傳文字，都不需要任何權限。
 ///
 /// 複製都交給系統和檔案搬移，不會把整個檔案讀進記憶體。
-/// Dart 端在 `lib/platform/file_exchange.dart`。
+/// Dart 端在 `lib/platform/file_exchange.dart` 與 `share_text.dart`。
 final class FileExchangeChannel: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
   UIAdaptivePresentationControllerDelegate
 {
@@ -43,9 +43,26 @@ final class FileExchangeChannel: NSObject, FlutterPlugin, UIDocumentPickerDelega
         UIDocumentPickerViewController(
           forExporting: [URL(fileURLWithPath: from)], asCopy: true),
         for: .save(result), result)
+    case "share":
+      guard let text = args["text"] as? String, let top = Self.topController() else {
+        return result(false)
+      }
+      let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+      // iPad 的選單會指著這個位置。沒有給的話系統會讓 App 當掉。
+      sheet.popoverPresentationController?.sourceView = top.view
+      sheet.popoverPresentationController?.sourceRect =
+        Self.rect(args["from"]) ?? CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
+      top.present(sheet, animated: true)
+      result(true)
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  /// Dart 送來的 `[x, y, 寬, 高]`。
+  static func rect(_ value: Any?) -> CGRect? {
+    guard let at = value as? [Double], at.count == 4 else { return nil }
+    return CGRect(x: at[0], y: at[1], width: at[2], height: at[3])
   }
 
   private func show(

@@ -122,9 +122,9 @@ void main() {
         reason: '其他 App 的連結不應被送進本 App。',
       );
       final queue = File('ios/Runner/DeepLinkQueue.swift').readAsStringSync();
-      expect(queue, contains('url.scheme == "assetpilot"'));
+      expect(queue, contains('url.scheme?.lowercased() == "assetpilot"'));
       expect(queue, contains('parts.host?.lowercased() == inviteHost'));
-      expect(queue, contains('parts.path == invitePath'));
+      expect(queue, contains('parts.percentEncodedPath == invitePath'));
     });
   });
 

@@ -103,7 +103,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
   void didChangeDependencies() {
     super.didChangeDependencies();
     // 尊重系統「減少動態」：停用閃爍動畫，改為靜態灰塊。
-    if (apReduceMotion(context)) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat(reverse: true);
@@ -573,7 +573,7 @@ class AnimatedTextSwap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedSwitcher(
-      duration: apReduceMotion(context) ? Duration.zero : ApMotion.base,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : ApMotion.base,
       switchInCurve: ApMotion.easeOut,
       child: Text(
         text,

@@ -71,6 +71,8 @@ void main() {
       '$page?invited=1&invited=1',
       '$page/x?invite=$token',
       '${page}x?invited=1',
+      'https://asset.shao.one/settings%2Fledgers?invited=1',
+      '$page?invited=1&a=%FF',
       'https://asset.shao.one/settings/account?invited=1',
       'https://asset.shao.one/transaction/new?amount=1',
       'https://transaction/new?amount=1',
@@ -84,6 +86,11 @@ void main() {
         reason: link,
       );
     }
+  });
+
+  test('App 自己的格式不分大小寫', () {
+    final link = canonicalLink(Uri.parse('AssetPilot://ledger/invites'));
+    expect(DeepLinkService.isSupported(link), isTrue);
   });
 
   test('登入的回呼原樣交回', () {

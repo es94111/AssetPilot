@@ -36,7 +36,7 @@ class DeepLinkDeliveryTests: XCTestCase {
 
   func test非本App的Scheme不會被轉送() {
     // 系統可能把其他 App 的連結轉給本 App（例如「在別的 App 開啟」）。
-    // 只接受 assetpilot://，避免把不相關的連結送進 Dart 層。
+    // 只接受 assetpilot:// 和帳本邀請的 https 網址，避免把不相關的連結送進 Dart 層。
     DeepLinkChannel.handle(url: URL(string: "https://example.com/transaction/new")!)
 
     XCTAssertTrue(DeepLinkChannel.receivedLinksForTesting.isEmpty)

@@ -6,6 +6,8 @@ import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/screens/entry/guide_player.dart';
 import 'package:assetpilot/screens/entry/guide_stage.dart';
 import 'package:assetpilot/theme.dart';
+import 'package:assetpilot/ui/ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +38,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: buildAssetPilotTheme(look),
+          builder: (_, child) => ApMotionScope(child: child!),
           home: Scaffold(
             body: ListView(
               padding: const EdgeInsets.all(16),
@@ -112,6 +115,65 @@ void main() {
     expect(player(tester).time, inInclusiveRange(before + 200, before + 420));
   });
 
+  testWidgets('字放大後圖在畫面外：按某一步先捲回圖，看得到才開始播', (tester) async {
+    await open(tester, auto: false, scale: 2, tail: 2000);
+    final position = tester.state<ScrollableState>(find.byType(Scrollable)).position;
+    final third = find.text(steps[2]);
+    await tester.ensureVisible(third);
+    await tester.pump();
+    position.jumpTo(tester.getBottomLeft(find.byType(GuideStage)).dy + position.pixels + 1);
+    await tester.pump();
+    await tester.tap(third);
+    await tester.pump();
+    final started = player(tester).time;
+    expect(started, join.steps[2].start);
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(player(tester).time, started, reason: '還看不到，先不播');
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.getTopLeft(find.byType(GuideStage)).dy, greaterThanOrEqualTo(0));
+    expect(player(tester).time, greaterThan(started));
+    expect(player(tester).state, GuidePlayback.playing);
+  });
+
+  testWidgets('整段播完，每個字只排一次，離開後全部釋放', (tester) async {
+    final alive = <Object>{};
+    var made = 0;
+    void count(ObjectEvent event) {
+      if (event.object is! TextPainter) return;
+      if (event is ObjectCreated) {
+        made++;
+        alive.add(event.object);
+      } else if (event is ObjectDisposed) {
+        alive.remove(event.object);
+      }
+    }
+    await tester.runAsync(loadAppFonts);
+    await tester.runAsync(() async => join = await GuideTimeline.load('join'));
+    final time = ValueNotifier(0.0);
+    FlutterMemoryAllocations.instance.addListener(count);
+    addTearDown(() => FlutterMemoryAllocations.instance.removeListener(count));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: ValueListenableBuilder(
+            valueListenable: time,
+            builder: (_, at, _) => GuideStage(timeline: join, time: AlwaysStoppedAnimation(at), hour: 12),
+          ),
+        ),
+      ),
+    );
+    for (var at = 0.0; at < join.total; at += 16) {
+      time.value = at;
+      await tester.pump();
+    }
+    expect(made, inInclusiveRange(10, 90), reason: '含透明度的話，淡入淡出的每一格都是新的');
+    await tester.pumpWidget(const SizedBox());
+    expect(alive, isEmpty);
+    time.dispose();
+  });
+
   testWidgets('減少動態效果時是三張靜態圖', (tester) async {
     tester.binding.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(reduceMotion: true);
     addTearDown(tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -135,8 +197,6 @@ void main() {
       node.visitChildren((child) { walk(child); return true; });
     }
     walk(tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!);
-    // ignore: avoid_print
-    print(labels.join('\n'));
     for (final step in steps) {
       expect(labels.any((l) => l.contains(step)), isTrue);
     }

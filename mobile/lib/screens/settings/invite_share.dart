@@ -77,9 +77,13 @@ class _InviteShareState extends State<InviteShare> {
               icon: _copied == true ? ApIcons.check : null,
               onPressed: _copy,
             ),
-            ApButton.text(
-              label: trKey('uiLedgersShareMore'),
-              onPressed: () => _send(shareText),
+            Builder(
+              builder: (button) => ApButton.text(
+                label: trKey('uiLedgersShareMore'),
+                onPressed: () => _send(
+                  (text) => shareText(text, from: screenRectOf(button)),
+                ),
+              ),
             ),
           ],
         ),

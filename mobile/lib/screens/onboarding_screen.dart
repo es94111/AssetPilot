@@ -49,23 +49,12 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen>
-    with WidgetsBindingObserver {
+class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeAccessibilityFeatures() => setState(() {});
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
@@ -73,7 +62,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   void _close() => Navigator.of(context).pop();
 
   void _goTo(int page) {
-    if (guideReduceMotion(context)) {
+    if (MediaQuery.disableAnimationsOf(context)) {
       _controller.jumpToPage(page);
     } else {
       _controller.animateToPage(
@@ -151,7 +140,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               Expanded(
                 child: PageView(
                   controller: _controller,
-                  physics: guideReduceMotion(context)
+                  physics: MediaQuery.disableAnimationsOf(context)
                       ? const NeverScrollableScrollPhysics()
                       : null,
                   onPageChanged: (page) => setState(() => _page = page),
@@ -178,7 +167,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     children: [
                       for (var i = 0; i < cards.length; i++)
                         AnimatedContainer(
-                          duration: guideReduceMotion(context)
+                          duration: MediaQuery.disableAnimationsOf(context)
                               ? Duration.zero
                               : ApTime.expand,
                           curve: ApTime.ease,

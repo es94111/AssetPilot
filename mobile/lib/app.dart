@@ -39,6 +39,7 @@ import 'ledger_invites.dart';
 import 'ledger_pages.dart';
 import 'theme.dart';
 import 'ui/feedback.dart';
+import 'ui/motion.dart' show ApMotionScope;
 import 'ui/nav_bar.dart';
 import 'ui/nav_editor.dart';
 import 'ui/page_transitions.dart';
@@ -133,19 +134,9 @@ class _AssetPilotAppState extends State<AssetPilotApp>
         theme: buildAssetPilotTheme(Brightness.light, gain: gainColor.value),
         darkTheme: buildAssetPilotTheme(Brightness.dark, gain: gainColor.value),
         builder: (context, child) {
-          // iOS 的「減少動態效果」和 Android 的停用動畫旗標分開。
-          // 在 Navigator 上層整合，路由、面板與圖表都能跟著系統切換。
-          final media = MediaQuery.of(context);
-          final reduce = View.of(context)
-              .platformDispatcher
-              .accessibilityFeatures
-              .reduceMotion;
           final content = AnnotatedRegion<SystemUiOverlayStyle>(
             value: apSystemOverlayStyle(Theme.of(context).brightness),
-            child: MediaQuery(
-              data: reduce ? media.copyWith(disableAnimations: true) : media,
-              child: child!,
-            ),
+            child: ApMotionScope(child: child!),
           );
           if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
             return content;

@@ -103,7 +103,7 @@ const loginInsertAdmin = `-- name: LoginInsertAdmin :one
 INSERT INTO users (id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id,
                    apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role)
 VALUES ($1, $2, $3, $4, $5, 'user', 1, 'Asia/Taipei', 'system', '', '', '', '', 0, '', 0, '[]', 0, 1, 'super')
-RETURNING id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role
+RETURNING id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at
 `
 
 type LoginInsertAdminParams struct {
@@ -145,6 +145,7 @@ func (q *Queries) LoginInsertAdmin(ctx context.Context, arg LoginInsertAdminPara
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
@@ -278,7 +279,7 @@ func (q *Queries) LoginLockPasskey(ctx context.Context, arg LoginLockPasskeyPara
 }
 
 const loginLockUser = `-- name: LoginLockUser :one
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE id = $1 FOR UPDATE
+SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at FROM users WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LoginLockUser(ctx context.Context, id string) (User, error) {
@@ -305,6 +306,7 @@ func (q *Queries) LoginLockUser(ctx context.Context, id string) (User, error) {
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
@@ -574,7 +576,7 @@ func (q *Queries) LoginSetupState(ctx context.Context) (LoginSetupStateRow, erro
 }
 
 const loginShareUser = `-- name: LoginShareUser :one
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE id = $1 FOR SHARE
+SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at FROM users WHERE id = $1 FOR SHARE
 `
 
 // 登入期間不讓帳號被停用或刪除。同一個人的多次登入可以同時進行。
@@ -602,6 +604,7 @@ func (q *Queries) LoginShareUser(ctx context.Context, id string) (User, error) {
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
@@ -645,7 +648,7 @@ func (q *Queries) LoginUseRecoveryCode(ctx context.Context, arg LoginUseRecovery
 }
 
 const loginUser = `-- name: LoginUser :one
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE id = $1
+SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at FROM users WHERE id = $1
 `
 
 func (q *Queries) LoginUser(ctx context.Context, id string) (User, error) {
@@ -672,6 +675,7 @@ func (q *Queries) LoginUser(ctx context.Context, id string) (User, error) {
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }

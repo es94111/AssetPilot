@@ -217,8 +217,8 @@ func (s *Service) drop(ctx context.Context, tx pgx.Tx, userID, email string, ent
 	if err := q.LedgerRemoveMember(ctx, dbq.LedgerRemoveMemberParams{LedgerID: entry.LedgerID, UserID: userID}); err != nil {
 		return err
 	}
-	if err := q.LedgerRevokeInvitationsTo(ctx, dbq.LedgerRevokeInvitationsToParams{
-		NowMs: now, LedgerID: entry.LedgerID, Email: auth.NormalizeEmail(email),
+	if _, err := q.LedgerRevokeInvitationsTo(ctx, dbq.LedgerRevokeInvitationsToParams{
+		NowMs: now, LedgerID: entry.LedgerID, Mailbox: auth.Mailbox(email),
 	}); err != nil {
 		return err
 	}

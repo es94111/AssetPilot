@@ -1,19 +1,21 @@
 -- name: PushPreferences :one
-SELECT push_bill_due, push_budget_exceeded, push_dividend FROM user_settings WHERE user_id = @user_id;
+SELECT push_bill_due, push_budget_exceeded, push_dividend, push_ledger FROM user_settings WHERE user_id = @user_id;
 
 -- name: PushSetPreferences :one
 -- 沒有給的種類維持原狀，第一次建立時視為開啟。
 INSERT INTO user_settings
   (user_id, pinned_currencies, default_currency, dashboard_layout, dashboard_layout_updated_at, updated_at, language,
-   ai_assist_enabled, push_bill_due, push_budget_exceeded, push_dividend, invoice_allocation_method)
+   ai_assist_enabled, push_bill_due, push_budget_exceeded, push_dividend, push_ledger, invoice_allocation_method)
 VALUES (@user_id, '[]', 'TWD', '{}', 0, @now::bigint, 'zh-TW', 1,
-  COALESCE(sqlc.narg(bill_due)::bigint, 1), COALESCE(sqlc.narg(budget_exceeded)::bigint, 1), COALESCE(sqlc.narg(dividend)::bigint, 1), 'proportional')
+  COALESCE(sqlc.narg(bill_due)::bigint, 1), COALESCE(sqlc.narg(budget_exceeded)::bigint, 1), COALESCE(sqlc.narg(dividend)::bigint, 1),
+  COALESCE(sqlc.narg(ledger)::bigint, 1), 'proportional')
 ON CONFLICT (user_id) DO UPDATE SET
   push_bill_due = COALESCE(sqlc.narg(bill_due)::bigint, user_settings.push_bill_due),
   push_budget_exceeded = COALESCE(sqlc.narg(budget_exceeded)::bigint, user_settings.push_budget_exceeded),
   push_dividend = COALESCE(sqlc.narg(dividend)::bigint, user_settings.push_dividend),
+  push_ledger = COALESCE(sqlc.narg(ledger)::bigint, user_settings.push_ledger),
   updated_at = @now::bigint
-RETURNING push_bill_due, push_budget_exceeded, push_dividend;
+RETURNING push_bill_due, push_budget_exceeded, push_dividend, push_ledger;
 
 -- name: PushLockSubscriptions :exec
 -- 鍵值要和 Node 的 savePushSubscription 完全相同，不能改用 store.LockOwner。
@@ -174,3 +176,28 @@ WHERE user_id = @user_id AND is_active <> 0 AND statement_closing_day IS NOT NUL
 -- name: PushDividends :many
 SELECT id FROM stock_dividends
 WHERE user_id = @user_id AND date = @date AND (cash_dividend > 0 OR stock_dividend_shares > 0);
+
+-- name: PushInvitees :many
+SELECT id FROM users WHERE is_active = 1
+   AND CASE WHEN LOWER(email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(email) END = @mailbox::text;
+
+-- name: PushInvitations :many
+-- 還沒有通知過的帳本邀請。同一個人一天內邀請好幾次只通知一次，才不能拿來洗別人的鎖定畫面，其餘仍列在 App 裡。
+SELECT DISTINCT ON (i.invited_by) i.id
+  FROM users u
+  JOIN ledger_invitations i ON CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END
+     = CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END
+  JOIN financial_ledgers l ON l.id = i.ledger_id AND l.is_shared = 1
+ WHERE u.id = @user_id AND i.notified_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0 AND i.expires_at > @now::bigint
+   AND NOT EXISTS (SELECT FROM ledger_members m WHERE m.ledger_id = l.id AND m.user_id = u.id)
+   AND NOT EXISTS (SELECT FROM ledger_invitations o WHERE o.invited_by = i.invited_by AND o.notified_at > @quiet_since
+                      AND CASE WHEN o.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(o.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE o.email END
+                        = CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END)
+ ORDER BY i.invited_by, i.created_at DESC, i.id;
+
+-- name: PushClaimInvitation :execrows
+UPDATE ledger_invitations SET notified_at = @now::bigint
+WHERE id = @id AND notified_at = 0 AND accepted_at = 0 AND revoked_at = 0 AND expires_at > @now::bigint;
+
+-- name: PushUnclaimInvitation :exec
+UPDATE ledger_invitations SET notified_at = 0 WHERE id = @id;

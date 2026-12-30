@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"errors"
+	"github.com/jackc/pgx/v5"
 	"strings"
 	"testing"
 
@@ -130,5 +131,60 @@ func TestMigrateIsAllOrNothing(t *testing.T) {
 	testdb.Exec(t, s, "DROP TABLE web_push_vapid_config")
 	if err := s.Migrate(t.Context(), environment(s)); err != nil || ours(t, s) != db.Fingerprint {
 		t.Errorf("重新啟動後仍沒有建好：%v", err)
+	}
+}
+
+// 升級之後退回上一版，在上一版還原升級前的備份，再升級：版本紀錄說做過了，欄位卻不在，要自己補上。
+func TestMigrateRepairsAfterOldRestore(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	if err := s.Migrate(t.Context(), environment(s)); err != nil {
+		t.Fatal(err)
+	}
+	testdb.Exec(t, s, "ALTER TABLE users DROP COLUMN email_verified_at") // 上一版還原後的樣子
+	testdb.Exec(t, s, "ALTER TABLE user_settings DROP COLUMN push_ledger")
+	testdb.Exec(t, s, "ALTER TABLE ledger_invitations DROP COLUMN notified_at, DROP COLUMN reminded_at, DROP COLUMN declined_at")
+	testdb.Exec(t, s, "DROP TABLE push_devices")
+	if err := s.Migrate(t.Context(), environment(s)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.VerifySchema(t.Context()); err != nil {
+		t.Error(err)
+	}
+	testdb.Exec(t, s, "ALTER TABLE accounts DROP COLUMN sort_order") // 補不回來的仍要在啟動檢查時停下來
+	if err := s.Migrate(t.Context(), environment(s)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.VerifySchema(t.Context()); err == nil || !strings.Contains(err.Error(), "accounts.sort_order") {
+		t.Errorf("得到 %v", err)
+	}
+}
+
+// 升級時只有「用 Google 登入建立的 Gmail 帳號」能確定信箱是本人的，其他都要等下次登入或信裡的連結。
+func TestUpgradeConfirmsOnlyCertainEmails(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	if err := s.Migrate(t.Context(), environment(s)); err != nil {
+		t.Fatal(err)
+	}
+	for id, change := range map[string]string{
+		"google":   "email = 'Mom@Gmail.com', password_hash = 'disabled:x', google_id = 'g1'",
+		"password": "email = 'a@gmail.com', password_hash = '$2b$10$x', google_id = 'g2'", // 用密碼註冊，後來才綁 Google
+		"unlinked": "email = 'b@gmail.com', password_hash = 'disabled:x'",
+		"line":     "email = 'c@gmail.com', password_hash = 'disabled:x', google_id = 'g3', line_id = 'L'",
+		"custom":   "email = 'd@example.test', password_hash = 'disabled:x', google_id = 'g4'",
+		"similar":  "email = 'e@notgmail.com', password_hash = 'disabled:x', google_id = 'g5'",
+		"domain":   "email = 'f@gmail.com.example.test', password_hash = 'disabled:x', google_id = 'g6'",
+	} {
+		testdb.User(t, s, id)
+		testdb.Exec(t, s, "UPDATE users SET "+change+" WHERE id = $1", id)
+	}
+	for range 2 { // 重複執行也一樣
+		if err := s.InTx(t.Context(), func(tx pgx.Tx) error { return store.ApplyUpgrades(t.Context(), tx) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := testdb.One[string](t, s, "SELECT string_agg(id, ' ' ORDER BY id) FROM users WHERE email_verified_at > 0"); got != "google" {
+		t.Errorf("證明過的是 %q", got)
 	}
 }

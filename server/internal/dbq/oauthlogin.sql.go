@@ -27,22 +27,23 @@ func (q *Queries) OauthloginGoogleTaken(ctx context.Context, arg OauthloginGoogl
 
 const oauthloginInsertUser = `-- name: OauthloginInsertUser :one
 INSERT INTO users (id, email, password_hash, display_name, created_at, role, is_admin, admin_role, timezone, theme_mode,
-                   google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active)
+                   google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, email_verified_at)
 VALUES ($1, $2, $3, $4, $5, 'user', $6, $7, 'Asia/Taipei', 'system',
-        $8::text, '', '', '', 0, $9::text, 0, '[]', 0, 1)
-RETURNING id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role
+        $8::text, '', '', '', 0, $9::text, 0, '[]', 0, 1, $10)
+RETURNING id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at
 `
 
 type OauthloginInsertUserParams struct {
-	ID           string
-	Email        string
-	PasswordHash string
-	DisplayName  string
-	CreatedAt    *string
-	IsAdmin      *int64
-	AdminRole    *string
-	GoogleID     string
-	AvatarUrl    string
+	ID              string
+	Email           string
+	PasswordHash    string
+	DisplayName     string
+	CreatedAt       *string
+	IsAdmin         *int64
+	AdminRole       *string
+	GoogleID        string
+	AvatarUrl       string
+	EmailVerifiedAt int64
 }
 
 // 舊版升級的資料庫預設值不同，所以每一欄都明確填值。
@@ -57,6 +58,7 @@ func (q *Queries) OauthloginInsertUser(ctx context.Context, arg OauthloginInsert
 		arg.AdminRole,
 		arg.GoogleID,
 		arg.AvatarUrl,
+		arg.EmailVerifiedAt,
 	)
 	var i User
 	err := row.Scan(
@@ -80,6 +82,7 @@ func (q *Queries) OauthloginInsertUser(ctx context.Context, arg OauthloginInsert
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
@@ -128,7 +131,7 @@ func (q *Queries) OauthloginUpdateGoogleUser(ctx context.Context, arg Oauthlogin
 }
 
 const oauthloginUserByEmail = `-- name: OauthloginUserByEmail :one
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE email = $1 FOR UPDATE
+SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at FROM users WHERE email = $1 FOR UPDATE
 `
 
 func (q *Queries) OauthloginUserByEmail(ctx context.Context, email string) (User, error) {
@@ -155,12 +158,13 @@ func (q *Queries) OauthloginUserByEmail(ctx context.Context, email string) (User
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }
 
 const oauthloginUserByGoogle = `-- name: OauthloginUserByGoogle :one
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE google_id = $1::text LIMIT 1 FOR UPDATE
+SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at FROM users WHERE google_id = $1::text LIMIT 1 FOR UPDATE
 `
 
 func (q *Queries) OauthloginUserByGoogle(ctx context.Context, googleID string) (User, error) {
@@ -187,6 +191,7 @@ func (q *Queries) OauthloginUserByGoogle(ctx context.Context, googleID string) (
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }

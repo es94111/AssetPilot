@@ -1,6 +1,7 @@
 package userdata
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"math"
@@ -64,6 +65,7 @@ func (m *merger) invoiceItem(ctx context.Context, v row) (bool, error) {
 		return false, err
 	}
 	if jsin.Truthy(v["category_id"]) {
+		v["category_id"] = m.categoryID(jsText(v["category_id"]))
 		found, err := m.q.UserDataExpenseCategoryExists(ctx, dbq.UserDataExpenseCategoryExistsParams{UserID: m.scope.OwnerID, ID: jsText(v["category_id"])})
 		if err != nil {
 			return false, err
@@ -76,6 +78,55 @@ func (m *merger) invoiceItem(ctx context.Context, v row) (bool, error) {
 		if !isDecimalText(v[name]) {
 			v[name] = ""
 		}
+	}
+	return true, nil
+}
+
+// sameCategories 找出備份裡和目前同名、識別碼卻不同的分類。新帳號與新的共用帳本一開始就有預設分類，
+// 照樣寫入會變成兩個「餐飲」。收支類型、上層與名稱都相同才沿用目前的那一個。
+func (m *merger) sameCategories(ctx context.Context, files bundleReader) error {
+	type place struct{ kind, parent, name string }
+	rows, err := m.q.UserDataCategories(ctx, m.scope.OwnerID)
+	if err != nil || len(rows) == 0 {
+		return err
+	}
+	current, known := map[place]string{}, map[string]bool{}
+	for _, c := range rows {
+		known[c.ID] = true
+		if at := (place{c.Type, c.ParentID, jsin.Trim(c.Name)}); current[at] == "" {
+			current[at] = c.ID
+		}
+	}
+	var parents, children []row
+	if _, err := files.each("categories", map[string]bool{"id": true, "type": true, "name": true, "parent_id": true}, func(v row) error {
+		if jsin.Truthy(v["parent_id"]) {
+			children = append(children, v)
+		} else {
+			parents = append(parents, v)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	for _, v := range append(parents, children...) { // 先認出父分類，子分類才知道要找哪一個底下
+		id, parent := jsText(v["id"]), m.categoryID(jsText(v["parent_id"]))
+		if same := current[place{jsText(v["type"]), parent, jsin.Trim(jsText(v["name"]))}]; same != "" && !known[id] {
+			m.categories[id] = same
+		}
+	}
+	return nil
+}
+
+// categoryID 把被取代的分類換成目前同名的那一個。
+func (m *merger) categoryID(id string) string { return cmp.Or(m.categories[id], id) }
+
+// category 略過已經有同名的分類。它底下還沒有的子分類照樣補上，掛到目前的父分類。
+func (m *merger) category(_ context.Context, v row) (bool, error) {
+	if m.categories[jsText(v["id"])] != "" {
+		return false, nil
+	}
+	if jsin.Truthy(v["parent_id"]) {
+		v["parent_id"] = m.categoryID(jsText(v["parent_id"]))
 	}
 	return true, nil
 }

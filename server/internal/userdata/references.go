@@ -84,6 +84,9 @@ func (m *merger) check(ctx context.Context, table string, rows []row) ([]row, er
 		}
 		var ids []string
 		for _, v := range rows {
+			if ref.table == "categories" && jsin.Truthy(v[ref.column]) {
+				v[ref.column] = m.categoryID(*param(v[ref.column]))
+			}
 			if jsin.Truthy(v[ref.column]) {
 				ids = append(ids, *param(v[ref.column]))
 			}

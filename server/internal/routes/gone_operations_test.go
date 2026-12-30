@@ -35,6 +35,7 @@ var goneCases = map[string]isoCase{
 var goneSkip = map[string]string{
 	"POST /api/ledgers":                              "建立新的帳本",
 	"POST /api/ledgers/invitations/accept":           "見 TestAcceptWhileDeleting",
+	"POST /api/ledgers/invitations/preview":          "只讀取邀請的狀態",
 	"PUT /api/exchange-rates/settings":               "共用帳本不支援",
 	"POST /api/exchange-rates/refresh":               "要連外網，寫入和 PUT /api/exchange-rates 相同",
 	"POST /api/v1/webhooks":                          "Webhook 屬於使用者",

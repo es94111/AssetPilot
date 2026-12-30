@@ -212,7 +212,8 @@ func TestEntryRateLimits(t *testing.T) {
 		{"/api/health", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/auth/google/state", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/transactions/receipt-ocr", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
-		{"/api/ledgers/a/invitations", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/ledgers/a/members", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/ledgers/invitations/preview", 30, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/accounts", 3000, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/v1/accounts", 3000, quarter, `{"error":"請求過於頻繁，請稍後再試"}`}, // 另有自己的額度
 	} {
@@ -330,7 +331,7 @@ func TestEntryListsMatchProxy(t *testing.T) {
 		return out
 	}
 	for name, c := range map[string][2][]string{
-		"PUBLIC_PATHS":       {append(list("PUBLIC_PATHS"), "/api/app/notification-capture/parse", "/api/auth/apple/start", "/api/auth/apple/callback"), keys(publicPaths)},
+		"PUBLIC_PATHS":       {append(list("PUBLIC_PATHS"), "/api/app/notification-capture/parse", "/api/auth/apple/start", "/api/auth/apple/callback", "/api/ledgers/invitations/preview"), keys(publicPaths)},
 		"PUBLIC_PREFIXES":    {append(list("PUBLIC_PREFIXES"), list("API_TOKEN_PREFIXES")...), publicPrefixes},
 		"SKIP_PREFIXES":      {append(list("SKIP_PREFIXES"), list("PWA_STATIC_PREFIXES")...), staticPrefixes},
 		"PWA_STATIC_PATHS":   {list("PWA_STATIC_PATHS"), keys(staticPaths)},

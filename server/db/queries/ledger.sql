@@ -82,6 +82,11 @@ SELECT id FROM financial_ledgers WHERE id = @ledger_id FOR UPDATE;
 -- name: LedgerName :one
 SELECT name FROM financial_ledgers WHERE id = @ledger_id;
 
+-- name: LedgerOwner :one
+SELECT u.id, u.email, COALESCE(u.timezone, '')::text AS timezone, l.name AS ledger_name
+  FROM financial_ledgers l JOIN users u ON u.id = l.owner_user_id
+ WHERE l.id = @ledger_id;
+
 -- name: LedgerRename :exec
 UPDATE financial_ledgers SET name = @name, updated_at = @now_ms WHERE id = @id;
 
@@ -102,8 +107,10 @@ SELECT m.role, u.email, COALESCE(u.is_active, 0)::bigint AS is_active
  WHERE m.ledger_id = @ledger_id AND m.user_id = @user_id;
 
 -- name: LedgerHasMemberEmail :one
+-- 信箱的比對方式和 auth.Mailbox 相同。
 SELECT EXISTS (SELECT 1 FROM ledger_members m JOIN users u ON u.id = m.user_id
-                WHERE m.ledger_id = @ledger_id AND LOWER(u.email) = @email::text);
+                WHERE m.ledger_id = @ledger_id
+                  AND CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END = @mailbox::text);
 
 -- name: LedgerSetRole :exec
 UPDATE ledger_members SET role = @role WHERE ledger_id = @ledger_id AND user_id = @user_id;
@@ -121,29 +128,100 @@ SELECT id, email, role, created_at, expires_at
  WHERE ledger_id = @ledger_id AND accepted_at = 0 AND revoked_at = 0 AND expires_at > @now_ms
  ORDER BY created_at DESC;
 
+-- name: LedgerSentInvitations :many
+-- 等待中的，加上 @since 以後過期或被拒絕的。過期與被拒絕的只列那個信箱最後的一份，之後又邀請過就不列。
+SELECT i.id, i.email, i.role, i.created_at, i.expires_at, i.declined_at
+  FROM ledger_invitations i
+ WHERE i.ledger_id = @ledger_id AND i.accepted_at = 0
+   AND (i.revoked_at = 0 AND i.expires_at > @now_ms
+        OR (i.revoked_at = 0 OR i.declined_at > 0) AND i.expires_at > @since::bigint
+           AND NOT EXISTS (SELECT 1 FROM ledger_invitations o
+                            WHERE o.ledger_id = i.ledger_id AND o.email = i.email AND o.id <> i.id AND o.created_at >= i.created_at))
+ ORDER BY i.created_at DESC, i.id;
+
 -- name: LedgerInvitationsSentSince :one
-SELECT COUNT(*) FROM ledger_invitations WHERE invited_by = @user_id::text AND created_at >= @since;
+-- total 是這個人寄出的，to_mailbox 是其中寄給這個信箱的，received 是這個信箱從所有人收到的。
+SELECT COUNT(*) FILTER (WHERE i.invited_by = @user_id::text AND i.created_at >= @hour::bigint) AS total,
+       COUNT(*) FILTER (WHERE i.invited_by = @user_id::text AND i.mailbox = @mailbox::text) AS to_mailbox,
+       COUNT(*) FILTER (WHERE i.mailbox = @mailbox::text) AS received
+  FROM (SELECT invited_by, created_at, CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END AS mailbox
+          FROM ledger_invitations WHERE created_at >= @day::bigint) i;
 
 -- name: LedgerInvite :exec
 INSERT INTO ledger_invitations
-  (id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at)
-VALUES (@id, @ledger_id, @email, @role, @token_hash, @invited_by::text, @created_at, @expires_at, 0, 0);
+  (id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at)
+VALUES (@id, @ledger_id, @email, @role, @token_hash, @invited_by::text, @created_at, @expires_at, 0, 0, @notified_at, @reminded_at);
 
 -- name: LedgerRevokeInvitation :execrows
 UPDATE ledger_invitations SET revoked_at = @now_ms
  WHERE id = @id AND ledger_id = @ledger_id AND accepted_at = 0 AND revoked_at = 0;
 
--- name: LedgerRevokeUndelivered :exec
-UPDATE ledger_invitations SET revoked_at = @now_ms WHERE id = @id AND accepted_at = 0;
-
--- name: LedgerRevokeInvitationsTo :exec
+-- name: LedgerRevokeInvitationsTo :many
+-- 回傳還沒過期的那些有沒有推播、提醒過。重寄是同一個邀請，不能因此再通知一次。
 UPDATE ledger_invitations SET revoked_at = @now_ms
- WHERE ledger_id = @ledger_id AND email = @email AND accepted_at = 0 AND revoked_at = 0;
+ WHERE ledger_id = @ledger_id AND accepted_at = 0 AND revoked_at = 0
+   AND CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END = @mailbox::text
+RETURNING (CASE WHEN expires_at > @now_ms THEN notified_at ELSE 0 END)::bigint AS notified_at,
+          (CASE WHEN expires_at > @now_ms THEN reminded_at ELSE 0 END)::bigint AS reminded_at;
 
 -- name: LedgerInvitationByToken :one
-SELECT id, ledger_id, email, role
-  FROM ledger_invitations
- WHERE token_hash = @token_hash AND accepted_at = 0 AND revoked_at = 0 AND expires_at > @now_ms;
+-- 不看狀態，由呼叫端決定要告訴對方多少。
+SELECT * FROM ledger_invitations WHERE token_hash = @token_hash;
+
+-- name: LedgerInvitationByID :one
+SELECT * FROM ledger_invitations WHERE id = @id;
+
+-- name: LedgerInvitationNewest :one
+-- 收回以後又重寄時，舊連結改看同一本帳、同一個信箱最新的那一份。
+SELECT * FROM ledger_invitations
+ WHERE ledger_id = @ledger_id AND CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END = @mailbox::text
+ ORDER BY created_at DESC, revoked_at = 0 DESC, id LIMIT 1;
+
+-- name: LedgerInvitationParties :one
+-- 邀請的人已經刪除帳號時，改列現在的擁有者。
+SELECT l.name AS ledger_name, COALESCE(p.display_name, '')::text AS inviter_name, COALESCE(p.email, '')::text AS inviter_email,
+       COALESCE(p.timezone, '')::text AS inviter_timezone
+  FROM ledger_invitations i
+  JOIN financial_ledgers l ON l.id = i.ledger_id
+  LEFT JOIN users p ON p.id = COALESCE(i.invited_by, l.owner_user_id)
+ WHERE i.id = @id;
+
+-- name: LedgerInvitationsFor :many
+-- 寄給這個信箱、還沒回覆的邀請，已經是成員的不列。
+SELECT i.id, i.role, i.created_at, i.expires_at, l.name AS ledger_name,
+       COALESCE(p.display_name, '')::text AS inviter_name, COALESCE(p.email, '')::text AS inviter_email
+  FROM ledger_invitations i
+  JOIN financial_ledgers l ON l.id = i.ledger_id AND l.is_shared = 1
+  LEFT JOIN users p ON p.id = COALESCE(i.invited_by, l.owner_user_id)
+ WHERE i.accepted_at = 0 AND i.revoked_at = 0 AND i.expires_at > @now_ms
+   AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END = @mailbox::text
+   AND NOT EXISTS (SELECT 1 FROM ledger_members m WHERE m.ledger_id = l.id AND m.user_id = @user_id)
+ ORDER BY i.created_at DESC, i.id LIMIT 50;
+
+-- name: LedgerRecentJoins :many
+-- 最近加入我的帳本的人。看過了沒有由裝置自己記。
+SELECT l.id AS ledger_id, l.name AS ledger_name, COALESCE(u.display_name, '')::text AS name, u.email, m.joined_at
+  FROM financial_ledgers l
+  JOIN ledger_members m ON m.ledger_id = l.id AND m.user_id <> l.owner_user_id AND m.joined_at > @since
+  JOIN users u ON u.id = m.user_id
+ WHERE l.owner_user_id = @user_id AND l.is_shared = 1
+ ORDER BY m.joined_at DESC, u.id LIMIT 20;
+
+-- name: LedgerDeclineInvitation :execrows
+-- 同時寫 revoked_at：信裡的連結跟著失效，退回沒有 declined_at 的上一版時也不會變回等待中。
+UPDATE ledger_invitations SET declined_at = @now_ms, revoked_at = @now_ms
+ WHERE id = @id AND accepted_at = 0 AND revoked_at = 0 AND expires_at > @now_ms;
+
+-- name: LedgerClaimReminder :one
+-- 先登記再寄。幾個執行個體同時執行時，每一份只有一個領得到。邀請的人停用或刪除帳號時不寄。
+UPDATE ledger_invitations SET reminded_at = @now_ms
+ WHERE id = (SELECT i.id FROM ledger_invitations i JOIN users p ON p.id = i.invited_by AND p.is_active = 1
+              WHERE i.reminded_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0 AND i.created_at <= @due AND i.expires_at > @latest
+              ORDER BY i.created_at, i.id LIMIT 1 FOR UPDATE OF i SKIP LOCKED)
+RETURNING *;
+
+-- name: LedgerReleaseReminders :exec
+UPDATE ledger_invitations SET reminded_at = 0 WHERE id = ANY(@ids::text[]);
 
 -- name: LedgerAcceptInvitation :execrows
 UPDATE ledger_invitations SET accepted_at = @now_ms

@@ -27,7 +27,11 @@ func (signedIn) Authenticate(r *http.Request) (auth.Identity, error) {
 	if err != nil {
 		return auth.Identity{}, httpapi.Reject(http.StatusUnauthorized, "未登入")
 	}
-	return user(c.Value, "Asia/Tokyo"), nil
+	id := user(c.Value, "Asia/Tokyo")
+	if email := r.Header.Get("X-Test-Email"); email != "" {
+		id.Email = email
+	}
+	return id, nil
 }
 
 func (signedIn) CheckAdmin(*http.Request, auth.Identity, bool) error { return nil }

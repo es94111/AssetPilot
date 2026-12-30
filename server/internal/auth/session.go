@@ -135,6 +135,13 @@ func HoldLogin(ctx context.Context, tx pgx.Tx, id Identity) error {
 	return err
 }
 
+// ConfirmEmail 記下 userID 的信箱已經證明是本人的。email 是登入服務確認過、或收到邀請信的信箱，和帳號的不同時不算。
+//
+// 沒有證明過的帳號看不到寄給這個信箱的帳本邀請：v7.0.0 以前可以用沒有驗證的信箱建立帳號，見 PARITY.md。
+func ConfirmEmail(ctx context.Context, db dbq.DBTX, userID, email string, nowMS int64) error {
+	return dbq.New(db).AuthConfirmEmail(ctx, dbq.AuthConfirmEmailParams{Now: nowMS, ID: userID, Email: NormalizeEmail(email)})
+}
+
 // SessionInfo 是登入裝置清單的一列。
 type SessionInfo struct {
 	ID         string `json:"id"`

@@ -28,12 +28,16 @@ type notification struct {
 
 func (n notification) encode() ([]byte, error) { return json.Marshal(n) }
 
-// notification 對應 buildPushPayload。三種事件的文字完全相同，識別碼只留下雜湊。
+// notification 對應 buildPushPayload。每種事件的文字完全相同，識別碼只留下雜湊。
 func (e Event) notification() notification {
 	sum := sha256.Sum256([]byte(e.Key))
+	url := "/dashboard"
+	if e.Category == ledgerNews {
+		url = "/settings/ledgers"
+	}
 	return notification{
 		Title: "AssetPilot 通知", Body: "有一則通知，開啟 AssetPilot 查看詳情。",
-		Tag: "assetpilot:" + hex.EncodeToString(sum[:16]), URL: "/dashboard",
+		Tag: "assetpilot:" + hex.EncodeToString(sum[:16]), URL: url,
 	}
 }
 

@@ -239,7 +239,7 @@ func (q *Queries) AppleSubjectTaken(ctx context.Context, arg AppleSubjectTakenPa
 }
 
 const appleUsersBySubject = `-- name: AppleUsersBySubject :many
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE apple_id = $1::text LIMIT 2 FOR UPDATE
+SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at FROM users WHERE apple_id = $1::text LIMIT 2 FOR UPDATE
 `
 
 func (q *Queries) AppleUsersBySubject(ctx context.Context, subject string) ([]User, error) {
@@ -272,6 +272,7 @@ func (q *Queries) AppleUsersBySubject(ctx context.Context, subject string) ([]Us
 			&i.UpdatedAt,
 			&i.IsActive,
 			&i.AdminRole,
+			&i.EmailVerifiedAt,
 		); err != nil {
 			return nil, err
 		}

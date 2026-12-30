@@ -305,6 +305,9 @@ type LedgerInvitation struct {
 	ExpiresAt  int64
 	AcceptedAt int64
 	RevokedAt  int64
+	NotifiedAt int64
+	RemindedAt int64
+	DeclinedAt int64
 }
 
 type LedgerMember struct {
@@ -884,6 +887,7 @@ type User struct {
 	UpdatedAt          *int64
 	IsActive           *int64
 	AdminRole          *string
+	EmailVerifiedAt    int64
 }
 
 type UserPhotoKey struct {
@@ -908,6 +912,7 @@ type UserSetting struct {
 	PushBudgetExceeded       int64
 	PushDividend             int64
 	InvoiceAllocationMethod  string
+	PushLedger               int64
 }
 
 type WebPushSchedulerLock struct {

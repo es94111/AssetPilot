@@ -53,6 +53,9 @@ SELECT EXISTS (SELECT 1 FROM expense_invoice_items WHERE invoice_id = $1 AND pos
 -- name: UserDataExpenseCategoryExists :one
 SELECT EXISTS (SELECT 1 FROM categories WHERE user_id = $1 AND id = $2 AND type = 'expense');
 
+-- name: UserDataCategories :many
+SELECT id, type, name, COALESCE(parent_id, '')::text AS parent_id FROM categories WHERE user_id = $1 ORDER BY sort_order, id;
+
 -- name: UserDataTagByNameKey :one
 SELECT id FROM transaction_tags WHERE user_id = $1 AND name_key = $2;
 

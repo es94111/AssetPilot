@@ -46,6 +46,11 @@ type alert struct {
 func (e Event) alert() alert {
 	a := alert{Channel: e.Category, Tag: e.notification().Tag}
 	switch e.Category {
+	case ledgerNews: // 名稱由邀請的人自己取，寫出來會變成別人能控制的鎖定畫面文字
+		a.Title, a.Body, a.Target = "有人邀請你一起記帳", "打開看看是誰的帳本，再決定要不要加入。", "ledgers"
+		if strings.HasPrefix(e.Key, joinedKey) {
+			a.Title, a.Body = "有人加入了共用帳本", "打開看看是誰。"
+		}
 	case billDue:
 		a.Title, a.Body, a.Target = "信用卡今天結帳", "這一期的消費整理好了，打開看看要繳多少。", "accounts"
 	case budgetExceeded:

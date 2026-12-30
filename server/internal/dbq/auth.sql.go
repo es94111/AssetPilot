@@ -21,6 +21,33 @@ func (q *Queries) AuthCloseSetup(ctx context.Context, now int64) error {
 	return err
 }
 
+const authConfirmEmail = `-- name: AuthConfirmEmail :exec
+UPDATE users SET email_verified_at = $1::bigint WHERE id = $2 AND email_verified_at = 0 AND LOWER(email) = $3::text
+`
+
+type AuthConfirmEmailParams struct {
+	Now   int64
+	ID    string
+	Email string
+}
+
+// email 是登入服務確認過、已經整理成小寫的信箱，和帳號的相同才算證明。
+func (q *Queries) AuthConfirmEmail(ctx context.Context, arg AuthConfirmEmailParams) error {
+	_, err := q.db.Exec(ctx, authConfirmEmail, arg.Now, arg.ID, arg.Email)
+	return err
+}
+
+const authEmailConfirmed = `-- name: AuthEmailConfirmed :one
+SELECT email_verified_at > 0 AS confirmed FROM users WHERE id = $1
+`
+
+func (q *Queries) AuthEmailConfirmed(ctx context.Context, id string) (bool, error) {
+	row := q.db.QueryRow(ctx, authEmailConfirmed, id)
+	var confirmed bool
+	err := row.Scan(&confirmed)
+	return confirmed, err
+}
+
 const authHoldUser = `-- name: AuthHoldUser :exec
 SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE
 `
@@ -135,6 +162,29 @@ func (q *Queries) AuthInsertSession(ctx context.Context, arg AuthInsertSessionPa
 		arg.ExpiresAt,
 	)
 	return err
+}
+
+const authInvited = `-- name: AuthInvited :one
+SELECT EXISTS (SELECT 1 FROM ledger_invitations i
+  JOIN financial_ledgers l ON l.id = i.ledger_id AND l.is_shared = 1
+  JOIN users p ON p.id = i.invited_by AND p.is_active = 1
+ WHERE i.accepted_at = 0 AND i.revoked_at = 0 AND i.expires_at > $1
+   AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END = $2::text
+   AND (NOT $3::boolean OR p.is_admin <> 0 AND LOWER(COALESCE(p.admin_role, '')) <> 'readonly'))
+`
+
+type AuthInvitedParams struct {
+	NowMs     int64
+	Mailbox   string
+	AdminOnly bool
+}
+
+// 這個信箱有沒有還能用的帳本邀請。admin_only 時只算超級管理員寄出的。
+func (q *Queries) AuthInvited(ctx context.Context, arg AuthInvitedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, authInvited, arg.NowMs, arg.Mailbox, arg.AdminOnly)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const authListSessions = `-- name: AuthListSessions :many

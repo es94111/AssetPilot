@@ -143,7 +143,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, u newUser) (dbq.User, *
 	user, err := dbq.New(tx).OauthloginInsertUser(ctx, dbq.OauthloginInsertUserParams{
 		ID: ids.New(), Email: u.email, PasswordHash: "disabled:" + ids.New(), DisplayName: u.name,
 		CreatedAt: new(userdefaults.Today(now)), IsAdmin: &admin, AdminRole: &role,
-		GoogleID: u.googleID, AvatarUrl: u.avatar,
+		GoogleID: u.googleID, AvatarUrl: u.avatar, EmailVerifiedAt: now.UnixMilli(), // 沒有驗證的信箱走不到這裡
 	})
 	if err != nil {
 		return dbq.User{}, nil, err

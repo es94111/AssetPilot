@@ -82,7 +82,11 @@ func (s *Service) linkGoogle(r *http.Request, id auth.Identity) (*httpapi.Respon
 			return q.OauthloginGoogleTaken(ctx, dbq.OauthloginGoogleTakenParams{GoogleID: p.id, UserID: id.ActorID})
 		},
 		func(q *dbq.Queries) (int64, error) {
-			return q.OauthloginLinkGoogle(ctx, dbq.OauthloginLinkGoogleParams{GoogleID: p.id, AvatarUrl: p.picture, UserID: id.ActorID})
+			n, err := q.OauthloginLinkGoogle(ctx, dbq.OauthloginLinkGoogleParams{GoogleID: p.id, AvatarUrl: p.picture, UserID: id.ActorID})
+			if err != nil || n == 0 {
+				return n, err
+			}
+			return n, q.AuthConfirmEmail(ctx, dbq.AuthConfirmEmailParams{Now: s.d.NowMS(), ID: id.ActorID, Email: p.email})
 		})
 	if err != nil {
 		return nil, err

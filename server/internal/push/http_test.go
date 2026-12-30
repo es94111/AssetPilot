@@ -125,11 +125,11 @@ func TestPreferenceEndpoints(t *testing.T) {
 	s, to, db := setup(t)
 	c := tester{t, site(s.d, to)}
 	state := func(bill, budget, dividend bool) string {
-		return fmt.Sprintf(`"preferences":{"bill_due":%t,"budget_exceeded":%t,"dividend":%t}`, bill, budget, dividend)
+		return fmt.Sprintf(`"preferences":{"bill_due":%t,"budget_exceeded":%t,"dividend":%t,"ledger":true}`, bill, budget, dividend)
 	}
 	show := func(want string) {
 		t.Helper()
-		c.want("GET", "preferences", "u1", "", 200, `{`+want+`,"categories":["bill_due","budget_exceeded","dividend"]}`)
+		c.want("GET", "preferences", "u1", "", 200, `{`+want+`,"categories":["bill_due","budget_exceeded","dividend","ledger"]}`)
 	}
 	show(state(true, true, true))
 	for _, empty := range []string{"", "{}", "[]", `{"preferences":{}}`, `{"preferences":"bill_due"}`, `{"preferences":null}`, `{"other":true}`, `{"bill_due":true} x`} {
@@ -214,5 +214,25 @@ func TestSharesLockWithNode(t *testing.T) {
 	}
 	if err := <-done; err != nil {
 		t.Error(err)
+	}
+}
+
+// 每一種通知只看自己的開關。少加一個 case 時不能沿用股利的。
+func TestEveryCategoryHasItsOwnSwitch(t *testing.T) {
+	t.Parallel()
+	for _, on := range categories {
+		body, err := json.Marshal(map[string]bool{on: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var p Preferences
+		if err := json.Unmarshal(body, &p); err != nil {
+			t.Fatal(err)
+		}
+		for _, category := range append([]string{"unknown"}, categories...) {
+			if got := p.allows(category); got != (category == on) {
+				t.Errorf("只打開 %s 時，%s 的結果是 %v", on, category, got)
+			}
+		}
 	}
 }

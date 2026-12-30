@@ -160,6 +160,7 @@ var isoLedgerCases = map[string]isoCase{
 	"GET /api/ledgers/{ledgerId}/invitations":    isoPath("<ledger>"),
 	"GET /api/ledgers/{ledgerId}/members":        isoPath("<ledger>"),
 	"DELETE /api/ledgers/{ledgerId}/invitations": {path: []string{"<ledger>"}, body: `{"invitationId":"<ledger_invitations-id>"}`},
+	"POST /api/ledgers/invitations/decline":      {body: `{"invitationId":"<ledger_invitations-id>"}`},
 	"PATCH /api/ledgers/{ledgerId}/members":      {path: []string{"<ledger>"}, body: `{"userId":"memberyi","role":"viewer"}`},
 	"DELETE /api/ledgers/{ledgerId}/members":     {path: []string{"<ledger>"}, body: `{"userId":"memberyi"}`},
 	"POST /api/ledgers/{ledgerId}/transfer":      {path: []string{"<ledger>"}, body: `{"userId":"memberyi"}`},

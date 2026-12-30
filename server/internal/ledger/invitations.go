@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"net/http"
-	"regexp"
 	"strings"
 	"time"
 
@@ -26,7 +25,10 @@ import (
 const (
 	invitationTTL     = 7 * 24 * time.Hour
 	invitationsWindow = time.Hour
-	invitationsLimit  = 20 // 每人每小時，所有帳本合計
+	invitationsLimit  = 20                  // 每人每小時，所有帳本合計
+	perMailboxLimit   = 3                   // 同一個人一天內寄給同一個信箱，包含重寄
+	receivedLimit     = 5                   // 同一個信箱一天內從所有人收到的信，超過只在站內顯示
+	invitationHistory = 30 * 24 * time.Hour // 過期與被拒絕的在擁有者那裡留多久
 )
 
 // validEmail 對應 isValidLedgerEmail：/^[^\s@]+@[^\s@]+\.[^\s@]+$/。
@@ -43,6 +45,7 @@ type invitationItem struct {
 	Role      string `json:"role"`
 	CreatedAt int64  `json:"createdAt"`
 	ExpiresAt int64  `json:"expiresAt"`
+	Status    string `json:"status"` // pending、expired、declined。不能多給對方有沒有帳號、看過沒有
 }
 
 func (a api) invitations(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -50,13 +53,23 @@ func (a api) invitations(r *http.Request, id auth.Identity) (*httpapi.Response, 
 	if _, err := a.manage(r.Context(), id, ledgerID, auth.RoleOwner); err != nil {
 		return nil, err
 	}
-	rows, err := a.queries().LedgerPendingInvitations(r.Context(), dbq.LedgerPendingInvitationsParams{LedgerID: ledgerID, NowMs: a.now().UnixMilli()})
+	now := a.now()
+	// 舊版 App 會把每一列都當成等待中，所以過期與被拒絕的要另外要求才給。
+	history := queryParam(r.URL.RawQuery, "all") == "1"
+	since := now
+	if history {
+		since = now.Add(-invitationHistory)
+	}
+	rows, err := a.queries().LedgerSentInvitations(r.Context(), dbq.LedgerSentInvitationsParams{LedgerID: ledgerID, NowMs: now.UnixMilli(), Since: since.UnixMilli()})
 	if err != nil {
 		return nil, err
 	}
-	out := make([]invitationItem, len(rows))
-	for i, row := range rows {
-		out[i] = invitationItem(row)
+	out := make([]invitationItem, 0, len(rows))
+	for _, row := range rows {
+		status := invitationState(row.ExpiresAt, 0, row.DeclinedAt, row.DeclinedAt, now)
+		if history || status == statePending {
+			out = append(out, invitationItem{row.ID, row.Email, row.Role, row.CreatedAt, row.ExpiresAt, status})
+		}
 	}
 	return httpapi.JSON(http.StatusOK, out)
 }
@@ -69,17 +82,20 @@ type invitation struct {
 }
 
 type invitationMetadata struct {
-	Email string    `json:"email"`
-	Role  auth.Role `json:"role"`
+	Email  string    `json:"email"`
+	Role   auth.Role `json:"role"`
+	Unsent bool      `json:"unsent,omitzero"` // 邀請建立了，信沒有寄出
 }
 
 type invited struct {
-	ID    string    `json:"id"`
-	Email string    `json:"email"`
-	Role  auth.Role `json:"role"`
+	ID        string    `json:"id"`
+	Email     string    `json:"email"`
+	Role      auth.Role `json:"role"`
+	ExpiresAt int64     `json:"expiresAt"`
+	Mailed    bool      `json:"mailed"`
 }
 
-// invite 對應 POST members：先存邀請並提交，再寄信。寄不出去就撤銷邀請並回 503。
+// invite 對應 POST members：先存邀請並提交，再寄信。信寄不出去時邀請仍然有效，對方用這個信箱登入就看得到，回應的 mailed 是 false。
 func (a api) invite(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	ledgerID := r.PathValue("ledgerId")
 	row, err := a.manage(r.Context(), id, ledgerID, auth.RoleOwner)
@@ -94,26 +110,31 @@ func (a api) invite(r *http.Request, id auth.Identity) (*httpapi.Response, error
 		return nil, httpapi.Reject(http.StatusBadRequest, "請輸入有效的電子郵件")
 	case !ok:
 		return nil, httpapi.Reject(http.StatusBadRequest, "邀請角色只能是 editor 或 viewer")
-	case email == auth.NormalizeEmail(id.Email):
+	case auth.Mailbox(email) == auth.Mailbox(id.Email):
 		return nil, httpapi.Reject(http.StatusConflict, "你已是此帳本的成員")
 	}
 	token := newToken()
 	inv := invitation{id: ids.New(), ledgerID: ledgerID, email: email, role: role, tokenHash: hashToken(token), expiresAt: a.now().Add(invitationTTL)}
-	if err := a.store.InTx(r.Context(), func(tx pgx.Tx) error { return a.addInvitation(r.Context(), tx, id, inv) }); err != nil {
+	mailed := false
+	if err := a.store.InTx(r.Context(), func(tx pgx.Tx) (err error) {
+		mailed, err = a.addInvitation(r.Context(), tx, id, inv)
+		return err
+	}); err != nil {
 		return nil, err
 	}
 
 	// 邀請已經存好。使用者中途離開也要寄完，並留下正確的結果。
 	ctx := context.WithoutCancel(r.Context())
 	entry := a.entry(id, ledgerID, auth.RoleOwner, "member.invited", "invitations", inv.id)
-	entry.Metadata = invitationMetadata{email, role}
-	if err := a.sendInvitation(ctx, id, row.Name, inv, token); err != nil {
-		a.log.Warn("帳本邀請信寄送失敗", "ledgerId", ledgerID, "err", err)
-		entry.Result = "failed"
-		if err := a.withdraw(ctx, inv.id, entry); err != nil {
-			return nil, err
+	if mailed {
+		if err := a.sendInvitation(ctx, id, row.Name, inv, token); err != nil {
+			a.log.Warn("帳本邀請信寄送失敗", "ledgerId", ledgerID, "err", err)
+			mailed = false
 		}
-		return nil, httpapi.Reject(http.StatusServiceUnavailable, "無法寄送邀請信，請檢查郵件服務設定")
+	}
+	entry.Metadata = invitationMetadata{email, role, !mailed}
+	if a.links.Invited != nil { // 不等結果，也不寫進回應，邀請的人不會知道對方有沒有帳號
+		a.links.Invited(email)
 	}
 	entry.IPAddress, entry.UserAgent = forwardedFor(r), httpapi.Header(r.Header, "User-Agent")
 	ctx, cancel := context.WithTimeout(ctx, auditTimeout)
@@ -121,52 +142,52 @@ func (a api) invite(r *http.Request, id auth.Identity) (*httpapi.Response, error
 	if err := WriteAudit(ctx, a.store.Pool, a.now().UnixMilli(), entry); err != nil {
 		return nil, err
 	}
-	return httpapi.JSON(http.StatusCreated, invited{inv.id, email, role})
+	return httpapi.JSON(http.StatusCreated, invited{inv.id, email, role, inv.expiresAt.UnixMilli(), mailed})
 }
 
-func (s *Service) addInvitation(ctx context.Context, tx pgx.Tx, id auth.Identity, inv invitation) error {
+// addInvitation 存下邀請。mail 是 false 代表這個信箱今天已經收到太多邀請，不再寄信。
+func (s *Service) addInvitation(ctx context.Context, tx pgx.Tx, id auth.Identity, inv invitation) (mail bool, err error) {
 	// 次數限制以人計算，跨帳本同時邀請也要排隊。這把鎖一定在帳本那一列之前拿。
 	if err := store.LockOwner(ctx, tx, "ledger-invitations", id.ActorID); err != nil {
-		return err
+		return false, err
 	}
 	if _, err := lock(ctx, tx, id, inv.ledgerID, auth.RoleOwner); err != nil {
-		return err
+		return false, err
 	}
-	q, now := dbq.New(tx), s.now()
-	joined, err := q.LedgerHasMemberEmail(ctx, dbq.LedgerHasMemberEmailParams{LedgerID: inv.ledgerID, Email: inv.email})
+	q, now, mailbox := dbq.New(tx), s.now(), auth.Mailbox(inv.email)
+	joined, err := q.LedgerHasMemberEmail(ctx, dbq.LedgerHasMemberEmailParams{LedgerID: inv.ledgerID, Mailbox: mailbox})
 	if err != nil {
-		return err
+		return false, err
 	}
 	if joined {
-		return httpapi.Reject(http.StatusConflict, "此電子郵件已是帳本成員")
+		return false, httpapi.Reject(http.StatusConflict, "此電子郵件已是帳本成員")
 	}
-	sent, err := q.LedgerInvitationsSentSince(ctx, dbq.LedgerInvitationsSentSinceParams{UserID: id.ActorID, Since: now.Add(-invitationsWindow).UnixMilli()})
-	if err != nil {
-		return err
-	}
-	if sent >= invitationsLimit {
-		return httpapi.Reject(http.StatusTooManyRequests, "邀請寄送次數過多，請稍後再試")
-	}
-	// 同一個信箱只有最新的連結有效。
-	if err := q.LedgerRevokeInvitationsTo(ctx, dbq.LedgerRevokeInvitationsToParams{NowMs: now.UnixMilli(), LedgerID: inv.ledgerID, Email: inv.email}); err != nil {
-		return err
-	}
-	return q.LedgerInvite(ctx, dbq.LedgerInviteParams{
-		ID: inv.id, LedgerID: inv.ledgerID, Email: inv.email, Role: string(inv.role), TokenHash: inv.tokenHash, InvitedBy: id.ActorID,
-		CreatedAt: now.UnixMilli(), ExpiresAt: inv.expiresAt.UnixMilli(),
+	sent, err := q.LedgerInvitationsSentSince(ctx, dbq.LedgerInvitationsSentSinceParams{
+		UserID: id.ActorID, Mailbox: mailbox, Hour: now.Add(-invitationsWindow).UnixMilli(), Day: now.Add(-24 * time.Hour).UnixMilli(),
 	})
-}
-
-// withdraw 撤銷沒有寄出的邀請並留下失敗的稽核。對方已經接受的不受影響。
-func (s *Service) withdraw(ctx context.Context, invitationID string, entry AuditEntry) error {
-	ctx, cancel := context.WithTimeout(ctx, auditTimeout)
-	defer cancel()
-	now := s.now().UnixMilli()
-	return s.store.InTx(ctx, func(tx pgx.Tx) error {
-		if err := dbq.New(tx).LedgerRevokeUndelivered(ctx, dbq.LedgerRevokeUndeliveredParams{NowMs: now, ID: invitationID}); err != nil {
-			return err
-		}
-		return WriteAudit(ctx, tx, now, entry)
+	switch {
+	case err != nil:
+		return false, err
+	case sent.Total >= invitationsLimit:
+		return false, httpapi.Reject(http.StatusTooManyRequests, "邀請寄送次數過多，請稍後再試")
+	case sent.ToMailbox >= perMailboxLimit:
+		return false, httpapi.RejectBody(http.StatusTooManyRequests, struct {
+			Error string `json:"error"`
+			Code  string `json:"code"`
+		}{"今天已經邀請這個信箱好幾次了，請明天再試", "invitation_too_soon"})
+	}
+	// 同一個信箱只有最新的連結有效。重寄算同一個邀請，推播和提醒過的不再來一次。
+	replaced, err := q.LedgerRevokeInvitationsTo(ctx, dbq.LedgerRevokeInvitationsToParams{NowMs: now.UnixMilli(), LedgerID: inv.ledgerID, Mailbox: mailbox})
+	if err != nil {
+		return false, err
+	}
+	var notified, reminded int64
+	for _, old := range replaced {
+		notified, reminded = max(notified, old.NotifiedAt), max(reminded, old.RemindedAt)
+	}
+	return sent.Received < receivedLimit, q.LedgerInvite(ctx, dbq.LedgerInviteParams{
+		ID: inv.id, LedgerID: inv.ledgerID, Email: inv.email, Role: string(inv.role), TokenHash: inv.tokenHash, InvitedBy: id.ActorID,
+		CreatedAt: now.UnixMilli(), ExpiresAt: inv.expiresAt.UnixMilli(), NotifiedAt: notified, RemindedAt: reminded,
 	})
 }
 
@@ -181,7 +202,7 @@ func (a api) sendInvitation(ctx context.Context, id auth.Identity, ledgerName st
 	if err != nil {
 		return err
 	}
-	return a.mail(ctx, inv.email, mail)
+	return a.links.Mail(ctx, inv.email, mail)
 }
 
 // newToken 產生邀請連結的權杖。資料庫只存 hashToken 的結果，原文只出現在信件裡。
@@ -221,68 +242,4 @@ func (s *Service) revoke(ctx context.Context, tx pgx.Tx, id auth.Identity, ledge
 		return httpapi.Reject(http.StatusNotFound, "找不到待處理邀請")
 	}
 	return WriteAudit(ctx, tx, now, s.entry(id, ledgerID, auth.RoleOwner, "invitation.revoked", "invitations", invitationID))
-}
-
-var tokenFormat = regexp.MustCompile(`^[a-f0-9]{64}$`)
-
-func errInvitation() error {
-	return httpapi.Reject(http.StatusNotFound, "邀請連結無效或已失效")
-}
-
-type accepted struct {
-	LedgerID string `json:"ledgerId"`
-	Role     string `json:"role"`
-	Accepted bool   `json:"accepted"`
-}
-
-func (a api) accept(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	// 只需要轉小寫：格式檢查會擋下其他字元。
-	token := strings.ToLower(jsin.Trim(jsin.String(jsin.Read(r.Body, maxBody)["token"])))
-	if !tokenFormat.MatchString(token) {
-		return nil, errInvitation()
-	}
-	inv, err := a.queries().LedgerInvitationByToken(r.Context(), dbq.LedgerInvitationByTokenParams{TokenHash: hashToken(token), NowMs: a.now().UnixMilli()})
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return nil, errInvitation()
-	case err != nil:
-		return nil, err
-	case auth.NormalizeEmail(id.Email) != auth.NormalizeEmail(inv.Email):
-		return nil, httpapi.Reject(http.StatusForbidden, "請使用收到邀請的電子郵件帳號登入")
-	}
-	if err := a.store.InTx(r.Context(), func(tx pgx.Tx) error { return a.join(r.Context(), tx, id, inv) }); err != nil {
-		return nil, err
-	}
-	return httpapi.JSON(http.StatusOK, accepted{inv.LedgerID, inv.Role, true})
-}
-
-func (s *Service) join(ctx context.Context, tx pgx.Tx, id auth.Identity, inv dbq.LedgerInvitationByTokenRow) error {
-	q := dbq.New(tx)
-	shared, err := q.LedgerLockShared(ctx, inv.LedgerID)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-	if shared != 1 {
-		return errInvitation()
-	}
-	_, err = q.LedgerMemberRole(ctx, dbq.LedgerMemberRoleParams{LedgerID: inv.LedgerID, UserID: id.ActorID})
-	switch {
-	case err == nil:
-		return httpapi.Reject(http.StatusConflict, "你已是此帳本的成員")
-	case !errors.Is(err, pgx.ErrNoRows):
-		return err
-	}
-	// 等帳本鎖時邀請可能已到期，用實際接受時的時間檢查期限。
-	now := s.now().UnixMilli()
-	used, err := q.LedgerAcceptInvitation(ctx, dbq.LedgerAcceptInvitationParams{NowMs: now, ID: inv.ID})
-	if err != nil {
-		return err
-	}
-	if used != 1 {
-		return errInvitation()
-	}
-	if err := q.LedgerAddMember(ctx, dbq.LedgerAddMemberParams{LedgerID: inv.LedgerID, UserID: id.ActorID, Role: inv.Role, JoinedAt: now}); err != nil {
-		return err
-	}
-	return WriteAudit(ctx, tx, now, s.entry(id, inv.LedgerID, auth.Role(inv.Role), "invitation.accepted", "members", id.ActorID))
 }

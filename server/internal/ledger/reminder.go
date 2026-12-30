@@ -1,0 +1,78 @@
+package ledger
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
+	"github.com/es94111/AssetPilot/server/internal/dbq"
+)
+
+const (
+	// ReminderInterval 是多久檢查一次有沒有該提醒的邀請。
+	ReminderInterval = time.Hour
+	reminderAfter    = 5 * 24 * time.Hour // 邀請滿五天還沒回覆
+	reminderLatest   = 12 * time.Hour     // 離到期不到半天就不寄，信看到時可能已經過期
+	reminderGiveUp   = 3                  // 連續幾封寄不出去就當成郵件服務有問題，下次再試
+)
+
+// RemindInvitees 替滿五天還沒回覆的邀請各寄一封提醒信，由 scheduler 每小時執行。
+//
+// 先把 reminded_at 寫進資料庫再寄，所以每個邀請最多一封，幾個執行個體同時執行也一樣；寄到一半程式中斷時，那一封不會補寄。
+// 郵件服務明確回報失敗的會取消登記，下一個小時再試，直到離到期不到半天。
+func (s *Service) RemindInvitees(ctx context.Context, mail SendMail) error {
+	origin := config.MailLinkOrigin(s.env)
+	if origin == "" {
+		return nil // 沒有網址可以放進信裡，邀請信也寄不出去
+	}
+	q := s.queries()
+	var unsent []string
+	var last error
+	defer func() {
+		if len(unsent) > 0 { // 關機時也要放回去，否則再也不會寄
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), auditTimeout)
+			defer cancel()
+			if err := q.LedgerReleaseReminders(ctx, unsent); err != nil {
+				s.log.Error("沒寄出的邀請提醒信無法放回，不會再寄", "count", len(unsent), "err", err)
+			}
+		}
+	}()
+	for failed := 0; failed < reminderGiveUp; {
+		now := s.now()
+		inv, err := q.LedgerClaimReminder(ctx, dbq.LedgerClaimReminderParams{
+			NowMs: now.UnixMilli(), Due: now.Add(-reminderAfter).UnixMilli(), Latest: now.Add(reminderLatest).UnixMilli(),
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			break
+		}
+		if err != nil {
+			return errors.Join(last, err)
+		}
+		if err := s.remind(ctx, mail, origin, inv); err != nil {
+			unsent, last, failed = append(unsent, inv.ID), err, failed+1
+			continue
+		}
+		failed = 0
+	}
+	return last
+}
+
+// remind 寄出一封提醒信。資料庫沒有權杖的原文，所以連結不帶權杖，用受邀的信箱登入就看得到邀請。第一封信的連結仍然有效。
+func (s *Service) remind(ctx context.Context, mail SendMail, origin string, inv dbq.LedgerInvitation) error {
+	parties, err := s.queries().LedgerInvitationParties(ctx, inv.ID)
+	if err != nil {
+		return err
+	}
+	text, err := offer{
+		from: person{parties.InviterName, parties.InviterEmail}, ledger: parties.LedgerName, to: inv.Email, role: auth.Role(inv.Role),
+		expiresAt: time.UnixMilli(inv.ExpiresAt), timezone: parties.InviterTimezone, origin: origin,
+	}.reminder()
+	if err != nil {
+		return err
+	}
+	return mail(ctx, inv.Email, text)
+}

@@ -370,6 +370,7 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 | `GOOGLE_CLIENT_ID` | SSO | Google OAuth Client ID（留空停用 Google 登入） | — |
 | `GOOGLE_CLIENT_SECRET` | SSO | Google OAuth Client Secret | — |
 | `ALLOWED_ORIGINS` | 安全 | CORS 白名單，逗號分隔（正式環境建議設定） | — |
+| `INVITED_REGISTRATION` | 安全 | 收到帳本邀請、但不在註冊名單上的人能不能建立帳號。`admin` 只算超級管理員寄出的邀請，`member` 算任何成員的 | 不能 |
 | `ADMIN_IP_ALLOWLIST` | 安全 | 管理員 IP 白名單，逗號分隔 | — |
 | `TRUST_PROXY` | 安全 | 怎麼判斷訪客的 IP，用於限流、管理員 IP 白名單與登入紀錄。留空取 `X-Forwarded-For` 的最後一段，適合一層反向代理。`cloudflare` 取 `CF-Connecting-IP`，適合只能經過 Cloudflare 連到的網站，例如 Cloudflare Tunnel。`true` 取第一段，只有最外層的代理會覆寫這個標頭時才能用，否則訪客可以造假 | — |
 | `SETUP_BOOTSTRAP_TOKEN` / `SETUP_BOOTSTRAP_TTL_MINUTES` | 安全 | 首次部署 Passkey 初始化憑證（至少 32 字元；留空則啟動時自動產生並於日誌顯示一次）與有效分鐘數 | `1440` |

@@ -134,6 +134,24 @@ func (q *Queries) PushClaim(ctx context.Context, arg PushClaimParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const pushClaimInvitation = `-- name: PushClaimInvitation :execrows
+UPDATE ledger_invitations SET notified_at = $1::bigint
+WHERE id = $2 AND notified_at = 0 AND accepted_at = 0 AND revoked_at = 0 AND expires_at > $1::bigint
+`
+
+type PushClaimInvitationParams struct {
+	Now int64
+	ID  string
+}
+
+func (q *Queries) PushClaimInvitation(ctx context.Context, arg PushClaimInvitationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, pushClaimInvitation, arg.Now, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const pushClaimed = `-- name: PushClaimed :one
 SELECT EXISTS (SELECT FROM web_push_send_log WHERE user_id = $1 AND category = $2 AND event_key = $3)
 `
@@ -529,6 +547,72 @@ func (q *Queries) PushInsert(ctx context.Context, arg PushInsertParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const pushInvitations = `-- name: PushInvitations :many
+SELECT DISTINCT ON (i.invited_by) i.id
+  FROM users u
+  JOIN ledger_invitations i ON CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END
+     = CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END
+  JOIN financial_ledgers l ON l.id = i.ledger_id AND l.is_shared = 1
+ WHERE u.id = $1 AND i.notified_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0 AND i.expires_at > $2::bigint
+   AND NOT EXISTS (SELECT FROM ledger_members m WHERE m.ledger_id = l.id AND m.user_id = u.id)
+   AND NOT EXISTS (SELECT FROM ledger_invitations o WHERE o.invited_by = i.invited_by AND o.notified_at > $3
+                      AND CASE WHEN o.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(o.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE o.email END
+                        = CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END)
+ ORDER BY i.invited_by, i.created_at DESC, i.id
+`
+
+type PushInvitationsParams struct {
+	UserID     string
+	Now        int64
+	QuietSince int64
+}
+
+// 還沒有通知過的帳本邀請。同一個人一天內邀請好幾次只通知一次，才不能拿來洗別人的鎖定畫面，其餘仍列在 App 裡。
+func (q *Queries) PushInvitations(ctx context.Context, arg PushInvitationsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, pushInvitations, arg.UserID, arg.Now, arg.QuietSince)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pushInvitees = `-- name: PushInvitees :many
+SELECT id FROM users WHERE is_active = 1
+   AND CASE WHEN LOWER(email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(email) END = $1::text
+`
+
+func (q *Queries) PushInvitees(ctx context.Context, mailbox string) ([]string, error) {
+	rows, err := q.db.Query(ctx, pushInvitees, mailbox)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pushList = `-- name: PushList :many
 SELECT id, endpoint, user_agent, created_at, last_success_at, failure_count, disabled_at
 FROM web_push_subscriptions WHERE user_id = $1 ORDER BY created_at DESC
@@ -647,19 +731,25 @@ func (q *Queries) PushMarkFailed(ctx context.Context, arg PushMarkFailedParams) 
 }
 
 const pushPreferences = `-- name: PushPreferences :one
-SELECT push_bill_due, push_budget_exceeded, push_dividend FROM user_settings WHERE user_id = $1
+SELECT push_bill_due, push_budget_exceeded, push_dividend, push_ledger FROM user_settings WHERE user_id = $1
 `
 
 type PushPreferencesRow struct {
 	PushBillDue        int64
 	PushBudgetExceeded int64
 	PushDividend       int64
+	PushLedger         int64
 }
 
 func (q *Queries) PushPreferences(ctx context.Context, userID string) (PushPreferencesRow, error) {
 	row := q.db.QueryRow(ctx, pushPreferences, userID)
 	var i PushPreferencesRow
-	err := row.Scan(&i.PushBillDue, &i.PushBudgetExceeded, &i.PushDividend)
+	err := row.Scan(
+		&i.PushBillDue,
+		&i.PushBudgetExceeded,
+		&i.PushDividend,
+		&i.PushLedger,
+	)
 	return i, err
 }
 
@@ -820,15 +910,17 @@ func (q *Queries) PushRenewLease(ctx context.Context, arg PushRenewLeaseParams) 
 const pushSetPreferences = `-- name: PushSetPreferences :one
 INSERT INTO user_settings
   (user_id, pinned_currencies, default_currency, dashboard_layout, dashboard_layout_updated_at, updated_at, language,
-   ai_assist_enabled, push_bill_due, push_budget_exceeded, push_dividend, invoice_allocation_method)
+   ai_assist_enabled, push_bill_due, push_budget_exceeded, push_dividend, push_ledger, invoice_allocation_method)
 VALUES ($1, '[]', 'TWD', '{}', 0, $2::bigint, 'zh-TW', 1,
-  COALESCE($3::bigint, 1), COALESCE($4::bigint, 1), COALESCE($5::bigint, 1), 'proportional')
+  COALESCE($3::bigint, 1), COALESCE($4::bigint, 1), COALESCE($5::bigint, 1),
+  COALESCE($6::bigint, 1), 'proportional')
 ON CONFLICT (user_id) DO UPDATE SET
   push_bill_due = COALESCE($3::bigint, user_settings.push_bill_due),
   push_budget_exceeded = COALESCE($4::bigint, user_settings.push_budget_exceeded),
   push_dividend = COALESCE($5::bigint, user_settings.push_dividend),
+  push_ledger = COALESCE($6::bigint, user_settings.push_ledger),
   updated_at = $2::bigint
-RETURNING push_bill_due, push_budget_exceeded, push_dividend
+RETURNING push_bill_due, push_budget_exceeded, push_dividend, push_ledger
 `
 
 type PushSetPreferencesParams struct {
@@ -837,12 +929,14 @@ type PushSetPreferencesParams struct {
 	BillDue        *int64
 	BudgetExceeded *int64
 	Dividend       *int64
+	Ledger         *int64
 }
 
 type PushSetPreferencesRow struct {
 	PushBillDue        int64
 	PushBudgetExceeded int64
 	PushDividend       int64
+	PushLedger         int64
 }
 
 // 沒有給的種類維持原狀，第一次建立時視為開啟。
@@ -853,9 +947,15 @@ func (q *Queries) PushSetPreferences(ctx context.Context, arg PushSetPreferences
 		arg.BillDue,
 		arg.BudgetExceeded,
 		arg.Dividend,
+		arg.Ledger,
 	)
 	var i PushSetPreferencesRow
-	err := row.Scan(&i.PushBillDue, &i.PushBudgetExceeded, &i.PushDividend)
+	err := row.Scan(
+		&i.PushBillDue,
+		&i.PushBudgetExceeded,
+		&i.PushDividend,
+		&i.PushLedger,
+	)
 	return i, err
 }
 
@@ -903,5 +1003,14 @@ DELETE FROM web_push_send_log WHERE id = $1
 
 func (q *Queries) PushUnclaim(ctx context.Context, id string) error {
 	_, err := q.db.Exec(ctx, pushUnclaim, id)
+	return err
+}
+
+const pushUnclaimInvitation = `-- name: PushUnclaimInvitation :exec
+UPDATE ledger_invitations SET notified_at = 0 WHERE id = $1
+`
+
+func (q *Queries) PushUnclaimInvitation(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, pushUnclaimInvitation, id)
 	return err
 }

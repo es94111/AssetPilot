@@ -3,6 +3,7 @@ package userdefaults
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -222,5 +223,36 @@ func TestTodayUsesGivenZone(t *testing.T) {
 	}
 	if got := Today(now.In(time.FixedZone("", 8*3600))); got != "2027-01-01" {
 		t.Errorf("台北日期 = %s", got)
+	}
+}
+
+// 共用帳本的預設分類：顏色都是現有的分類色，每個父分類底下都有子分類（記帳只能選子分類），名稱不重複。
+func TestSharedCategoriesFitTheDesign(t *testing.T) {
+	raw, err := os.ReadFile("../../../shared/design/tokens.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tokens struct {
+		Color map[string]struct{ Light string } `json:"color"`
+	}
+	if err := json.Unmarshal(raw, &tokens); err != nil {
+		t.Fatal(err)
+	}
+	allowed, total := map[string]bool{"#64748b": true}, 0 // 「其他」沿用個人帳本的灰色
+	for i := 1; i <= 10; i++ {
+		allowed[strings.ToLower(tokens.Color[fmt.Sprintf("cat%d", i)].Light)] = true
+	}
+	for _, group := range sharedCategories {
+		seen := map[string]bool{}
+		for _, parent := range group.parents {
+			if len(parent.children) == 0 || !allowed[parent.color] || seen[parent.name] {
+				t.Errorf("%s %s：子分類 %d 個，顏色 %s，重複 %v", group.kind, parent.name, len(parent.children), parent.color, seen[parent.name])
+			}
+			seen[parent.name] = true
+			total += 1 + len(parent.children)
+		}
+	}
+	if total != 58 {
+		t.Errorf("共 %d 個。改動數量時，testdata/parity/intended.mjs 的 settleReadyLedgers 也要改", total)
 	}
 }

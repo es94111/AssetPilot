@@ -247,13 +247,47 @@ components:
         createdAt: { type: integer }
     LedgerInvitation:
       type: object
-      required: [id, email, role, createdAt, expiresAt]
+      required: [id, email, role, createdAt, expiresAt, status]
       properties:
         id: { type: string }
         email: { type: string }
         role: { type: string }
         createdAt: { type: integer }
         expiresAt: { type: integer }
+        status: { type: string, enum: [pending, expired, declined] }
+    ReceivedLedgerInvitation:
+      type: object
+      required: [id, ledgerName, inviterName, inviterEmail, role, createdAt, expiresAt]
+      properties:
+        id: { type: string }
+        ledgerName: { type: string }
+        inviterName: { type: string, description: 沒有設定名稱時是空字串，畫面改用 inviterEmail }
+        inviterEmail: { type: string }
+        role: { type: string, enum: [editor, viewer] }
+        createdAt: { type: integer }
+        expiresAt: { type: integer }
+    LedgerInvitationPreview:
+      type: object
+      description: mine 是 false 時只有前五個欄位，而且 state 一定是 pending
+      required: [state, mine, emailHint, canRegister, expiresAt]
+      properties:
+        state: { type: string, enum: [pending, expired, declined, revoked, accepted] }
+        mine: { type: boolean, description: 現在登入的信箱就是受邀的信箱 }
+        emailHint: { type: string, description: 遮住一部分的受邀信箱 }
+        canRegister: { type: boolean, description: 這個信箱照現在的規則能不能建立帳號，不代表有沒有帳號 }
+        expiresAt: { type: integer }
+        id: { type: string }
+        ledgerId: { type: string, description: 已經是成員才有 }
+        ledgerName: { type: string }
+        inviterName: { type: string }
+        inviterEmail: { type: string }
+        role: { type: string }
+    LedgerInvitationReply:
+      type: object
+      description: 兩個欄位擇一。同時送出時以 invitationId 為準
+      properties:
+        invitationId: { type: string, description: 來自 GET /api/ledgers/invitations }
+        token: { type: string, pattern: "^[a-fA-F0-9]{64}$", description: 信中連結的權杖 }
     LedgerAccess:
       type: object
       required: [id, name, isShared, role]
@@ -1544,11 +1578,12 @@ components:
     # ── 通用 ──
     PushPreferences:
       type: object
-      required: [bill_due, budget_exceeded, dividend]
+      required: [bill_due, budget_exceeded, dividend, ledger]
       properties:
         bill_due: { type: boolean }
         budget_exceeded: { type: boolean }
         dividend: { type: boolean }
+        ledger: { type: boolean, description: 帳本邀請，以及有人加入你的帳本 }
     TransferLeg:
       type: object
       required: [id, accountId, toAccountId, amount, currency, date, linkedId, updatedAt]
@@ -3421,17 +3456,19 @@ paths:
                 role: { type: string, enum: [editor, viewer] }
       responses:
         "201":
-          description: 已寄送 7 天有效的單次邀請，不回傳原始 token
+          description: 已建立 7 天有效的單次邀請，不回傳原始 token。mailed 是 false 代表信沒有寄出，邀請仍然有效
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: false
-                required: [id, email, role]
+                required: [id, email, role, expiresAt, mailed]
                 properties:
                   id: { type: string }
                   email: { type: string }
                   role: { type: string }
+                  expiresAt: { type: integer }
+                  mailed: { type: boolean }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3442,9 +3479,9 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
           description: 已是成員
-        "503":
-          $ref: '#/components/responses/ServerError'
-          description: 寄信服務未設定或寄送失敗，邀請已撤銷
+        '429':
+          $ref: '#/components/responses/RateLimited'
+          description: 一小時內邀請太多人，或一天內邀請同一個信箱超過三次（code 是 invitation_too_soon）
     patch:
       operationId: updateLedgerMemberRole
       tags: [Ledgers]
@@ -3505,6 +3542,8 @@ paths:
       operationId: listLedgerInvitations
       tags: [Ledgers]
       summary: owner 列出尚未接受且未到期的邀請（不含 token 雜湊）
+      parameters:
+        - { name: all, in: query, required: false, schema: { type: string, enum: ["1"] }, description: 1 代表連最近 30 天過期與被拒絕的一起列 }
       responses:
         "200":
           description: 待處理邀請清單
@@ -3550,11 +3589,45 @@ paths:
           $ref: '#/components/responses/NotFound'
           description: 找不到待處理邀請
 
-  /api/ledgers/invitations/accept:
-    post:
-      operationId: acceptLedgerInvitation
+  /api/ledgers/invitations:
+    get:
+      operationId: listReceivedLedgerInvitations
       tags: [Ledgers]
-      summary: 使用受邀電子郵件帳號登入後接受邀請
+      summary: 列出寄給登入者、還沒回覆也還沒到期的邀請
+      responses:
+        "200":
+          description: 信箱沒有證明過時 invitations 是空的，unverified 是份數
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invitations, unverified, joined]
+                properties:
+                  invitations:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReceivedLedgerInvitation' }
+                  unverified: { type: integer }
+                  joined:
+                    type: array
+                    description: 七天內加入我的共用帳本的人
+                    items:
+                      type: object
+                      required: [ledgerId, ledgerName, name, email, joinedAt]
+                      properties:
+                        ledgerId: { type: string }
+                        ledgerName: { type: string }
+                        name: { type: string }
+                        email: { type: string }
+                        joinedAt: { type: integer }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/ledgers/invitations/preview:
+    post:
+      operationId: previewLedgerInvitation
+      tags: [Ledgers]
+      summary: 打開邀請連結時先看狀態，不必登入
+      security: []
       requestBody:
         required: true
         content:
@@ -3566,15 +3639,64 @@ paths:
                 token: { type: string, pattern: "^[a-fA-F0-9]{64}$" }
       responses:
         "200":
+          description: 用受邀的信箱登入時才有帳本與邀請的人
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LedgerInvitationPreview' }
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 沒有這個連結，或不是用受邀的信箱登入而且已經不能用
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/ledgers/invitations/decline:
+    post:
+      operationId: declineLedgerInvitation
+      tags: [Ledgers]
+      summary: 婉拒邀請
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LedgerInvitationReply' }
+      responses:
+        "200":
+          description: 已婉拒，信中的連結同時失效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 使用權杖時，登入信箱不是受邀信箱
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 邀請無效、到期、撤銷、已回覆，或不是寄給登入者
+
+  /api/ledgers/invitations/accept:
+    post:
+      operationId: acceptLedgerInvitation
+      tags: [Ledgers]
+      summary: 使用受邀電子郵件帳號登入後接受邀請
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LedgerInvitationReply' }
+      responses:
+        "200":
           description: 已加入帳本，回傳 ledgerId 與角色
           content:
             application/json:
               schema:
                 type: object
-                required: [ledgerId, role, accepted]
+                required: [ledgerId, ledgerName, role, accepted]
                 properties:
                   ledgerId: { type: string }
-                  role: { type: string }
+                  ledgerName: { type: string }
+                  role: { type: string, description: 已經是成員時是現在的角色 }
                   accepted: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -13204,7 +13326,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: [bill_due, budget_exceeded, dividend]
+                      enum: [bill_due, budget_exceeded, dividend, ledger]
                   preferences:
                     $ref: '#/components/schemas/PushPreferences'
                 additionalProperties: true
@@ -13232,6 +13354,8 @@ paths:
                     budget_exceeded:
                       type: boolean
                     dividend:
+                      type: boolean
+                    ledger:
                       type: boolean
                   additionalProperties: false
             example:

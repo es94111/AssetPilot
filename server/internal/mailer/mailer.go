@@ -148,6 +148,12 @@ func (s *Service) SendStatsEmail(ctx context.Context, m Message) (Delivery, erro
 	return s.send(ctx, p.Fallback, m)
 }
 
+// SendLetter 把寫好的信寄給一個人，回傳 nil 才代表已經寄出。
+func (s *Service) SendLetter(ctx context.Context, to string, m letter.Letter) error {
+	_, err := s.SendStatsEmail(ctx, For(to, m))
+	return err
+}
+
 func (s *Service) send(ctx context.Context, provider string, m Message) (Delivery, error) {
 	deliver := s.sendSMTP
 	if provider == Resend {

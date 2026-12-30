@@ -27,6 +27,7 @@ var (
 		"/api/health", "/api/i18n/locale", "/api/mcp", "/offline",
 		// 由路由自己檢查 Bearer 憑證。
 		"/api/app/notification-capture/parse",
+		"/api/ledgers/invitations/preview", // 登入前就要用，由路由決定給多少
 	)
 	publicPrefixes = []string{
 		"/api/auth/passkey/", "/api/auth/recovery/", "/api/setup/", "/api/oauth/",
@@ -51,6 +52,7 @@ var (
 	oauthLimitedPaths = set("/api/oauth/authorize", "/api/oauth/token", "/api/oauth/revoke")
 	authorizePage     = set("/oauth/authorize")
 	registerPath      = set("/api/oauth/register")
+	invitePreview     = set("/api/ledgers/invitations/preview")
 )
 
 func set(values ...string) map[string]bool {
@@ -107,7 +109,7 @@ func isPublic(path string) bool { return publicPaths[path] || hasAnyPrefix(path,
 // isCostly 是每一次都要用到外部服務的：收據辨識可能要付費，邀請、測試信與立即寄送會寄到別人的信箱。
 func isCostly(path string) bool {
 	return path == "/api/transactions/receipt-ocr" || path == "/api/admin/test-email" || strings.HasSuffix(path, "/run-now") ||
-		strings.HasPrefix(path, "/api/ledgers/") && strings.HasSuffix(path, "/invitations")
+		strings.HasPrefix(path, "/api/ledgers/") && strings.HasSuffix(path, "/members")
 }
 
 type gate struct {
@@ -151,6 +153,7 @@ func newGate(o EntryOptions, next http.Handler) *gate {
 			limit(in(oauthLimitedPaths), 100, quarter, `{"error":"too_many_requests","error_description":"OAuth 請求過於頻繁，請稍後再試"}`),
 			limit(in(authorizePage), 30, quarter, `{"error":"too_many_requests","error_description":"OAuth 授權請求過於頻繁，請稍後再試"}`),
 			limit(in(registerPath), 20, time.Hour, `{"error":"too_many_requests","error_description":"MCP client 註冊請求過於頻繁，請稍後再試"}`),
+			limit(in(invitePreview), 30, quarter, tooMany), // 打開一次連結只要一次，擋的是拿整批舊連結來查
 			limit(open, 600, quarter, tooMany),
 			limit(isCostly, 600, quarter, tooMany),
 			// 要登入的 API 比 proxy.ts 寬。新的畫面換一頁要讀五、六次，一家人共用一個 IP 時 600 次不夠用。

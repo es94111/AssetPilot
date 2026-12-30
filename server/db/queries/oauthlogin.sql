@@ -7,9 +7,9 @@ SELECT * FROM users WHERE email = $1 FOR UPDATE;
 -- name: OauthloginInsertUser :one
 -- 舊版升級的資料庫預設值不同，所以每一欄都明確填值。
 INSERT INTO users (id, email, password_hash, display_name, created_at, role, is_admin, admin_role, timezone, theme_mode,
-                   google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active)
+                   google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, email_verified_at)
 VALUES (@id, @email, @password_hash, @display_name, @created_at, 'user', @is_admin, @admin_role, 'Asia/Taipei', 'system',
-        sqlc.arg(google_id)::text, '', '', '', 0, sqlc.arg(avatar_url)::text, 0, '[]', 0, 1)
+        sqlc.arg(google_id)::text, '', '', '', 0, sqlc.arg(avatar_url)::text, 0, '[]', 0, 1, @email_verified_at)
 RETURNING *;
 
 -- name: OauthloginUpdateGoogleUser :exec

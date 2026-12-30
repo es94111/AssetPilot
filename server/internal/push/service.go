@@ -18,6 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
@@ -177,9 +178,65 @@ func (s *Service) RunDue(userID, timezone string) {
 	})
 }
 
+// Invited 在邀請建立之後呼叫。收件人已經有帳號、也打開了通知時馬上告訴他，沒有送成的由每五分鐘的掃描接著送。
+//
+// 在背景執行，邀請的人看到的回應與花費的時間，不會透露這個信箱有沒有帳號。
+func (s *Service) Invited(email string) {
+	s.now(func(ctx context.Context, to browser, now time.Time) error {
+		q := dbq.New(s.d.Store.Pool)
+		users, err := q.PushInvitees(ctx, auth.Mailbox(email)) // 舊資料可能有大小寫不同的兩個帳號
+		for _, userID := range users {
+			events, failed := invitations(ctx, q, userID, now)
+			err = errors.Join(err, failed, s.sendAll(ctx, to, userID, events, now, func() bool { return ctx.Err() != nil }))
+		}
+		return err
+	})
+}
+
+// Joined 告訴帳本的擁有者有人用這份邀請加入了。回傳 false 代表沒有裝置收到，要改用寄信。
+// 他自己關掉這種通知時回傳 true，不能再用信寄給他。
+func (s *Service) Joined(ctx context.Context, ownerID, invitationID string) (bool, error) {
+	if !config.GoRuns(s.d.Env, config.JobPush) {
+		return false, nil
+	}
+	to, ok, err := s.channels(ctx)
+	if err != nil || !ok {
+		return false, err
+	}
+	out, err := s.dispatch(ctx, to.keys, ownerID, joinedEvent(invitationID))
+	return out.delivered > 0 || out.status == statusDisabled, err
+}
+
+// now 在背景馬上發送，不等下一次掃描。
+func (s *Service) now(send func(ctx context.Context, to browser, now time.Time) error) {
+	if !config.GoRuns(s.d.Env, config.JobPush) {
+		return
+	}
+	now := s.d.Now()
+	s.d.Tasks.Go("push", func(ctx context.Context) error {
+		to, ok, err := s.channels(ctx)
+		if err != nil || !ok {
+			return err
+		}
+		return send(ctx, to, now)
+	})
+}
+
 // runUser 掃描並發送一位使用者的通知。一則失敗不影響其他則。
 func (s *Service) runUser(ctx context.Context, to browser, userID, timezone string, now time.Time, stopped func() bool) error {
 	if !s.cooldown.TryAcquire(userID, now) {
+		return nil
+	}
+	events, err := scan(ctx, s.d.Store.Pool, userID, timezone, now)
+	if err != nil {
+		return err
+	}
+	return s.sendAll(ctx, to, userID, events, now, stopped)
+}
+
+// sendAll 把 events 逐一送給一位使用者。
+func (s *Service) sendAll(ctx context.Context, to browser, userID string, events []Event, now time.Time, stopped func() bool) error {
+	if len(events) == 0 {
 		return nil
 	}
 	yield := false // 一則只送一次。他也用瀏覽器時，先留給金鑰相符的執行個體一起送，見 wait.go
@@ -193,10 +250,6 @@ func (s *Service) runUser(ctx context.Context, to browser, userID, timezone stri
 				return err
 			}
 		}
-	}
-	events, err := scan(ctx, s.d.Store.Pool, userID, timezone, now)
-	if err != nil {
-		return err
 	}
 	for _, event := range events {
 		if stopped() {

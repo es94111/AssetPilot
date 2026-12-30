@@ -104,7 +104,12 @@ func (s *Store) Migrate(ctx context.Context, env config.Env) error {
 		}
 		return fmt.Errorf("建立資料表: %w", err)
 	}
-	return nil
+	// 版本紀錄不在備份裡。退回上一版、還原升級前的備份再升級時，紀錄說做過了，欄位卻不在，所以再補一次。
+	var missing *SchemaError
+	if err := VerifySchemaIn(ctx, lock); !errors.As(err, &missing) {
+		return err
+	}
+	return s.InTx(ctx, func(tx pgx.Tx) error { return ApplyUpgrades(ctx, tx) })
 }
 
 func versionRegistered(ctx context.Context, tx pgx.Tx) (registered bool, err error) {

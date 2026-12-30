@@ -31,7 +31,10 @@ func restoreRows(ctx context.Context, tx pgx.Tx, scope ledger.Scope, files bundl
 	for _, t := range append(dataTables[:len(dataTables):len(dataTables)], legacyTables...) {
 		keys[t.name] = t.keys
 	}
-	m := merger{tx: tx, q: dbq.New(tx), scope: scope, tags: map[string]string{}}
+	m := merger{tx: tx, q: dbq.New(tx), scope: scope, tags: map[string]string{}, categories: map[string]string{}}
+	if err := m.sameCategories(ctx, files); err != nil {
+		return nil, err
+	}
 	out := map[string]*tableSummary{}
 	for _, name := range restoreOrder {
 		summary, err := m.table(ctx, bundleTable{name, keys[name]}, files)
@@ -68,6 +71,8 @@ type merger struct {
 	scope ledger.Scope
 	tags  map[string]string // 備份的標籤 → 目前同名的標籤
 
+	categories map[string]string // 備份的分類 → 目前同名的分類
+
 	needAccount bool // 交易的帳戶不可以是 NULL，沒有帳戶時改寫空字串
 }
 
@@ -94,9 +99,10 @@ func (m *merger) table(ctx context.Context, t bundleTable, files bundleReader) (
 	}
 	prepare := map[string]func(context.Context, row) (bool, error){
 		invoicesTable: m.invoice, invoiceItemsTable: m.invoiceItem, tagsTable: m.tag, tagLinksTable: m.tagLink, "user_settings": m.settings,
+		"categories": m.category,
 	}[t.name]
 	// 發票、品項與標籤的檢查會用到前一列寫入的結果，所以一列一列寫。
-	oneByOne := prepare != nil && t.name != tagLinksTable
+	oneByOne := prepare != nil && t.name != tagLinksTable && t.name != "categories"
 
 	var batch []row
 	size := 0

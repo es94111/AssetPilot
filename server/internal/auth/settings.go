@@ -152,6 +152,21 @@ func (s *Service) SetupRequired(ctx context.Context, db dbq.DBTX) (bool, error) 
 	return false, q.AuthCloseSetup(ctx, s.nowMS())
 }
 
+// INVITED_REGISTRATION 決定收到帳本邀請、但照名單或公開註冊的設定不能註冊的人，能不能建立帳號。沒有設定或寫錯時都不行。
+const (
+	invitedByAdmin  = "admin"  // 只算超級管理員寄出的邀請
+	invitedByMember = "member" // 任何成員寄出的都算，被邀的人可以再邀別人，名單等於失效
+)
+
+// invited 表示這個信箱有還能用的帳本邀請，而且設定允許它代替註冊名單。
+func (s *Service) invited(ctx context.Context, db dbq.DBTX, email string) (bool, error) {
+	from := s.Env.Get("INVITED_REGISTRATION")
+	if from != invitedByAdmin && from != invitedByMember {
+		return false, nil
+	}
+	return dbq.New(db).AuthInvited(ctx, dbq.AuthInvitedParams{NowMs: s.nowMS(), Mailbox: Mailbox(email), AdminOnly: from == invitedByAdmin})
+}
+
 // RegistrationDenied 對應 canOAuthRegister。可以註冊時回傳空字串，否則是要顯示的原因。
 //
 // 使用者數是 0 不代表可以註冊。沒有先完成初始化就放行，搶先註冊的人會成為管理員。
@@ -172,15 +187,22 @@ func (s *Service) RegistrationDenied(ctx context.Context, db dbq.DBTX, email str
 		return "", err
 	}
 	settings, err := s.SystemSettings(ctx, db)
+	denied := ""
 	switch {
 	case err != nil:
 		return "", err
 	case len(settings.AllowedRegistrationEmails) > 0:
 		if !MatchAllowlist(email, settings.AllowedRegistrationEmails) {
-			return "此 Email 未被管理員允許註冊", nil
+			denied = "此 Email 未被管理員允許註冊"
 		}
 	case !settings.PublicRegistration:
-		return "目前已關閉第三方服務註冊，請聯絡管理員開放第三方登入", nil
+		denied = "目前已關閉第三方服務註冊，請聯絡管理員開放第三方登入"
 	}
-	return "", nil
+	if denied == "" {
+		return "", nil
+	}
+	if ok, err := s.invited(ctx, db, email); ok || err != nil {
+		return "", err
+	}
+	return denied, nil
 }

@@ -27,3 +27,24 @@ export function settleCloses(tables) {
       .reduce((sum, trade) => sum + (trade.type === 'buy' ? 1 : -1) * Number(trade.shares), 0) > 0);
   closes.rows = closes.rows.filter(held);
 }
+
+// 新共用帳本一開始就有預設分類與「現金」帳戶，Node 的是空的。剛好是一整組才拿掉，多一筆少一筆都仍算差異。
+// 信箱證明的時間 Node 不會寫，只核對是時間。
+export function settleReadyLedgers(tables) {
+  const starters = {
+    categories: [(row) => row.is_default === '1', 58],
+    accounts: [(row) => row.name === '現金' && row.initial_balance === '0', 1],
+  };
+  for (const { data_owner_id: owner, is_shared: shared } of rowsOf(tables, 'financial_ledgers')) {
+    if (shared !== '1') continue;
+    const ours = Object.entries(starters).map(([name, [starter, size]]) => {
+      const rows = rowsOf(tables, name).filter((row) => row.user_id === owner && starter(row));
+      return { table: tables.get('public.' + name), rows, whole: rows.length === size };
+    });
+    if (!ours.every((part) => part.whole)) continue;
+    for (const { table, rows } of ours) table.rows = table.rows.filter((row) => !rows.includes(row));
+  }
+  for (const user of rowsOf(tables, 'users')) {
+    if (/^\d{13}$/.test(user.email_verified_at)) user.email_verified_at = '0';
+  }
+}

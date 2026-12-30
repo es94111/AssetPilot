@@ -50,6 +50,29 @@ func scan(ctx context.Context, db dbq.DBTX, userID, timezone string, now time.Ti
 			events = append(events, dividendEvent(id))
 		}
 	}
+	if allowed.Ledger {
+		found, err := invitations(ctx, q, userID, now)
+		if err != nil {
+			return nil, err
+		}
+		events = append(events, found...)
+	}
+	return events, nil
+}
+
+// invitationQuiet 是同一個人再次邀請同一個信箱時，多久之後才再通知。
+const invitationQuiet = 24 * time.Hour
+
+// invitations 找出還沒有通知過的帳本邀請。
+func invitations(ctx context.Context, q *dbq.Queries, userID string, now time.Time) ([]Event, error) {
+	found, err := q.PushInvitations(ctx, dbq.PushInvitationsParams{UserID: userID, Now: now.UnixMilli(), QuietSince: now.Add(-invitationQuiet).UnixMilli()})
+	if err != nil {
+		return nil, err
+	}
+	events := make([]Event, len(found))
+	for i, id := range found {
+		events[i] = invitationEvent(id)
+	}
 	return events, nil
 }
 

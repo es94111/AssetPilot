@@ -31,6 +31,12 @@ func budgetEvent(budgetID, month string) Event {
 
 func dividendEvent(dividendID string) Event { return Event{dividend, "dividend:" + dividendID} }
 
+const invitationKey, joinedKey = "invitation:", "joined:"
+
+func invitationEvent(id string) Event { return Event{ledgerNews, invitationKey + id} }
+
+func joinedEvent(invitationID string) Event { return Event{ledgerNews, joinedKey + invitationID} }
+
 // 發送結果，對應 PushDispatchResult.status。
 const (
 	statusDisabled       = "skipped_disabled"
@@ -93,13 +99,11 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 	// 從登記開始就不隨關機取消，否則可能留下紀錄卻沒有送出，這一則就再也收不到。
 	ctx = context.WithoutCancel(ctx)
 	id := ids.New()
-	claimed, err := q.PushClaim(ctx, dbq.PushClaimParams{
-		ID: id, UserID: userID, Category: event.Category, EventKey: event.Key, SentAt: usertime.ISO(s.d.Now()),
-	})
+	claimed, err := s.claim(ctx, id, userID, event)
 	if err != nil {
 		return result{}, err
 	}
-	if claimed == 0 {
+	if !claimed {
 		return result{status: statusDuplicate}, nil
 	}
 	out, err := s.deliver(ctx, keys, payload, subscriptions)
@@ -115,10 +119,16 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 	defer cancel()
 	if again {
 		out.status = statusPostponed
-		return out, joinFinish(err, q.PushUnclaim(ctx, id))
+		return out, joinFinish(err, s.unclaim(ctx, id, event))
 	}
 	if err == nil && out.status == statusNoSubscription { // 登記之後訂閱剛好換人或刪除，讓這則以後還能送
-		return out, q.PushUnclaim(ctx, id)
+		return out, s.unclaim(ctx, id, event)
+	}
+	if event.Category == ledgerNews { // 沒有發送紀錄可以寫，原因只留在伺服器紀錄
+		if out.delivered == 0 {
+			s.d.Log.Warn("帳本通知沒有送達", "user_id", userID, "reasons", out.reasons)
+		}
+		return out, err
 	}
 	reasons := out.reasons
 	if err != nil {
@@ -129,6 +139,37 @@ func (s *Service) dispatch(ctx context.Context, keys vapid, userID string, event
 		record.SendStatus, record.Delivered = "success", 1
 	}
 	return out, joinFinish(err, q.PushFinish(ctx, record))
+}
+
+// claim 登記這一則由自己發送，回傳 false 代表已經有人送過。
+//
+// web_push_send_log 的限制只收 Node 就有的三種。改限制會讓上一版的啟動檢查不通過，退不回去，所以帳本的通知不記在那裡：
+// 邀請記在自己的 notified_at；有人加入只發生在加入的那一次請求，不會重複，不必登記。
+func (s *Service) claim(ctx context.Context, id, userID string, event Event) (bool, error) {
+	q := dbq.New(s.d.Store.Pool)
+	invitation, invited := strings.CutPrefix(event.Key, invitationKey)
+	n, err := int64(1), error(nil)
+	switch {
+	case event.Category != ledgerNews:
+		n, err = q.PushClaim(ctx, dbq.PushClaimParams{
+			ID: id, UserID: userID, Category: event.Category, EventKey: event.Key, SentAt: usertime.ISO(s.d.Now()),
+		})
+	case invited:
+		n, err = q.PushClaimInvitation(ctx, dbq.PushClaimInvitationParams{ID: invitation, Now: s.d.NowMS()})
+	}
+	return n > 0, err
+}
+
+// unclaim 取消登記，下次掃描再送。
+func (s *Service) unclaim(ctx context.Context, id string, event Event) error {
+	q := dbq.New(s.d.Store.Pool)
+	if event.Category != ledgerNews {
+		return q.PushUnclaim(ctx, id)
+	}
+	if invitation, ok := strings.CutPrefix(event.Key, invitationKey); ok {
+		return q.PushUnclaimInvitation(ctx, invitation)
+	}
+	return nil
 }
 
 func joinFinish(err, finish error) error {

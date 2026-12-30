@@ -38,6 +38,42 @@ func (q *Queries) UserDataAttachmentExists(ctx context.Context, id string) (bool
 	return exists, err
 }
 
+const userDataCategories = `-- name: UserDataCategories :many
+SELECT id, type, name, COALESCE(parent_id, '')::text AS parent_id FROM categories WHERE user_id = $1 ORDER BY sort_order, id
+`
+
+type UserDataCategoriesRow struct {
+	ID       string
+	Type     string
+	Name     string
+	ParentID string
+}
+
+func (q *Queries) UserDataCategories(ctx context.Context, userID string) ([]UserDataCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, userDataCategories, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserDataCategoriesRow{}
+	for rows.Next() {
+		var i UserDataCategoriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Name,
+			&i.ParentID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const userDataColumns = `-- name: UserDataColumns :many
 SELECT column_name::text FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1::text
 `

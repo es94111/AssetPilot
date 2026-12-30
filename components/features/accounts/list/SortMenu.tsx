@@ -4,6 +4,7 @@ import { Popover } from '@base-ui/react/popover';
 import { ArrowDown, ArrowDownWideNarrow, ArrowUp, ArrowUpToLine, Check } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button, IconButton } from '@/components/ui/button';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { Sheet } from '@/components/ui/Sheet';
 import { useIsPhone } from '../../transactions/list/urlState';
 import { moveInMenu } from '../../transactions/list/FilterMenu';
@@ -75,12 +76,12 @@ function Arrange({ open, onClose, accounts, arrangement, onChange }: { open: boo
   };
   return (
     <Sheet open={open} onOpenChange={(next) => { if (!next) onClose(); }} title={t('ui.accounts.sort.arrange')} description={t('ui.accounts.sort.device')} footer={<Button type="button" onClick={onClose}>{t('ui.accounts.sort.done')}</Button>}>
-      {groups.map((group, at) => (
+      <ListMotion version={groups.flatMap((group) => group.accounts.map(({ id }) => id)).join()} scope="arrange">{groups.map((group, at) => (
         <section key={group.id} className="mb-5">
           <h3 className="type-body mb-1 font-semibold text-text2">{t(`ui.accounts.group.${group.id}`)}</h3>
           <ol className="divide-y divide-line">
             {group.accounts.map(({ id, name }, i) => (
-              <li key={id} className="flex min-h-13 flex-wrap items-center justify-end gap-x-2">
+              <li key={id} data-move={id} className="flex min-h-13 flex-wrap items-center justify-end gap-x-2">
                 <span className="type-row min-w-0 flex-1 basis-[7rem] py-1.5 [overflow-wrap:anywhere]">{name}</span>
                 <span className="flex">
                   <IconButton label={t('ui.accounts.sort.top', { name })} icon={<ArrowUpToLine />} disabled={i === 0} onClick={(event) => move(at, i, 0, event.currentTarget)} />
@@ -91,7 +92,7 @@ function Arrange({ open, onClose, accounts, arrangement, onChange }: { open: boo
             ))}
           </ol>
         </section>
-      ))}
+      ))}</ListMotion>
     </Sheet>
   );
 }

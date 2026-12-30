@@ -8,6 +8,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Live } from '@/components/ui/Live';
 import { Money } from '@/components/ui/Money';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { formatPercent } from '@/lib/money';
@@ -37,7 +38,7 @@ export function NetWorth({ home, history }: { home: HomeData | null; history: Hi
         <EmptyState compact title={t('ui.home.netWorth.empty')} action={canWrite ? <Link href="/finance/accounts" className={buttonVariants({ variant: 'outline' })}>{t('ui.home.netWorth.add')}</Link> : undefined} />
       ) : (
         <>
-          <Money value={worth.total} symbol fit className="type-amount-large" />
+          <Live value={worth.total} of="worth" className="block"><Money value={worth.total} symbol fit className="type-amount-large" /></Live>
           <Trend history={history} />
           <dl className="-mb-2">
             <Part name={t('ui.home.netWorth.cash')} value={worth.cash} />

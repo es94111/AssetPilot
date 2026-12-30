@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import Disclosure from '@/components/ui/Disclosure';
+import { Live } from '@/components/ui/Live';
 import { Money } from '@/components/ui/Money';
 import { Row } from '@/components/ui/Row';
 import { AccountIcon } from '../AccountIcon';
@@ -15,7 +16,7 @@ interface Shared { today: string; openId: string | null; canWrite: boolean; rate
 export function AccountGroup({ group, ...shared }: Shared & { group: Group }) {
   const { t, say } = useWords();
   const title = t(`ui.accounts.group.${group.id}`);
-  const list = <ul className="acct-rows">{group.accounts.map((account) => <li key={account.id} data-account={account.id}><AccountRow account={account} {...shared} /></li>)}</ul>;
+  const list = <ul className="acct-rows">{group.accounts.map((account) => <li key={account.id} data-account={account.id} data-move={account.id} data-version={account.updatedAt}><AccountRow account={account} {...shared} /></li>)}</ul>;
   if (group.id === 'inactive') {
     // 停用的卡片還有欠款時，收起來也要看得到。
     const owes = group.total < 0 && ` · ${t('ui.accounts.owedTotal')} ${say(-group.total)}`;
@@ -26,7 +27,7 @@ export function AccountGroup({ group, ...shared }: Shared & { group: Group }) {
     );
   }
   return (
-    <Card padded={false} aria-labelledby={`acct-${group.id}`} data-account-group={group.id}>
+    <Card padded={false} aria-labelledby={`acct-${group.id}`} data-account-group={group.id} data-move={`group:${group.id}`}>
       <CardHeader
         id={`acct-${group.id}`} title={title} className="acct-card-head"
         action={(
@@ -62,7 +63,7 @@ function AccountRow({ account, today, openId, canWrite, rates, onOpen }: Shared 
       icon={<AccountIcon category={account.category} />}
       title={account.name}
       detail={detail}
-      amount={<Money value={card ? Math.abs(account.balance) : account.balance} currency={account.currency} />}
+      amount={<Live value={account.balance} of={account.id}><Money value={card ? Math.abs(account.balance) : account.balance} currency={account.currency} /></Live>}
       amountDetail={(card || foreign) && (
         <>
           {under}

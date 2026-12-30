@@ -1,7 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import { skyAt, type SkyName } from '@/lib/generated/design';
+import { MOTION } from '@/lib/generated/design';
+import { play } from '@/lib/motion';
 
 /** 量容器寬度與字級倍數。zoom 是根字級 ÷ 16，系統字級 200% 時是 2。還沒量到時 width 是 0。 */
 export function useBox<T extends HTMLElement>() {
@@ -129,15 +131,34 @@ export function useSky(hour: number): SkyName {
   return dark ? 'night' : skyAt(hour);
 }
 
-/** 進場動畫只播一次。資料更新、切換表格都不會重播。 */
-export function useEntrance() {
+/** 進場動畫只播一次。資料更新、切換表格都不會重播。ready 是圖真的畫出來了：讀取中就開始計時的話，還沒播就結束。 */
+export function useEntrance(ready = true) {
   const [entering, setEntering] = useState(true);
   useEffect(() => {
-    if (!entering) return;
+    if (!entering || !ready) return;
     const timer = setTimeout(() => setEntering(false), 400);
     return () => clearTimeout(timer);
-  }, [entering]);
+  }, [entering, ready]);
   return entering;
+}
+
+/**
+ * 長條從 0 線長出來；數字更新時從原本的高度變到新的。長條加 data-bar（不重複的名稱）與 data-size（高度，往下是負的）。
+ * 換月份時名稱全部不同，會重新長一次。內容沒變的重新讀取、切換表格、隱藏金額都不動。
+ */
+export function useBarMotion(bars: RefObject<SVGGElement | null>, zero: number, plot: unknown) {
+  const last = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    if (!bars.current) return;
+    const before = last.current;
+    last.current = new Map();
+    for (const bar of bars.current.querySelectorAll<SVGElement>('[data-bar]')) {
+      const id = bar.dataset.bar!, size = Number(bar.dataset.size), old = before.get(id) ?? 0;
+      last.current.set(id, size);
+      const transformOrigin = `0 ${zero}px`;
+      if (Math.abs(size - old) >= 1) play(bar, [{ transform: `scaleY(${old / size})`, transformOrigin }, { transform: 'none', transformOrigin }], { duration: MOTION.chart, id: 'bar' });
+    }
+  }, [bars, zero, plot]);
 }
 
 /** 讀取很快就完成時不閃一下骨架：超過 300 毫秒才顯示。 */

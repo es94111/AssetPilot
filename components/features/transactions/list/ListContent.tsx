@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { ApiResponseError } from '@/lib/clientApi';
 import { Welcome } from '../../home/Welcome';
@@ -99,9 +100,11 @@ export default function ListContent({ list, desktop, selecting, month, onlyMonth
         </Card>
       ) : (
         <div id="transaction-list" tabIndex={-1} role="region" aria-label={t('ui.tx.tableName')} aria-busy={loading || undefined} data-stale={stale || undefined} className="tx-list">
-          {desktop
-            ? <Card padded={false}><TransactionTable {...props} rows={data.rows} days={data.days} /></Card>
-            : <TransactionCards {...props} rows={data.rows} days={data.days} selecting={selecting} />}
+          <ListMotion version={data.revision} scope={data.key}>
+            {desktop
+              ? <Card padded={false}><TransactionTable {...props} rows={data.rows} days={data.days} /></Card>
+              : <TransactionCards {...props} rows={data.rows} days={data.days} selecting={selecting} />}
+          </ListMotion>
         </div>
       )}
       {left <= 0 && data.rows.length > 0 && !stale && !error && toPrevious && <div className="tx-more">{toPrevious}</div>}

@@ -182,7 +182,7 @@ export function PhoneLayout({ form, save, amountBox, onDelete }: {
         {sideways && figure}
         <FieldErrorText form={form} fields={form.customCurrency ? ['form'] : ['form', 'currency']} className="pb-2" />
         <Keypad decimals={currencyDecimals(currency)} onPress={(key) => amountBox.current?.press(key)} />
-        <Button type="submit" loading={save.saving} className="txf-save">{t(form.edit ? 'ui.add.saveEdit' : 'ui.add.save')}</Button>
+        <Button type="submit" loading={save.saving} done={save.done} className="txf-save">{t(form.edit ? 'ui.add.saveEdit' : 'ui.add.save')}</Button>
       </div>
 
       <Sheet open={picker} onOpenChange={setPicker} title={t('ui.add.allCategories')}>

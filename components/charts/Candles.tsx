@@ -36,7 +36,7 @@ export function Candles(props: CandlesProps) {
   const { name, candles, marks = [], labelOf, hidden = false, height } = props;
   const { t } = useT();
   const { ref, width, zoom } = useBox<HTMLDivElement>();
-  const entering = useEntrance();
+  const entering = useEntrance((props.state ?? 'ready') === 'ready' && width > 0);
   const tall = Math.round((height ?? (width && width < 480 ? 240 : 320)) + (zoom - 1) * 48);
   // 股價是公開的，不用遮；買賣是自己的，要遮。
   const mine = useMemo(() => (hidden ? [] : marks), [hidden, marks]);

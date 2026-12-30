@@ -7,6 +7,7 @@ import { budgetStatus, type RouteInput } from '@/lib/chartRoute';
 import { textWidth } from '@/lib/chartScale';
 import { TableToggle } from './ChartFrame';
 import { formatMoney, formatShort, MASK } from './format';
+import { Live } from '@/components/ui/Live';
 import { useBox, useLate } from './hooks';
 import { Route } from './Route';
 import { SkyStage, useStage, useStageContent } from './Sky';
@@ -134,11 +135,11 @@ function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = fals
         <div className={styles.top} data-beside={beside || undefined}>
           <div className={styles.main}>
             <div className={styles.titleRow}><h2 className={styles.title} data-quiet>{title}</h2>{corner}</div>
-            <p className={styles.big} data-size={size ?? 34} data-quiet title={size ? undefined : digits}><span className={styles.currency}>NT$</span>{shown}</p>
+            <p className={styles.big} data-size={size ?? 34} data-quiet title={size ? undefined : digits}><Live value={main} of={`${data.yearMonth}${title}`}><span className={styles.currency}>NT$</span>{shown}</Live></p>
           </div>
           {wide && <dl className={styles.flows} data-quiet>{flows.map(([name, , to], i) => <div key={name}><dt>{name}</dt><dd>{to ? <Link href={to} aria-label={`${name} ${flowText[i]}`}>{flowText[i]}</Link> : flowText[i]}</dd></div>)}</dl>}
         </div>
-        <Route {...input} month={month} previousExpense={data.previous && data.previousDaily.some((v) => v > 0) ? data.previous.expense : null} hidden={hidden} idle={line} idleText={plain} asTable={asTable} />
+        <Route key={data.yearMonth} {...input} month={month} previousExpense={data.previous && data.previousDaily.some((v) => v > 0) ? data.previous.expense : null} hidden={hidden} idle={line} idleText={plain} asTable={asTable} />
         <div className={styles.legend} data-quiet>
           <div className={styles.legendText}><span>{t('ui.route.spent')} <b>{money(data.expense)}</b></span>
           <span className={styles.legendEnd}>

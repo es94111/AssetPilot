@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMemo, useState, type ReactNode } from 'react';
 import { rankSegments, Segments, type Segment } from '@/components/charts';
 import { useT } from '@/components/i18n/I18nProvider';
+import { Collapse } from '@/components/ui/Collapse';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Money } from '@/components/ui/Money';
 import { Segmented } from '@/components/ui/Segmented';
@@ -32,7 +33,7 @@ export function Spending({ home, month }: { home: HomeData | null; month: string
         options={[{ value: 'expense', label: t('ui.chart.expense') }, { value: 'income', label: t('ui.chart.income') }]}
         className="mb-4"
       />
-      {home ? <Ranking key={`${home.yearMonth}${kind}`} home={home} kind={kind} /> : (
+      {home ? <Ranking key={kind} home={home} kind={kind} /> : (
         <Loading>
           <Skeleton className="mb-1 h-6 w-48" /><Skeleton className="mb-2 h-[1.375rem] w-32" /><Skeleton className="mb-1.5 h-3.5 w-full" />
           <div className="-mb-2">{Array.from({ length: 6 }, (_, i) => <div key={i} className="flex h-12 items-center justify-between"><Skeleton className="w-20" /><Skeleton className="w-16" /></div>)}</div>
@@ -76,9 +77,9 @@ function Ranking({ home, kind }: { home: HomeData; kind: Kind }) {
     return (
       <li key="other">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={ROW}>
-          <Body name={<span className="whitespace-nowrap">{t('ui.chart.other', { count: segment.merged.length })}<ChevronDown aria-hidden="true" className={`ms-1 inline size-4 align-[-0.15em] ${open ? 'rotate-180' : ''}`} /></span>} amount={segment.amount} previous={previous} color={segment.color} />
+          <Body name={<span className="whitespace-nowrap">{t('ui.chart.other', { count: segment.merged.length })}<ChevronDown aria-hidden="true" className={`ms-1 inline size-4 align-[-0.15em] transition-transform duration-[var(--m-expand)] ${open ? 'rotate-180' : ''}`} /></span>} amount={segment.amount} previous={previous} color={segment.color} />
         </button>
-        {open && <ul className="ps-5">{segment.merged.map((item) => line(item.id, item.name, item.amount, byId.get(item.id)?.previous ?? 0, null))}</ul>}
+        <Collapse open={open}><ul className="ps-5">{segment.merged.map((item) => line(item.id, item.name, item.amount, byId.get(item.id)?.previous ?? 0, null))}</ul></Collapse>
       </li>
     );
   };

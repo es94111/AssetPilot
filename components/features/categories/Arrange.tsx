@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button, IconButton } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/Field';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { getActiveLedgerId } from '@/lib/clientApi';
@@ -50,9 +51,9 @@ export function Arrange({ open, kind, groups, onClose }: { open: boolean; kind: 
     >
       {choices.length > 0 && <SelectField label={t('ui.categories.arrange.which')} value={scope} disabled={busy} onChange={(event) => setScope(event.target.value)} options={[{ value: top, label: t('ui.categories.arrange.top') }, ...choices]} className="mb-3" />}
       {list.length < 2 ? <p className="type-body text-text2">{t('ui.categories.arrange.none')}</p> : (
-        <ol className="divide-y divide-line">
+        <ListMotion version={list.map(({ id }) => id).join()} scope={scope}><ol className="divide-y divide-line">
           {list.map(({ id, name }, index) => (
-            <li key={id} className="flex min-h-13 flex-wrap items-center justify-end gap-x-2">
+            <li key={id} data-move={id} className="flex min-h-13 flex-wrap items-center justify-end gap-x-2">
               <span className="type-row min-w-0 flex-1 basis-[7rem] py-1.5 [overflow-wrap:anywhere]">{name}</span>
               <span className="flex">
                 <IconButton label={t('ui.categories.arrange.toTop', { name })} icon={<ArrowUpToLine />} disabled={busy || index === 0} onClick={(event) => move(index, 0, event.currentTarget)} />
@@ -61,7 +62,7 @@ export function Arrange({ open, kind, groups, onClose }: { open: boolean; kind: 
               </span>
             </li>
           ))}
-        </ol>
+        </ol></ListMotion>
       )}
       <Failure text={failure} className="mt-4" />
     </Sheet>

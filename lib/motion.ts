@@ -1,8 +1,15 @@
 import { useLayoutEffect, useRef } from 'react';
 import { MOTION } from '@/lib/generated/design';
 
-/** 減少動態效果或高對比時，一律直接換成最後的樣子。 */
-export const canMove = () => !window.matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches;
+/**
+ * CSS 做不到、要用 element.animate() 的動作都從這裡走。能用 CSS 就用 CSS。
+ * globals.css 的「減少動態效果」只管得到 CSS，管不到 element.animate()，所以都要先問 canMove()。
+ */
+const matches = (query: string) => window.matchMedia(query).matches;
+const isCalm = () => matches('(prefers-reduced-motion: reduce)');
+
+/** 減少動態效果、高對比，或分頁在背景時，一律直接換成最後的樣子。 */
+export const canMove = () => !document.hidden && !isCalm() && !matches('(forced-colors: active)');
 
 /** 播一次就結束的動畫，只用 opacity 與 transform。不能動時回傳 null。 */
 export function play(node: Element | null | undefined, frames: Keyframe[], options: KeyframeAnimationOptions = {}) {
@@ -13,6 +20,20 @@ export function play(node: Element | null | undefined, frames: Keyframe[], optio
 export const FADE_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
 export const FADE_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }];
 
+/** 亮一下再淡掉：剛記好的那一列、剛變動的數字。沒有位移，所以減少動態時停留一樣久，只是不淡出。 */
+export function glow(element: Element) {
+  const on = { backgroundColor: 'var(--fresh)' }, off = { backgroundColor: getComputedStyle(element).backgroundColor };
+  element.animate(isCalm() ? [on, on] : [on, { ...on, offset: 0.5 }, off], { duration: MOTION.mark, id: 'glow' });
+}
+
+/** 選取的底從上一個選項滑到現在這個。pseudo 是畫那塊底的 ::before 或 ::after。 */
+export function slideFrom(now: Element, before: { left: number; top: number; width: number }, pseudo: '::before' | '::after') {
+  const box = now.getBoundingClientRect();
+  if (!before.width || !box.width) return;
+  const start = `translate(${before.left - box.left}px, ${before.top - box.top}px) scaleX(${before.width / box.width})`;
+  play(now, [{ transform: start, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: MOTION.toggle, pseudoElement: pseudo, id: 'slide' });
+}
+
 /** 換月份時從時間的方向進來：往後從右邊、往前從左邊。value 要能直接比大小，例如 2026-12；還沒讀好時給空字串。 */
 export function useSlide<T extends HTMLElement>(value: string) {
   const node = useRef<T>(null);
@@ -22,7 +43,7 @@ export function useSlide<T extends HTMLElement>(value: string) {
     if (!value || from === value) return;
     previous.current = value;
     if (!from) return;
-    const animation = play(node.current, [{ opacity: 0, transform: `translateX(${value > from ? SHIFT : -SHIFT}px)` }, { opacity: 1, transform: 'none' }], { id: 'slide' });
+    const animation = play(node.current, [{ opacity: 0, transform: `translateX(${value > from ? SHIFT : -SHIFT}px)` }, { opacity: 1, transform: 'none' }], { id: 'month' });
     return () => animation?.cancel();
   }, [value]);
   return node;

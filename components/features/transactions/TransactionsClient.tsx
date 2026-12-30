@@ -114,7 +114,7 @@ export default function TransactionsClient() {
       <FilterBar filters={filters} meta={meta} today={today} onChange={setFilters} />
       {list.data && !list.stale && list.data.total > 0 && (
         <Summary
-          totals={list.data.totals} future={futureExpense(filters, today, rows, list.data.total, list.data.days)} count={list.data.total} desktop={desktop} onHelp={() => setHelp(true)}
+          of={filterKey} totals={list.data.totals} future={futureExpense(filters, today, rows, list.data.total, list.data.days)} count={list.data.total} desktop={desktop} onHelp={() => setHelp(true)}
           report={list.data.rows.some((tx) => tx.reportCategoryAmount != null)}
           transfers={filters.type === 'transfer'}
           onSelect={!desktop && canBatch && !showBar ? selection.start : undefined}

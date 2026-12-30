@@ -1,11 +1,11 @@
 'use client';
 
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { niceTicks, scale, textWidth } from '@/lib/chartScale';
 import { ChartFrame, fitsLine, Readout, type ChartProps, type ReadoutItem, type TableData } from './ChartFrame';
 import { axisLabels, formatShort, formatValue, MASK } from './format';
-import { useBox, useEntrance, useScrub } from './hooks';
+import { useBarMotion, useBox, useScrub } from './hooks';
 import { Legend } from './Line';
 import styles from './charts.module.css';
 
@@ -53,7 +53,7 @@ export function Bars(props: BarsProps) {
   const { series, groups, mode = 'side', currency, extra, hidden = false, height, onPick } = props;
   const { t } = useT();
   const { ref, width, zoom } = useBox<HTMLDivElement>();
-  const entering = useEntrance();
+  const bars = useRef<SVGGElement>(null);
   const id = useId();
   const tall = Math.round((height ?? (width && width < 480 ? 220 : 280)) + (zoom - 1) * 48);
   const show = (value: number | null | undefined) => (typeof value !== 'number' ? t('ui.chart.missing') : hidden ? MASK : formatValue(value, 'money', currency));
@@ -83,6 +83,8 @@ export function Bars(props: BarsProps) {
     const labelled = groups.flatMap((g, i) => (i === groups.length - 1 || ((groups.length - 1 - i) % skip === 0 && middle(i) + textWidth(g.label, font) / 2 <= end) ? [i] : []));
     return { ticks, names, left, bottom, y, band, gap, thick, each, middle, labelled };
   }, [width, zoom, tall, groups, series.length, mode, currency, hidden]);
+
+  useBarMotion(bars, plot?.y(0) ?? 0, plot);
 
   const { active, handlers } = useScrub({ count: groups.length, rest, onPick, locate: (px) => (plot ? Math.max(0, Math.min(groups.length - 1, Math.floor((px - plot.left) / plot.band))) : null) });
   const index = Math.min(active ?? rest, Math.max(0, groups.length - 1)), group = groups[index];
@@ -129,13 +131,14 @@ export function Bars(props: BarsProps) {
                   {plot.names[i] && <text x={plot.left - 10} y={plot.y(tick)} dy=".35em" textAnchor="end">{plot.names[i]}</text>}
                 </g>
               ))}
-              <g className={entering ? styles.reveal : undefined}>
+              <g ref={bars}>
                 {groups.map((g, at) => {
                   const middle = plot.left + (at + 0.5) * plot.band, all = plot.each * plot.thick + (plot.each - 1) * plot.gap;
                   let up = 0, down = 0;
                   const lastUp = g.values.reduce<number>((l, v, i) => ((v ?? 0) > 0 ? i : l), -1);
+                  const pile = mode === 'stack' && { 'data-bar': g.id, 'data-size': plot.y(0) - plot.y(g.values.reduce<number>((sum, v) => sum + (v ?? 0), 0)) };
                   return (
-                    <g key={g.id}>
+                    <g key={g.id} {...pile}>
                       {g.values.map((v, i) => {
                         if (!v) return null;
                         const x = mode === 'side' ? middle - all / 2 + i * (plot.thick + plot.gap) : middle - plot.thick / 2;
@@ -144,7 +147,7 @@ export function Bars(props: BarsProps) {
                         const from = plot.y(base) - (mode === 'stack' && base > 0 ? 2 : 0), to = plot.y(base + v);
                         if (Math.abs(from - to) < 0.2) return null;
                         const fill = series[i].hatched ? `url(#${id}h${i})` : series[i].color;
-                        return <path key={series[i].id} d={bar(x, plot.thick, from, v > 0 ? Math.min(to, from) : to, mode === 'side' || i === lastUp || v < 0)} fill={fill} stroke={series[i].hatched ? series[i].color : undefined} strokeWidth={series[i].hatched ? 1 : undefined} />;
+                        return <path key={series[i].id} data-bar={mode === 'side' ? `${g.id}:${series[i].id}` : undefined} data-size={from - to} d={bar(x, plot.thick, from, v > 0 ? Math.min(to, from) : to, mode === 'side' || i === lastUp || v < 0)} fill={fill} stroke={series[i].hatched ? series[i].color : undefined} strokeWidth={series[i].hatched ? 1 : undefined} />;
                       })}
                     </g>
                   );

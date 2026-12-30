@@ -9,6 +9,7 @@ import { ErrorState, LoadErrorState } from '@/components/ui/AsyncState';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { Presence } from '@/components/ui/Presence';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -142,12 +143,12 @@ export default function AccountsClient() {
               <h2 id="accounts-list" tabIndex={-1} className="type-section outline-none">{t('ui.shell.nav.accounts')} <span className="type-body font-normal text-text2">{list && t('ui.accounts.count', { count: list.length })}</span></h2>
               {list && list.length > 1 && <SortMenu accounts={list} arrangement={arrangement} onChange={arrange} />}
             </div>
-            {!list ? <Card padded={false}><SkeletonRows count={6} /></Card> : split ? (
+            {!list ? <Card padded={false}><SkeletonRows count={6} /></Card> : <ListMotion version={accounts.at} scope={`${split}${arrangement.sort}${arrangement.ids}`}>{split ? (
               <div className="acct-columns">
                 <div>{groups.filter((group) => !side(group)).map(card)}</div>
                 <div>{groups.filter(side).map(card)}{ratesCard}</div>
               </div>
-            ) : <div className="acct-stack">{groups.map(card)}{ratesCard}</div>}
+            ) : <div className="acct-stack">{groups.map(card)}{ratesCard}</div>}</ListMotion>}
           </div>
         </>
       )}

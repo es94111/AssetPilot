@@ -27,7 +27,7 @@ const contrast = (a, b) => {
 };
 const need = (label, value, least) => value < least && problems.push(`${label}：${value.toFixed(2)}，至少要 ${least}`);
 
-const GROUNDS = ['bg', 'surface', 'surface2', 'raised'];
+const GROUNDS = ['bg', 'surface', 'surface2', 'raised', 'fresh'];
 const TEXTS = ['text', 'text2', 'text3', 'accentText', 'income', 'up', 'down', 'warn', 'danger'];
 const CATEGORIES = Array.from({ length: 10 }, (_, i) => `cat${i + 1}`);
 const PAIRS = [

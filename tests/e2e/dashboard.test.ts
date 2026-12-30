@@ -7,6 +7,7 @@ import { query } from './support/db';
 import { test, expect } from './support/fixtures';
 import { createE2EExpenseCategory, createE2EIncomeCategory, createE2ETransaction } from './support/testUser';
 import { pickAnyCategory, saveButton } from './support/transactionForm';
+import { settled } from './support/motion';
 
 const MONTH = '2026-02', DAY = `${MONTH}-10`;
 const block = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
@@ -375,6 +376,7 @@ test('modules can be reordered by dragging, and a failed save goes back', async 
   const drag = async (id: string, to: string) => {
     const grip = page.locator(`[data-home-edit="${id}"] [title="拖曳排序"]`), target = page.locator(`[data-home-edit="${to}"]`);
     await page.locator('[data-home-edit]').first().evaluate(node => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 160));
+    await settled(page);
     const from = (await grip.boundingBox())!, end = (await target.boundingBox())!;
     await page.mouse.move(from.x + 10, from.y + 10);
     await page.mouse.down();

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { homeColumns, visibleModules, type HomeModule } from '@/lib/dashboardPreferences';
+import { useHandover } from '@/hooks/useHandover';
 import { useHideAmounts } from '@/lib/displayPreferences';
 import { skyAt } from '@/lib/generated/design';
 import { partsInTz } from '@/lib/userTime';
@@ -118,6 +119,7 @@ export default function HomeClient() {
   const [last, setLast] = useState(home.data);
   if (home.data && home.data !== last) setLast(home.data);
   const base = home.data ?? last;
+  const { shown: seen, stale } = useHandover(home.data, !!home.error);
   const todo = home.recalled ? undefined : home.data?.todo;
   useEffect(() => { if (userId && activeId && todo) rememberTodo(userId, activeId, todo); }, [activeId, todo, userId]);
   const { layout, save } = useHomeLayout(base, home.started);
@@ -143,15 +145,15 @@ export default function HomeClient() {
     return <Frame hour={hour} month={header}><div className={styles.grid}><LoadErrorState error={home.error} onRetry={home.reload} /></div></Frame>;
   }
 
-  const fresh = home.data !== null && isNew(home.data);
+  const fresh = seen !== null && isNew(seen);
   const range = viewing ? monthRange(viewing) : null;
   const render = (id: HomeModule) => {
     const parts: Record<HomeModule, () => ReactNode> = {
-      recent: () => <Recent home={home.data} month={viewing} count={wide ? 5 : 3} />,
-      spending: () => <Spending home={home.data} month={viewing} />,
+      recent: () => <Recent home={seen} month={viewing} count={wide ? 5 : 3} />,
+      spending: () => <Spending home={seen} month={viewing} />,
       netWorth: () => <NetWorth home={base} history={history} />,
       upcoming: () => <Upcoming home={base} />,
-      heatmap: () => <DailySpend home={home.data} month={viewing} />,
+      heatmap: () => <DailySpend home={seen} month={viewing} />,
       invest: () => <Invest />,
       goals: () => <Goals />,
     };
@@ -164,18 +166,18 @@ export default function HomeClient() {
 
   return (
     <Frame hour={hour} month={{ ...header, elsewhereOnPhone: true }}>
-      <div className={styles.grid} data-columns={right.length ? 2 : 1} data-home={home.data ? 'ready' : 'loading'}>
-        <div className={styles.hero} data-home-hero="">
+      <div className={styles.grid} data-columns={right.length ? 2 : 1} data-home={home.data ? 'ready' : 'loading'} data-stale={stale || undefined}>
+        <div className={styles.hero} data-home-hero="" inert={stale}>
           <ModuleBoundary onRetry={retry}>
             <SkyHero
-              data={home.data} hidden={hidden} readOnly={readOnly} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
+              data={seen} hidden={hidden} readOnly={readOnly} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
               incomeHref={range ? transactionsHref(range, 'income') : undefined} expenseHref={range ? transactionsHref(range, 'expense') : undefined}
             />
           </ModuleBoundary>
         </div>
         <div className={styles.notices}>
           {!!home.error && <Stale error={home.error} at={home.at} timezone={timezone} onRetry={retry} />}
-          {!fresh && (!wide || !base) && <div className={styles.phoneOnly}><Balance home={home.data} showWorth={shown.includes('netWorth') && !(editing && layout.hidden.includes('netWorth'))} /></div>}
+          {!fresh && (!wide || !base) && <div className={styles.phoneOnly}><Balance home={seen} showWorth={shown.includes('netWorth') && !(editing && layout.hidden.includes('netWorth'))} /></div>}
           {base && <Todo home={base} />}
           {editing && <EditBar layout={layout} onChange={save} onDone={() => setEditing(false)} />}
           {fresh && <Welcome offerGuide={!home.recalled && !home.error} key={userId} />}

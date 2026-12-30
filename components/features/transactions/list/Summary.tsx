@@ -4,13 +4,15 @@ import { Keyboard } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button, IconButton } from '@/components/ui/button';
+import { Live } from '@/components/ui/Live';
 import { Money } from '@/components/ui/Money';
 import { useIsPhone } from './urlState';
 import type { Totals } from './useTransactionList';
 
 /** 全部符合條件的合計，不只已經讀進來的這幾筆。 */
-export default function Summary({ totals, future, count, report, transfers, desktop, onHelp, onSelect }: {
-  totals: Totals | null; count: number;
+export default function Summary({ of, totals, future, count, report, transfers, desktop, onHelp, onSelect }: {
+  /** 篩選條件。換了條件時數字不亮。 */
+  of: string; totals: Totals | null; count: number;
   /** 支出裡還沒到日期的部分，0 就不寫。 */
   future: number;
   /** 依報表分類篩選時，支出只算這個分類分到的金額。 */
@@ -23,9 +25,9 @@ export default function Summary({ totals, future, count, report, transfers, desk
   const { t } = useT();
   const phone = useIsPhone(); // 三格等寬，放不下時縮字；寬的畫面會自己換行
   const items: { label: string; value: ReactNode; note?: ReactNode }[] = totals ? [
-    { label: t(report ? 'ui.tx.reportExpense' : 'ui.tx.expense'), value: <Money value={totals.expense} kind="expense" fit={phone} />, note: future > 0 && <>{t('ui.tx.futureIncluded')} <Money value={future} /></> },
-    { label: t('ui.tx.income'), value: <Money value={totals.income} kind="income" fit={phone} /> },
-    { label: t('ui.tx.net'), value: <Money value={totals.net} sign="always" fit={phone} /> },
+    { label: t(report ? 'ui.tx.reportExpense' : 'ui.tx.expense'), value: <Live value={totals.expense} of={of} className={phone ? 'block' : undefined}><Money value={totals.expense} kind="expense" fit={phone} /></Live>, note: future > 0 && <>{t('ui.tx.futureIncluded')} <Money value={future} /></> },
+    { label: t('ui.tx.income'), value: <Live value={totals.income} of={of} className={phone ? 'block' : undefined}><Money value={totals.income} kind="income" fit={phone} /></Live> },
+    { label: t('ui.tx.net'), value: <Live value={totals.net} of={of} className={phone ? 'block' : undefined}><Money value={totals.net} sign="always" fit={phone} /></Live> },
   ] : [];
   return (
     <div className="tx-summary">

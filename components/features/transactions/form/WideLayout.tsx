@@ -184,7 +184,7 @@ export function WideLayout({ form, save, amountBox, title }: {
           </Button>
         )}
         <Button type="button" variant="outline" className="ms-auto" disabled={save.saving} onClick={save.close}>{t('common.cancel')}</Button>
-        <Button type="submit" loading={save.saving} className="min-w-28">
+        <Button type="submit" loading={save.saving} done={save.done} className="min-w-28">
           <span>{t(form.edit ? 'ui.add.saveEdit' : 'ui.add.save')}</span><CornerDownLeft aria-hidden="true" className="size-4 opacity-70" />
         </Button>
       </div>

@@ -31,7 +31,7 @@
 | Apple 帳號連結 | 無 | `app/api/account/link-apple` | 共碼 | 等效 | A 帳號的 state 不能用在 B 帳號 |
 | Apple 解除連結 | 無 | `app/api/account/unlink-apple` | 共碼 | 等效 | 解除前必須保留另一種登入方式 |
 | 刪除帳號 | 設定頁有入口 | `settings_screen.dart` | 共碼 | 共碼 | 需處理 Apple 授權撤銷 |
-| 使用教學 | 首次進入自動彈出 | `onboarding_screen.dart` | 共碼 | 共碼 | 看過後不再重複 |
+| 使用教學 | 首次進入自動彈出，有邀請在等或只能看時不彈 | `onboarding_screen.dart` | 共碼 | 共碼 | 看過後不再重複 |
 
 ## 2. 儀表板
 
@@ -71,7 +71,8 @@
 | 帳本選擇／切換 | 個人與共用帳本 | `ledger_screen.dart` | 共碼 | 共碼 | 切換後 Widget 快照清除 |
 | 成員管理 | 邀請、移除、改角色 | `ledger_screen.dart` | 共碼 | 共碼 | — |
 | 只讀角色 | viewer 不得寫入 | `api_client.dart` | 共碼 | 共碼 | 只讀帳本不得新增交易 |
-| 邀請深層連結 | `assetpilot://ledger/invite` | `app.dart` | 共碼 | 共碼 | App 未安裝時的後備網頁 |
+| 帳本邀請 | 登入就看得到，可以加入、拒絕或晚點再說 | `ledger_invites.dart` | 共碼 | 共碼 | 換帳號後不會看到上一個人的邀請 |
+| 邀請深層連結 | `https://…/settings/ledgers?invite=`、`assetpilot://ledger/invite` | `DeepLinkQueue.swift`、`app.dart` | 等效 | 共碼 | App 未安裝時的後備網頁 |
 
 ## 4. 記帳
 

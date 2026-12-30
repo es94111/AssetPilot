@@ -167,19 +167,27 @@ class _HomeSpendingState extends State<HomeSpending> {
               ? () => setState(() => _others = !_others)
               : () => _open(byId[s.id]!),
         ),
-        if (s.id == null && _others)
-          for (final c in rest)
-            _CategoryRow(
-              segment: ApSegment(
-                id: c.id,
-                name: _name(c),
-                value: c.amount,
-                color: s.color,
-              ),
-              inside: true,
-              change: _change(c.amount, c.previous),
-              onTap: () => _open(c),
+        if (s.id == null)
+          ApExpand(
+            open: _others,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final c in rest)
+                  _CategoryRow(
+                    segment: ApSegment(
+                      id: c.id,
+                      name: _name(c),
+                      value: c.amount,
+                      color: s.color,
+                    ),
+                    inside: true,
+                    change: _change(c.amount, c.previous),
+                    onTap: () => _open(c),
+                  ),
+              ],
             ),
+          ),
       ],
     ];
   }

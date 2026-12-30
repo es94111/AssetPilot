@@ -31,6 +31,11 @@ class TxStore extends ChangeNotifier {
   /// 有沒有成功讀過。第一次讀取時顯示骨架。
   bool loaded = false;
 
+  /// 上次重讀時剛記的、剛改的，清單會標出來。一次很多筆（匯入、批次修改）就不標，
+  /// 全部都亮等於沒有標。
+  Set<String> fresh = const {};
+  static const _mostFresh = 3;
+
   /// 整本帳一筆交易都沒有，不只是這個月。
   bool blank = false;
 
@@ -63,6 +68,7 @@ class TxStore extends ChangeNotifier {
     loadingMore = false;
     error = null;
     moreError = null;
+    fresh = const {};
     _notify();
     try {
       final result = await _filter.fetch(page: 1, pageSize: pageSize);
@@ -114,7 +120,9 @@ class TxStore extends ChangeNotifier {
       if (request != _request || _disposed) return true;
       blank = none;
       final size = want > _maxPageSize ? _maxPageSize : want;
+      final newest = items.fold<num>(0, (at, tx) => math.max(at, tx.updatedAt));
       _replace(results, pages: (results.length * size) ~/ pageSize);
+      fresh = _changedSince(newest);
       moreError = null;
       _notify();
       return true;
@@ -147,6 +155,24 @@ class TxStore extends ChangeNotifier {
       moreError = failure;
     }
     loadingMore = false;
+    _notify();
+  }
+
+  /// 修改時間比原本清單裡的每一筆都新。刪除後從下一頁補上來的舊交易不算。
+  Set<String> _changedSince(num newest) {
+    final ids = {
+      for (final item in items)
+        if (item.updatedAt > newest) item.id,
+    };
+    return ids.length > _mostFresh ? const {} : ids;
+  }
+
+  /// 伺服器已經刪掉、畫面也收好了，不等重讀就先拿掉。
+  void drop(Set<String> ids) {
+    items = [
+      for (final item in items)
+        if (!ids.contains(item.id)) item,
+    ];
     _notify();
   }
 

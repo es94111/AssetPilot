@@ -49,7 +49,7 @@ class PortfolioHeader extends StatelessWidget {
           ),
         ),
         if (portfolio.value case final value?)
-          ApMoney.hero(value, style: hero)
+          ApMoney.hero(value, style: hero, live: true)
         else
           MissingValue(style: hero),
         const SizedBox(height: 4),

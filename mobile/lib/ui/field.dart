@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../generated/design_tokens.dart';
 import '../l10n.dart';
 import 'icons.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'platform.dart';
 import 'sheet.dart';
@@ -137,7 +138,7 @@ class ApFieldFrame extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (error != null) ...[
-                    Icon(ApIcons.circleAlert, size: 18, color: p.danger),
+                    const _ErrorMark(),
                     const SizedBox(width: 6),
                   ],
                   Expanded(
@@ -155,6 +156,20 @@ class ApFieldFrame extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 錯誤剛出現時圖示跳一下，和網頁的 `ui-field-error-in` 相同。文字馬上看得到。
+class _ErrorMark extends StatelessWidget {
+  const _ErrorMark();
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: .84, end: 1),
+    duration: apTime(context, ApTime.toggle),
+    curve: ApTime.ease,
+    builder: (_, scale, icon) => Transform.scale(scale: scale, child: icon),
+    child: Icon(ApIcons.circleAlert, size: 18, color: context.ap.danger),
+  );
 }
 
 /// 選單的一個選項。
@@ -412,7 +427,12 @@ class ApSwitchRow extends StatelessWidget {
     child: Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: onChanged == null ? null : () => onChanged!(!value),
+        onTap: onChanged == null
+            ? null
+            : () {
+                apHaptic(ApHaptic.toggled);
+                onChanged!(!value);
+              },
         child: Container(
           constraints: const BoxConstraints(minHeight: 56),
           padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),

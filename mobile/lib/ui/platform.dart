@@ -19,23 +19,39 @@ bool apIsApple(BuildContext context) => switch (Theme.of(context).platform) {
 
 // ── 觸覺 ─────────────────────────────────────────────────────
 
-/// 只有這三個時機會震動，其他地方不要加。
+/// 只有這幾個時機會震動，其他地方不要加。長按不用：`InkWell` 自己會震。
 enum ApHaptic {
   /// 存檔成功。
   saved,
 
+  /// 按了存好但沒有存成：缺欄位、伺服器不接受。
+  failed,
+
   /// 切換支出、收入、轉帳這類選項。
   switched,
+
+  /// 撥動開關。
+  toggled,
 
   /// 按下刪除的最後確認。
   deleted,
 }
 
-Future<void> apHaptic(ApHaptic kind) => switch (kind) {
-  ApHaptic.saved => HapticFeedback.successNotification(),
-  ApHaptic.switched => HapticFeedback.selectionClick(),
-  ApHaptic.deleted => HapticFeedback.warningNotification(),
-};
+Future<void> apHaptic(ApHaptic kind) {
+  final android = defaultTargetPlatform == TargetPlatform.android;
+  return switch (kind) {
+    ApHaptic.saved => HapticFeedback.successNotification(),
+    ApHaptic.failed => HapticFeedback.errorNotification(),
+    ApHaptic.switched => HapticFeedback.selectionClick(),
+    // iPhone 的開關都會輕震，Flutter 的 `Switch.adaptive` 沒有；Android 沒有對應的。
+    ApHaptic.toggled => android ? Future.value() : HapticFeedback.lightImpact(),
+    // Android 沒有「警告」，Flutter 會換成打字的震動，改用「確認」。
+    ApHaptic.deleted =>
+      android
+          ? HapticFeedback.successNotification()
+          : HapticFeedback.warningNotification(),
+  };
+}
 
 // ── 確認 ─────────────────────────────────────────────────────
 
@@ -246,12 +262,17 @@ class ApSwitch extends StatelessWidget {
     label: label,
     child: Switch.adaptive(
       value: value,
-      onChanged: onChanged,
+      onChanged: onChanged == null ? null : _change,
       activeTrackColor: context.ap.accent,
       // 深色模式的軌道是淺色，圓鈕要用深色才看得清楚。
       activeThumbColor: context.ap.onAccent,
     ),
   );
+
+  void _change(bool value) {
+    apHaptic(ApHaptic.toggled);
+    onChanged!(value);
+  }
 }
 
 /// 下拉更新。[child] 要是能捲動的清單。

@@ -49,6 +49,7 @@ ApPalette _swapGain(ApPalette p) => ApPalette(
   accentText: p.accentText,
   onAccent: p.onAccent,
   accentSoft: p.accentSoft,
+  fresh: p.fresh,
   income: p.income,
   expenseChart: p.expenseChart,
   up: p.down,

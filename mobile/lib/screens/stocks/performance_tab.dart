@@ -150,7 +150,7 @@ class _PerformanceTabState extends State<PerformanceTab> {
     // 換條件時舊的內容變淡留著，讀好再換掉。
     Widget fade(Widget child) => AnimatedOpacity(
       opacity: _source.stale ? .5 : 1,
-      duration: ApTime.toggle,
+      duration: apTime(context, ApTime.toggle),
       child: IgnorePointer(ignoring: _source.stale, child: child),
     );
     Widget column(List<Widget> cards) => Column(

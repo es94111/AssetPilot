@@ -32,7 +32,8 @@
 .titleRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
 .corner { position: absolute; inset: 0.25rem 0 auto auto; }
 .title { font: var(--t-row); font-weight: 600; }
-.big { font: var(--t-hero); letter-spacing: -0.015em; white-space: nowrap; margin-top: 0.125rem; }
+/* 亮一下的底色跟著天空，不跟著主題：淺色主題的晚上，天空是深的、字是白的。 */
+.big { --fresh: var(--sky-fresh); font: var(--t-hero); letter-spacing: -0.015em; white-space: nowrap; margin-top: 0.125rem; }
 .big[data-size="52"] { font: var(--t-hero-mobile); }
 .big[data-size="34"] { font: var(--t-amount-large); }
 .currency { font-size: 0.5em; font-weight: 500; opacity: 0.78; margin-right: 0.16em; }

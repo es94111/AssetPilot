@@ -95,7 +95,22 @@ ApScaffold(
 - `apPickDate(context, initial:)`：iPhone 滾輪、Android 月曆，都有今天和昨天。
 - `await apConfirm(context, title:, confirmLabel: '刪除', danger: true)`：按下確認才是 true。
 - `ApSwitch`、`ApRefresh(onRefresh:, child:)`。
-- `apHaptic(ApHaptic.saved)`：只有存檔成功、切換類型、刪除確認三個時機。
+- `apHaptic(ApHaptic.saved)`：只有存檔成功、沒有存成、切換類型、開關、刪除確認五個時機。長按不用加，`InkWell` 自己會震；
+  數字鍵盤、分頁、捲動、讀完資料都不震。
+
+## 動態 `motion.dart`
+
+只在使用者做了事、或同一個東西換了內容時動，第一次出現不動。時間用 `apTime(context, ApTime.xxx)`，減少動態時自動變成零。
+
+| 要做什麼 | 寫法 |
+| --- | --- |
+| 展開、收合 | `ApExpand(open:, child:)`；裡面有輸入欄加 `keep: true` |
+| 總數變了要看得出來 | `ApMoney.hero(total, key: ValueKey(月份), live: true)`，直接換成新的，底色亮 1.6 秒 |
+| 按住縮小 | `ApButton` 和＋已經有，其他用 `ApPress` |
+
+- 金額不滑動、不滾動，也不要用 `AnimatedSwitcher` 包：按下隱藏金額後，舊的數字還會留在畫面上。
+- 不要用 `AnimatedSize`：時間給零時（減少動態）大小一變就會丟例外。
+- 不要用 `repeat()`：分頁切走以後還會一直重畫，測試的 `pumpAndSettle` 也等不到結束。
 
 ## 圖示 `icons.dart`
 

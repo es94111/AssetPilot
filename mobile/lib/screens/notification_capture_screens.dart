@@ -371,7 +371,13 @@ class _FoldState extends State<_Fold> {
           onTap: () => setState(() => _open = !_open),
         ),
       ),
-      if (_open) ...widget.children,
+      ApExpand(
+        open: _open,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: widget.children,
+        ),
+      ),
     ],
   );
 }

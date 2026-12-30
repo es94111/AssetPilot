@@ -125,11 +125,13 @@ class _FoldState extends State<Fold> {
           ),
         ),
       ),
-      if (_open)
-        Padding(
+      ApExpand(
+        open: _open,
+        child: Padding(
           padding: widget.padding + const EdgeInsets.only(bottom: 8),
           child: widget.child,
         ),
+      ),
     ],
   );
 }

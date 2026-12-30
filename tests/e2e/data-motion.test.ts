@@ -139,3 +139,17 @@ test('支出與收入：選取的底從上一格滑過來', async ({ authedPage:
   await switcher.first().locator('label').nth(1).click();
   await expect.poll(async () => (await played(page, 'slide')).map(({ duration }) => duration)).toEqual([150]);
 });
+
+test('大數字亮起來的底色跟著天空：淺色主題的晚上，天空是深的、字是白的', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 250, date: await today(page), note: '便當' });
+  await page.goto('/dashboard');
+  const big = page.locator('[data-home-hero] .ui-live').first();
+  await expect(big).toBeVisible();
+  // 首頁的時間以伺服器為準，不能靠瀏覽器的時鐘換天空，所以直接換。
+  const freshUnder = (sky: string) => big.evaluate((node, name) => {
+    node.closest<HTMLElement>('.shell-col')!.dataset.sky = name;
+    return getComputedStyle(node).getPropertyValue('--fresh').trim();
+  }, sky);
+  for (const sky of ['dawn', 'day', 'dusk']) expect(await freshUnder(sky)).toBe('#dcecf8');
+  expect(await freshUnder('night')).toBe('#21395a');
+});

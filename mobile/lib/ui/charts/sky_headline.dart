@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../generated/design_tokens.dart';
 import '../money_format.dart';
+import '../motion.dart';
 import 'chart_theme.dart';
 import 'sky_hero.dart';
 
@@ -111,12 +112,18 @@ class ApSkyHeadline extends StatelessWidget {
                 heightFactor: 1,
                 child: v == null && !hidden
                     ? null
-                    : Text.rich(
-                        fit.$1,
-                        maxLines: 1,
-                        semanticsLabel: hidden
-                            ? null
-                            : formatMoney(v!, symbol: true),
+                    : hidden
+                    ? Text.rich(fit.$1, maxLines: 1)
+                    : ApLive(
+                        // 月份或意思不同（還能花、會超出）就不是同一個數字。
+                        key: ValueKey(label),
+                        value: v!,
+                        color: apSkyPalette(sky).fresh,
+                        child: Text.rich(
+                          fit.$1,
+                          maxLines: 1,
+                          semanticsLabel: formatMoney(v, symbol: true),
+                        ),
                       ),
               ),
             ),

@@ -4,6 +4,7 @@ import '../generated/design_tokens.dart';
 import '../l10n.dart';
 import 'icons.dart';
 import 'money_format.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'preferences.dart';
 
@@ -37,7 +38,8 @@ class ApMoney extends StatelessWidget {
     this.fit = false,
   }) : flow = null,
        cents = false,
-       hero = false;
+       hero = false,
+       live = false;
 
   /// 收入、支出、轉帳。[value] 給正數就好，正負號與顏色由 [flow] 決定。
   const ApMoney.flow(
@@ -51,7 +53,8 @@ class ApMoney extends StatelessWidget {
     this.fit = false,
     this.cents = false,
   }) : sign = ApSign.auto,
-       hero = false;
+       hero = false,
+       live = false;
 
   /// 整頁最大的數字：幣別是數字的一半大、顏色淡一階。會自動縮到放得下。
   const ApMoney.hero(
@@ -61,6 +64,7 @@ class ApMoney extends StatelessWidget {
     this.sign = ApSign.auto,
     this.style = ApType.heroMobile,
     this.color,
+    this.live = false,
   }) : flow = null,
        symbol = true,
        fit = true,
@@ -79,6 +83,9 @@ class ApMoney extends StatelessWidget {
 
   /// 台幣有小數也寫出來，給對帳用。平常只寫整數。
   final bool cents;
+
+  /// 值變了底色亮一下，見 [ApLive]。只給會跟著記帳變動的總數，換月份要換 key。
+  final bool live;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<bool>(
@@ -145,11 +152,18 @@ class ApMoney extends StatelessWidget {
           ]) {
             final span = _span(text, at(scale));
             if (_width(context, span) <= box.maxWidth) {
-              return Text.rich(
+              final line = Text.rich(
                 span,
                 maxLines: 1,
                 softWrap: false,
                 semanticsLabel: full,
+              );
+              if (!live) return line;
+              return Align(
+                // 底色只到數字的寬度，不要鋪滿整列。
+                alignment: AlignmentDirectional.centerStart,
+                heightFactor: 1,
+                child: ApLive(value: amount, child: line),
               );
             }
           }

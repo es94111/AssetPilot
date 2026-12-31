@@ -1,6 +1,27 @@
 {
-  "currentVersion": "8.6.0",
+  "currentVersion": "8.6.1",
   "releases": [
+    {
+      "version": "8.6.1",
+      "date": "2026-12-31",
+      "title": "自架、開發與安全回報指南",
+      "type": "improved",
+      "serverOnly": true,
+      "changes": [
+        {
+          "tag": "improved",
+          "text": "自架指南補上啟動檢查、首次登入與常見問題，也說明如何用手機開啟自己的站點。"
+        },
+        {
+          "tag": "improved",
+          "text": "新增開發指引，依修改內容列出要改的原始檔、產生步驟和驗證方式。"
+        },
+        {
+          "tag": "improved",
+          "text": "新增安全回報指南，說明如何私下聯絡維護者、哪些資料應省略，以及憑證外洩時如何處理。"
+        }
+      ]
+    },
     {
       "version": "8.6.0",
       "date": "2026-12-31",

@@ -8,7 +8,7 @@ import { InviteNote, type NoteState } from './InviteNote';
 import { InviteOffer } from './InviteOffer';
 import { useInvites } from './InvitesProvider';
 import { LinkInvite, ReadingInvite } from './LinkInvite';
-import { FIRST_INVITE, INVITED_PATH, type InviteKey, type JoinProblem, type ReceivedInvite } from './model';
+import { FIRST_INVITE, INVITED_PATH, type InviteKey, type JoinedLedger, type JoinProblem, type ReceivedInvite } from './model';
 import { UnverifiedInvite } from './UnverifiedInvite';
 
 /** 信箱還沒證明時，收起來的是整張說明，沒有識別碼。 */
@@ -35,10 +35,12 @@ export function useInviteCards({ token, broken, asked, late, listId, onClose }: 
   // 在這裡按了「晚點再說」的，這次先收起來。再按「看邀請」或下次打開時還在。
   const [hidden, setHidden] = useState<readonly string[]>([]);
   const [problem, setProblem] = useState<{ id: string; state: JoinProblem } | null>(null);
+  /** 等回應時去做了別的事，所以加入以後留在原地的那一本。 */
+  const [landed, setLanded] = useState<JoinedLedger | null>(null);
 
   const rows = linked.token !== token && token ? [] : list.filter(({ id }) => (!token || id !== linked.id) && (asked || !hidden.includes(id)));
   // 沒有邀請時要寫出現在是用哪個信箱登入，所以身分也要讀到了才算。
-  const missing: NoteState | 'reading' | null = !asked || token || rows.length || unverified ? null
+  const missing: NoteState | 'reading' | null = !asked || token || rows.length || unverified || landed ? null
     : status === 'failed' || unknownUser ? 'unread' : status === 'ready' && user ? 'none' : 'reading';
   const retry = () => { reload(); if (unknownUser) retryUser(); };
   const opened = asked && !token && !broken;
@@ -65,11 +67,12 @@ export function useInviteCards({ token, broken, asked, late, listId, onClose }: 
           onDecline={(invite, by) => decline(invite, by, true)}
         />
       )}
+      {landed && <InviteNote first={!token && !broken} focus state="already" joined={landed} returnTo={INVITED_PATH} onClose={() => { setLanded(null); close(); }} />}
       {broken && <InviteNote first focus late={late} state="broken" returnTo={INVITED_PATH} onClose={close} />}
       {missing === 'reading' && <ReadingInvite />}
       {missing && missing !== 'reading' && <InviteNote key={missing} first focus late={late} state={missing} returnTo={INVITED_PATH} onClose={close} onRetry={retry} />}
       {rows.map((invite, index) => {
-        const first = index === 0 && !token && !broken;
+        const first = index === 0 && !token && !broken && !landed;
         const by = { invitationId: invite.id };
         return problem?.id === invite.id
           ? <InviteNote key={`${invite.id}-note`} first={first} focus state={problem.state} returnTo={INVITED_PATH} onClose={() => { setProblem(null); drop(invite.id); answered(); }} />
@@ -77,7 +80,7 @@ export function useInviteCards({ token, broken, asked, late, listId, onClose }: 
             <InviteOffer
               key={invite.id} first={first} focus={first && opened} late={late} invite={invite} by={by}
               onStart={() => hold(invite)} onLater={opened && first ? () => putAway(invite) : undefined}
-              onDecline={() => decline(invite, by, false)} onProblem={(state) => setProblem({ id: invite.id, state })}
+              onDecline={() => decline(invite, by, false)} onProblem={(state) => setProblem({ id: invite.id, state })} onJoined={setLanded}
             />
           );
       })}
@@ -85,5 +88,5 @@ export function useInviteCards({ token, broken, asked, late, listId, onClose }: 
       {dialog}
     </>
   );
-  return { cards, version: [token, broken, missing, ...rows.map(({ id }) => id), unproven].join() };
+  return { cards, version: [token, broken, missing, ...rows.map(({ id }) => id), unproven, landed?.ledgerId].join() };
 }

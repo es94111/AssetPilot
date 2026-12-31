@@ -5,9 +5,9 @@ import { query } from './support/db';
 import { test as base, expect } from './support/fixtures';
 import { addMember, callAs, confirmEmail, DAY, HOUR, invite, openLedger, removeLedger, roles, settle } from './support/invites';
 import { forget, played, recordMotion, settled } from './support/motion';
-import { createE2ELogin, createE2ETestUser, deleteE2ETestUser, type E2ETestUser } from './support/testUser';
+import { createE2ELogin, createE2ETestUser, createE2ETransaction, deleteE2ETestUser, type E2ETestUser } from './support/testUser';
 import { forceTheme } from './support/theme';
-import { amount, form, openHere } from './support/transactionForm';
+import { amount, form, openHere, pickAnyCategory, saveButton } from './support/transactionForm';
 
 const PHONE = { width: 390, height: 844 };
 const PAGE = '/settings/ledgers';
@@ -1082,5 +1082,329 @@ test.describe('版面與無障礙', () => {
     expect(await page.evaluate(() => (window as any).leaks)).toEqual([]);
     await page.getByRole('button', { name: '隱藏金額' }).click();
     await expect(page.getByRole('main').getByText('87,654').first()).toBeVisible(); // 對照：打開就看得到
+  });
+});
+
+test.describe('網路慢或做到一半', () => {
+  /** 加入的回應先扣住，叫它走才走。 */
+  const slowJoin = async (page: Page) => {
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => { go = resolve; });
+    await page.route('**/api/ledgers/invitations/accept', async (route) => { const response = await route.fetch(); await gate; await route.fulfill({ response }); });
+    return go;
+  };
+  const toast = (page: Page) => page.locator('[data-ui-toasts]');
+
+  test('加入還沒完成就去記一筆：表單留著，記進原本的個人帳本', async ({ authedPage: page, testUser, hua, family }) => {
+    await invite({ ledger: family, from: hua, to: testUser.email });
+    await home(page);
+    const go = await slowJoin(page);
+    await press(page, '加入帳本');
+    await openHere(page);
+    await amount(page).fill('1280');
+    go();
+    await expect(toast(page)).toContainText('你加入「我們家」了');
+    expect(await roles(family.id)).toEqual({ [hua.id]: 'owner', [testUser.id]: 'editor' });
+    // 沒有被帶走，也沒有換帳本。
+    await expect(amount(page)).toHaveValue('1,280');
+    await expect(form(page).getByTestId('to-ledger')).toHaveCount(0);
+    await pickAnyCategory(form(page));
+    await saveButton(form(page)).click();
+    await expect(form(page)).toHaveCount(0);
+    const rows = await query('SELECT user_id FROM transactions WHERE amount = 1280 AND user_id IN ($1, (SELECT data_owner_id FROM financial_ledgers WHERE id = $2))', [testUser.id, family.id]);
+    expect(rows).toEqual([{ user_id: testUser.id }]);
+    // 卡片換成已經加入，想看再自己打開。
+    await expect(card(page, 'already')).toContainText('我們家');
+    await expect(card(page, 'offer')).toHaveCount(0);
+    await card(page, 'already').getByRole('button', { name: '打開這本帳' }).click();
+    await expect(card(page, 'welcome')).toContainText('你加入「我們家」了');
+    await expect(active(page)).toHaveValue(family.id);
+  });
+
+  test('手機也一樣：正在用數字鍵盤打金額，不會被清掉或換帳本', async ({ authedPage: page, testUser, hua, family }) => {
+    await page.setViewportSize(PHONE);
+    await invite({ ledger: family, from: hua, to: testUser.email });
+    await home(page);
+    const go = await slowJoin(page);
+    await press(page, '加入帳本');
+    await page.getByRole('navigation').getByRole('button', { name: '記一筆' }).click();
+    const sheet = form(page);
+    for (const digit of ['1', '2', '8']) await sheet.getByRole('button', { name: digit, exact: true }).click();
+    go();
+    await expect(toast(page)).toContainText('你加入「我們家」了');
+    await expect(amount(page)).toHaveValue('128');
+    await expect(sheet.getByTestId('to-ledger')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('assetpilot.active-ledger-id'))).not.toBe(family.id);
+  });
+
+  test('加入還沒完成就換到別頁：不把人帶走，從通知打開那本帳', async ({ authedPage: page, testUser, hua, family }) => {
+    await invite({ ledger: family, from: hua, to: testUser.email });
+    await home(page);
+    const go = await slowJoin(page);
+    await press(page, '加入帳本');
+    await page.getByRole('navigation').getByRole('link', { name: '帳戶' }).first().click();
+    await expect(page).toHaveURL(/\/finance\/accounts/);
+    go();
+    await expect(toast(page)).toContainText('你加入「我們家」了');
+    await expect(page).toHaveURL(/\/finance\/accounts/);
+    await expect(active(page)).toHaveValue(/^personal:/);
+    await expect(bell(page)).toHaveAccessibleName('待處理');
+    await toast(page).getByRole('button', { name: '打開這本帳' }).click();
+    await expect(card(page, 'welcome')).toBeVisible();
+    await expect(active(page)).toHaveValue(family.id);
+  });
+
+  test('打開表單以後換了帳本：沒記完的內容留在原本那一本', async ({ authedPage: page, testUser, family }) => {
+    await addMember(family.id, testUser, 'editor');
+    await home(page);
+    const personal = await active(page).inputValue();
+    await openHere(page);
+    await amount(page).fill('1280');
+    await page.evaluate((id) => { localStorage.setItem('assetpilot.active-ledger-id', id); location.reload(); }, family.id);
+    await ready(page);
+    await expect(active(page)).toHaveValue(family.id);
+    await openHere(page);
+    await expect(form(page).getByTestId('to-ledger')).toHaveText('記到我們家');
+    await expect(form(page).getByText(/接續/)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await active(page).selectOption(personal);
+    await ready(page);
+    await openHere(page);
+    await expect(form(page).getByText(/接續/).first()).toBeVisible();
+  });
+
+  test('還有沒送出去的帳：換帳號以前先問，登出也一樣；換不了會說', async ({ authedPage: page, testUser, hua, family }) => {
+    const { token } = await invite({ ledger: family, from: hua, to: 'someone@example.com' });
+    await page.route('**/api/transactions', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+    await home(page);
+    await openHere(page);
+    await amount(page).fill('987');
+    await pickAnyCategory(form(page));
+    await saveButton(form(page)).click();
+    await expect(form(page)).toHaveCount(0);
+    const waiting = () => page.evaluate((id) => JSON.parse(localStorage.getItem(`assetpilot.offlineQueue.v2.${id}`) ?? localStorage.getItem(Object.keys(localStorage).find((key) => key.startsWith('assetpilot.offlineQueue.') && key.endsWith(id)) ?? '') ?? '[]'), testUser.id);
+    expect(JSON.stringify(await waiting())).toContain('987');
+
+    await page.goto(`${PAGE}?invite=${token}`);
+    await press(page, '換帳號登入');
+    await expect(dialog(page)).toContainText('還有 1 筆帳沒有送出去');
+    await expect(dialog(page)).toContainText('換別人在這台裝置登入，這幾筆就會不見');
+    await dialog(page).getByRole('button', { name: '先不要' }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    expect(url(page)).toBe(`${PAGE}?invite=${token}`);
+
+    // 伺服器沒有登出成功：留在原地，說清楚。
+    await page.route('**/api/auth/logout', (route) => route.abort());
+    await press(page, '換帳號登入');
+    await dialog(page).getByRole('button', { name: '換帳號登入' }).click();
+    await expect(dialog(page).getByRole('alert')).toContainText('沒有登出');
+    await dialog(page).getByRole('button', { name: '先不要' }).click();
+    await page.unroute('**/api/auth/logout');
+
+    await page.goto('/settings/account');
+    await page.getByRole('main').getByRole('button', { name: '登出', exact: true }).click();
+    await expect(dialog(page)).toContainText('還有 1 筆帳沒有送出去');
+    await dialog(page).getByRole('button', { name: '登出', exact: true }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    expect(JSON.stringify(await waiting())).toContain('987'); // 同一個人登入回來還在
+  });
+
+  test('沒有沒送出的帳就直接換帳號；換不了留在原地說明', async ({ authedPage: page, hua, family }) => {
+    const { token } = await invite({ ledger: family, from: hua, to: 'someone@example.com' });
+    await page.goto(`${PAGE}?invite=${token}`);
+    await page.route('**/api/auth/logout', (route) => route.abort());
+    await press(page, '換帳號登入');
+    await expect(card(page, 'wrong').getByRole('alert')).toContainText('沒有登出。請確認網路，再試一次。');
+    await page.unroute('**/api/auth/logout');
+    await press(page, '換帳號登入');
+    await expect(page).toHaveURL(/\/login\?returnTo=/);
+  });
+
+  test('加入了但瀏覽器不給存、換不過去：說加入了，不會一直轉', async ({ authedPage: page, testUser, hua, family }) => {
+    await invite({ ledger: family, from: hua, to: testUser.email });
+    await home(page);
+    await page.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key: string, value: string) { if (key === 'assetpilot.active-ledger-id') throw new Error('不給存'); set.call(this, key, value); }; });
+    await press(page, '加入帳本');
+    await expect(toast(page)).toContainText('你加入「我們家」了');
+    await expect(card(page, 'already')).toContainText('我們家');
+  });
+
+  test('拒絕時對方早就收回了：當成拒絕好了，不說失敗', async ({ authedPage: page, testUser, hua, family }) => {
+    const { id } = await invite({ ledger: family, from: hua, to: testUser.email });
+    await home(page);
+    await press(page, '拒絕「我們家」的邀請');
+    await settle(id, 'revoked');
+    await dialog(page).getByRole('button', { name: '拒絕邀請' }).click();
+    await expect(toast(page)).toContainText('已拒絕「我們家」的邀請');
+    await expect(card(page)).toHaveCount(0);
+  });
+});
+
+test.describe('不會按錯、看錯', () => {
+  for (const gap of [120, 260, 360]) test(`「晚點再說」連按兩下，不會打開移上來的那一筆（隔 ${gap} 毫秒）`, async ({ authedPage: page, testUser, hua, family }) => {
+    await page.setViewportSize(PHONE);
+    const today = await page.evaluate(() => new Date().toLocaleDateString('sv', { timeZone: 'Asia/Taipei' }));
+    await query("UPDATE users SET created_at = '2026-01-01' WHERE id = $1", [testUser.id]); // 不是新帳號，下面馬上就是數字和最近交易
+    for (let i = 0; i < 6; i += 1) await createE2ETransaction(testUser.id, { amount: 100 + i, date: today, note: `午餐${i}` });
+    await invite({ ledger: family, from: hua, to: testUser.email });
+    await home(page);
+    const button = card(page).getByRole('button', { name: '晚點再說' });
+    await button.scrollIntoViewIfNeeded();
+    await settled(page);
+    const { x, y, width, height } = (await button.boundingBox())!, at = [x + width / 2, y + height / 2] as const;
+    await page.evaluate(() => { (window as any).arrived = 0; document.addEventListener('click', () => { (window as any).arrived += 1; }, true); });
+    const arrived = () => page.evaluate(() => (window as any).arrived as number);
+    await page.mouse.click(...at);
+    await page.waitForTimeout(gap);
+    await page.mouse.click(...at);
+    expect(await arrived()).toBe(1);
+    await expect(card(page)).toHaveCount(0);
+    expect(url(page)).toBe('/dashboard');
+    await expect(dialog(page)).toHaveCount(0);
+    // 按別的地方馬上就有反應；同一個地方過一下也照常按得到。
+    await page.mouse.click(at[0], at[1] - 80);
+    expect(await arrived()).toBe(2);
+    await page.waitForTimeout(700);
+    await page.goto('/dashboard');
+    await ready(page);
+  });
+
+  for (const size of [{ width: 700, height: 900 }, { width: 820, height: 1180 }, { width: 1280, height: 720 }]) test(`建立帳本後馬上邀請，通知不會蓋住「寄出邀請」 ${size.width}`, async ({ authedPage: page, testUser }) => {
+    await page.setViewportSize(size);
+    await page.goto(PAGE);
+    await page.getByRole('button', { name: '建立共用帳本' }).click();
+    await dialog(page).getByRole('textbox', { name: '帳本名稱' }).fill('我們家');
+    await dialog(page).getByRole('button', { name: '建立帳本' }).click();
+    await expect(page.locator('[data-ui-toasts]')).toContainText('共用帳本建立好了');
+    try {
+      await page.getByRole('button', { name: '邀請成員' }).click();
+      await dialog(page).getByRole('textbox', { name: '對方的電子郵件' }).fill('mei@example.com');
+      await settled(page);
+      await expect(page.locator('.ui-toast')).toBeVisible();
+      const over = await dialog(page).getByRole('button', { name: '寄出邀請' }).evaluate((send) => {
+        const a = send.getBoundingClientRect(), b = document.querySelector('.ui-toast')!.getBoundingClientRect(), close = document.querySelector('[role="dialog"] header button')!.getBoundingClientRect();
+        const hits = (r: DOMRect) => b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top;
+        return { send: hits(a), close: hits(close), inside: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight };
+      });
+      expect(over).toEqual({ send: false, close: false, inside: true });
+    } finally {
+      for (const { id } of await query<{ id: string }>('SELECT id FROM financial_ledgers WHERE owner_user_id = $1 AND is_shared = 1', [testUser.id])) await removeLedger(id);
+    }
+  });
+
+  test('名稱裡會改變文字方向的字元拿掉，卡片和鈴鐺的句子不會亂掉', async ({ authedPage: page, testUser, hua, family }) => {
+    await query('UPDATE users SET display_name = $2 WHERE id = $1', [hua.id, '小\u202e華\u2066']);
+    await query('UPDATE financial_ledgers SET name = $2 WHERE id = $1', [family.id, '我們\u202e家']);
+    const { token } = await invite({ ledger: family, from: hua, to: testUser.email });
+    const hidden = () => page.locator('body').evaluate((body) => /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/.test(body.innerText));
+    await home(page);
+    await expect(card(page, 'offer').getByRole('heading')).toHaveText('小華 邀請你一起記「我們家」');
+    await bell(page).click();
+    await expect(dialog(page)).toContainText('小華 邀請你一起記「我們家」');
+    expect(await hidden()).toBe(false);
+    await page.goto(`${PAGE}?invite=${token}`);
+    await expect(card(page, 'offer').getByRole('heading')).toHaveText('小華 邀請你一起記「我們家」');
+  });
+
+  test('卡片的程式還在下載時先留位置，載好時下面的內容不會再被往下推；載不到就列在待處理', async ({ authedPage: page, testUser, hua, family }) => {
+    await page.setViewportSize(PHONE);
+    await invite({ ledger: family, from: hua, to: testUser.email });
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => { go = resolve; });
+    const CARDS = '**/_next/static/chunks/**', isCards = (text: string) => text.includes('invite:welcome');
+    await page.route(CARDS, async (route) => {
+      const response = await route.fetch();
+      if (isCards(await response.text())) await gate;
+      await route.fulfill({ response });
+    });
+    await home(page);
+    await expect(card(page, 'waiting')).toBeVisible();
+    const below = page.locator('[data-home-start]'), before = (await below.boundingBox())!.y;
+    go();
+    await expect(card(page, 'offer')).toBeVisible();
+    await settled(page);
+    expect(Math.abs((await below.boundingBox())!.y - before)).toBeLessThan(48);
+
+    await page.unroute(CARDS);
+    await page.route(CARDS, async (route) => {
+      const response = await route.fetch();
+      if (isCards(await response.text())) await route.abort();
+      else await route.fulfill({ response });
+    });
+    await home(page);
+    await expect(todo(page)).toContainText('「我們家」的邀請還沒回覆');
+    await expect(card(page)).toHaveCount(0);
+  });
+
+  test('複製不了時不說複製好了：信箱留在通知裡，要傳的文字先選起來', async ({ authedPage: page, testUser, hua, family }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('不給用')) } });
+      document.execCommand = () => false;
+    });
+    const { token } = await invite({ ledger: family, from: hua, to: 'someone@example.com' });
+    await page.goto(`${PAGE}?invite=${token}`);
+    await press(page, '複製我的信箱');
+    await expect(page.locator('[data-ui-toasts]')).toContainText(testUser.email);
+    await expect(page.locator('[data-ui-toasts]')).not.toContainText('複製好了');
+
+    const mine = await openLedger(testUser, '我們家');
+    try {
+      await page.goto(`${PAGE}?ledger=${mine.id}`);
+      await page.getByRole('button', { name: '邀請成員' }).click();
+      await dialog(page).getByRole('textbox', { name: '對方的電子郵件' }).fill('mei@example.com');
+      await dialog(page).getByRole('button', { name: '寄出邀請' }).click();
+      await dialog(page).getByRole('button', { name: '複製文字' }).click();
+      await expect(dialog(page).getByRole('alert')).toBeVisible();
+      await expect(dialog(page).getByText('複製好了')).toHaveCount(0);
+      expect(await dialog(page).getByRole('textbox').evaluate((field: HTMLTextAreaElement) => field.selectionEnd - field.selectionStart === field.value.length)).toBe(true);
+    } finally {
+      await removeLedger(mine.id);
+    }
+  });
+
+  test('正在打字時邀請的卡片出現，不搶走游標', async ({ authedPage: page, testUser, hua, family }) => {
+    let go = () => {};
+    const gate = new Promise<void>((resolve) => { go = resolve; });
+    await invite({ ledger: family, from: hua, to: testUser.email });
+    await page.route('**/api/ledgers/invitations', async (route) => { await gate; await route.continue(); });
+    await page.goto(`${PAGE}?invited=1`);
+    await page.evaluate(() => { const field = Object.assign(document.createElement('input'), { id: 'typing' }); document.querySelector('main')!.append(field); field.focus(); });
+    go();
+    await expect(card(page, 'offer')).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.locator('#typing')).toBeFocused();
+  });
+
+  test('讀不到邀請的清單時，鈴鐺會說有些事情沒讀到', async ({ authedPage: page }) => {
+    await page.route('**/api/ledgers/invitations', (route) => route.fulfill({ status: 503, json: {} }));
+    await home(page);
+    await bell(page).click();
+    await expect(dialog(page)).toContainText('讀不到');
+  });
+
+  test('分頁在背景時不算看過「誰加入了」', async ({ authedPage: page, testUser, hua }) => {
+    const ledger = await openLedger(testUser, '我們家');
+    try {
+      const { token } = await invite({ ledger, from: testUser, to: hua.email });
+      await callAs(hua, 'POST', '/api/ledgers/invitations/accept', { token });
+      await page.addInitScript(() => Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' }));
+      await home(page);
+      await expect(card(page, 'joins')).toBeVisible();
+      await page.waitForTimeout(3500);
+      await home(page);
+      await expect(card(page, 'joins')).toBeVisible();
+    } finally {
+      await removeLedger(ledger.id);
+    }
+  });
+
+  test('打開邀請連結時，權杖不會跟著 Referer 送出去，也不留在瀏覽器裡', async ({ authedPage: page, testUser, hua, family }) => {
+    const { token } = await invite({ ledger: family, from: hua, to: testUser.email }), leaked: string[] = [];
+    page.on('request', (request) => { void request.allHeaders().then((headers) => { if (headers.referer?.includes(token)) leaked.push(request.url()); }).catch(() => {}); });
+    await page.goto(`${PAGE}?invite=${token}`);
+    await expect(card(page, 'offer')).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(leaked).toEqual([]);
+    expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]))).not.toContain(token);
   });
 });

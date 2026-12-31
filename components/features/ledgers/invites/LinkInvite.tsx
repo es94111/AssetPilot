@@ -13,7 +13,7 @@ import { useJoin } from './answer';
 import { InviteFrame } from './InviteFrame';
 import { InviteNote } from './InviteNote';
 import { InviteOffer } from './InviteOffer';
-import { linkProblem, linkState, type InviteKey, type InvitePreview, type JoinProblem, type LinkState, type ReceivedInvite } from './model';
+import { linkProblem, linkState, plainNames, type InviteKey, type InvitePreview, type JoinedLedger, type JoinProblem, type LinkState, type ReceivedInvite } from './model';
 
 /** 讀取中的灰塊，和真正的卡片差不多高。 */
 export function ReadingInvite() {
@@ -39,11 +39,13 @@ export function LinkInvite({ token, onRead, onLater, onDecline, onClose }: {
   onDecline: (invite: ReceivedInvite, by: InviteKey) => void;
   onClose: () => void;
 }) {
-  const load = useCallback((): Promise<InvitePreview> => send('POST', '/api/ledgers/invitations/preview', { token }), [token]);
+  const load = useCallback((): Promise<InvitePreview> => send('POST', '/api/ledgers/invitations/preview', { token }).then(plainNames<InvitePreview>), [token]);
   const { data, error, reload } = useApiData(load);
   const { user, error: unknownUser, retry: retryUser } = useCurrentUser();
   const [problem, setProblem] = useState<JoinProblem | null>(null);
-  const known: LinkState | null = problem ?? (data ? linkState(data) : error ? linkProblem(error) : null);
+  /** 等回應時去做了別的事，所以加入以後留在原地的那一本。 */
+  const [landed, setLanded] = useState<JoinedLedger | null>(null);
+  const known: LinkState | null = landed ? 'already' : problem ?? (data ? linkState(data) : error ? linkProblem(error) : null);
   // 寄給別的信箱時要寫出現在是用哪個信箱登入，身分讀到了才說得清楚。
   const state = known === 'wrong' && !user ? (unknownUser ? 'unread' : null) : known;
   const id = data?.mine ? data.id ?? '' : '', read = state !== null;
@@ -51,19 +53,19 @@ export function LinkInvite({ token, onRead, onLater, onDecline, onClose }: {
 
   if (!state) return <ReadingInvite />;
   const by = { token }, returnTo = `/settings/ledgers?invite=${token}`;
-  if (state === 'legacy') return <LegacyInvite by={by} onClose={onClose} onProblem={setProblem} />;
-  if (state !== 'offer') return <InviteNote key={state} first focus state={state} preview={data} returnTo={returnTo} onClose={onClose} onRetry={() => { reload(); if (unknownUser) retryUser(); }} />;
+  if (state === 'legacy') return <LegacyInvite by={by} onClose={onClose} onProblem={setProblem} onJoined={setLanded} />;
+  if (state !== 'offer') return <InviteNote key={state} first focus state={state} preview={data} joined={landed ?? undefined} returnTo={returnTo} onClose={onClose} onRetry={() => { reload(); if (unknownUser) retryUser(); }} />;
   const invite: ReceivedInvite = {
     id, ledgerName: data!.ledgerName ?? '', role: data!.role ?? 'viewer', inviterName: data!.inviterName ?? '', inviterEmail: data!.inviterEmail ?? '', expiresAt: data!.expiresAt,
   };
-  return <InviteOffer first focus invite={invite} by={by} onLater={() => onLater(invite)} onDecline={() => onDecline(invite, by)} onProblem={setProblem} />;
+  return <InviteOffer first focus invite={invite} by={by} onLater={() => onLater(invite)} onDecline={() => onDecline(invite, by)} onProblem={setProblem} onJoined={setLanded} />;
 }
 
 /** 伺服器還沒更新，問不到是誰、哪一本，也不能拒絕。照以前的說法，仍然可以加入。 */
-function LegacyInvite({ by, onClose, onProblem }: { by: InviteKey; onClose: () => void; onProblem: (problem: JoinProblem) => void }) {
+function LegacyInvite({ by, onClose, onProblem, onJoined }: { by: InviteKey; onClose: () => void; onProblem: (problem: JoinProblem) => void; onJoined: (ledger: JoinedLedger) => void }) {
   const { t } = useT();
   const tj = (key: string) => t(`ui.ledgers.join.${key}`);
-  const { join, joined, busy, error } = useJoin(onProblem);
+  const { join, joined, busy, error } = useJoin({ onProblem, onJoined });
   return (
     <InviteFrame
       icon={Mail} title={tj('title')} error={error} first focus data-invite="legacy" data-move="invite-note"

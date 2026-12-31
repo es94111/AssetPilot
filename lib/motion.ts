@@ -20,9 +20,36 @@ export function play(node: Element | null | undefined, frames: Keyframe[], optio
 export const FADE_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
 export const FADE_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }];
 
+/** 連按兩下的人，第二下大多在這段時間裡。 */
+const SECOND_TAP_MS = 500;
+
 /** 收起一張卡片：淡出播完才輪到畫面把它拿掉。不能動時馬上就好。 */
 export async function fadeOut(node: Element | null | undefined) {
+  if (node) holdPress(MOTION.exit + SECOND_TAP_MS);
   await play(node, FADE_OUT, { duration: MOTION.exit, fill: 'forwards', id: 'leave' })?.finished.catch(() => {});
+}
+
+/** 最後一次按在畫面的哪裡。 */
+let pressed = { x: NaN, y: NaN };
+if (typeof window !== 'undefined') window.addEventListener('pointerdown', ({ clientX: x, clientY: y }) => { pressed = { x, y }; }, { capture: true, passive: true });
+/** 同一根手指連按兩下，位置會差一點。 */
+const FINGER = 24;
+
+/**
+ * 卡片收起來以後，下面的內容會移上來。這段時間再按在同一個地方不算，連按兩下的第二下才不會打開剛好移上來的東西。
+ * 按了別的地方就表示不是連按，之後照常。用鍵盤不受影響。
+ */
+function holdPress(time: number) {
+  const first = pressed;
+  const release = () => { window.removeEventListener('click', swallow, true); window.clearTimeout(timer); };
+  const swallow = (event: MouseEvent) => {
+    if (!event.detail) return;
+    if (!(Math.hypot(event.clientX - first.x, event.clientY - first.y) <= FINGER)) { release(); return; }
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  const timer = window.setTimeout(release, time);
+  window.addEventListener('click', swallow, true);
 }
 
 /**

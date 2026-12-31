@@ -124,6 +124,35 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
+test('下一課從右邊進來，上一課從左邊進來；320 寬、字放大兩倍時上面的按鈕也不會超出去', async ({ authedPage: page }) => {
+  await page.goto('/more');
+  await page.getByRole('button', { name: '使用教學' }).click();
+  const dialog = page.getByRole('dialog', { name: '使用教學' });
+  await dialog.getByRole('button', { name: '帳戶與轉帳' }).click();
+  // 動畫一格一格停住，才看得到從哪一邊開始。
+  const from = (name: RegExp) => dialog.getByRole('button', { name }).evaluate(async (button: HTMLButtonElement) => {
+    button.click();
+    for (let i = 0; i < 20; i += 1) {
+      await new Promise(requestAnimationFrame);
+      const article = document.querySelector('[role="dialog"] article')!, motion = article.getAnimations()[0];
+      if (!motion) continue;
+      motion.pause();
+      motion.currentTime = 0;
+      const x = new DOMMatrix(getComputedStyle(article).transform).m41;
+      motion.finish();
+      return Math.sign(x);
+    }
+    return 0;
+  });
+  expect(await from(/下一課/)).toBe(1);
+  expect(await from(/上一課/)).toBe(-1);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const over = () => dialog.evaluate((box) => Math.max(...[...box.querySelectorAll('button, a')].map((el) => el.getBoundingClientRect().right)) - box.getBoundingClientRect().right);
+  await expect.poll(over).toBeLessThanOrEqual(0);
+});
+
 /** 頁面閒下來時會先把教學載好。拿掉這件事，才測得到「還沒載好就按」。 */
 const neverIdle = (page: Page) => page.addInitScript(() => { window.requestIdleCallback = () => 0; });
 const CODE = '**/_next/static/chunks/**';

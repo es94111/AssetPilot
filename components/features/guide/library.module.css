@@ -7,6 +7,7 @@
 }
 
 .library :is(button, a) {
+  flex-shrink: 1; /* 共用按鈕不縮，窄螢幕放大字時會超出去 */
   white-space: normal;
   overflow-wrap: anywhere;
 }

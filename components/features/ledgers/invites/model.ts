@@ -23,7 +23,17 @@ export interface Received {
   joined: readonly RecentJoin[];
 }
 export const NOTHING: Received = { invitations: [], unverified: 0, joined: [] };
-export const readReceived = (reply: Partial<Received> | null): Received => ({ invitations: reply?.invitations ?? [], unverified: reply?.unverified ?? 0, joined: reply?.joined ?? [] });
+
+/** 名稱是別人自己取的。換行和會改變文字方向的字元拿掉，才不會排成像網站說的話。和 App 的 _plain 相同。 */
+const plain = (text: string) => text.replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim();
+/** 把伺服器給的一份內容裡，別人取的名稱都整理過。 */
+export function plainNames<T extends object>(row: T): T {
+  const names = ['ledgerName', 'inviterName', 'inviterEmail', 'name', 'email'];
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, names.includes(key) && typeof value === 'string' ? plain(value) : value])) as T;
+}
+export const readReceived = (reply: Partial<Received> | null): Received => ({
+  invitations: (reply?.invitations ?? []).map(plainNames), unverified: reply?.unverified ?? 0, joined: (reply?.joined ?? []).map(plainNames),
+});
 
 /** 剛加入的那一本。role 是現在的權限，重複加入時可能和邀請上的不同。 */
 export interface JoinedLedger { ledgerId: string; ledgerName: string; role: string }

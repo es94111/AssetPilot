@@ -10,10 +10,10 @@ import { fadeOut } from '@/lib/motion';
 import { useWhen } from '../../settings/shared/when';
 import { useJoin } from './answer';
 import { InviteFrame } from './InviteFrame';
-import { INVITED_PATH, inviterOf, isSoon, type InviteKey, type JoinProblem, type ReceivedInvite } from './model';
+import { INVITED_PATH, inviterOf, isSoon, type InviteKey, type JoinedLedger, type JoinProblem, type ReceivedInvite } from './model';
 
 /** 一份還沒回覆的邀請：是誰、哪一本、加入後能做什麼。首頁、帳本頁、從連結打開都是這一張。 */
-export function InviteOffer({ invite, by, more = 0, onStart, onLater, onDecline, onProblem, ...frame }: {
+export function InviteOffer({ invite, by, more = 0, onStart, onLater, onDecline, onProblem, onJoined, ...frame }: {
   invite: ReceivedInvite;
   /** 用識別碼還是信裡的權杖回覆。 */
   by: InviteKey;
@@ -24,13 +24,14 @@ export function InviteOffer({ invite, by, more = 0, onStart, onLater, onDecline,
   onLater?: () => void;
   onDecline: () => void;
   onProblem: (problem: JoinProblem) => void;
+  onJoined: (ledger: JoinedLedger) => void;
   focus?: boolean; late?: boolean; first?: boolean;
 }) {
   const { t } = useT();
   const tj = (key: string, vars?: Record<string, string | number>) => t(`ui.ledgers.join.${key}`, vars);
   const { until } = useWhen();
   const toast = useToast();
-  const { join, joined, busy, error } = useJoin(onProblem);
+  const { join, joined, busy, error } = useJoin({ onProblem, onJoined });
   const [leaving, setLeaving] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const wait = busy || leaving;
@@ -46,7 +47,7 @@ export function InviteOffer({ invite, by, more = 0, onStart, onLater, onDecline,
       data-invite="offer" data-invite-id={invite.id} data-move={`invite:${invite.id}`} inert={leaving} {...frame}
       actions={(
         <>
-          <Button type="button" variant="secondary" loading={busy && !joined} done={joined} disabled={leaving} onClick={() => { onStart?.(); void join(by); }}>{tj('accept')}</Button>
+          <Button type="button" variant="secondary" loading={busy && !joined} done={joined} disabled={leaving} onClick={() => { onStart?.(); void join(by, invite.id); }}>{tj('accept')}</Button>
           {onLater && <Button type="button" variant="outline" disabled={wait} onClick={later}>{tj('later')}</Button>}
           <Button type="button" variant="ghost" disabled={wait} aria-label={tj('declineName', { ledger: invite.ledgerName })} onClick={onDecline}>{tj('decline')}</Button>
           {/* 手機放不下時自成一列，不要孤零零掉在角落。 */}

@@ -1,24 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useToast } from '@/components/ui/Toast';
 import { ApiResponseError } from '@/lib/clientApi';
 import { send, useAct } from '../../settings/shared/act';
 import { ConfirmDialog, type Confirmation } from '../../settings/shared/Confirm';
 import { useActiveLedger } from '../LedgerSwitcher';
+import { useInvites } from './InvitesProvider';
 import { rememberJoined } from './memory';
 import { joinProblem, type InviteKey, type JoinedLedger, type JoinProblem, type ReceivedInvite } from './model';
 
-/** 加入帳本：換到那一本、打開它的首頁。不能加入時由 onProblem 說明；沒收到回應時留在原地，再按一次不會重複加入。 */
-export function useJoin(onProblem: (problem: JoinProblem) => void) {
+/** 等回應的時候打開了記一筆、明細或別的視窗。 */
+const isElsewhere = () => document.querySelector('[role="dialog"]') !== null;
+
+/**
+ * 加入帳本：換到那一本、打開它的首頁。不能加入時由 onProblem 說明；沒收到回應時留在原地，再按一次不會重複加入。
+ *
+ * 網路慢時，使用者可能先去記一筆或換到別頁。這時不把人帶走，也不換帳本：正在填的帳會跟著換到別人看得到的那一本。
+ * 改成告訴他加入了，想看再自己打開。
+ */
+export function useJoin({ onProblem, onJoined }: {
+  onProblem: (problem: JoinProblem) => void;
+  /** 加入了，但留在原地。 */
+  onJoined: (ledger: JoinedLedger) => void;
+}) {
   const { t } = useT();
   const toast = useToast();
+  const { drop } = useInvites();
+  const here = useRef(true);
+  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const { openLedger, retry } = useActiveLedger();
   const { busy, error, run } = useAct();
   // 換頁還要一下子，這段時間按鈕顯示打勾，也不能再按別的。
   const [joined, setJoined] = useState(false);
-  const join = async (key: InviteKey) => {
+  /** id 是清單裡的哪一份。 */
+  const join = async (key: InviteKey, id = '') => {
     const result: { ledger?: JoinedLedger; problem?: JoinProblem | null } = {};
     const answered = await run(async () => {
       try {
@@ -29,14 +46,19 @@ export function useJoin(onProblem: (problem: JoinProblem) => void) {
       }
     }, t('ui.ledgers.join.unsure'));
     if (!answered) return;
-    if (!result.ledger) { onProblem(result.problem ?? 'gone'); return; }
-    setJoined(true);
-    rememberJoined(result.ledger);
-    if (openLedger(result.ledger.ledgerId)) return;
-    // 瀏覽器不給存，換不過去。已經加入了，帳本清單裡找得到。
-    toast(t('ui.ledgers.welcome.title', { ledger: result.ledger.ledgerName }), 'success');
+    const { ledger } = result;
+    if (!ledger) { onProblem(result.problem ?? 'gone'); return; }
+    const open = () => { rememberJoined(ledger); return openLedger(ledger.ledgerId); };
+    const stay = !here.current || isElsewhere();
+    if (!stay) {
+      setJoined(true);
+      if (open()) return;
+    }
+    // 留在原地，或瀏覽器不給存所以換不過去。已經加入了，帳本清單裡找得到。
+    toast(t('ui.ledgers.welcome.title', { ledger: ledger.ledgerName }), 'success', stay ? { action: { label: t('ui.ledgers.join.open'), onClick: () => void open() } } : undefined);
     retry();
-    onProblem('already');
+    drop(id);
+    onJoined(ledger);
   };
   return { join, joined, busy: busy || joined, error };
 }

@@ -89,6 +89,7 @@ test('清單可以先收起來，按復原會回來；收好以後重新整理�
   await expect(page.getByText('沒有收好，下次打開還會看到。')).toBeVisible();
   await expect(card(page)).toBeVisible();
   await page.unroute('**/api/user/settings/start');
+  await page.waitForTimeout(700); // 緊接著按同一個地方會當成連按兩下
   await hide.click();
   await expect(card(page)).toHaveCount(0);
   await page.getByRole('button', { name: '復原' }).click();

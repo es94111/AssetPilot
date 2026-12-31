@@ -31,6 +31,8 @@ export function useTransactionForm({ mode, initial }: FormOptions) {
   const { t } = useT();
   const { user } = useCurrentUser();
   const { activeId, timezone } = useActiveLedger();
+  /** 打開表單時是哪一本帳。沒記完的內容屬於那一本：換帳本時頁面會重新載入，那一刻 activeId 已經是別本了。 */
+  const [openedIn] = useState(activeId);
   const edit = mode === 'edit';
   const today = todayInUserTz(timezone);
   const [values, setRawValues] = useState(() => initialValues(mode, initial, today));
@@ -195,10 +197,10 @@ export function useTransactionForm({ mode, initial }: FormOptions) {
 
   const keepDraft = (attempt: FormDraft['attempt']) => {
     // 登出之後不能再寫回去。
-    if (edit || !hasContent || !activeId || !user || boundUserId() !== user.id) return;
+    if (edit || !hasContent || !openedIn || !user || boundUserId() !== user.id) return;
     const savedAt = Date.now();
     draftPhotos = receipt.files.length ? { savedAt, files: receipt.files } : null;
-    writeTransactionDraft(user.id, { ledgerId: activeId, savedAt, values, attempt } as FormDraft);
+    writeTransactionDraft(user.id, { ledgerId: openedIn, savedAt, values, attempt } as FormDraft);
   };
   const forgetDraft = () => {
     setDraft(null);

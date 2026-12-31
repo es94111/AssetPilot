@@ -235,6 +235,11 @@
   }
   @media (min-width: 37.5rem) {
     .ui-toasts { inset-inline: auto 1.5rem; align-items: flex-end; }
+    /* 右邊有面板時讓到旁邊，不能蓋住面板下面的「存好」。左邊放不下就改到上面。 */
+    body:has(.ui-sheet[data-open]) .ui-toasts { inset-block: 1rem auto; inset-inline: 1.5rem auto; align-items: flex-start; }
+  }
+  @media (min-width: 52.5rem) {
+    body:has(.ui-sheet[data-open]) .ui-toasts { inset-block: auto calc(var(--shell-bottom, env(safe-area-inset-bottom, 0px)) + 1rem); inset-inline: auto calc(var(--l-panel) + 1.5rem); align-items: flex-end; }
   }
   .ui-toast { pointer-events: auto; }
 

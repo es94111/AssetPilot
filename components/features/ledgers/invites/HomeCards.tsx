@@ -29,17 +29,20 @@ export function HomeCards({ welcome, invite, joins, late, onCloseJoins }: {
   const { ask, dialog } = useDecline();
   // 按了加入才發現不能用。說明要留在原地，不能讓卡片自己不見。
   const [problem, setProblem] = useState<{ id: string; state: JoinProblem } | null>(null);
+  /** 等回應時去做了別的事，所以加入以後留在原地的那一本。 */
+  const [landed, setLanded] = useState<JoinedLedger | null>(null);
   const putAway = (shown?: ReceivedInvite) => { later(shown); focusIfLost(HOME_TODO); };
   return (
     <>
       {welcome && <Welcome ledger={welcome} />}
-      {invite === 'unverified' && <UnverifiedInvite first late={late} onLater={() => putAway()} />}
-      {invite && invite !== 'unverified' && (problem?.id === invite.id
+      {invite === 'unverified' && !landed && <UnverifiedInvite first late={late} onLater={() => putAway()} />}
+      {landed && <InviteNote first focus state="already" joined={landed} returnTo={INVITED_PATH} onClose={() => { setLanded(null); focusIfLost(HOME_TODO); }} />}
+      {invite && invite !== 'unverified' && !landed && (problem?.id === invite.id
         ? <InviteNote key={`${invite.id}-note`} first focus state={problem.state} returnTo={INVITED_PATH} onClose={() => { setProblem(null); drop(invite.id); focusIfLost(FIRST_INVITE); }} />
         : (
           <InviteOffer
             key={invite.id} first late={late} invite={invite} by={{ invitationId: invite.id }} more={list.length - 1}
-            onStart={() => hold(invite)} onLater={() => putAway(invite)} onProblem={(state) => setProblem({ id: invite.id, state })}
+            onStart={() => hold(invite)} onLater={() => putAway(invite)} onProblem={(state) => setProblem({ id: invite.id, state })} onJoined={setLanded}
             onDecline={() => ask(invite, { invitationId: invite.id }, () => drop(invite.id), FIRST_INVITE)}
           />
         ))}

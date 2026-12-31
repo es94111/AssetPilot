@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../generated/design_tokens.dart';
@@ -24,9 +27,88 @@ class ApMotionScope extends StatelessWidget {
         .reduceMotion;
     return MediaQuery(
       data: reduce ? media.copyWith(disableAnimations: true) : media,
-      child: child,
+      child: _TapGuard(child: child),
     );
   }
+}
+
+/// 卡片收起來以後，下面的內容會移上來。這段時間再點同一個地方不算，連按兩下的第二下才
+/// 不會打開剛好移上來的東西。滑動照常；點了別的地方就表示不是連按，之後也照常。
+/// 和網頁的 `holdPress` 相同。
+void apHoldTap(BuildContext context) =>
+    context.findAncestorStateOfType<_TapGuardState>()?.hold();
+
+class _TapGuard extends StatefulWidget {
+  const _TapGuard({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_TapGuard> createState() => _TapGuardState();
+}
+
+class _TapGuardState extends State<_TapGuard> {
+  /// 這麼久以前按的，和收起來的卡片無關，那是它自己不見的。
+  static const _recent = Duration(seconds: 1);
+
+  /// 收起來的動作，加上連按兩下的人第二下大多在的時間。
+  static final _wait = ApTime.exit + const Duration(milliseconds: 500);
+
+  /// 同一根手指連按兩下，位置會差一點。
+  static const _finger = 24.0;
+
+  final _second = _SecondTap();
+
+  /// 剛剛按在哪裡。[_holding] 時再點這裡不算。
+  Offset? _pressed;
+  bool _holding = false;
+  Timer? _timer;
+
+  void _remember(Offset? at, bool holding, [Duration? time]) {
+    _pressed = at;
+    _holding = holding;
+    _timer?.cancel();
+    _timer = time == null ? null : Timer(time, () => _remember(null, false));
+  }
+
+  void hold() {
+    if (_pressed case final at?) _remember(at, true, _wait);
+  }
+
+  void _onDown(PointerDownEvent event) {
+    if (_pressed case final at?
+        when _holding && (event.position - at).distance <= _finger) {
+      _second.addPointer(event);
+    } else {
+      _remember(event.position, false, _recent);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _second.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Listener(onPointerDown: _onDown, child: widget.child);
+}
+
+/// 收下「點一下」：手指放開時算它的，下面的按鈕就收不到。移動了是滑動，讓給別人。
+class _SecondTap extends OneSequenceGestureRecognizer {
+  @override
+  void handleEvent(PointerEvent event) {
+    if (event is PointerUpEvent) resolve(GestureDisposition.accepted);
+    stopTrackingIfPointerNoLongerDown(event);
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {}
+
+  @override
+  String get debugDescription => 'second tap';
 }
 
 /// [time]，使用者減少動態效果時是零。

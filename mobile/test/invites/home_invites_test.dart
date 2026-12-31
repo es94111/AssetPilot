@@ -210,17 +210,36 @@ void main() {
     expect(icon.color, tester.element(find.byIcon(ApIcons.mail)).ap.text2);
   });
 
+  testWidgets('A4 到期時間：今天、明天直接寫，跨年不寫年份', (tester) async {
+    for (final (left, words) in const [
+      (Duration(hours: 3), '今天 17:32 之後就不能用'),
+      (Duration(hours: 20), '明天 10:32 之後就不能用'),
+      (Duration(days: 6, hours: 18, minutes: 28), '12 月 31 日 09:00 到期'),
+    ]) {
+      server.invites = [inviteRow(left: left)];
+      invites.clear();
+      await open(tester);
+      expect(inCard(words), findsOneWidget);
+    }
+    now = DateTime.utc(2026, 12, 30, 6, 32);
+    server.invites = [inviteRow()];
+    invites.clear();
+    await open(tester);
+    expect(inCard('1 月 5 日 14:32 到期'), findsOneWidget);
+    expect(inCard('2027'), findsNothing);
+  });
+
   testWidgets('A4 剩不到一天：畫面開著也會自己再展開一次', (tester) async {
     server.invites = [inviteRow(left: const Duration(days: 1, minutes: 5))];
     await open(tester);
-    expect(inCard('12 月 25 日 14:37 到期'), findsOneWidget);
+    expect(inCard('明天 14:37 到期'), findsOneWidget);
     await tap(tester, '晚點再說');
     await quiet(tester);
     expect(card, findsNothing);
     now = now.add(const Duration(minutes: 5));
     await tester.pump(const Duration(minutes: 5));
     await tester.pumpAndSettle();
-    expect(inCard('快到期了，12 月 25 日 14:37 之後就不能用。'), findsOneWidget);
+    expect(inCard('快到期了，明天 14:37 之後就不能用。'), findsOneWidget);
     await tap(tester, '晚點再說');
     await quiet(tester);
     now = now.add(const Duration(days: 1));
@@ -523,8 +542,12 @@ void main() {
       expect(before, lessThan(during));
       expect(during, lessThan(after));
 
+      // 剛開始收的那一瞬間，按鈕還在原本的位置，最容易按到。
+      final join = tester.getCenter(find.text('加入帳本'));
       invites.later(invites.expanded);
       await tester.pump();
+      expect(tester.getCenter(find.text('加入帳本')), join);
+      await tester.tapAt(join);
       await tester.pump(const Duration(milliseconds: 40));
       expect(card, findsOneWidget, reason: '還在淡掉');
       await tester.tap(find.text('加入帳本'), warnIfMissed: false);

@@ -64,7 +64,9 @@ class PendingInvitations extends StatelessWidget {
     final email = {'email': item.email};
     final about = {
       'role': ledgerRoleName(item.role),
-      'when': whenWords(item.expiresAt),
+      'when': item.pending
+          ? untilWords(item.expiresAt)
+          : whenWords(item.expiresAt),
     };
     Widget button(String label, String spoken, VoidCallback onTap) => Semantics(
       label: spoken,

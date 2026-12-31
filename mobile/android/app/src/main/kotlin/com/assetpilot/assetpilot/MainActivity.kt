@@ -43,8 +43,8 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
-        // 系統收掉 App 後，從圖示再打開時會拿到上次的 intent。那則通知已經看過，換成一般的打開。
-        // 這時才點的新通知走 onNewIntent，不受影響。
+        // 系統收掉 App 後，從圖示再打開時會拿到上次的 intent。那則通知或邀請已經看過，換成一般的打開。
+        // 這時才點的新連結走 onNewIntent，不受影響。
         if (PushNotifications.alreadyOpened(intent?.dataString, restored = savedInstanceState != null)) {
             intent = Intent(Intent.ACTION_MAIN).setClass(this, MainActivity::class.java)
         }

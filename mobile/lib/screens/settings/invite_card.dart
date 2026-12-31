@@ -297,7 +297,7 @@ class _InviteCardState extends State<InviteCard> {
         ),
         Text(
           trKey(soon ? 'uiLedgersJoinSoon' : 'uiLedgersJoinUntil', {
-            'when': whenWords(invite.expiresAt),
+            'when': untilWords(invite.expiresAt),
           }),
           style: ApType.sub.copyWith(
             color: soon ? p.text : null,

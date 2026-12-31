@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../generated/design_tokens.dart';
+import 'motion.dart';
 
 /// 會增減的幾張卡片：多了一張就把下面推開，少了一張就淡掉再合起來。
 ///
@@ -41,6 +42,12 @@ class _ApCardStackState extends State<ApCardStack> {
     _play = true;
     final still = MediaQuery.disableAnimationsOf(context);
     final staying = {for (final card in widget.cards) card.key};
+    // 有卡片要收起來，下面的內容會移上來。
+    if (_shown.any(
+      (item) => !item.leaving && !staying.contains(item.card.key),
+    )) {
+      apHoldTap(context);
+    }
     final coming = [...widget.cards];
     final next = <_Shown>[];
     // 走掉的留在原本的位置收起來，其他的照新的順序。

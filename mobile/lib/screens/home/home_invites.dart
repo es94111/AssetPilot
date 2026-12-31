@@ -7,7 +7,7 @@ import '../../ledger_invites.dart';
 import '../../ui/ui.dart';
 import '../settings/invite_card.dart';
 import '../settings/invite_note.dart';
-import '../settings/settings_words.dart' show whenWords;
+import '../settings/settings_words.dart' show untilWords;
 import 'home_actions.dart';
 
 /// 天空下面的第一張卡：剛加入帳本的說明，或別人寄給我的邀請。有人加入我的帳本時，
@@ -199,7 +199,7 @@ List<({String title, String hint})> inviteLines(LedgerInvites invites) => [
           'ledger': only.ledgerName,
         }),
         hint: trKey('uiShellTodoInviteHint', {
-          'when': whenWords(only.expiresAt),
+          'when': untilWords(only.expiresAt),
         }),
       ),
     ],

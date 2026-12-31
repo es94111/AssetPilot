@@ -19,6 +19,8 @@ regexes = [
   # 推播加密測試用的固定範例，以及 JWT 的固定開頭（{"alg":"HS256","typ":"JWT"}）。
   '''^tBHItJI5svbpez7KI4CCXg$''',
   '''^eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9$''',
+  # 信件版面測試的假邀請權杖，網址是 asset.example.com。
+  '''^3f1c9a5e7b2d4f6081a3c5e7092b4d6f8e1a3c5b7d9f0e2c4a6b8d0f1e3c5a7b$''',
   # 憑證上傳測試用的假私鑰，內容只是 "secret" 這個字。
   '''c2VjcmV0\\n-----END''',
 ]

@@ -26,9 +26,11 @@ async function recordOffline(page: Page, userId: string) {
   await expect.poll(() => queueKeys(page)).toEqual([`assetpilot.offlineQueue.${userId}`]);
 }
 
-async function signOut(page: Page) {
+/** unsent 是還有幾筆沒送出去，登出前會先問一次。 */
+async function signOut(page: Page, unsent = 0) {
   await page.goto('/settings/account');
   await page.getByRole('region', { name: '登出與刪除' }).getByRole('button', { name: '登出', exact: true }).click();
+  if (unsent) await page.getByRole('dialog', { name: `還有 ${unsent} 筆帳沒有送出去` }).getByRole('button', { name: '登出', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
 }
 
@@ -37,7 +39,7 @@ test('offline records from the previous user never reach the next account', asyn
   const next = await createE2ETestUser();
   try {
     await recordOffline(page, testUser.id);
-    await signOut(page);
+    await signOut(page, 1);
     await page.unroute('**/api/transactions');
     expect(await queueKeys(page)).toEqual([`assetpilot.offlineQueue.${testUser.id}`]);
 
@@ -50,7 +52,10 @@ test('offline records from the previous user never reach the next account', asyn
     const held = new Promise<void>(resolve => { release = resolve; });
     await page.route('**/api/users/me', async route => { await held; await route.continue(); });
     await page.context().addCookies([{ name: 'authToken', value: next.token, url: baseURL }]);
+    // 上一位選的帳本不在這一位的清單裡，頁面會自己重新載入一次。
+    const reloaded = new Promise<void>((resolve) => { let loads = 0; page.on('load', () => { if (++loads === 2) resolve(); }); });
     await page.goto('/finance/transactions');
+    await reloaded;
     await expect(page.getByRole('combobox', { name: '目前帳本', exact: true })).toHaveValue(`personal:${next.id}`);
     // 還不知道是誰的時候，恢復連線也不能送出。
     await page.evaluate(() => window.dispatchEvent(new Event('online')));

@@ -6,9 +6,9 @@ import { useSky } from '@/components/charts/hooks';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { MOTION } from '@/lib/generated/design';
-import { compile, type Scene, type Timeline, type Track } from '@/lib/guide/stage';
+import { compile, compileCard, type Scene, type Timeline, type Track } from '@/lib/guide/stage';
 import { canMove } from '@/lib/motion';
-import { cuesOf, GuideStage } from './GuideStage';
+import { cuesOf, GuideStage, type StageValues } from './GuideStage';
 import styles from './player.module.css';
 
 const REDUCE = '(prefers-reduced-motion: reduce)';
@@ -133,4 +133,20 @@ function Playing({ timeline, steps, auto, sky }: { timeline: Timeline; steps: re
       </ol>
     </div></div>
   );
+}
+
+/**
+ * 首頁引導卡的小圖：出現時播一次就停在最後，不到五秒，所以不需要暫停鍵。
+ * done 是做這件事以前已經完成幾件。values 填使用者自己的金額與名稱，不可以放示範值。still 是不播，直接停在最後。
+ */
+export function GuideCardArt({ scene, done = 0, values, still = false, sky: fixed }: { scene: Scene; done?: number; values?: StageValues; still?: boolean; sky?: string }) {
+  const svg = useRef<SVGSVGElement>(null), timeline = useMemo(() => compileCard(scene, done), [scene, done]), reduced = useReducedMotion();
+  const clockSky = useSky(useSyncExternalStore(watchClock, hourNow, () => 12));
+  useLayoutEffect(() => {
+    if (reduced || still || !svg.current) return;
+    const all = animate(svg.current, timeline);
+    for (const animation of all) animation.play();
+    return () => { for (const animation of all) animation.cancel(); };
+  }, [timeline, reduced, still]);
+  return <GuideStage ref={svg} timeline={timeline} at={reduced || still ? timeline.total : 0} values={values} sky={fixed ?? clockSky} />;
 }

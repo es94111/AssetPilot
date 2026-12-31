@@ -683,10 +683,29 @@ components:
     HomeModule:
       type: string
       enum: [recent, spending, netWorth, upcoming, heatmap, invest, goals]
+    HomeStart:
+      type: [object, "null"]
+      description: 首頁最上面的引導卡，一次最多一張。沒有要說的、過去的月份、只能看的人都是 null
+      required: [card]
+      properties:
+        card:
+          type: string
+          enum: [start, list, done, back]
+          description: start 是個人帳本還沒記過帳；list 是帳號不到 30 天的起步清單；done 是清單都做完了；back 是 30 天以上沒有記帳
+        name: { type: string, description: 收起來時送給 PUT /api/user/settings/start。start 不能收起來，沒有這一項 }
+        lastDate: { type: string, format: date, description: back 才有，最後一筆在哪一天 }
+        steps:
+          type: object
+          description: list 與 done 才有，三件事做了沒有
+          required: [budget, balance, recurring]
+          properties:
+            budget: { type: boolean, description: 這個月有總預算 }
+            balance: { type: boolean, description: 有帳戶填過餘額，或加過別的帳戶 }
+            recurring: { type: boolean, description: 有固定收支 }
     Home:
       type: object
       required: [today, hour, yearMonth, current, started, daysInMonth, daysLeft, income, expense, net, expenseAfterToday, budget, previous,
-                 daily, previousDaily, categories, incomeCategories, recent, upcoming, netWorth, todo, layout]
+                 daily, previousDaily, categories, incomeCategories, recent, upcoming, netWorth, todo, start, layout]
       properties:
         today: { type: string, format: date, description: 帳本時區的今天 }
         hour: { type: number, description: 帳本時區現在幾點，14.5 是下午 2 點半 }
@@ -794,6 +813,7 @@ components:
               properties:
                 date: { type: string, format: date }
                 balance: { type: number }
+        start: { $ref: '#/components/schemas/HomeStart' }
         layout: { $ref: '#/components/schemas/HomeLayout' }
     DashboardRecent:
       type: object
@@ -15578,6 +15598,45 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HomeLayout' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/user/settings/start:
+    put:
+      operationId: updateUserSettingsStart
+      tags:
+      - Account
+      summary: 收起首頁的一張引導卡，或把它放回來
+      description: 跟著登入的人，換裝置也不會再出現。只記得最近收起來的 50 張。
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, putAway]
+              properties:
+                name: { type: string, description: /api/home 的 start.name }
+                putAway: { type: boolean }
+            example:
+              name: list
+              putAway: true
+      responses:
+        '200':
+          description: 目前收起來的引導卡
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [putAway]
+                properties:
+                  putAway: { type: array, items: { type: string } }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':

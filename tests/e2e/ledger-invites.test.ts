@@ -62,7 +62,7 @@ test.describe('不點信也會提醒', () => {
     await expect(bell(page)).toHaveAccessibleName('待處理');
     expect(await roles(family.id)).toEqual({ [hua.id]: 'owner', [testUser.id]: 'editor' });
     // 帳本還是空的，下面照舊是第一筆的說明。
-    await expect(page.getByRole('main').getByText('先記一筆今天花的錢')).toBeVisible();
+    await expect(page.getByRole('main').getByText('還沒有人記帳')).toBeVisible();
 
     // 重新整理還在；離開首頁再回來就不再說明。
     await page.reload();

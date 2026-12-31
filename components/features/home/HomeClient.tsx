@@ -32,6 +32,8 @@ import { Balance, NetWorth } from './NetWorth';
 import { clock, Stale, Todo } from './Notices';
 import { Recent } from './Recent';
 import { Spending } from './Spending';
+import { StartCard } from './start/StartCard';
+import { usePutAway } from './start/usePutAway';
 import { Upcoming } from './Upcoming';
 import { useHomeData } from './useHomeData';
 import { useHomeLayout } from './useHomeLayout';
@@ -128,6 +130,7 @@ export default function HomeClient() {
   const [arrived, setArrived] = useState(false);
   useEffect(() => { if (base) setArrived(true); }, [base]);
   const news = useHomeNews(arrived);
+  const { away, putAway } = usePutAway();
   const [editing, setEditing] = useState(false);
   const foot = useRef<HTMLElement>(null);
   const wasEditing = useRef(false);
@@ -151,6 +154,7 @@ export default function HomeClient() {
   }
 
   const fresh = seen !== null && isNew(seen);
+  const start = !editing && seen?.start && !away.has(seen.start.name ?? '') ? seen.start : null;
   const range = viewing ? monthRange(viewing) : null;
   const render = (id: HomeModule) => {
     const parts: Record<HomeModule, () => ReactNode> = {
@@ -171,11 +175,11 @@ export default function HomeClient() {
 
   return (
     <Frame hour={hour} month={{ ...header, elsewhereOnPhone: true }}>
-      <ListMotion version={news.version} scope="home" className="contents"><div className={styles.grid} data-columns={right.length ? 2 : 1} data-home={home.data ? 'ready' : 'loading'} data-stale={stale || undefined}>
+      <ListMotion version={`${news.version}${start?.card ?? ''}`} scope="home" className="contents"><div className={styles.grid} data-columns={right.length ? 2 : 1} data-home={home.data ? 'ready' : 'loading'} data-stale={stale || undefined}>
         <div className={styles.hero} data-home-hero="">
           <ModuleBoundary onRetry={retry}>
             <SkyHero
-              data={seen} stale={stale} hidden={hidden} readOnly={readOnly} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
+              data={seen} stale={stale} hidden={hidden} readOnly={readOnly} bare={fresh && !seen.budget} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
               incomeHref={range ? transactionsHref(range, 'income') : undefined} expenseHref={range ? transactionsHref(range, 'expense') : undefined}
             />
           </ModuleBoundary>
@@ -183,10 +187,11 @@ export default function HomeClient() {
         <div className={styles.notices}>
           {news.cards}
           {!!home.error && <Stale error={home.error} at={home.at} timezone={timezone} onRetry={retry} />}
+          {start && <ModuleBoundary onRetry={retry}><StartCard key={activeId} home={seen!} start={start} onPutAway={() => putAway(start.name!, start.card === 'done')} /></ModuleBoundary>}
           {!fresh && (!wide || !base) && <div className={styles.phoneOnly} data-move="home:balance"><Balance home={seen} showWorth={shown.includes('netWorth') && !(editing && layout.hidden.includes('netWorth'))} /></div>}
           {base && <Todo home={base} expanded={news.expanded} />}
           {editing && <EditBar layout={layout} onChange={save} onDone={() => setEditing(false)} />}
-          {fresh && <Welcome offerGuide={!home.recalled && !home.error} data-move="home:welcome" key={userId} />}
+          {fresh && !start && <Welcome data-move="home:welcome" />}
         </div>
         {left.length > 0 && (
           <div className={`${styles.stack} ${styles.left}`} data-move="home:left">

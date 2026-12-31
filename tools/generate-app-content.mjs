@@ -15,7 +15,7 @@ import { COMMON_ZONES, zoneName } from '../components/features/settings/shared/z
 import { getTranslator } from '../lib/i18n/getDictionary.ts';
 import { localeTag } from '../lib/i18n/localeTag.ts';
 import { getLegalContent } from '../lib/i18n/publicLegalContent.ts';
-import { compile } from '../lib/guide/stage.ts';
+import { compile, compileCard } from '../lib/guide/stage.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const HEAD = '// 由 tools/generate-app-content.mjs 產生，不要手改。';
@@ -95,8 +95,13 @@ const guideLessons = <GuideLessonData>${list(lessons, '', (lesson, at) => `(
 `;
 // 教學的動畫：劇本只排一次，網頁直接用同一份 stage.ts，App 拿排好的結果。
 const read = (name) => JSON.parse(fs.readFileSync(path.join(root, 'shared/guide', name), 'utf8'));
-const scenes = read('scenes.json'), films = new Map();
+const scenes = read('scenes.json'), cards = read('cards.json'), films = new Map();
 for (const lesson of lessons) if (scenes[lesson.id]) films.set(lesson.id, compile(scenes[lesson.id], lesson.steps));
+for (const [name, scene] of Object.entries(cards)) {
+  // 起步清單可以不照順序做，所以每件事都排好「已經完成幾件」的版本。
+  const counts = scene.flight !== 'list' || scene.stay || name === 'recorded' ? [0] : name === 'done' ? [3] : [1, 2, 3];
+  for (const done of counts) films.set(`card-${name}${counts.length > 1 ? `-${done}` : ''}`, compileCard(scene, done));
+}
 const filmFolder = path.join(root, 'mobile/assets/guide');
 const wantedFilms = new Map([...films].map(([name, film]) => [`${name}.json`, JSON.stringify(film) + '\n']));
 if (process.argv.includes('--check')) {

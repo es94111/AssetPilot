@@ -379,3 +379,65 @@ class _MeterPainter extends CustomPainter {
   bool shouldRepaint(_MeterPainter old) =>
       old.share != share || old.fill != fill || old.track != track;
 }
+
+/// 首頁引導卡的小圖：出現時播一次就停在最後，不到五秒，所以不需要暫停鍵。
+///
+/// [name] 是 `assets/guide/card-*.json` 的名稱，例如 `budget-1`（做這件事以前已經完成一件）。
+class GuideCardArt extends StatefulWidget {
+  const GuideCardArt({
+    super.key,
+    required this.timeline,
+    this.values = const {},
+    this.hour,
+  });
+
+  final GuideTimeline timeline;
+
+  /// 使用者自己的金額與名稱，不可以放示範值。
+  final Map<String, String> values;
+  final double? hour;
+
+  @override
+  State<GuideCardArt> createState() => _GuideCardArtState();
+}
+
+class _GuideCardArtState extends State<GuideCardArt>
+    with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: Duration(milliseconds: widget.timeline.total.round()),
+  );
+  late final _time = _clock.drive(Tween(begin: 0.0, end: widget.timeline.total));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _clock.value = 1;
+    } else if (!_clock.isAnimating && !_clock.isCompleted) {
+      _clock.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(GuideCardArt old) {
+    super.didUpdateWidget(old);
+    if (old.timeline == widget.timeline) return;
+    _clock.duration = Duration(milliseconds: widget.timeline.total.round());
+    MediaQuery.disableAnimationsOf(context) ? _clock.value = 1 : _clock.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GuideStage(
+    timeline: widget.timeline,
+    time: _time,
+    values: widget.values,
+    hour: widget.hour,
+  );
+}

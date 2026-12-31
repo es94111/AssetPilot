@@ -7,15 +7,15 @@
  */
 import { blockOf, type Block, type Spot } from './blocks';
 import { box, Cue, group, icon, measure, seen, text, W, X, type Draft } from './draft';
-import { LEG, lessonFlight } from './flight';
+import { cardFlight, LEG, lessonFlight, TAKEOFF } from './flight';
 import type { Part, Scene, Timeline } from './types';
 
 export type { Flight, Item, Part, Scene, Stop, Timeline, Track } from './types';
 
 /** 舞台的格子。兩個平台都畫在 320 寬的格子裡，再整張等比例放大，所以不必各自處理窄螢幕。 */
-export const STAGE = { width: 320, height: 240 } as const;
+export const STAGE = { width: 320, /** 課程 */ lesson: 240, /** 首頁的引導卡，只放得下一個積木 */ card: 124 } as const;
 /** 白紙的位置，以及裡面放積木的上下界 */
-const PAPER = { y: 56, h: 172, top: 86, bottom: 222 } as const;
+const PAPER = { lesson: { y: 56, h: 172, top: 86, bottom: 222 }, card: { y: 54, h: 60, top: 62, bottom: 106 } } as const;
 
 /** 換畫面、手指移動、按下、按完停一下、每一步最後停多久（毫秒） */
 const ENTER = 260, TRAVEL = 340, PRESS = 100, SETTLE = 260, HOLD = 700;
@@ -25,16 +25,21 @@ const ENTER = 260, TRAVEL = 340, PRESS = 100, SETTLE = 260, HOLD = 700;
  */
 export const readingTime = (step: string) => 900 + Math.round((measure(step, 1) * 1000) / 6);
 
+/** 課程。stepTexts 是 lessons.json 的步驟，用來決定每一步要停多久。 */
+export const compile = (scene: Scene, stepTexts: readonly string[]) => arrange(scene, stepTexts, 'lesson', 0);
+/** 首頁的引導卡：只有一步，五秒內播完就停。done 是起步清單已經完成幾件。 */
+export const compileCard = (scene: Scene, done = 0) => arrange(scene, [''], 'card', done);
+
 /** 一個畫面：積木由上往下排，間隔平均分開，內容少時放在正中間。 */
-function layOut({ title, items }: Scene['views'][number]) {
-  if (!title) throw new Error('每個畫面都要有標題');
-  const { y: paperY, h: paperH, top, bottom } = PAPER, room = bottom - top;
+function layOut({ title, items }: Scene['views'][number], size: 'lesson' | 'card') {
+  if ((size === 'lesson') !== Boolean(title)) throw new Error(size === 'lesson' ? '課程的每個畫面都要有標題' : '引導卡放不下標題');
+  const { y: paperY, h: paperH, top, bottom } = PAPER[size], room = bottom - top;
   const heights = items.map((item) => (item.over ? 0 : blockOf(item)(item, 0).h)), slots = items.filter((item) => !item.over).length;
   const sum = heights.reduce((a, b) => a + b, 0), gap = Math.min(9, (room - sum) / Math.max(1, slots - 1));
   if (gap < 4 || sum > room) throw new Error(`「${title}」太高：${sum} ＋ 間隔，只有 ${room}`);
   let y = top + (room - sum - gap * (slots - 1)) / 2, last = y;
   const named: Record<string, Block> = {};
-  const parts: Draft[] = [text(X, 73, title, 12, 700, 'text2'), text(X + W, 73, '示範', 12, 400, 'text3', 'end')];
+  const parts: Draft[] = title ? [text(X, 73, title, 12, 700, 'text2'), text(X + W, 73, '示範', 12, 400, 'text3', 'end')] : [];
   items.forEach((item, i) => {
     if (!item.over) { last = y; y += heights[i] + gap; }
     const block = blockOf(item)(item, Math.round(last * 10) / 10);
@@ -47,16 +52,15 @@ function layOut({ title, items }: Scene['views'][number]) {
   return { named, group: all };
 }
 
-/** stepTexts 是 lessons.json 的步驟，用來決定每一步要停多久。 */
-export function compile(scene: Scene, stepTexts: readonly string[]): Timeline {
+function arrange(scene: Scene, stepTexts: readonly string[], size: 'lesson' | 'card', done: number): Timeline {
   if (scene.steps.length !== stepTexts.length) throw new Error(`劇本有 ${scene.steps.length} 步，文字有 ${stepTexts.length} 步`);
-  const views = scene.views.map(layOut), rings: Draft[] = [];
+  const views = scene.views.map((view) => layOut(view, size)), rings: Draft[] = [];
   views[0].group.o!.start(1);
   views[0].group.m!.start(0, 0);
   // 手指：外面加一圈卡片色，按在紫色按鈕上也看得見。
   const finger = group([box(-13, -13, 26, 26, 13, { line: 'surface' }), box(-12, -12, 24, 24, 12, { fill: 'accent/22', line: 'accent' })], [0, 0]);
   finger.o = new Cue([0]);
-  finger.m = new Cue([262, PAPER.bottom - 8]);
+  finger.m = new Cue([262, PAPER[size].bottom - 8]);
   finger.s = new Cue([1, 1]);
 
   let current = 0, t = 0, ring: Draft | undefined, undo: ((t: number) => void)[] = [];
@@ -171,15 +175,15 @@ export function compile(scene: Scene, stepTexts: readonly string[]): Timeline {
     if (i && beats[0]?.startsWith('go ')) { go(Number(beats[0].slice(3)), start); queue = beats.slice(1); }
     try { queue.forEach(play); } catch (error) { throw new Error(`第 ${i + 1} 步：${(error as Error).message}`); }
     finger.o!.to(t + 120, 160, 0); // 框留著，手指先收起來，靜態畫面才不會蓋住字
-    t = Math.max(t + HOLD, start + readingTime(stepTexts[i]));
+    t = size === 'card' ? Math.max(t + 400, TAKEOFF + LEG + 500) : Math.max(t + HOLD, start + readingTime(stepTexts[i]));
     return { start, still: t };
   });
 
-  const { y, h } = PAPER;
+  const { y, h } = PAPER[size];
   return {
-    height: STAGE.height, paper: { y, h }, total: Math.ceil(t), steps,
+    height: STAGE[size], paper: { y, h }, total: Math.ceil(t), steps,
     parts: [...views.map((view) => finish(view.group)), ...rings.map(finish), finish(finger)],
-    flight: lessonFlight(steps.map((step) => step.start), scene.mail),
+    flight: size === 'card' ? cardFlight(scene, done) : lessonFlight(steps.map((step) => step.start), scene.mail),
   };
 }
 

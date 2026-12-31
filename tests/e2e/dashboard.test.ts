@@ -186,17 +186,17 @@ test('隔很久才回來：以前記過的帳都算，不當成新的人', async
   await page.goto('/dashboard');
   await ready(page);
   await expect(page.getByText('這個月還沒有紀錄').first()).toBeVisible();
-  for (const text of ['先記一筆今天花的錢', '記下今天的午餐', '記下第一筆，就會看到這個月的狀況']) await expect(page.getByText(text)).toHaveCount(0);
+  for (const text of ['先記一筆今天花的錢', '記下第一筆，就會看到這個月的狀況']) await expect(page.getByText(text)).toHaveCount(0);
   expect(await modules(page)).not.toEqual([]);
 });
 
 test('home refreshes after a transaction is recorded', async ({ authedPage: page, testUser }) => {
   await page.goto('/dashboard');
-  // 教學展開時仍可直接記帳或匯入。
+  // 引導卡在最上面，直接就能記帳或匯入。
   await expect(page.getByText('先記一筆今天花的錢')).toBeVisible();
   await expect(page.getByRole('link', { name: '匯入以前的紀錄' })).toHaveAttribute('href', '/settings/export');
   expect(await modules(page)).toEqual([]);
-  await page.getByRole('main').getByRole('button', { name: '記一筆' }).click();
+  await page.getByRole('main').getByRole('button', { name: '記第一筆' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('#transaction-amount').fill('188');
   await pickAnyCategory(dialog);

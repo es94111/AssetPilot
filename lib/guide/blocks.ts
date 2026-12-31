@@ -2,7 +2,7 @@
  * 積木：每一種對應真畫面上的一種元件，外觀照 components/ui 與 mobile/lib/ui 縮小。
  * 每個函式拿到上緣 y，回傳高度、畫法，以及哪些地方可以按、打字、換內容。
  */
-import { box, Cue, fit, group, icon, measure, seen, text, W, words, X, type Draft } from './draft';
+import { box, Cue, fit, group, icon, isSlot, measure, seen, text, W, words, X, type Draft } from './draft';
 import type { Item } from './types';
 
 /** 可以對它做動作的地方。沒有寫的動作就是不能做，排的時候會報錯。 */
@@ -364,7 +364,7 @@ const line: Make = (item, y) => {
 /* ── 人與位置 ── */
 
 const face = (x: number, y: number, name: string, tone: string) => {
-  const one = group([box(x, y, 30, 30, 15, { fill: soft(tone) }), text(x + 15, y + 15, [...name][0], 13.5, 700, tone, 'middle')], [x + 15, y + 15]);
+  const one = group([box(x, y, 30, 30, 15, { fill: soft(tone) }), text(x + 15, y + 15, isSlot(name) ? name : [...name][0], 13.5, 700, tone, 'middle')], [x + 15, y + 15]);
   one.s = new Cue([1, 1]);
   return seen(one);
 };

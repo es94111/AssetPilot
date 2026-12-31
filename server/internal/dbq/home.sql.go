@@ -150,6 +150,44 @@ func (q *Queries) HomeSchedules(ctx context.Context, userID string) ([]HomeSched
 	return items, nil
 }
 
+const homeStart = `-- name: HomeStart :one
+SELECT LEFT(COALESCE(u.created_at, ''), 10)::text AS joined, COALESCE(s.dashboard_layout, '')::text AS layout,
+       COALESCE((SELECT MAX(date) FROM transactions WHERE transactions.user_id = $1 AND date <= $2::text), '')::text AS last_date,
+       (EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = $1 AND COALESCE(initial_balance, 0) <> 0)
+        OR (SELECT COUNT(*) FROM accounts WHERE accounts.user_id = $1) > 1)::boolean AS balance,
+       EXISTS (SELECT 1 FROM recurring WHERE recurring.user_id = $1) AS recurring
+  FROM users u LEFT JOIN user_settings s ON s.user_id = u.id WHERE u.id = $3
+`
+
+type HomeStartParams struct {
+	UserID  string
+	Today   string
+	ActorID string
+}
+
+type HomeStartRow struct {
+	Joined    string
+	Layout    string
+	LastDate  string
+	Balance   bool
+	Recurring bool
+}
+
+// 首頁的引導卡要看的事，見 internal/dashboard/start.go。帳號與設定跟著登入的人，其他屬於帳本。
+// 建立帳號的時間是文字，有的只有日期，所以只取前 10 個字。
+func (q *Queries) HomeStart(ctx context.Context, arg HomeStartParams) (HomeStartRow, error) {
+	row := q.db.QueryRow(ctx, homeStart, arg.UserID, arg.Today, arg.ActorID)
+	var i HomeStartRow
+	err := row.Scan(
+		&i.Joined,
+		&i.Layout,
+		&i.LastDate,
+		&i.Balance,
+		&i.Recurring,
+	)
+	return i, err
+}
+
 const homeStarted = `-- name: HomeStarted :one
 SELECT (EXISTS (SELECT 1 FROM transactions WHERE transactions.user_id = $1)
      OR EXISTS (SELECT 1 FROM stock_transactions WHERE stock_transactions.user_id = $1))::boolean AS started

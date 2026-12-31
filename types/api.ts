@@ -65,8 +65,22 @@ export interface HomeData {
   upcoming: { days: number; expense: number; income: number; items: HomeUpcoming[] };
   netWorth: { total: number; cash: number; stocks: number; debt: number; unpricedStocks: number; missingRates: string[] };
   todo: { invoices: number; uncategorized: number; recurring: number; shortfall: { date: string; balance: number } | null };
+  /** 最上面的引導卡，伺服器決定要放哪一張。升級以前留在瀏覽器裡的資料沒有這一項。 */
+  start?: HomeStart | null;
   layout: HomeLayout;
 }
+
+/** start：還沒記過帳。list：新帳號的起步清單。done：清單都做完了。back：很久沒記帳。 */
+export interface HomeStart {
+  card: 'start' | 'list' | 'done' | 'back';
+  /** 收起來時送給 PUT /api/user/settings/start。start 沒有。 */
+  name?: string;
+  /** back 才有，最後一筆在哪一天。 */
+  lastDate?: string;
+  /** list 與 done 才有，做了哪幾件。第一件是記第一筆，出現清單時一定做了。 */
+  steps?: Record<StartStep, boolean>;
+}
+export type StartStep = 'budget' | 'balance' | 'recurring';
 
 /** GET /api/net-worth，最後一點是今天，其他是月底。 */
 export interface NetWorthHistory {

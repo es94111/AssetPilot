@@ -8,6 +8,7 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
 import { Button, buttonVariants, IconButton } from '@/components/ui/button';
@@ -99,9 +100,12 @@ function LessonSteps({ lesson }: { lesson: Lesson }) {
   </>;
 }
 
-/** 課程目錄。沒有 onBack 時是只能看的人：前面沒有入門三步，先說明要記帳該去哪裡。 */
-export function GuideLibrary({ onBack, onClose }: { onBack?: () => void; onClose: () => void }) {
+export interface GuideLibraryProps { onClose: () => void }
+
+/** 課程目錄。只能看的人，先說明要記帳該去哪裡。程式不小，頁面要用 LazyGuide.tsx 裡的，不要直接匯入這一支。 */
+export function GuideLibrary({ onClose }: GuideLibraryProps) {
   const { t } = useT();
+  const { readOnly } = useActiveLedger();
   const { user, error: userError } = useCurrentUser();
   const pathname = usePathname();
   const userKey = user ? `assetpilot:guide:completed:v1:${user.id}` : '';
@@ -141,7 +145,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack?: () => void; onClose
         return;
       }
     }
-    // 首頁上方有總覽。先對齊教學開頭，避免新課的示範在畫面下方播完。
+    // 先對齊教學開頭，避免新課的示範在畫面下方播完。
     title.current?.focus({ preventScroll: true });
     library.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [selected]);
@@ -159,12 +163,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack?: () => void; onClose
   return (
     <section ref={library} aria-labelledby={titleId} className={styles.library}>
       <header className={styles.toolbar}>
-        {lesson || onBack ? (
-          <Button type="button" variant="ghost" onClick={lesson ? () => setSelected(undefined) : onBack}>
-            <ArrowLeft aria-hidden />
-            {t(lesson ? 'ui.guide.topics' : 'ui.guide.back')}
-          </Button>
-        ) : <span />}
+        {lesson ? <Button type="button" variant="ghost" onClick={() => setSelected(undefined)}><ArrowLeft aria-hidden />{t('ui.guide.topics')}</Button> : <span />}
         <IconButton label={t('common.close')} onClick={onClose} icon={<X aria-hidden />} />
       </header>
       {lesson ? (
@@ -213,7 +212,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack?: () => void; onClose
           <div className={styles.catalogHeader}>
             <div>
               <h2 id={titleId} className="type-title" ref={title} tabIndex={-1}>{t('ui.guide.topics')}</h2>
-              <p className="type-body text-text2">{t(onBack ? 'ui.guide.pick' : 'ui.ledgers.welcome.viewer')}</p>
+              <p className="type-body text-text2">{t(readOnly ? 'ui.ledgers.welcome.viewer' : 'ui.guide.pick')}</p>
             </div>
             <div className={styles.progress}>
               <label htmlFor={`${titleId}-progress`}>

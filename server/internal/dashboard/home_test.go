@@ -92,7 +92,7 @@ func TestHomeEmpty(t *testing.T) {
 	want := `{"today":"2026-12-24","hour":14.53,"yearMonth":"2026-12","current":true,"started":false,"daysInMonth":31,"daysLeft":8,"income":0,"expense":0,"net":0,"expenseAfterToday":0,"budget":null,` +
 		`"previous":{"through":"2026-11-24","income":0,"expense":0},"daily":[` + strings.Repeat("0,", 23) + `0],"previousDaily":[` + strings.Repeat("0,", 29) + `0],"categories":[],"incomeCategories":[],"recent":[],` +
 		`"upcoming":{"days":7,"expense":0,"income":0,"items":[]},"netWorth":{"total":0,"cash":0,"stocks":0,"debt":0,"unpricedStocks":0,"missingRates":[]},` +
-		`"todo":{"invoices":0,"uncategorized":0,"recurring":0,"shortfall":null},"layout":{"order":["recent","spending","netWorth","upcoming","heatmap","invest","goals"],"hidden":["invest","goals"]}}`
+		`"todo":{"invoices":0,"uncategorized":0,"recurring":0,"shortfall":null},"start":{"card":"start"},"layout":{"order":["recent","spending","netWorth","upcoming","heatmap","invest","goals"],"hidden":["invest","goals"]}}`
 	if w.Code != 200 || w.Body.String() != want {
 		t.Errorf("得到 %d %s\n應為 %s", w.Code, w.Body, want)
 	}

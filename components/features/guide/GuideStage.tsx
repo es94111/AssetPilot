@@ -6,6 +6,7 @@ import {
 import { useMemo, type ComponentType, type CSSProperties, type ReactNode, type Ref, type SVGProps } from 'react';
 import { Plane } from '@/components/charts/Plane';
 import { EntrySky } from '@/components/public/EntrySky';
+import { fillIn } from '@/lib/guide/draft';
 import { STAGE, type Part, type Timeline, type Track } from '@/lib/guide/stage';
 import styles from './stage.module.css';
 
@@ -31,7 +32,11 @@ function paint(tone: string) {
 /** 每個會動的元件和它的動作。播放器依 data-cue 找到元件，順序相同。 */
 export type Cues = { o?: Track; m?: Track; s?: Track; p?: Track; fly?: Track }[];
 
-function draw(timeline: Timeline, at: number) {
+/** 引導卡裡 {名稱} 要填的字，例如 { was: '−120', now: '19,880' }。金額由頁面排好，才會跟著「隱藏金額」。 */
+export type StageValues = Record<string, string>;
+const NO_VALUES: StageValues = {};
+
+function draw(timeline: Timeline, at: number, values: StageValues) {
   const cues: Cues = [];
   const cue = (motion: Cues[number]) => cues.push(motion) - 1;
   const still = ({ o, m, s, at: center }: { o?: Track; m?: Track; s?: Track; at?: [number, number] }): CSSProperties => ({
@@ -44,7 +49,7 @@ function draw(timeline: Timeline, at: number) {
     switch (part.k) {
       case 'g': return <g {...common}>{part.parts.map(node)}</g>;
       case 'box': return <rect {...common} x={part.x} y={part.y} width={part.w} height={part.h} rx={part.r} fill={part.fill ? paint(part.fill) : 'none'} stroke={part.line && paint(part.line)} />;
-      case 'text': return <text {...common} x={part.x} y={part.y} fontSize={part.size} fontWeight={part.bold} fill={paint(part.tone)} textAnchor={part.end}>{part.t}</text>;
+      case 'text': return <text {...common} x={part.x} y={part.y} fontSize={part.size} fontWeight={part.bold} fill={paint(part.tone)} textAnchor={part.end}>{fillIn(part.t, values, part.size, part.max)}</text>;
       case 'icon': { const Icon = STAGE_ICONS[part.name]; return Icon ? <g {...common}><Icon x={part.x} y={part.y} width={part.size} height={part.size} color={paint(part.tone)} strokeWidth={1.9} /></g> : null; }
       case 'path': return <polyline {...common} data-cue={part.p ? cue({ p: part.p }) : undefined} points={part.pts.join(' ')} pathLength={part.dots ? undefined : 1} className={part.dots ? styles.dots : styles.trace} stroke={paint(part.tone)} strokeWidth={part.width} style={part.dots ? undefined : { strokeDashoffset: 1 - (part.p ? rest(part.p, 2, at)[0] : 1) }} />;
     }
@@ -56,9 +61,10 @@ function draw(timeline: Timeline, at: number) {
     {flight.stops.map((stop, i) => ([['ahead', stop.ahead], ['past', stop.past]] as const).map(([name, o]) => (
       <g key={name + i} className={styles.stop} data-past={name === 'past' || undefined} data-cue={cue({ o })} style={{ opacity: rest(o, 2, at)[0] }}>
         <circle cx={stop.x} cy={stop.y} r={8.5} />
-        <text x={stop.x} y={stop.y + 4}>{stop.n}</text>
+        {stop.n ? <text x={stop.x} y={stop.y + 4}>{stop.n}</text> : name === 'past' && <path d={`M${stop.x - 3.6} ${stop.y + 0.3}l2.6 2.6 4.8 -5.4`} />}
       </g>
     )))}
+    {flight.stops.map((stop, i) => stop.label && <text key={i} x={stop.x} y={stop.y + 19} className={styles.label}>{fillIn(stop.label, values, 12)}</text>)}
     <g data-cue={cue({ fly: flight.at })} style={{ translate: `${x}px ${y}px`, rotate: `${turn}deg` }}>
       {flight.mail && <g data-cue={cue({ o: flight.mail })} style={{ opacity: rest(flight.mail, 2, at)[0] }} className={styles.mail}><path d="M-15 1C-20 5-22 7-24 8" /><rect x={-40} y={3} width={17} height={12} rx={2.5} /><path d="M-39 5 L-31.5 10 L-24 5" /></g>}
       <g transform="scale(.6) translate(-24 -24)"><Plane /></g>
@@ -70,16 +76,16 @@ function draw(timeline: Timeline, at: number) {
 }
 
 /** 播放器要動的元件，順序和畫出來的 data-cue 相同。 */
-export const cuesOf = (timeline: Timeline) => draw(timeline, 0).cues;
+export const cuesOf = (timeline: Timeline) => draw(timeline, 0, NO_VALUES).cues;
 
 /**
  * 舞台：只畫 timeline 在 at 這一刻的樣子，本身不會動。播放在 GuidePlayer。
  * 對報讀軟體隱藏，同樣的內容寫在旁邊的步驟文字裡。
  */
-export function GuideStage({ timeline, at = 0, sky, ref }: {
-  timeline: Timeline; /** 靜態畫面要停在哪一刻（毫秒）。 */ at?: number; sky: string; ref?: Ref<SVGSVGElement>;
+export function GuideStage({ timeline, at = 0, sky, values = NO_VALUES, ref }: {
+  timeline: Timeline; /** 靜態畫面要停在哪一刻（毫秒）。 */ at?: number; sky: string; values?: StageValues; ref?: Ref<SVGSVGElement>;
 }) {
-  const tree = useMemo(() => draw(timeline, at).tree, [timeline, at]);
+  const tree = useMemo(() => draw(timeline, at, values).tree, [timeline, at, values]);
   return (
     <div aria-hidden="true" className={styles.stage} data-sky={sky} data-stage="" style={{ aspectRatio: `${STAGE.width} / ${timeline.height}` }}>
       <EntrySky />

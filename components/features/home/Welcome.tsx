@@ -2,48 +2,24 @@
 
 import { BookOpen } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { InlineGuide } from '@/components/features/guide/LazyGuide';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
-import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
 import { useShell } from '@/components/layout/ShellContext';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, type CardProps } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 
-const dismissed = new Set<string>();
-
-/** 只在個人空帳本首頁展開教學，不擋住交易頁或直達表單。 */
-export function Welcome({ offerGuide = false, ...props }: CardProps & { offerGuide?: boolean }) {
+/** 整本帳還沒有紀錄。首頁的個人帳本改用 StartCard 帶著記第一筆，這裡只有共用帳本和交易頁會用到。 */
+export function Welcome(props: CardProps) {
   const { t } = useT();
   const { quickAdd, setPanel } = useShell();
-  const { readOnly, canWrite, ledgers, activeId } = useActiveLedger();
-  const { user } = useCurrentUser();
-  const key = 'assetpilot:guide:welcome:' + user?.id;
-  const [failed, setFailed] = useState(false);
-  const [closed, setClosed] = useState(() => {
-    if (dismissed.has(key)) return true;
-    try { return localStorage.getItem(key) === '1'; } catch { return false; }
-  });
-
-  if (offerGuide && user && !closed && !failed && canWrite && ledgers.some(item => item.id === activeId && item.isPersonal)) {
-    const close = () => {
-      dismissed.add(key);
-      try { localStorage.setItem(key, '1'); } catch { /* 無法儲存時，這次開啟期間仍可跳過。 */ }
-      setClosed(true);
-    };
-    return (
-      <Card padded={false} {...props}>
-        <InlineGuide first onFail={() => setFailed(true)} onClose={close} onAdd={() => { close(); quickAdd(); }} />
-      </Card>
-    );
-  }
+  const { readOnly, ledgers, activeId } = useActiveLedger();
+  const shared = ledgers.some(({ id, isPersonal }) => id === activeId && !isPersonal);
+  const [title, hint] = readOnly ? ['viewer', 'viewerHint'] : shared ? ['shared', 'sharedHint'] : ['title', 'hint'];
   return (
     <Card {...props}>
       <EmptyState
-        character="pilot" title={t(readOnly ? 'ui.home.welcome.viewer' : 'ui.home.welcome.title')}
-        hint={readOnly ? undefined : t('ui.home.welcome.hint')}
+        character="pilot" title={t(`ui.home.welcome.${title}`)} hint={t(`ui.home.welcome.${hint}`)}
         action={<>
           {!readOnly && <>
             <Button type="button" onClick={() => quickAdd()}>{t('ui.shell.add')}</Button>

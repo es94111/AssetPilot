@@ -56,6 +56,7 @@ type homePayload struct {
 	Upcoming          homeUpcoming            `json:"upcoming"`
 	NetWorth          homeWorth               `json:"netWorth"`
 	Todo              homeTodo                `json:"todo"`
+	Start             *homeStart              `json:"start"` // 最上面的引導卡，沒有就是 null
 	Layout            usersettings.HomeLayout `json:"layout"`
 }
 
@@ -192,6 +193,9 @@ func loadHome(ctx context.Context, tx pgx.Tx, now time.Time, id auth.Identity, m
 		return homePayload{}, err
 	}
 	if out.Budget, err = out.budget(ctx, tx, id.OwnerID, schedules); err != nil {
+		return homePayload{}, err
+	}
+	if out.Start, err = out.start(ctx, tx, id); err != nil {
 		return homePayload{}, err
 	}
 	out.Upcoming = comingUp(today, schedules)

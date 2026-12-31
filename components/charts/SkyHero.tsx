@@ -53,6 +53,8 @@ export interface SkyHeroProps {
   stale?: boolean;
   /** 超出預算時「看是哪些分類」連到哪裡。 */
   categoriesHref?: string;
+  /** 完全沒有資料的帳本：沒有航線可以畫，只留數字和那句話，下面的卡片才看得到。 */
+  bare?: boolean;
   /** 右上角的收入、支出連到哪裡，不給就只顯示文字。 */
   incomeHref?: string;
   expenseHref?: string;
@@ -69,7 +71,7 @@ function rich(text: string, values: Record<string, ReactNode>) {
 }
 const fill = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (_, key: string) => values[key] ?? '');
 
-function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = false, budgetHref, readOnly = false, corner, stale = false, categoriesHref, incomeHref, expenseHref }: Omit<SkyHeroProps, 'hour'>) {
+function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = false, budgetHref, readOnly = false, corner, stale = false, bare = false, categoriesHref, incomeHref, expenseHref }: Omit<SkyHeroProps, 'hour'>) {
   const { t } = useT();
   const content = useStageContent();
   const { ref, width, zoom } = useBox<HTMLDivElement>();
@@ -141,9 +143,9 @@ function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = fals
             <div className={styles.titleRow}><h2 className={styles.title} inert={stale} data-quiet>{title}</h2>{corner}</div>
             <p className={styles.big} inert={stale} data-size={size} data-quiet title={whole ? undefined : digits}><Live value={main} of={`${data.yearMonth}${title}`}><span className={styles.currency}>NT$</span>{shown}</Live></p>
           </div>
-          {wide && <dl className={styles.flows} inert={stale} data-quiet>{flows.map(([name, , to], i) => <div key={name}><dt>{name}</dt><dd>{to ? <Link href={to} aria-label={`${name} ${flowText[i]}`}>{flowText[i]}</Link> : flowText[i]}</dd></div>)}</dl>}
+          {wide && !bare && <dl className={styles.flows} inert={stale} data-quiet>{flows.map(([name, , to], i) => <div key={name}><dt>{name}</dt><dd>{to ? <Link href={to} aria-label={`${name} ${flowText[i]}`}>{flowText[i]}</Link> : flowText[i]}</dd></div>)}</dl>}
         </div>
-        <div className={styles.rest} inert={stale}>
+        {bare ? line : <div className={styles.rest} inert={stale}>
           <Route key={data.yearMonth} {...input} month={month} previousExpense={data.previous && data.previousDaily.some((v) => v > 0) ? data.previous.expense : null} hidden={hidden} idle={line} idleText={plain} asTable={asTable} />
           <div className={styles.legend} data-quiet>
             <div className={styles.legendText}><span>{t('ui.route.spent')} <b>{money(data.expense)}</b></span>
@@ -155,7 +157,7 @@ function Hero({ data, state = data ? 'ready' : 'loading', onRetry, hidden = fals
             </span></div>
             <TableToggle small on={asTable} onChange={setAsTable} />
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

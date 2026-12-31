@@ -52,7 +52,7 @@ class GuideTimeline {
             as Map<String, dynamic>,
       );
 
-  /// 寬固定 320。
+  /// 寬固定 320。課程高 240，首頁的引導卡高 124。
   final double height;
   final Rect _paper;
 
@@ -125,6 +125,7 @@ class _Part {
       tone = (json['tone'] ?? json['fill']) as String?,
       line = json['line'] as String?,
       end = json['end'] as String?,
+      max = (json['max'] as num?)?.toDouble(),
       dots = json['dots'] == true,
       points = _points(json['pts'] as List?);
 
@@ -140,6 +141,8 @@ class _Part {
   final String text;
   final String? tone, line, end;
 
+  /// 執行時才填的字最寬到這裡，放不下就截斷。
+  final double? max;
   final bool dots;
   final Path? points;
 
@@ -159,7 +162,8 @@ Path? _points(List<dynamic>? raw) {
 
 typedef _Stop = ({
   Offset at,
-  String number,
+  String? number,
+  String? label,
   _Track ahead,
   _Track past,
 });
@@ -183,7 +187,8 @@ class _Flight {
               (stop['x'] as num).toDouble(),
               (stop['y'] as num).toDouble(),
             ),
-            number: stop['n'] as String,
+            number: stop['n'] as String?,
+            label: stop['label'] as String?,
             ahead: _Track(stop['ahead'] as List, 2),
             past: _Track(stop['past'] as List, 2),
           ),
@@ -289,11 +294,16 @@ class GuideStage extends StatefulWidget {
     super.key,
     required this.timeline,
     required this.time,
+    this.values = const {},
     this.hour,
   });
 
   final GuideTimeline timeline;
   final Animation<double> time;
+
+  /// 引導卡裡 `{名稱}` 要填的字，例如 `{'was': '−120', 'now': '19,880'}`。金額由頁面
+  /// 排好，才會跟著「隱藏金額」。
+  final Map<String, String> values;
 
   /// 天空的時段。沒給就用手機現在的時間。
   final double? hour;
@@ -313,7 +323,7 @@ class _GuideStageState extends State<GuideStage> {
 
   @override
   Widget build(BuildContext context) {
-    final GuideStage(:timeline, :time, :hour) = widget;
+    final GuideStage(:timeline, :time, :values, :hour) = widget;
     final now = DateTime.now();
     final sky = apSkyFor(
       hour ?? now.hour + now.minute / 60,
@@ -341,6 +351,7 @@ class _GuideStageState extends State<GuideStage> {
                     palette: palette,
                     sky: sky,
                     font: DefaultTextStyle.of(context).style,
+                    values: values,
                     words: _words,
                   ),
                 ),
@@ -358,13 +369,18 @@ class _GuideStageState extends State<GuideStage> {
 class _Words {
   final _done = <String, TextPainter>{};
 
-  TextPainter of(String text, TextStyle style) => _done.putIfAbsent(
-    '$text|${style.fontFamily}|${style.fontSize}|${style.fontWeight}|${style.color!.toARGB32()}',
+  TextPainter of(
+    String text,
+    TextStyle style, [
+    double max = double.infinity,
+  ]) => _done.putIfAbsent(
+    '$text|$max|${style.fontFamily}|${style.fontSize}|${style.fontWeight}|${style.color!.toARGB32()}',
     () => TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
       maxLines: 1,
-    )..layout(),
+      ellipsis: max.isFinite ? '…' : null,
+    )..layout(maxWidth: max),
   );
 
   void dispose() {
@@ -422,6 +438,7 @@ class _StagePainter extends CustomPainter {
     required this.palette,
     required this.sky,
     required this.font,
+    required this.values,
     required this.words,
   }) : super(repaint: time);
 
@@ -430,7 +447,14 @@ class _StagePainter extends CustomPainter {
   final ApPalette palette;
   final ApSky sky;
   final TextStyle font;
+  final Map<String, String> values;
   final _Words words;
+
+  static final _slot = RegExp(r'^\{(\w+)\}$');
+  String _fill(String text) => switch (_slot.firstMatch(text)?.group(1)) {
+    final name? => values[name] ?? '',
+    _ => text,
+  };
 
   late final _colors = <String, Color>{
     'surface': palette.surface,
@@ -547,7 +571,7 @@ class _StagePainter extends CustomPainter {
 
   void _write(Canvas canvas, _Part part, Color color) {
     final word = words.of(
-      part.text,
+      _fill(part.text),
       font.copyWith(
         fontSize: part['size'],
         fontWeight: FontWeight.values[part.bold ~/ 100 - 1],
@@ -557,6 +581,7 @@ class _StagePainter extends CustomPainter {
         wordSpacing: 0,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
+      part.max ?? double.infinity,
     );
     final x = switch (part.end) {
       'middle' => part['x'] - word.width / 2,
@@ -607,6 +632,10 @@ class _StagePainter extends CustomPainter {
     for (final stop in flight.stops) {
       _stop(canvas, stop, stop.ahead.at(t, 1), past: false);
       _stop(canvas, stop, stop.past.at(t, 1), past: true);
+      if (stop.label case final label?) {
+        _center(canvas, _fill(label), 12, FontWeight.w600, sky.text,
+            stop.at + const Offset(0, 19));
+      }
     }
     final x = flight.at.at(t, 1, curve: Curves.linear);
     final y = flight.at.at(t, 2, curve: Curves.linear);
@@ -648,7 +677,7 @@ class _StagePainter extends CustomPainter {
     paintPlane(canvas, Offset(x, y), turn, 28.8, edge);
   }
 
-  /// 停靠點，裡面是第幾步。
+  /// 停靠點。課程寫號碼，起步清單走過後打勾。
   void _stop(Canvas canvas, _Stop stop, double seen, {required bool past}) {
     if (seen <= .002) return;
     if (seen < 1) _layer(canvas, seen);
@@ -667,8 +696,23 @@ class _StagePainter extends CustomPainter {
           ..strokeWidth = 1.6
           ..color = past ? palette.surface : sky.route,
       );
-    _center(canvas, stop.number, 11, FontWeight.w700, ink,
-        stop.at + const Offset(0, 4));
+    if (stop.number case final number?) {
+      _center(canvas, number, 11, FontWeight.w700, ink,
+          stop.at + const Offset(0, 4));
+    } else if (past) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(stop.at.dx - 3.6, stop.at.dy + .3)
+          ..relativeLineTo(2.6, 2.6)
+          ..relativeLineTo(4.8, -5.4),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 1.8
+          ..color = ink,
+      );
+    }
     if (seen < 1) canvas.restore();
   }
 
@@ -699,5 +743,6 @@ class _StagePainter extends CustomPainter {
       old.time != time ||
       old.palette != palette ||
       old.sky != sky ||
-      old.font != font;
+      old.font != font ||
+      old.values != values;
 }

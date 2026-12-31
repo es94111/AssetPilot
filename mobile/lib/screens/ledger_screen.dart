@@ -339,6 +339,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       shown,
       builder: (context, cards, reload) => SettingsBody(
         flex: const (2, 3),
+        shown: shown.id,
         onRefresh: () => [_refresh(), reload()].wait,
         top: invites,
         first: list,

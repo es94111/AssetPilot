@@ -60,8 +60,8 @@ class Confirmation {
 ///
 /// 做的時候不能關掉。失敗時留在原地說原因，可以再試一次。
 Future<bool> askAndRun(BuildContext context, Confirmation item) async =>
-    await showDialog<bool>(
-      context: context,
+    await apShowDialog<bool>(
+      context,
       barrierDismissible: false,
       builder: (_) => KeepOpen(child: _ConfirmDialog(item)),
     ) ??

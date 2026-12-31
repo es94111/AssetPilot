@@ -70,6 +70,50 @@ class _ApPressState extends State<ApPress> {
   );
 }
 
+/// 平板右半邊：選了另一筆時，新的內容淡入。位置不變，所以不滑動；第一次出現不動。
+///
+/// 和切換分頁一樣從 64% 開始，整塊才不會先閃成空白。
+class ApSwap extends StatefulWidget {
+  const ApSwap({super.key, required this.id, required this.child});
+
+  /// 正在看的那一筆，換了才淡入。
+  final Object? id;
+  final Widget child;
+
+  @override
+  State<ApSwap> createState() => _ApSwapState();
+}
+
+class _ApSwapState extends State<ApSwap> with SingleTickerProviderStateMixin {
+  late final _clock = AnimationController(
+    vsync: this,
+    duration: ApTime.toggle,
+    value: 1,
+  );
+  late final _shown = _clock
+      .drive(CurveTween(curve: ApTime.ease))
+      .drive(Tween(begin: .64, end: 1.0));
+
+  @override
+  void didUpdateWidget(ApSwap old) {
+    super.didUpdateWidget(old);
+    if (old.id == widget.id) return;
+    MediaQuery.disableAnimationsOf(context)
+        ? _clock.value = 1
+        : _clock.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _shown, child: widget.child);
+}
+
 /// 展開與收合。[open] 由外面記住；收好以後 [child] 會從畫面拿掉。
 ///
 /// 裡面有輸入欄時給 [keep]，填到一半收起來再打開，內容還在。

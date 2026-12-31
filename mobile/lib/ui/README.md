@@ -107,6 +107,8 @@ ApScaffold(
 | 展開、收合 | `ApExpand(open:, child:)`；裡面有輸入欄加 `keep: true` |
 | 總數變了要看得出來 | `ApMoney.hero(total, key: ValueKey(月份), live: true)`，直接換成新的，底色亮 1.6 秒 |
 | 按住縮小 | `ApButton` 和＋已經有，其他用 `ApPress` |
+| 平板右半邊換另一筆 | `ApSwap(id:, child:)`，第一次出現不動 |
+| 自己畫的對話框 | `apShowDialog(context, builder:)`，不直接用 `showDialog`。是非題用 `apConfirm` |
 
 - 金額不滑動、不滾動，也不要用 `AnimatedSwitcher` 包：按下隱藏金額後，舊的數字還會留在畫面上。
 - 不要用 `AnimatedSize`：時間給零時（減少動態）大小一變就會丟例外。

@@ -137,7 +137,11 @@
 @media (prefers-reduced-motion: no-preference) {
   .entry-flight .flown { animation: entry-takeoff var(--m-chart) var(--ease) both; }
   .entry-mark { animation: entry-mark var(--m-sheet) var(--ease) both; }
+  .entry-steps svg, .entry-steps::before, .entry-steps::after { transition: left var(--m-sheet) var(--ease), width var(--m-sheet) var(--ease); }
+  .entry-steps i { transition: background-color var(--m-toggle), border-color var(--m-toggle); }
+  .entry-moved ~ .ui-ticket-part { animation: entry-step var(--m-sheet) var(--ease) backwards; }
 }
+@keyframes entry-step { from { opacity: 0; } }
 @keyframes entry-takeoff { from { clip-path: inset(-3rem 100% -3rem 0); } to { clip-path: inset(-3rem 0 -3rem 0); } }
 @keyframes entry-mark { from { opacity: 0.85; transform: scale(0.94) rotate(-2deg); } to { opacity: 1; transform: none; } }
 

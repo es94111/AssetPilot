@@ -20,6 +20,7 @@ class SettingsBody extends StatelessWidget {
     this.second = const [],
     this.onRefresh,
     this.flex = (1, 1),
+    this.shown,
     this.controller,
   });
 
@@ -30,6 +31,9 @@ class SettingsBody extends StatelessWidget {
 
   /// 平板兩欄的寬度比例。
   final (int, int) flex;
+
+  /// 平板右邊那一欄正在看的是哪一個，換了就淡入。
+  final Object? shown;
   final ScrollController? controller;
 
   @override
@@ -48,7 +52,10 @@ class SettingsBody extends StatelessWidget {
                 children: [
                   Expanded(flex: flex.$1, child: PlanColumn(first)),
                   const SizedBox(width: 16),
-                  Expanded(flex: flex.$2, child: PlanColumn(second)),
+                  Expanded(
+                    flex: flex.$2,
+                    child: ApSwap(id: shown, child: PlanColumn(second)),
+                  ),
                 ],
               ),
             ]

@@ -1,4 +1,6 @@
 // 元件的動態：只在內容變了才動、減少動態時直接到位、隱藏金額不留下舊數字。
+import 'dart:async';
+
 import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +49,82 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await setAmountsHidden(false);
+  });
+
+  testWidgets('平板右半邊：第一次出現不動，換另一筆才淡入，減少動態時直接換', (t) async {
+    Widget pane(String id, {bool still = false}) => app(
+      ApSwap(
+        id: id,
+        child: Text(id, key: ValueKey(id)),
+      ),
+      still: still,
+    );
+    double opacity() => t
+        .widget<FadeTransition>(
+          find.descendant(
+            of: find.byType(ApSwap),
+            matching: find.byType(FadeTransition),
+          ),
+        )
+        .opacity
+        .value;
+    await t.pumpWidget(pane('午餐'));
+    expect(opacity(), 1);
+    await t.pumpWidget(pane('午餐')); // 同一筆的內容更新，不動
+    expect(opacity(), 1);
+    await t.pumpWidget(pane('晚餐'));
+    expect(find.text('午餐'), findsNothing);
+    expect(opacity(), closeTo(.64, .01), reason: '不從 0 開始，才不會閃一下空白');
+    await t.pump(ApTime.toggle);
+    expect(opacity(), 1);
+    await t.pumpWidget(pane('宵夜', still: true));
+    expect(opacity(), 1);
+  });
+
+  testWidgets('確認視窗：打開 220 毫秒、關閉 150 毫秒，減少動態時直接出現', (t) async {
+    late BuildContext context;
+    Widget page({bool still = false}) => app(
+      Builder(
+        builder: (inner) {
+          context = inner;
+          return const SizedBox();
+        },
+      ),
+      still: still,
+    );
+    // 視窗自己那一層的淡入。
+    double seen() => t
+        .widgetList<FadeTransition>(
+          find.ancestor(
+            of: find.byType(AlertDialog),
+            matching: find.byType(FadeTransition),
+          ),
+        )
+        .fold(1, (all, one) => all * one.opacity.value);
+    Future<void> ask() async {
+      unawaited(apConfirm(context, title: '刪除這筆？', confirmLabel: '刪除'));
+      await t.pump();
+      await t.pump();
+    }
+
+    await t.pumpWidget(page());
+    await ask();
+    expect(seen(), lessThan(.2));
+    await t.pump(const Duration(milliseconds: 210));
+    expect(seen(), inExclusiveRange(.9, 1));
+    await t.pump(const Duration(milliseconds: 20));
+    expect(seen(), 1);
+    await t.tap(find.text('取消'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 140));
+    expect(find.text('刪除這筆？'), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 20));
+    await t.pump();
+    expect(find.text('刪除這筆？'), findsNothing);
+
+    await t.pumpWidget(page(still: true));
+    await ask();
+    expect(seen(), 1);
   });
 
   testWidgets('第一次出現不亮；值變了直接換成新的，亮 1.6 秒', (t) async {

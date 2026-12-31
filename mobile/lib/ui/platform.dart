@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../generated/design_tokens.dart';
 import '../l10n.dart';
 import 'controls.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'sheet.dart';
 
@@ -55,6 +56,48 @@ Future<void> apHaptic(ApHaptic kind) {
 
 // ── 確認 ─────────────────────────────────────────────────────
 
+/// 打開對話框，不直接用 `showDialog`。時間和網頁相同：打開 220 毫秒，關閉 150 毫秒而且一按就動。
+Future<T?> apShowDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  final root = Navigator.of(context, rootNavigator: true);
+  return root.push(
+    _DialogRoute<T>(
+      context: context,
+      builder: builder,
+      barrierDismissible: barrierDismissible,
+      themes: InheritedTheme.capture(from: context, to: root.context),
+      open: apTime(context, ApTime.dialog),
+      close: apTime(context, ApTime.exit),
+    ),
+  );
+}
+
+/// 內建的 `animationStyle` 不看關閉的時間，一律和打開一樣長。
+class _DialogRoute<T> extends DialogRoute<T> {
+  _DialogRoute({
+    required super.context,
+    required super.builder,
+    required super.barrierDismissible,
+    required super.themes,
+    required Duration open,
+    required this.close,
+  }) : super(
+         animationStyle: AnimationStyle(
+           duration: open,
+           curve: ApTime.ease,
+           reverseCurve: ApTime.ease.flipped,
+         ),
+       );
+
+  final Duration close;
+
+  @override
+  Duration get reverseTransitionDuration => close;
+}
+
 /// 問一個是非題，按下確認才回傳 true。[confirmLabel] 寫動詞，例如「刪除」。
 ///
 /// [danger] 用在無法復原的動作：按鈕變紅並震動一次。
@@ -67,50 +110,56 @@ Future<bool> apConfirm(
   bool danger = false,
 }) async {
   final cancel = cancelLabel ?? trKey('commonCancel');
-  final apple = apIsApple(context);
-  final confirmed = await showAdaptiveDialog<bool>(
-    context: context,
-    barrierDismissible: !danger,
-    builder: (context) {
-      void close(bool value) {
-        if (value && danger) apHaptic(ApHaptic.deleted);
-        Navigator.pop(context, value);
-      }
+  void close(BuildContext context, bool value) {
+    if (value && danger) apHaptic(ApHaptic.deleted);
+    Navigator.pop(context, value);
+  }
 
-      final content = message == null ? null : Text(message);
-      if (apple) {
-        return CupertinoAlertDialog(
-          title: Text(title),
-          content: content,
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => close(false),
-              child: Text(cancel),
-            ),
-            CupertinoDialogAction(
-              isDefaultAction: !danger,
-              isDestructiveAction: danger,
-              onPressed: () => close(true),
-              child: Text(confirmLabel),
-            ),
-          ],
+  final content = message == null ? null : Text(message);
+  final confirmed = apIsApple(context)
+      ? await showCupertinoDialog<bool>(
+          context: context,
+          barrierDismissible: !danger,
+          builder: (context) => CupertinoAlertDialog(
+            title: Text(title),
+            content: content,
+            actions: [
+              CupertinoDialogAction(
+                onPressed: () => close(context, false),
+                child: Text(cancel),
+              ),
+              CupertinoDialogAction(
+                isDefaultAction: !danger,
+                isDestructiveAction: danger,
+                onPressed: () => close(context, true),
+                child: Text(confirmLabel),
+              ),
+            ],
+          ),
+        )
+      : await apShowDialog<bool>(
+          context,
+          barrierDismissible: !danger,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: content,
+            actions: [
+              ApButton.text(
+                label: cancel,
+                onPressed: () => close(context, false),
+              ),
+              danger
+                  ? ApButton.dangerSolid(
+                      label: confirmLabel,
+                      onPressed: () => close(context, true),
+                    )
+                  : ApButton(
+                      label: confirmLabel,
+                      onPressed: () => close(context, true),
+                    ),
+            ],
+          ),
         );
-      }
-      return AlertDialog(
-        title: Text(title),
-        content: content,
-        actions: [
-          ApButton.text(label: cancel, onPressed: () => close(false)),
-          danger
-              ? ApButton.dangerSolid(
-                  label: confirmLabel,
-                  onPressed: () => close(true),
-                )
-              : ApButton(label: confirmLabel, onPressed: () => close(true)),
-        ],
-      );
-    },
-  );
   return confirmed ?? false;
 }
 

@@ -132,6 +132,9 @@ void main() {
       if (code.contains('showModalBottomSheet')) {
         outside.add('${file.path}: showModalBottomSheet');
       }
+      if (RegExp(r'\bshow(?:Adaptive)?Dialog\b[<(]').hasMatch(code)) {
+        outside.add('${file.path}: 對話框要用 apShowDialog');
+      }
       // 左上角是 ✕ 的都算：記一筆、帳戶、分類、權杖、首頁的編輯…
       for (final open in RegExp(
         r'ApPageRoute(?:<\w+>)?\(((?:(?!ApPageRoute)[\s\S]){0,200}?)\b([A-Z]\w*(?:Form|FormScreen|Editor|EditScreen))\(',

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { EntryPage, EntrySky } from '@/components/public/EntrySky';
 import { Plane } from '@/components/charts/Plane';
@@ -43,12 +43,15 @@ export function EntryTicketPage({ children, footer = true }: { children: ReactNo
 
 export { TicketPart };
 
-/** 現在第幾步。飛機停在目前這一步，走過的是實線，還沒到的是點線。 */
+/** 現在第幾步。飛機停在目前這一步，走過的是實線，還沒到的是點線。換一步時飛過去，接在後面的 <TicketPart> 淡入。 */
 export function EntrySteps({ name, step, total }: { name: string; step: number; total: number }) {
   const { t } = useT();
   const at = total > 1 ? ((step - 1) / (total - 1)) * 100 : 100;
+  // 剛打開頁面時不動，換過一步才動。
+  const [shown, setShown] = useState({ step, moved: false });
+  if (shown.step !== step) setShown({ step, moved: true });
   return (
-    <TicketPart className="px-6 pt-4 pb-4">
+    <TicketPart className={cn('px-6 pt-4 pb-4', shown.moved && 'entry-moved')}>
       <p className="type-sub flex flex-wrap justify-between gap-x-3 text-text2">
         <span className="font-semibold text-text">{name}</span>
         <span>{t('ui.entry.steps', { step, total })}</span>

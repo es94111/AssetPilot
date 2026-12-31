@@ -69,8 +69,8 @@ class _DatabaseCardState extends State<DatabaseCard>
   Future<void> _signIn(BackupOutcome outcome) async {
     final navigator = Navigator.of(context, rootNavigator: true);
     final [title, body] = outcome.text.split('\n');
-    await showDialog<void>(
-      context: context,
+    await apShowDialog<void>(
+      context,
       barrierDismissible: false,
       builder: (context) => _SignInDialog(title: title, body: body),
     );

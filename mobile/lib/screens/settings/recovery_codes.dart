@@ -52,8 +52,8 @@ Future<void> makeRecoveryCodes(
   if (codes == null) return;
   onChanged();
   if (!root.mounted) return;
-  await showDialog<void>(
-    context: root,
+  await apShowDialog<void>(
+    root,
     barrierDismissible: false,
     builder: (_) => KeepOpen(
       child: PrivateScreen(

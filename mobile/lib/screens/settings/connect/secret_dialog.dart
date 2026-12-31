@@ -17,8 +17,8 @@ Future<void> showSecret(
   required String label,
   required String value,
   Widget? extra,
-}) => showDialog<void>(
-  context: context,
+}) => apShowDialog<void>(
+  context,
   barrierDismissible: false,
   builder: (_) => KeepOpen(
     child: PrivateScreen(

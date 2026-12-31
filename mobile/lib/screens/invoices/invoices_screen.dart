@@ -159,11 +159,14 @@ class _PanesState extends State<_Panes> {
           if (id != null && _beside) ...[
             if (wide) VerticalDivider(width: 1, color: context.ap.line),
             Expanded(
-              child: InvoiceView(
-                key: ValueKey(id),
-                store: store,
+              child: ApSwap(
                 id: id,
-                onClose: () => store.open(null),
+                child: InvoiceView(
+                  key: ValueKey(id),
+                  store: store,
+                  id: id,
+                  onClose: () => store.open(null),
+                ),
               ),
             ),
           ],

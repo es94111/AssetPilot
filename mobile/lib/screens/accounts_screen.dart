@@ -104,7 +104,9 @@ class _AccountsScreenState extends State<AccountsScreen>
           children: [
             SizedBox(width: (box.maxWidth * .5).clamp(360, 480), child: list),
             VerticalDivider(width: 1, color: context.ap.line),
-            Expanded(child: _pane(context)),
+            Expanded(
+              child: ApSwap(id: _current?.id, child: _pane(context)),
+            ),
           ],
         );
       },

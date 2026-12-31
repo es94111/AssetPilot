@@ -436,7 +436,9 @@ class _TransactionsScreenState extends State<TransactionsScreen>
                   child: list,
                 ),
                 VerticalDivider(width: 1, color: context.ap.line),
-                Expanded(child: _pane()),
+                Expanded(
+                  child: ApSwap(id: _current?.id, child: _pane()),
+                ),
               ],
             );
           },
@@ -566,9 +568,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
               ? null
               : () => unawaited(
                   Navigator.of(context).push(
-                    ApPageRoute<void>(
-                      builder: (_) => const TransferScreen(),
-                    ),
+                    ApPageRoute<void>(builder: (_) => const TransferScreen()),
                   ),
                 ),
         ),

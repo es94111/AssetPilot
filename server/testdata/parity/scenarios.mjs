@@ -42,7 +42,7 @@ function addGroup(cases, operation, method, path, options) {
       headers.Cookie = variant.invalidSession ? 'authToken=invalid-test-session' : sessions[role];
     }
     if (write && !api) headers.Origin = '{{base}}';
-    if (options.shared || role === 'viewer') headers['X-Ledger-Id'] = variant.ledger ?? options.ledger ?? '{{ledger}}';
+    if ((variant.shared ?? options.shared) || role === 'viewer') headers['X-Ledger-Id'] = variant.ledger ?? options.ledger ?? '{{ledger}}';
     const c = { name: operation + '/' + kind, operation, kind, method,
       path: variant.path ?? path, headers, expectStatus };
     if (variant.body !== undefined || options.body !== undefined) c.body = variant.body ?? options.body;
@@ -234,8 +234,9 @@ group('deleteCategory', 'DELETE', '/api/categories/{{category}}', {
 group('deleteAccountEntry', 'DELETE', '/api/accounts/{{account}}', {
   ...write, invalid: { path: '/api/accounts/missing', status: 404 },
 });
+// 共用帳本補回的是另一組，見 PARITY.md 與 internal/userdefaults 的測試，這裡比對個人帳本。
 group('createCategoriesRestoreDefaults', 'POST', '/api/categories/restore-defaults', {
-  ...write, invalid: { path: '/api/categories/restore-defaults?ledgerId=other', status: 400 },
+  ...write, shared: false, invalid: { shared: true, path: '/api/categories/restore-defaults?ledgerId=other', status: 400 },
 });
 
 const portfolio = [];

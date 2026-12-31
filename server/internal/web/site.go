@@ -185,6 +185,11 @@ func (s *Site) send(w http.ResponseWriter, r *http.Request, f *file) {
 		cache = private
 	}
 	h.Set("Cache-Control", cache)
+	if f.page == ledgersPage || f.page == "/login" {
+		// 網址可能帶著邀請的權杖，不要跟著 Referer 留在代理伺服器的紀錄裡。
+		// 頁面自己也有寫，但瀏覽器讀到那一行以前，已經用完整網址要了幾十個檔案。
+		h.Set("Referrer-Policy", "strict-origin")
+	}
 	if cache == shared { // 其他頁面禁止儲存，瀏覽器不會拿 ETag 回來問
 		h.Set("Etag", f.etag)
 		if matches(httpapi.Header(r.Header, "If-None-Match"), f.etag) {

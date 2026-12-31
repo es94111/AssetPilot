@@ -318,6 +318,21 @@ func TestHomeAndInvites(t *testing.T) {
 	}
 }
 
+// 邀請的權杖在這兩頁的網址裡，不能跟著 Referer 送出去。其他頁面照入口的設定。
+func TestInviteReferrer(t *testing.T) {
+	s := newSite(t, export(t, []string{"/settings/ledgers", "/settings/account"}, nil))
+	token := s.signIn(t)
+	for path, want := range map[string]string{
+		"/login": "strict-origin", "/login?returnTo=%2Fsettings%2Fledgers%3Finvite%3Dabc": "strict-origin", "/settings/ledgers?invite=abc": "strict-origin",
+		"/settings/account": "strict-origin-when-cross-origin",
+	} {
+		w := s.do("GET", path, token)
+		if got := w.Header().Values("Referrer-Policy"); w.Code != 200 || len(got) != 1 || got[0] != want {
+			t.Errorf("%s 得到 %d %q，應為 %q", path, w.Code, got, want)
+		}
+	}
+}
+
 func TestOddAddresses(t *testing.T) {
 	t.Parallel()
 	s := newSite(t, export(t, []string{"/finance/goals"}, nil))

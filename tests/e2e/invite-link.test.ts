@@ -27,6 +27,20 @@ test('已經登入的人從網頁信箱點進來，直接看到邀請', async ({
   await expect(card(page)).toHaveAttribute('data-invite', 'offer');
 });
 
+test('權杖不會跟著 Referer 送出去，連最先要的那幾十個檔案也一樣', async ({ page, baseURL, invited, testUser }) => {
+  const token = new URL(invited.link, baseURL).searchParams.get('invite')!, seen: Promise<string | undefined>[] = [];
+  page.on('request', (request) => seen.push(request.allHeaders().then((all) => all.referer, () => undefined)));
+  await page.goto(invited.link); // 沒有登入，停在登入頁
+  await expect(page.getByText('登入後就能打開共用帳本的邀請')).toBeVisible();
+  await strictLogin(page, baseURL!, testUser.token);
+  await page.goto(invited.link);
+  await expect(card(page)).toHaveAttribute('data-invite', 'offer');
+  await page.waitForLoadState('networkidle');
+  const referers = (await Promise.all(seen)).filter((referer) => referer !== undefined);
+  expect(referers.length).toBeGreaterThan(20);
+  expect(referers.filter((referer) => referer.includes(token))).toEqual([]);
+});
+
 test('用 Apple 登入回來，直接看到邀請', async ({ page, baseURL, invited, testUser }) => {
   await returnFromApple(page, baseURL!, testUser.token, invited.link);
   await expect(page).toHaveURL(invited.link);

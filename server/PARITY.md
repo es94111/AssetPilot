@@ -16,6 +16,7 @@
 - 還原備份時，個人與共用帳本都一樣，收支類型、上層與名稱都相同的分類沿用目前的，Node 會多出一份。合併以後同一個月份、同一個分類只能有一筆預算，也沿用目前的，回應多一個 `perTable.budgets.kept`。
 - Apple 登入也拒絕轉小寫後會變成別人信箱的字元，和 Google 相同。
 - `INVITED_REGISTRATION` 可以讓收到邀請的人不受註冊名單限制，預設不開。
+- `/login` 與 `/settings/ledgers` 的網址可能帶著邀請的權杖，這兩頁送 `Referrer-Policy: strict-origin`，其他頁面和 Node 相同。
 - 沒有登入就打開 `/settings/account` 或 `/settings/export` 時，登入以後回到同一頁，Node 一律回首頁。
 
 ## 手機 App 的通知

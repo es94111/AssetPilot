@@ -19,6 +19,26 @@ async function more(userId: string, count: number, start = 3) {
 }
 const panel = (page: Page) => page.getByRole('complementary', { name: '確認發票' });
 
+test('帳本清單比較慢時，剛打的搜尋字不會不見，發票也只讀一次', async ({ authedPage: page, testUser }) => {
+  await more(testUser.id, 2);
+  let go = () => {};
+  const held = new Promise<void>((done) => { go = done; });
+  const asked: string[] = [];
+  page.on('request', (request) => { const url = new URL(request.url()); if (url.pathname === '/api/invoices') asked.push(url.search); });
+  await page.route((url) => url.pathname === '/api/ledgers', async (route) => { await held; await route.fallback(); });
+  await page.goto('/finance/invoices');
+  // 還不知道是哪一本帳，先不畫等一下會整頁重來的畫面。
+  await expect(page.getByRole('main').getByRole('status')).toBeVisible();
+  expect(asked).toEqual([]);
+  go();
+  const search = page.getByRole('main').getByRole('searchbox');
+  await search.fill('店家2');
+  await expect(page.getByRole('combobox', { name: '目前帳本' })).toHaveValue(/.+/);
+  await page.waitForLoadState('networkidle');
+  await expect(search).toHaveValue('店家2');
+  expect(asked).toEqual([...new Set(asked)]);
+});
+
 test('數量和首頁、鈴鐺一致，最像的一筆先提出理由，綁好接著看下一張，可以復原', async ({ authedPage: page, testUser }) => {
   // 兩筆同一天同金額，伺服器不會自己綁，由人決定。
   const wanted = await createE2ETransaction(testUser.id, { amount: 185, date: day(1), note: '全聯' });

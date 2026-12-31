@@ -89,7 +89,6 @@ function parseMobileSourceKeys() {
       'dashboard_screen',
       'login_screen',
       'more_screen',
-      'onboarding_screen',
       'recurring_screen',
       'register_screen',
       'report_schedule_screen',

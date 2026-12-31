@@ -1381,6 +1381,13 @@ class ApiClient {
   Future<Map<String, dynamic>> saveHomeLayout(Map<String, dynamic> layout) =>
       _getMapFromSend('PUT', '/api/user/settings/home', body: layout);
 
+  /// 收起首頁的一張引導卡，或把它放回來。跟著登入的人，換手機也不會再出現。
+  Future<void> putAwayStart(String name, {required bool away}) => _send(
+    'PUT',
+    '/api/user/settings/start',
+    body: {'name': name, 'putAway': away},
+  );
+
   // ── 預算 ────────────────────────────────────────────────────
 
   Future<List<dynamic>> budgets(String yearMonth) =>

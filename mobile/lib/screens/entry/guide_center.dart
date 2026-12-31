@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api_client.dart';
 import '../../generated/guide_lessons.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
@@ -28,20 +29,25 @@ const _topicIcons = <String, IconData>{
   'data': ApIcons.databaseBackup,
 };
 
-/// 教學只讀固定內容。每位已確認身分的使用者有各自的本機進度。
+/// 使用教學的課程目錄，從「更多」或首頁的引導卡打開。只能看的人先說明要記帳該去哪裡。
 ///
-/// 沒有 [onReturnToGuide] 時是只能看的人：前面沒有入門三步，先說明要記帳該去哪裡。
+/// 只讀固定內容。每位已確認身分的使用者有各自的本機進度。
 class GuideCenter extends StatefulWidget {
-  const GuideCenter({
-    super.key,
-    required this.userId,
-    required this.isAdmin,
-    this.onReturnToGuide,
-  });
+  const GuideCenter({super.key, required this.userId, required this.isAdmin});
 
   final String userId;
   final bool isAdmin;
-  final VoidCallback? onReturnToGuide;
+
+  /// 蓋住底部的導覽打開。
+  static Future<void> show(
+    BuildContext context, {
+    String userId = '',
+    bool isAdmin = false,
+  }) => Navigator.of(context, rootNavigator: true).push<void>(
+    ApPageRoute(
+      builder: (_) => GuideCenter(userId: userId, isAdmin: isAdmin),
+    ),
+  );
 
   @override
   State<GuideCenter> createState() => _GuideCenterState();
@@ -93,7 +99,6 @@ class _GuideCenterState extends State<GuideCenter> {
           lessons: lessons,
           initialIndex: lessons.indexOf(lesson),
           progress: _progress,
-          onReturnToGuide: widget.onReturnToGuide,
         ),
       ),
     );
@@ -108,7 +113,6 @@ class _GuideCenterState extends State<GuideCenter> {
     final matching = all.where(_matches).toList(growable: false);
     return ApScaffold(
       title: trKey('uiGuideTopics'),
-      bottom: _backToGuide(widget.onReturnToGuide),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -123,7 +127,7 @@ class _GuideCenterState extends State<GuideCenter> {
                   builder: (context, _) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (widget.onReturnToGuide == null) ...[
+                      if (ApiClient.instance.activeLedgerReadOnly) ...[
                         Text(
                           trKey('uiLedgersWelcomeViewer'),
                           style: ApType.body.copyWith(color: context.ap.text2),
@@ -235,10 +239,6 @@ class _GuideCenterState extends State<GuideCenter> {
   }
 }
 
-Widget? _backToGuide(VoidCallback? onPressed) => onPressed == null
-    ? null
-    : ApButton.text(label: trKey('uiGuideBack'), onPressed: onPressed);
-
 class _GuideMeter extends StatelessWidget {
   const _GuideMeter({required this.learned, required this.total});
 
@@ -341,13 +341,11 @@ class _GuideDetail extends StatefulWidget {
     required this.lessons,
     required this.initialIndex,
     required this.progress,
-    required this.onReturnToGuide,
   });
 
   final List<GuideLessonData> lessons;
   final int initialIndex;
   final _GuideProgress progress;
-  final VoidCallback? onReturnToGuide;
 
   @override
   State<_GuideDetail> createState() => _GuideDetailState();
@@ -382,7 +380,6 @@ class _GuideDetailState extends State<_GuideDetail> {
     final lesson = widget.lessons[_index];
     return ApScaffold(
       title: trKey('uiGuideTopics'),
-      bottom: _backToGuide(widget.onReturnToGuide),
       body: SafeArea(
         top: false,
         child: ListView(

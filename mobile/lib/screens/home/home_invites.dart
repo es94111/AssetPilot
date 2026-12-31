@@ -7,7 +7,6 @@ import '../../ledger_invites.dart';
 import '../../ui/ui.dart';
 import '../settings/invite_card.dart';
 import '../settings/invite_note.dart';
-import '../settings/invite_stack.dart';
 import '../settings/settings_words.dart' show whenWords;
 import 'home_actions.dart';
 
@@ -26,7 +25,7 @@ class HomeInvites extends StatelessWidget {
     final welcome = invites.welcome;
     final invite = invites.expanded;
     final joins = invites.joins;
-    return InviteStack(
+    return ApCardStack(
       gap: 10,
       play: welcome != null,
       cards: [

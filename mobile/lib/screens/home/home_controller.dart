@@ -13,6 +13,7 @@ import '../ledger_screen.dart' show LedgerOption;
 import '../plan/plan_models.dart' show Goal, planRows;
 import '../stocks/invest_models.dart' show Portfolio;
 import 'home_data.dart';
+import 'home_start.dart';
 
 /// 自己另外讀資料的區塊。讀不到只影響這一塊，已經有的內容會留著。
 class HomeSection<T> {
@@ -355,6 +356,34 @@ class HomeController extends ChangeNotifier {
       savedAt: savedAt,
       body: body,
     );
+  }
+
+  // ── 引導卡 ────────────────────────────────────────────────
+
+  /// 在這裡收起來的。伺服器也會記住，下一次讀首頁就不再給。
+  final _putAway = <String>{};
+
+  /// 現在要放的引導卡。
+  HomeStart? get startCard => switch (data?.start) {
+    final start? when !_putAway.contains(start.name) => start,
+    _ => null,
+  };
+
+  /// 收起來，或放回去。馬上換，存不進去就恢復原樣並回傳 false。
+  Future<bool> putAwayStart(HomeStart start, {bool away = true}) async {
+    void set(bool away) {
+      away ? _putAway.add(start.name) : _putAway.remove(start.name);
+      _changed();
+    }
+
+    set(away);
+    try {
+      await _api.putAwayStart(start.name, away: away);
+      return true;
+    } catch (_) {
+      set(!away);
+      return false;
+    }
   }
 
   // ── 另外讀的區塊 ──────────────────────────────────────────

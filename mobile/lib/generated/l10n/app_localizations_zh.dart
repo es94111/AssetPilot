@@ -1037,11 +1037,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicCommonDatesApiCredits => '2026 年 12 月 27 日';
 
   @override
-  String uiEntrySteps(Object step, Object total) {
-    return '第 $step 步，共 $total 步';
-  }
-
-  @override
   String get uiEntryPlace => '帳目存在這個網站自己的資料庫，由管理員保管。';
 
   @override
@@ -1270,33 +1265,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppStartAddTitle => '記下今天的午餐';
 
   @override
-  String get uiAppStartAddBody =>
-      '按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。';
-
-  @override
   String get uiAppStartHomeTitle => '這個月還能花多少？';
 
   @override
-  String get uiAppStartHomeBody =>
-      '在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。';
-
-  @override
-  String get uiAppStartMoreTitle => '找回這筆午餐費';
-
-  @override
-  String get uiAppStartMoreBody => '在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。';
-
-  @override
-  String get uiAppStartFirst => '記第一筆';
-
-  @override
-  String get uiAppStartLook => '先看看';
-
-  @override
   String get publicHomeTagline => '個人資產管理';
-
-  @override
-  String get publicHomeStartUsing => '開始使用';
 
   @override
   String get publicApiCreditsPageTitle => 'API 使用與授權';
@@ -1791,6 +1763,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
+
+  @override
+  String get uiRecurringAdd => '新增固定收支';
 
   @override
   String get uiRecurringResume => '恢復';
@@ -5823,9 +5798,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featuresStocksSettingsFrequencyLabelsYearly => '每年';
-
-  @override
-  String get mobileLegacyNext => '下一步';
 
   @override
   String get mobileLegacyDeleted => '已刪除';
@@ -15338,25 +15310,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiGuideDone => '已試記';
 
   @override
-  String get uiGuideLunch => '午餐';
-
-  @override
-  String get uiGuideFood => '餐飲';
-
-  @override
-  String get uiGuideCash => '現金';
-
-  @override
-  String get uiGuideBudget => '餐飲預算';
-
-  @override
-  String get uiGuideLeft => '還能花';
-
-  @override
-  String get uiGuideUsed => '已花';
-
-  @override
-  String get uiGuideReport => '本月支出';
+  String get uiGuideTitle => '使用教學';
 
   @override
   String get uiGuideSearch => '搜尋教學';
@@ -15689,6 +15643,120 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAdminSignupInvitedMember => '例外：收到帳本邀請的人，也能建立帳號。';
+
+  @override
+  String get uiStartBody => '打金額、點分類、按「存好」。記錯了可以馬上復原。';
+
+  @override
+  String get uiStartTitle => '把首頁準備好';
+
+  @override
+  String get uiStartWhy => '再填兩個數字，首頁就能告訴你還能花多少、總共有多少。';
+
+  @override
+  String uiStartLeft(Object count) {
+    return '還有 $count 件';
+  }
+
+  @override
+  String get uiStartNext => '接著做下面幾件';
+
+  @override
+  String get uiStartRecord => '記下第一筆';
+
+  @override
+  String get uiStartBudget => '這個月想花多少？';
+
+  @override
+  String get uiStartBudgetHint => '先抓一個大概，隨時能改。';
+
+  @override
+  String get uiStartBudgetBoth => '這個月快結束了，會連下個月一起設好。';
+
+  @override
+  String uiStartBudgetDone(Object month, Object amount) {
+    return '$month 月還能花 $amount';
+  }
+
+  @override
+  String get uiStartBalance => '現在有多少錢？';
+
+  @override
+  String get uiStartBalanceHint => '填上現在的金額，總資產才會對。';
+
+  @override
+  String get uiStartBalanceMore => '再加一個銀行帳戶';
+
+  @override
+  String uiStartBalanceDone(Object amount) {
+    return '總資產 $amount';
+  }
+
+  @override
+  String get uiStartRecurring => '每個月固定要付什麼？';
+
+  @override
+  String get uiStartRecurringHint => '房租、電話費、訂閱設一次，時間到就自動記好。';
+
+  @override
+  String get uiStartFinished => '完成';
+
+  @override
+  String get uiStartHide => '收起來';
+
+  @override
+  String get uiStartHidden => '收起來了';
+
+  @override
+  String get uiStartNotKept => '沒有收好，下次打開還會看到。';
+
+  @override
+  String get uiStartAllDone => '首頁準備好了';
+
+  @override
+  String get uiStartAllDoneHint => '平常按＋記帳就好，其他功能用到再看。';
+
+  @override
+  String get uiStartOk => '知道了';
+
+  @override
+  String uiStartBack(Object date) {
+    return '好久不見，上次記到 $date';
+  }
+
+  @override
+  String get uiStartBackBody => '從今天接著記就好，中間的不用補。';
+
+  @override
+  String get uiStartToday => '記今天的';
+
+  @override
+  String get uiStartMissed => '匯入漏掉的紀錄';
+
+  @override
+  String get uiStartLast => '看上次的紀錄';
+
+  @override
+  String uiStartDay(Object month, Object day) {
+    return '$month 月 $day 日';
+  }
+
+  @override
+  String uiStartDayOfYear(Object year, Object month, Object day) {
+    return '$year 年 $month 月 $day 日';
+  }
+
+  @override
+  String get uiHomeWelcomeShared => '還沒有人記帳';
+
+  @override
+  String get uiHomeWelcomeSharedHint => '記下第一筆，大家都看得到。';
+
+  @override
+  String get uiHomeWelcomeViewerHint => '有人記帳以後，這裡就會出現。';
+
+  @override
+  String get uiAppStartFill => '填金額';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -16724,11 +16792,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get publicCommonDatesApiCredits => '2026 年 12 月 27 日';
 
   @override
-  String uiEntrySteps(Object step, Object total) {
-    return '第 $step 步，共 $total 步';
-  }
-
-  @override
   String get uiEntryPlace => '帳目存在這個網站自己的資料庫，由管理員保管。';
 
   @override
@@ -16957,33 +17020,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppStartAddTitle => '記下今天的午餐';
 
   @override
-  String get uiAppStartAddBody =>
-      '按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。';
-
-  @override
   String get uiAppStartHomeTitle => '這個月還能花多少？';
 
   @override
-  String get uiAppStartHomeBody =>
-      '在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。';
-
-  @override
-  String get uiAppStartMoreTitle => '找回這筆午餐費';
-
-  @override
-  String get uiAppStartMoreBody => '在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。';
-
-  @override
-  String get uiAppStartFirst => '記第一筆';
-
-  @override
-  String get uiAppStartLook => '先看看';
-
-  @override
   String get publicHomeTagline => '個人資產管理';
-
-  @override
-  String get publicHomeStartUsing => '開始使用';
 
   @override
   String get publicApiCreditsPageTitle => 'API 使用與授權';
@@ -17478,6 +17518,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
+
+  @override
+  String get uiRecurringAdd => '新增固定收支';
 
   @override
   String get uiRecurringResume => '恢復';
@@ -21510,9 +21553,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get featuresStocksSettingsFrequencyLabelsYearly => '每年';
-
-  @override
-  String get mobileLegacyNext => '下一步';
 
   @override
   String get mobileLegacyDeleted => '已刪除';
@@ -31025,25 +31065,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiGuideDone => '已試記';
 
   @override
-  String get uiGuideLunch => '午餐';
-
-  @override
-  String get uiGuideFood => '餐飲';
-
-  @override
-  String get uiGuideCash => '現金';
-
-  @override
-  String get uiGuideBudget => '餐飲預算';
-
-  @override
-  String get uiGuideLeft => '還能花';
-
-  @override
-  String get uiGuideUsed => '已花';
-
-  @override
-  String get uiGuideReport => '本月支出';
+  String get uiGuideTitle => '使用教學';
 
   @override
   String get uiGuideSearch => '搜尋教學';
@@ -31376,4 +31398,118 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAdminSignupInvitedMember => '例外：收到帳本邀請的人，也能建立帳號。';
+
+  @override
+  String get uiStartBody => '打金額、點分類、按「存好」。記錯了可以馬上復原。';
+
+  @override
+  String get uiStartTitle => '把首頁準備好';
+
+  @override
+  String get uiStartWhy => '再填兩個數字，首頁就能告訴你還能花多少、總共有多少。';
+
+  @override
+  String uiStartLeft(Object count) {
+    return '還有 $count 件';
+  }
+
+  @override
+  String get uiStartNext => '接著做下面幾件';
+
+  @override
+  String get uiStartRecord => '記下第一筆';
+
+  @override
+  String get uiStartBudget => '這個月想花多少？';
+
+  @override
+  String get uiStartBudgetHint => '先抓一個大概，隨時能改。';
+
+  @override
+  String get uiStartBudgetBoth => '這個月快結束了，會連下個月一起設好。';
+
+  @override
+  String uiStartBudgetDone(Object month, Object amount) {
+    return '$month 月還能花 $amount';
+  }
+
+  @override
+  String get uiStartBalance => '現在有多少錢？';
+
+  @override
+  String get uiStartBalanceHint => '填上現在的金額，總資產才會對。';
+
+  @override
+  String get uiStartBalanceMore => '再加一個銀行帳戶';
+
+  @override
+  String uiStartBalanceDone(Object amount) {
+    return '總資產 $amount';
+  }
+
+  @override
+  String get uiStartRecurring => '每個月固定要付什麼？';
+
+  @override
+  String get uiStartRecurringHint => '房租、電話費、訂閱設一次，時間到就自動記好。';
+
+  @override
+  String get uiStartFinished => '完成';
+
+  @override
+  String get uiStartHide => '收起來';
+
+  @override
+  String get uiStartHidden => '收起來了';
+
+  @override
+  String get uiStartNotKept => '沒有收好，下次打開還會看到。';
+
+  @override
+  String get uiStartAllDone => '首頁準備好了';
+
+  @override
+  String get uiStartAllDoneHint => '平常按＋記帳就好，其他功能用到再看。';
+
+  @override
+  String get uiStartOk => '知道了';
+
+  @override
+  String uiStartBack(Object date) {
+    return '好久不見，上次記到 $date';
+  }
+
+  @override
+  String get uiStartBackBody => '從今天接著記就好，中間的不用補。';
+
+  @override
+  String get uiStartToday => '記今天的';
+
+  @override
+  String get uiStartMissed => '匯入漏掉的紀錄';
+
+  @override
+  String get uiStartLast => '看上次的紀錄';
+
+  @override
+  String uiStartDay(Object month, Object day) {
+    return '$month 月 $day 日';
+  }
+
+  @override
+  String uiStartDayOfYear(Object year, Object month, Object day) {
+    return '$year 年 $month 月 $day 日';
+  }
+
+  @override
+  String get uiHomeWelcomeShared => '還沒有人記帳';
+
+  @override
+  String get uiHomeWelcomeSharedHint => '記下第一筆，大家都看得到。';
+
+  @override
+  String get uiHomeWelcomeViewerHint => '有人記帳以後，這裡就會出現。';
+
+  @override
+  String get uiAppStartFill => '填金額';
 }

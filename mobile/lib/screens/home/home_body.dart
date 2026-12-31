@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../api_client.dart';
 import '../../l10n.dart';
 import '../../ledger_clock.dart';
 import '../../ledger_invites.dart';
@@ -8,11 +9,13 @@ import '../first_entry_card.dart';
 import 'home_actions.dart';
 import 'home_cards.dart';
 import 'home_controller.dart';
+import 'home_data.dart';
 import 'home_goals.dart';
 import 'home_heatmap.dart';
 import 'home_invest.dart';
 import 'home_recent.dart';
 import 'home_spending.dart';
+import 'home_start_card.dart';
 import 'home_summary.dart';
 import 'home_upcoming.dart';
 import 'home_worth.dart';
@@ -83,30 +86,68 @@ class HomeBody extends StatelessWidget {
     final waiting = LedgerInvites.instance;
     // 正展開著一張時就在上面，不用再列一次。
     final invites = waiting.count > 0 && !waiting.showing;
-    // 什麼都還沒有的新帳號：只說怎麼開始，不排一整頁空的卡片。
-    if (data != null && data.fresh) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (notice != null) ...[notice, const SizedBox(height: _gap)],
-          if (invites) ...[
-            HomeTodoRow(
-              todo: data.todo,
-              kinds: const [HomeTodoKind.invites],
-              actions: actions,
-            ),
-            const SizedBox(height: _gap),
+    final start = home.startCard;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (notice != null) ...[notice, const SizedBox(height: _gap)],
+        // 記好第一筆以後，同一張卡換成清單，所以兩種版面都放在同一個位置。
+        ApCardStack(
+          key: const ValueKey('home-start'),
+          gap: _gap,
+          cards: [
+            if (data != null && start != null)
+              HomeStartCard(
+                key: const ValueKey('start'),
+                data: data,
+                start: start,
+                hidden: hidden,
+                actions: actions,
+              ),
           ],
-          FirstEntryCard(
-            title: trKey(
-              readOnly ? 'uiHomeWelcomeViewer' : 'uiHomeWelcomeTitle',
-            ),
-            onAdd: readOnly ? null : actions.addTransaction,
-            onImport: readOnly ? null : actions.openImport,
-          ),
-        ],
-      );
-    }
+        ),
+        // 什麼都還沒有的新帳號：只說怎麼開始，不排一整頁空的卡片。
+        if (data != null && data.fresh)
+          ..._newcomer(data, invites: invites, guided: start != null)
+        else
+          _modules(latest, invites: invites),
+      ],
+    );
+  }
+
+  List<Widget> _newcomer(
+    HomeData data, {
+    required bool invites,
+    required bool guided,
+  }) => [
+    if (invites) ...[
+      HomeTodoRow(
+        todo: data.todo,
+        kinds: const [HomeTodoKind.invites],
+        actions: actions,
+      ),
+      const SizedBox(height: _gap),
+    ],
+    if (!guided) _firstEntry(),
+  ];
+
+  /// 共用帳本，或伺服器還沒有引導卡。
+  Widget _firstEntry() {
+    final (title, hint) = readOnly
+        ? ('uiHomeWelcomeViewer', 'uiHomeWelcomeViewerHint')
+        : ApiClient.instance.isPersonalLedger
+        ? ('uiHomeWelcomeTitle', 'uiHomeWelcomeHint')
+        : ('uiHomeWelcomeShared', 'uiHomeWelcomeSharedHint');
+    return FirstEntryCard(
+      title: trKey(title),
+      hint: trKey(hint),
+      onAdd: readOnly ? null : actions.addTransaction,
+      onImport: readOnly ? null : actions.openImport,
+    );
+  }
+
+  Widget _modules(HomeData latest, {required bool invites}) {
+    final data = home.data;
     // 這個月讀不到，而且沒有上次的內容：原因寫在天空裡，下面只留和月份無關的。
     final missing = data == null && home.failed;
     final visible = home.layout.visible.toList();
@@ -123,7 +164,6 @@ class HomeBody extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (notice != null) ...[notice, const SizedBox(height: _gap)],
             if (!missing)
               HomeSummaryCard(
                 data: data,

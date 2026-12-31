@@ -1979,12 +1979,6 @@ abstract class AppLocalizations {
   /// **'2026 年 12 月 27 日'**
   String get publicCommonDatesApiCredits;
 
-  /// Web path: ui.entry.steps
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'第 {step} 步，共 {total} 步'**
-  String uiEntrySteps(Object step, Object total);
-
   /// Web path: ui.entry.place
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -2417,59 +2411,17 @@ abstract class AppLocalizations {
   /// **'記下今天的午餐'**
   String get uiAppStartAddTitle;
 
-  /// Web path: ui.app.start.add.body
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。'**
-  String get uiAppStartAddBody;
-
   /// Web path: ui.app.start.home.title
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'這個月還能花多少？'**
   String get uiAppStartHomeTitle;
 
-  /// Web path: ui.app.start.home.body
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。'**
-  String get uiAppStartHomeBody;
-
-  /// Web path: ui.app.start.more.title
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'找回這筆午餐費'**
-  String get uiAppStartMoreTitle;
-
-  /// Web path: ui.app.start.more.body
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。'**
-  String get uiAppStartMoreBody;
-
-  /// Web path: ui.app.start.first
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'記第一筆'**
-  String get uiAppStartFirst;
-
-  /// Web path: ui.app.start.look
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'先看看'**
-  String get uiAppStartLook;
-
   /// Web path: public.home.tagline
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'個人資產管理'**
   String get publicHomeTagline;
-
-  /// Web path: public.home.startUsing
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'開始使用'**
-  String get publicHomeStartUsing;
 
   /// Web path: public.apiCreditsPage.title
   ///
@@ -3322,6 +3274,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'設定目標後沒有變多'**
   String get uiGoalsPaceFlat;
+
+  /// Web path: ui.recurring.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增固定收支'**
+  String get uiRecurringAdd;
 
   /// Web path: ui.recurring.resume
   ///
@@ -10110,12 +10068,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'每年'**
   String get featuresStocksSettingsFrequencyLabelsYearly;
-
-  /// Mobile compatibility string: 下一步
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'下一步'**
-  String get mobileLegacyNext;
 
   /// Mobile compatibility string: 已刪除
   ///
@@ -26842,47 +26794,11 @@ abstract class AppLocalizations {
   /// **'已試記'**
   String get uiGuideDone;
 
-  /// Web path: ui.guide.lunch
+  /// Web path: ui.guide.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'午餐'**
-  String get uiGuideLunch;
-
-  /// Web path: ui.guide.food
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'餐飲'**
-  String get uiGuideFood;
-
-  /// Web path: ui.guide.cash
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'現金'**
-  String get uiGuideCash;
-
-  /// Web path: ui.guide.budget
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'餐飲預算'**
-  String get uiGuideBudget;
-
-  /// Web path: ui.guide.left
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還能花'**
-  String get uiGuideLeft;
-
-  /// Web path: ui.guide.used
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已花'**
-  String get uiGuideUsed;
-
-  /// Web path: ui.guide.report
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'本月支出'**
-  String get uiGuideReport;
+  /// **'使用教學'**
+  String get uiGuideTitle;
 
   /// Web path: ui.guide.search
   ///
@@ -27441,6 +27357,210 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'例外：收到帳本邀請的人，也能建立帳號。'**
   String get uiAdminSignupInvitedMember;
+
+  /// Web path: ui.start.body
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打金額、點分類、按「存好」。記錯了可以馬上復原。'**
+  String get uiStartBody;
+
+  /// Web path: ui.start.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把首頁準備好'**
+  String get uiStartTitle;
+
+  /// Web path: ui.start.why
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再填兩個數字，首頁就能告訴你還能花多少、總共有多少。'**
+  String get uiStartWhy;
+
+  /// Web path: ui.start.left
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 件'**
+  String uiStartLeft(Object count);
+
+  /// Web path: ui.start.next
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'接著做下面幾件'**
+  String get uiStartNext;
+
+  /// Web path: ui.start.record
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記下第一筆'**
+  String get uiStartRecord;
+
+  /// Web path: ui.start.budget
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月想花多少？'**
+  String get uiStartBudget;
+
+  /// Web path: ui.start.budgetHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先抓一個大概，隨時能改。'**
+  String get uiStartBudgetHint;
+
+  /// Web path: ui.start.budgetBoth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月快結束了，會連下個月一起設好。'**
+  String get uiStartBudgetBoth;
+
+  /// Web path: ui.start.budgetDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{month} 月還能花 {amount}'**
+  String uiStartBudgetDone(Object month, Object amount);
+
+  /// Web path: ui.start.balance
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在有多少錢？'**
+  String get uiStartBalance;
+
+  /// Web path: ui.start.balanceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填上現在的金額，總資產才會對。'**
+  String get uiStartBalanceHint;
+
+  /// Web path: ui.start.balanceMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再加一個銀行帳戶'**
+  String get uiStartBalanceMore;
+
+  /// Web path: ui.start.balanceDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總資產 {amount}'**
+  String uiStartBalanceDone(Object amount);
+
+  /// Web path: ui.start.recurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個月固定要付什麼？'**
+  String get uiStartRecurring;
+
+  /// Web path: ui.start.recurringHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'房租、電話費、訂閱設一次，時間到就自動記好。'**
+  String get uiStartRecurringHint;
+
+  /// Web path: ui.start.finished
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成'**
+  String get uiStartFinished;
+
+  /// Web path: ui.start.hide
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收起來'**
+  String get uiStartHide;
+
+  /// Web path: ui.start.hidden
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收起來了'**
+  String get uiStartHidden;
+
+  /// Web path: ui.start.notKept
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有收好，下次打開還會看到。'**
+  String get uiStartNotKept;
+
+  /// Web path: ui.start.allDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'首頁準備好了'**
+  String get uiStartAllDone;
+
+  /// Web path: ui.start.allDoneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'平常按＋記帳就好，其他功能用到再看。'**
+  String get uiStartAllDoneHint;
+
+  /// Web path: ui.start.ok
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'知道了'**
+  String get uiStartOk;
+
+  /// Web path: ui.start.back
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'好久不見，上次記到 {date}'**
+  String uiStartBack(Object date);
+
+  /// Web path: ui.start.backBody
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從今天接著記就好，中間的不用補。'**
+  String get uiStartBackBody;
+
+  /// Web path: ui.start.today
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記今天的'**
+  String get uiStartToday;
+
+  /// Web path: ui.start.missed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入漏掉的紀錄'**
+  String get uiStartMissed;
+
+  /// Web path: ui.start.last
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看上次的紀錄'**
+  String get uiStartLast;
+
+  /// Web path: ui.start.day
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{month} 月 {day} 日'**
+  String uiStartDay(Object month, Object day);
+
+  /// Web path: ui.start.dayOfYear
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年 {month} 月 {day} 日'**
+  String uiStartDayOfYear(Object year, Object month, Object day);
+
+  /// Web path: ui.home.welcome.shared
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有人記帳'**
+  String get uiHomeWelcomeShared;
+
+  /// Web path: ui.home.welcome.sharedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記下第一筆，大家都看得到。'**
+  String get uiHomeWelcomeSharedHint;
+
+  /// Web path: ui.home.welcome.viewerHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有人記帳以後，這裡就會出現。'**
+  String get uiHomeWelcomeViewerHint;
+
+  /// Web path: ui.appStart.fill
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填金額'**
+  String get uiAppStartFill;
 }
 
 class _AppLocalizationsDelegate

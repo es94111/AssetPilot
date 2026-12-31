@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../api_client.dart';
 import '../../ledger_invites.dart';
 import '../../platform/invite_link.dart' show isInviteToken;
+import '../../ui/ui.dart';
 import 'invite_card.dart';
 import 'invite_note.dart';
-import 'invite_stack.dart';
 import 'settings_feed.dart';
 
 /// 「帳本與成員」最上面：從連結打開的那一份邀請，以及這個信箱收到的其他邀請。
@@ -97,7 +97,7 @@ class _InviteAreaState extends State<InviteArea> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([_invites, _preview]),
-    builder: (context, _) => InviteStack(cards: _cards()),
+    builder: (context, _) => ApCardStack(cards: _cards()),
   );
 
   List<Widget> _cards() {

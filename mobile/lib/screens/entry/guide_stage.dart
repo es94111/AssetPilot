@@ -295,6 +295,7 @@ class GuideStage extends StatefulWidget {
     required this.timeline,
     required this.time,
     this.values = const {},
+    this.corner = ApCorner.card,
     this.hour,
   });
 
@@ -304,6 +305,9 @@ class GuideStage extends StatefulWidget {
   /// 引導卡裡 `{名稱}` 要填的字，例如 `{'was': '−120', 'now': '19,880'}`。金額由頁面
   /// 排好，才會跟著「隱藏金額」。
   final Map<String, String> values;
+
+  /// 圓角，見 `GuideCardArt`。
+  final double corner;
 
   /// 天空的時段。沒給就用手機現在的時間。
   final double? hour;
@@ -323,7 +327,7 @@ class _GuideStageState extends State<GuideStage> {
 
   @override
   Widget build(BuildContext context) {
-    final GuideStage(:timeline, :time, :values, :hour) = widget;
+    final GuideStage(:timeline, :time, :values, :corner, :hour) = widget;
     final now = DateTime.now();
     final sky = apSkyFor(
       hour ?? now.hour + now.minute / 60,
@@ -332,7 +336,7 @@ class _GuideStageState extends State<GuideStage> {
     final palette = context.ap;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(ApCorner.card),
+        borderRadius: BorderRadius.circular(corner),
         child: AspectRatio(
           aspectRatio: 320 / timeline.height,
           child: Stack(
@@ -340,7 +344,12 @@ class _GuideStageState extends State<GuideStage> {
             children: [
               RepaintBoundary(
                 child: CustomPaint(
-                  painter: _BackdropPainter(sky, palette, timeline._paper),
+                  painter: _BackdropPainter(
+                    sky,
+                    palette,
+                    timeline._paper,
+                    ground: corner == 0 ? palette.surface : palette.bg,
+                  ),
                 ),
               ),
               RepaintBoundary(
@@ -393,17 +402,25 @@ class _Words {
 
 /// 不會動的部分：天空與白紙，只畫一次。
 class _BackdropPainter extends CustomPainter {
-  const _BackdropPainter(this.sky, this.palette, this.paper);
+  const _BackdropPainter(
+    this.sky,
+    this.palette,
+    this.paper, {
+    required this.ground,
+  });
 
   final ApSky sky;
   final ApPalette palette;
   final Rect paper;
 
+  /// 最前面那座山的顏色。
+  final Color ground;
+
   @override
   void paint(Canvas canvas, Size size) {
     ApSkyPainter(
       sky: sky,
-      ground: palette.bg,
+      ground: ground,
       clouds: const [(x: .82, y: .2, reach: 52)],
     ).paint(canvas, size);
     canvas.scale(size.width / 320);
@@ -412,7 +429,10 @@ class _BackdropPainter extends CustomPainter {
       canvas.drawRRect(
         sheet.shift(shadow.offset / 2),
         shadow.toPaint()
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadow.blurSigma / 2),
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            shadow.blurSigma / 2,
+          ),
       );
     }
     canvas.drawRRect(sheet, Paint()..color = palette.surface);
@@ -428,7 +448,10 @@ class _BackdropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BackdropPainter old) =>
-      old.sky != sky || old.palette != palette || old.paper != paper;
+      old.sky != sky ||
+      old.palette != palette ||
+      old.paper != paper ||
+      old.ground != ground;
 }
 
 class _StagePainter extends CustomPainter {
@@ -563,8 +586,14 @@ class _StagePainter extends CustomPainter {
         );
         glyph.paint(canvas, Offset(part['x'], part['y']));
       case 'path':
-        _trace(canvas, part.points!, part.p?.at(t, 1) ?? 1, part.dots,
-            part['width'], _color(part.tone!));
+        _trace(
+          canvas,
+          part.points!,
+          part.p?.at(t, 1) ?? 1,
+          part.dots,
+          part['width'],
+          _color(part.tone!),
+        );
     }
     if (fades || moves) canvas.restore();
   }
@@ -593,8 +622,14 @@ class _StagePainter extends CustomPainter {
   }
 
   /// 線畫到 [share]。點線是還沒走的路。
-  void _trace(Canvas canvas, Path path, double share, bool dots, double width,
-      Color color) {
+  void _trace(
+    Canvas canvas,
+    Path path,
+    double share,
+    bool dots,
+    double width,
+    Color color,
+  ) {
     final metric = path.computeMetrics().first;
     if (dots) {
       final dot = Paint()..color = color;
@@ -633,8 +668,14 @@ class _StagePainter extends CustomPainter {
       _stop(canvas, stop, stop.ahead.at(t, 1), past: false);
       _stop(canvas, stop, stop.past.at(t, 1), past: true);
       if (stop.label case final label?) {
-        _center(canvas, _fill(label), 12, FontWeight.w600, sky.text,
-            stop.at + const Offset(0, 19));
+        _center(
+          canvas,
+          _fill(label),
+          12,
+          FontWeight.w600,
+          sky.text,
+          stop.at + const Offset(0, 19),
+        );
       }
     }
     final x = flight.at.at(t, 1, curve: Curves.linear);
@@ -697,8 +738,14 @@ class _StagePainter extends CustomPainter {
           ..color = past ? palette.surface : sky.route,
       );
     if (stop.number case final number?) {
-      _center(canvas, number, 11, FontWeight.w700, ink,
-          stop.at + const Offset(0, 4));
+      _center(
+        canvas,
+        number,
+        11,
+        FontWeight.w700,
+        ink,
+        stop.at + const Offset(0, 4),
+      );
     } else if (past) {
       canvas.drawPath(
         Path()
@@ -717,8 +764,14 @@ class _StagePainter extends CustomPainter {
   }
 
   /// [at] 是字的中間與基線。
-  void _center(Canvas canvas, String text, double size, FontWeight weight,
-      Color color, Offset at) {
+  void _center(
+    Canvas canvas,
+    String text,
+    double size,
+    FontWeight weight,
+    Color color,
+    Offset at,
+  ) {
     final word = words.of(
       text,
       font.copyWith(

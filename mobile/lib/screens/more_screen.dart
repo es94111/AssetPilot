@@ -12,12 +12,12 @@ import 'budgets_screen.dart';
 import 'calendar/calendar_screen.dart';
 import 'categories_screen.dart';
 import 'changelog_screen.dart';
+import 'entry/guide_center.dart';
 import 'entry/log_out.dart';
 import 'info_board/info_board_screen.dart';
 import 'invoices/invoices_screen.dart';
 import 'ledger_screen.dart';
 import 'offline_drafts_screen.dart';
-import 'onboarding_screen.dart';
 import 'plan/plan_screen.dart';
 import 'reconciliation/reconciliation_screen.dart';
 import 'recurring_screen.dart';
@@ -263,7 +263,7 @@ class _MoreScreenState extends State<MoreScreen> {
         key: 'mobileLegacyGettingStarted',
         icon: ApIcons.bookOpen,
         also: const [],
-        open: () => OnboardingScreen.show(
+        open: () => GuideCenter.show(
           context,
           userId: widget.guideUserId,
           isAdmin: widget.guideIsAdmin,

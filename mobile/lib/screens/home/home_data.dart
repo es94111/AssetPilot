@@ -1,5 +1,6 @@
 import '../../home_preferences.dart';
 import '../../models.dart';
+import 'home_start.dart';
 
 num _num(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 String _str(dynamic v) => v == null ? '' : '$v';
@@ -49,6 +50,7 @@ class HomeData {
         _map(j['todo']) ?? const {},
         DateTime.parse('${j['yearMonth']}-01'),
       ),
+      start = HomeStart.tryParse(j['start']),
       layout = HomeLayoutPreference.tryParse(j['layout']);
 
   static List<num> _numbers(dynamic v) =>
@@ -83,6 +85,9 @@ class HomeData {
   final HomeUpcoming upcoming;
   final HomeWorth worth;
   final HomeTodo todo;
+
+  /// 最上面的引導卡。過去的月份、只能看的人和舊的伺服器都沒有。
+  final HomeStart? start;
   final HomeLayoutPreference? layout;
 
   /// 這個月一筆收支都沒有。

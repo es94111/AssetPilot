@@ -13,7 +13,6 @@ import '../ui/charts/charts.dart';
 import '../ui/ui.dart';
 import '../widgets/turnstile_widget.dart';
 import 'entry/entry_sky.dart';
-import 'entry/first_run.dart';
 import 'entry/login_help.dart';
 import 'entry/login_invite.dart';
 import 'entry/login_problem.dart';
@@ -156,8 +155,6 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_requireTurnstile()) return;
     _cancelled?.complete(); // 換一種方式登入，前一種就不等了
     final cancelled = _cancelled = Completer<void>();
-    // 登入成功時這一頁就不在了，先記下導覽，才能打開使用教學。
-    final navigator = Navigator.of(context);
     setState(() {
       _waitingFor = way;
       _problem = null;
@@ -166,7 +163,6 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await start(_turnstileToken, cancelled.future);
       if (mounted) widget.onLoggedIn();
-      unawaited(offerFirstRun(navigator));
     } catch (e) {
       error = e;
     }

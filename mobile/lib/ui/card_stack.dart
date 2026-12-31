@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../ui/ui.dart';
+import '../generated/design_tokens.dart';
 
 /// 會增減的幾張卡片：多了一張就把下面推開，少了一張就淡掉再合起來。
 ///
 /// 用 [Widget.key] 分辨是不是同一張。一打開就有的直接顯示，除非給了 [play]。
 /// 減少動態效果時直接出現和消失。
-class InviteStack extends StatefulWidget {
-  const InviteStack({
+class ApCardStack extends StatefulWidget {
+  const ApCardStack({
     super.key,
     required this.cards,
     this.gap = 12,
@@ -23,12 +23,12 @@ class InviteStack extends StatefulWidget {
   final bool play;
 
   @override
-  State<InviteStack> createState() => _InviteStackState();
+  State<ApCardStack> createState() => _ApCardStackState();
 }
 
 typedef _Shown = ({Widget card, bool leaving});
 
-class _InviteStackState extends State<InviteStack> {
+class _ApCardStackState extends State<ApCardStack> {
   /// 畫面上的，包含正在收起來的。
   late List<_Shown> _shown = [
     for (final card in widget.cards) (card: card, leaving: false),
@@ -36,7 +36,7 @@ class _InviteStackState extends State<InviteStack> {
   late bool _play = widget.play;
 
   @override
-  void didUpdateWidget(InviteStack old) {
+  void didUpdateWidget(ApCardStack old) {
     super.didUpdateWidget(old);
     _play = true;
     final still = MediaQuery.disableAnimationsOf(context);

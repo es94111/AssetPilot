@@ -3,6 +3,7 @@ library;
 
 export '../generated/design_tokens.dart';
 export 'card.dart';
+export 'card_stack.dart';
 export 'category_style.dart';
 export 'close.dart';
 export 'controls.dart';

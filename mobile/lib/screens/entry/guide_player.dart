@@ -44,8 +44,9 @@ class GuidePlayerState extends State<GuidePlayer>
 
   /// 是使用者想播，還是只是暫時看不到。
   late bool _wants = widget.auto;
-  late GuidePlayback _state =
-      widget.auto ? GuidePlayback.playing : GuidePlayback.paused;
+  late GuidePlayback _state = widget.auto
+      ? GuidePlayback.playing
+      : GuidePlayback.paused;
   int _step = 0;
 
   /// 捲得比較遠時，清單會把這一格丟掉。留著才能從停的地方接著播。
@@ -216,11 +217,7 @@ class GuidePlayerState extends State<GuidePlayer>
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
           children: [
-            ApButton.text(
-              label: trKey(label),
-              icon: icon,
-              onPressed: _toggle,
-            ),
+            ApButton.text(label: trKey(label), icon: icon, onPressed: _toggle),
             Text(
               trKey('uiGuideExample'),
               style: ApType.sub.copyWith(color: p.text2),
@@ -380,14 +377,14 @@ class _MeterPainter extends CustomPainter {
       old.share != share || old.fill != fill || old.track != track;
 }
 
-/// 首頁引導卡的小圖：出現時播一次就停在最後，不到五秒，所以不需要暫停鍵。
-///
-/// [name] 是 `assets/guide/card-*.json` 的名稱，例如 `budget-1`（做這件事以前已經完成一件）。
+/// 首頁引導卡的小圖：看得到時播一次就停在最後，不到五秒，所以不需要暫停鍵。
 class GuideCardArt extends StatefulWidget {
   const GuideCardArt({
     super.key,
     required this.timeline,
     this.values = const {},
+    this.still = false,
+    this.corner = ApCorner.card,
     this.hour,
   });
 
@@ -395,6 +392,12 @@ class GuideCardArt extends StatefulWidget {
 
   /// 使用者自己的金額與名稱，不可以放示範值。
   final Map<String, String> values;
+
+  /// 不播，直接停在最後。
+  final bool still;
+
+  /// 圓角。0 是貼著卡片上緣，最前面的山和卡片同色，天空才接得到下面的文字。
+  final double corner;
   final double? hour;
 
   @override
@@ -407,24 +410,21 @@ class _GuideCardArtState extends State<GuideCardArt>
     vsync: this,
     duration: Duration(milliseconds: widget.timeline.total.round()),
   );
-  late final _time = _clock.drive(Tween(begin: 0.0, end: widget.timeline.total));
+  late final _time = _clock.drive(
+    Tween(begin: 0.0, end: widget.timeline.total),
+  );
 
+  // 被別頁蓋住時不開始：時間照走，回來就已經演完了。TickerMode 打開時會再來一次。
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (widget.still || MediaQuery.disableAnimationsOf(context)) {
       _clock.value = 1;
-    } else if (!_clock.isAnimating && !_clock.isCompleted) {
+    } else if (!_clock.isAnimating &&
+        !_clock.isCompleted &&
+        TickerMode.valuesOf(context).enabled) {
       _clock.forward();
     }
-  }
-
-  @override
-  void didUpdateWidget(GuideCardArt old) {
-    super.didUpdateWidget(old);
-    if (old.timeline == widget.timeline) return;
-    _clock.duration = Duration(milliseconds: widget.timeline.total.round());
-    MediaQuery.disableAnimationsOf(context) ? _clock.value = 1 : _clock.forward(from: 0);
   }
 
   @override
@@ -438,6 +438,7 @@ class _GuideCardArtState extends State<GuideCardArt>
     timeline: widget.timeline,
     time: _time,
     values: widget.values,
+    corner: widget.corner,
     hour: widget.hour,
   );
 }

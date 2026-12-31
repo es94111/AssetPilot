@@ -563,6 +563,9 @@ class _TransactionsScreenState extends State<TransactionsScreen>
         TxDraftNotice(onTap: _openDrafts),
         FirstEntryCard(
           title: trKey('uiAppTxEmpty'),
+          hint: trKey(
+            readOnly ? 'uiHomeWelcomeViewerHint' : 'uiHomeWelcomeHint',
+          ),
           onAdd: readOnly ? null : _add,
           onImport: readOnly
               ? null

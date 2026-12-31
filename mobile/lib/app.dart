@@ -343,6 +343,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   Widget _destinationPage(String id) => switch (id) {
     'home' => DashboardScreen(
+      isAdmin: _guideIsAdmin,
       key: ValueKey('dashboard-$_homeEpoch'),
       preferenceUserId: _preferenceUserId,
       onLedgerChanged: _canSwitchLedger,

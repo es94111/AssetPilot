@@ -18,7 +18,15 @@ const long = {
   'now': '98,765,432',
   'then': '2024 年 11 月 30 日',
 };
-const names = ['start', 'recorded', 'budget-1', 'balance-2', 'recurring-3', 'done', 'back'];
+const names = [
+  'start',
+  'recorded',
+  'budget-1',
+  'balance-2',
+  'recurring-3',
+  'done',
+  'back',
+];
 
 void main() {
   testWidgets('引導卡填使用者自己的內容，太長會截斷，五秒內停下來', (tester) async {
@@ -48,7 +56,11 @@ void main() {
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                     child: SizedBox(
                       width: 343,
-                      child: GuideCardArt(timeline: films[name]!, values: long, hour: 12),
+                      child: GuideCardArt(
+                        timeline: films[name]!,
+                        values: long,
+                        hour: 12,
+                      ),
                     ),
                   ),
               ],
@@ -63,9 +75,13 @@ void main() {
     final folder = Platform.environment['AP_SHOTS'];
     if (folder == null) return;
     await tester.runAsync(() async {
-      final image = await (shot.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 2);
+      final image =
+          await (shot.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary)
+              .toImage(pixelRatio: 2);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      File('$folder/cards-long.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+      File('$folder/cards-long.png')
+          .writeAsBytesSync(bytes!.buffer.asUint8List());
     });
   });
 }

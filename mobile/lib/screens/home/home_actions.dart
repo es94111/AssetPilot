@@ -1,5 +1,6 @@
 import '../transactions_screen.dart' show CashFlowType;
 import 'home_data.dart';
+import 'home_start.dart';
 
 /// 首頁上按得到的東西要去哪裡，由 `DashboardScreen` 實作。
 abstract interface class HomeActions {
@@ -23,6 +24,7 @@ abstract interface class HomeActions {
   void openTodo(HomeTodoKind kind, HomeTodo todo);
   void shiftMonth(int delta);
   void showCurrentMonth();
+  void showMonth(DateTime month);
   void retry();
 
   /// 「12 月怎麼算的」。
@@ -52,6 +54,12 @@ abstract interface class HomeActions {
 
   /// 匯入以前的紀錄。
   void openImport();
+
+  /// 使用教學的課程目錄。
+  void openGuide();
+
+  /// 收起引導卡。
+  void putAwayStart(HomeStart start);
   void openStocks();
   void openGoals();
   void editHome();

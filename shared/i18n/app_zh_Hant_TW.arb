@@ -2714,7 +2714,8 @@
     "placeholders": {
       "step": {},
       "total": {}
-    }
+    },
+    "x-only": "web"
   },
   "uiEntryNext": "下一步",
   "@uiEntryNext": {
@@ -3254,46 +3255,10 @@
     "x-webPath": "ui.app.start.add.title",
     "x-only": "app"
   },
-  "uiAppStartAddBody": "按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。",
-  "@uiAppStartAddBody": {
-    "description": "Web path: ui.app.start.add.body",
-    "x-webPath": "ui.app.start.add.body",
-    "x-only": "app"
-  },
   "uiAppStartHomeTitle": "這個月還能花多少？",
   "@uiAppStartHomeTitle": {
     "description": "Web path: ui.app.start.home.title",
     "x-webPath": "ui.app.start.home.title",
-    "x-only": "app"
-  },
-  "uiAppStartHomeBody": "在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。",
-  "@uiAppStartHomeBody": {
-    "description": "Web path: ui.app.start.home.body",
-    "x-webPath": "ui.app.start.home.body",
-    "x-only": "app"
-  },
-  "uiAppStartMoreTitle": "找回這筆午餐費",
-  "@uiAppStartMoreTitle": {
-    "description": "Web path: ui.app.start.more.title",
-    "x-webPath": "ui.app.start.more.title",
-    "x-only": "app"
-  },
-  "uiAppStartMoreBody": "在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。",
-  "@uiAppStartMoreBody": {
-    "description": "Web path: ui.app.start.more.body",
-    "x-webPath": "ui.app.start.more.body",
-    "x-only": "app"
-  },
-  "uiAppStartFirst": "記第一筆",
-  "@uiAppStartFirst": {
-    "description": "Web path: ui.app.start.first",
-    "x-webPath": "ui.app.start.first",
-    "x-only": "app"
-  },
-  "uiAppStartLook": "先看看",
-  "@uiAppStartLook": {
-    "description": "Web path: ui.app.start.look",
-    "x-webPath": "ui.app.start.look",
     "x-only": "app"
   },
   "uiEntryRecoveryTitle": "救回帳號",
@@ -4203,12 +4168,6 @@
   "@publicHomeTagline": {
     "description": "Web path: public.home.tagline",
     "x-webPath": "public.home.tagline",
-    "x-only": "app"
-  },
-  "publicHomeStartUsing": "開始使用",
-  "@publicHomeStartUsing": {
-    "description": "Web path: public.home.startUsing",
-    "x-webPath": "public.home.startUsing",
     "x-only": "app"
   },
   "publicApiCreditsPageTitle": "API 使用與授權",
@@ -6870,8 +6829,7 @@
   "uiRecurringAdd": "新增固定收支",
   "@uiRecurringAdd": {
     "description": "Web path: ui.recurring.add",
-    "x-webPath": "ui.recurring.add",
-    "x-only": "web"
+    "x-webPath": "ui.recurring.add"
   },
   "uiRecurringResume": "恢復",
   "@uiRecurringResume": {
@@ -16588,12 +16546,6 @@
   "@featuresStocksSettingsFrequencyLabelsYearly": {
     "description": "Web path: features.stocks.settings.frequencyLabels.yearly",
     "x-webPath": "features.stocks.settings.frequencyLabels.yearly"
-  },
-  "mobileLegacyNext": "下一步",
-  "@mobileLegacyNext": {
-    "description": "Mobile compatibility string: 下一步",
-    "x-webPath": "mobileLegacy.next",
-    "x-only": "app"
   },
   "mobileLegacyDeleted": "已刪除",
   "@mobileLegacyDeleted": {
@@ -39234,52 +39186,16 @@
     "x-webPath": "ui.guide.done",
     "x-only": "app"
   },
-  "uiGuideLunch": "午餐",
-  "@uiGuideLunch": {
-    "description": "Web path: ui.guide.lunch",
-    "x-webPath": "ui.guide.lunch",
-    "x-only": "app"
-  },
-  "uiGuideFood": "餐飲",
-  "@uiGuideFood": {
-    "description": "Web path: ui.guide.food",
-    "x-webPath": "ui.guide.food",
-    "x-only": "app"
-  },
   "uiGuideCash": "現金",
   "@uiGuideCash": {
     "description": "Web path: ui.guide.cash",
-    "x-webPath": "ui.guide.cash"
-  },
-  "uiGuideBudget": "餐飲預算",
-  "@uiGuideBudget": {
-    "description": "Web path: ui.guide.budget",
-    "x-webPath": "ui.guide.budget",
-    "x-only": "app"
-  },
-  "uiGuideLeft": "還能花",
-  "@uiGuideLeft": {
-    "description": "Web path: ui.guide.left",
-    "x-webPath": "ui.guide.left",
-    "x-only": "app"
-  },
-  "uiGuideUsed": "已花",
-  "@uiGuideUsed": {
-    "description": "Web path: ui.guide.used",
-    "x-webPath": "ui.guide.used",
-    "x-only": "app"
-  },
-  "uiGuideReport": "本月支出",
-  "@uiGuideReport": {
-    "description": "Web path: ui.guide.report",
-    "x-webPath": "ui.guide.report",
-    "x-only": "app"
+    "x-webPath": "ui.guide.cash",
+    "x-only": "web"
   },
   "uiGuideTitle": "使用教學",
   "@uiGuideTitle": {
     "description": "Web path: ui.guide.title",
-    "x-webPath": "ui.guide.title",
-    "x-only": "web"
+    "x-webPath": "ui.guide.title"
   },
   "uiGuidePick": "選一個想學的主題",
   "@uiGuidePick": {
@@ -39906,20 +39822,17 @@
   "uiStartBody": "打金額、點分類、按「存好」。記錯了可以馬上復原。",
   "@uiStartBody": {
     "description": "Web path: ui.start.body",
-    "x-webPath": "ui.start.body",
-    "x-only": "web"
+    "x-webPath": "ui.start.body"
   },
   "uiStartTitle": "把首頁準備好",
   "@uiStartTitle": {
     "description": "Web path: ui.start.title",
-    "x-webPath": "ui.start.title",
-    "x-only": "web"
+    "x-webPath": "ui.start.title"
   },
   "uiStartWhy": "再填兩個數字，首頁就能告訴你還能花多少、總共有多少。",
   "@uiStartWhy": {
     "description": "Web path: ui.start.why",
-    "x-webPath": "ui.start.why",
-    "x-only": "web"
+    "x-webPath": "ui.start.why"
   },
   "uiStartLeft": "還有 {count} 件",
   "@uiStartLeft": {
@@ -39927,38 +39840,32 @@
     "x-webPath": "ui.start.left",
     "placeholders": {
       "count": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiStartNext": "接著做下面幾件",
   "@uiStartNext": {
     "description": "Web path: ui.start.next",
-    "x-webPath": "ui.start.next",
-    "x-only": "web"
+    "x-webPath": "ui.start.next"
   },
   "uiStartRecord": "記下第一筆",
   "@uiStartRecord": {
     "description": "Web path: ui.start.record",
-    "x-webPath": "ui.start.record",
-    "x-only": "web"
+    "x-webPath": "ui.start.record"
   },
   "uiStartBudget": "這個月想花多少？",
   "@uiStartBudget": {
     "description": "Web path: ui.start.budget",
-    "x-webPath": "ui.start.budget",
-    "x-only": "web"
+    "x-webPath": "ui.start.budget"
   },
   "uiStartBudgetHint": "先抓一個大概，隨時能改。",
   "@uiStartBudgetHint": {
     "description": "Web path: ui.start.budgetHint",
-    "x-webPath": "ui.start.budgetHint",
-    "x-only": "web"
+    "x-webPath": "ui.start.budgetHint"
   },
   "uiStartBudgetBoth": "這個月快結束了，會連下個月一起設好。",
   "@uiStartBudgetBoth": {
     "description": "Web path: ui.start.budgetBoth",
-    "x-webPath": "ui.start.budgetBoth",
-    "x-only": "web"
+    "x-webPath": "ui.start.budgetBoth"
   },
   "uiStartBudgetDone": "{month} 月還能花 {amount}",
   "@uiStartBudgetDone": {
@@ -39967,26 +39874,22 @@
     "placeholders": {
       "month": {},
       "amount": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiStartBalance": "現在有多少錢？",
   "@uiStartBalance": {
     "description": "Web path: ui.start.balance",
-    "x-webPath": "ui.start.balance",
-    "x-only": "web"
+    "x-webPath": "ui.start.balance"
   },
   "uiStartBalanceHint": "填上現在的金額，總資產才會對。",
   "@uiStartBalanceHint": {
     "description": "Web path: ui.start.balanceHint",
-    "x-webPath": "ui.start.balanceHint",
-    "x-only": "web"
+    "x-webPath": "ui.start.balanceHint"
   },
   "uiStartBalanceMore": "再加一個銀行帳戶",
   "@uiStartBalanceMore": {
     "description": "Web path: ui.start.balanceMore",
-    "x-webPath": "ui.start.balanceMore",
-    "x-only": "web"
+    "x-webPath": "ui.start.balanceMore"
   },
   "uiStartBalanceDone": "總資產 {amount}",
   "@uiStartBalanceDone": {
@@ -39994,20 +39897,17 @@
     "x-webPath": "ui.start.balanceDone",
     "placeholders": {
       "amount": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiStartRecurring": "每個月固定要付什麼？",
   "@uiStartRecurring": {
     "description": "Web path: ui.start.recurring",
-    "x-webPath": "ui.start.recurring",
-    "x-only": "web"
+    "x-webPath": "ui.start.recurring"
   },
   "uiStartRecurringHint": "房租、電話費、訂閱設一次，時間到就自動記好。",
   "@uiStartRecurringHint": {
     "description": "Web path: ui.start.recurringHint",
-    "x-webPath": "ui.start.recurringHint",
-    "x-only": "web"
+    "x-webPath": "ui.start.recurringHint"
   },
   "uiStartMissing": "請填一個數字。",
   "@uiStartMissing": {
@@ -40018,44 +39918,37 @@
   "uiStartFinished": "完成",
   "@uiStartFinished": {
     "description": "Web path: ui.start.finished",
-    "x-webPath": "ui.start.finished",
-    "x-only": "web"
+    "x-webPath": "ui.start.finished"
   },
   "uiStartHide": "收起來",
   "@uiStartHide": {
     "description": "Web path: ui.start.hide",
-    "x-webPath": "ui.start.hide",
-    "x-only": "web"
+    "x-webPath": "ui.start.hide"
   },
   "uiStartHidden": "收起來了",
   "@uiStartHidden": {
     "description": "Web path: ui.start.hidden",
-    "x-webPath": "ui.start.hidden",
-    "x-only": "web"
+    "x-webPath": "ui.start.hidden"
   },
   "uiStartNotKept": "沒有收好，下次打開還會看到。",
   "@uiStartNotKept": {
     "description": "Web path: ui.start.notKept",
-    "x-webPath": "ui.start.notKept",
-    "x-only": "web"
+    "x-webPath": "ui.start.notKept"
   },
   "uiStartAllDone": "首頁準備好了",
   "@uiStartAllDone": {
     "description": "Web path: ui.start.allDone",
-    "x-webPath": "ui.start.allDone",
-    "x-only": "web"
+    "x-webPath": "ui.start.allDone"
   },
   "uiStartAllDoneHint": "平常按＋記帳就好，其他功能用到再看。",
   "@uiStartAllDoneHint": {
     "description": "Web path: ui.start.allDoneHint",
-    "x-webPath": "ui.start.allDoneHint",
-    "x-only": "web"
+    "x-webPath": "ui.start.allDoneHint"
   },
   "uiStartOk": "知道了",
   "@uiStartOk": {
     "description": "Web path: ui.start.ok",
-    "x-webPath": "ui.start.ok",
-    "x-only": "web"
+    "x-webPath": "ui.start.ok"
   },
   "uiStartBack": "好久不見，上次記到 {date}",
   "@uiStartBack": {
@@ -40063,32 +39956,27 @@
     "x-webPath": "ui.start.back",
     "placeholders": {
       "date": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiStartBackBody": "從今天接著記就好，中間的不用補。",
   "@uiStartBackBody": {
     "description": "Web path: ui.start.backBody",
-    "x-webPath": "ui.start.backBody",
-    "x-only": "web"
+    "x-webPath": "ui.start.backBody"
   },
   "uiStartToday": "記今天的",
   "@uiStartToday": {
     "description": "Web path: ui.start.today",
-    "x-webPath": "ui.start.today",
-    "x-only": "web"
+    "x-webPath": "ui.start.today"
   },
   "uiStartMissed": "匯入漏掉的紀錄",
   "@uiStartMissed": {
     "description": "Web path: ui.start.missed",
-    "x-webPath": "ui.start.missed",
-    "x-only": "web"
+    "x-webPath": "ui.start.missed"
   },
   "uiStartLast": "看上次的紀錄",
   "@uiStartLast": {
     "description": "Web path: ui.start.last",
-    "x-webPath": "ui.start.last",
-    "x-only": "web"
+    "x-webPath": "ui.start.last"
   },
   "uiStartDay": "{month} 月 {day} 日",
   "@uiStartDay": {
@@ -40097,8 +39985,7 @@
     "placeholders": {
       "month": {},
       "day": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiStartDayOfYear": "{year} 年 {month} 月 {day} 日",
   "@uiStartDayOfYear": {
@@ -40108,25 +39995,27 @@
       "year": {},
       "month": {},
       "day": {}
-    },
-    "x-only": "web"
+    }
   },
   "uiHomeWelcomeShared": "還沒有人記帳",
   "@uiHomeWelcomeShared": {
     "description": "Web path: ui.home.welcome.shared",
-    "x-webPath": "ui.home.welcome.shared",
-    "x-only": "web"
+    "x-webPath": "ui.home.welcome.shared"
   },
   "uiHomeWelcomeSharedHint": "記下第一筆，大家都看得到。",
   "@uiHomeWelcomeSharedHint": {
     "description": "Web path: ui.home.welcome.sharedHint",
-    "x-webPath": "ui.home.welcome.sharedHint",
-    "x-only": "web"
+    "x-webPath": "ui.home.welcome.sharedHint"
   },
   "uiHomeWelcomeViewerHint": "有人記帳以後，這裡就會出現。",
   "@uiHomeWelcomeViewerHint": {
     "description": "Web path: ui.home.welcome.viewerHint",
-    "x-webPath": "ui.home.welcome.viewerHint",
-    "x-only": "web"
+    "x-webPath": "ui.home.welcome.viewerHint"
+  },
+  "uiAppStartFill": "填金額",
+  "@uiAppStartFill": {
+    "description": "Web path: ui.appStart.fill",
+    "x-webPath": "ui.appStart.fill",
+    "x-only": "app"
   }
 }

@@ -20,6 +20,7 @@ import 'accounts/repay_screen.dart';
 import 'accounts_screen.dart';
 import 'budgets_screen.dart';
 import 'calendar/calendar_screen.dart';
+import 'entry/guide_center.dart';
 import 'home/home_actions.dart';
 import 'home/home_body.dart';
 import 'home/home_controller.dart';
@@ -28,6 +29,7 @@ import 'home/home_editor.dart';
 import 'home/home_hero.dart';
 import 'home/home_invites.dart';
 import 'home/home_sheets.dart';
+import 'home/home_start.dart';
 import 'home/home_transactions.dart';
 import 'home/home_widgets_sync.dart';
 import 'invoices/invoices_screen.dart';
@@ -50,11 +52,15 @@ class DashboardScreen extends StatefulWidget {
     super.key,
     this.onLedgerChanged,
     this.preferenceUserId = '',
+    this.isAdmin = false,
   });
 
   /// 換帳本後讓整個 App 重新讀資料。沒給時頂欄只顯示帳本名稱，不能切換。
   final VoidCallback? onLedgerChanged;
   final String preferenceUserId;
+
+  /// 管理員的使用教學多了管理後台的課。
+  final bool isAdmin;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -292,6 +298,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   void showCurrentMonth() => _home.showMonth(null);
 
   @override
+  void showMonth(DateTime month) =>
+      _home.showMonth(DateTime(month.year, month.month));
+
+  @override
   void retry() => unawaited(_home.refresh());
 
   @override
@@ -453,6 +463,32 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void openImport() => _push(const TransferScreen());
+
+  @override
+  void openGuide() => unawaited(
+    GuideCenter.show(
+      context,
+      userId: widget.preferenceUserId,
+      isAdmin: widget.isAdmin,
+    ),
+  );
+
+  @override
+  Future<void> putAwayStart(HomeStart start) async {
+    final kept = await _home.putAwayStart(start);
+    if (!mounted) return;
+    if (!kept) {
+      apToast(context, trKey('uiStartNotKept'), kind: ApToastKind.error);
+    } else if (start.kind != StartKind.done) {
+      // 看完「準備好了」不必再說一次收起來了。
+      apToast(
+        context,
+        trKey('uiStartHidden'),
+        actionLabel: trKey('uiAppUndo'),
+        onAction: () => unawaited(_home.putAwayStart(start, away: false)),
+      );
+    }
+  }
 
   @override
   void openStocks() => _push(const StocksScreen());

@@ -14,6 +14,9 @@
   /* 設定是隱藏，但 React 還沒接手的那一瞬間：先不要顯示。 */
   [data-amounts="hidden"] .ui-money:not([data-hidden]) { visibility: hidden; }
 
+  /* 會跟著記帳變動的數字，亮起來的底是圓角的。 */
+  .ui-live { border-radius: var(--r-tag); }
+
   /* ── 漲跌的三角形 ── */
   .ui-tri {
     display: inline-block;
@@ -49,6 +52,11 @@
     .ui-pairs:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
     .ui-pairs > li:nth-child(2) > .ui-row::before { content: none; }
   }
+
+  /* ── 按一列才展開的內容 ── */
+  .ui-collapse { overflow: clip; height: var(--collapsible-panel-height); transition: height var(--m-expand) var(--ease); }
+  .ui-collapse:is([data-starting-style], [data-ending-style]) { height: 0; }
+  .ui-collapse[data-ending-style] { transition-duration: var(--m-exit); }
 
   /* ── 進度條 ── */
   .ui-progress { position: relative; height: var(--progress-size, 0.625rem); }
@@ -124,6 +132,7 @@
   /* ── 載入中：300 毫秒內載完就不會閃出灰塊 ── */
   .ui-skeleton {
     min-height: 1rem;
+    max-width: 100%; /* 寬度用 rem 寫，字級放大時會比手機還寬 */
     border-radius: var(--r-tag);
     background: linear-gradient(90deg, var(--surface2) 25%, var(--line) 50%, var(--surface2) 75%);
     background-size: 200% 100%;
@@ -154,7 +163,8 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    overflow: hidden;
+    /* hidden 還是可以用程式捲動：面板滑進來時把焦點放進欄位，瀏覽器會為了看得到它而捲動，面板就歪掉了。 */
+    overflow: clip;
     /* 螢幕鍵盤打開時，整張面板連同底部按鈕一起往上移。 */
     padding-block-end: var(--drawer-keyboard-inset, 0px);
   }
@@ -197,9 +207,18 @@
     .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: translateX(100%); }
   }
 
+  /* 電腦版停在右邊的明細：清單馬上讓出位置，面板只滑最後一小段。 */
+  :is(.tx-panel, .acct-panel) { animation: ui-panel-in var(--m-expand) var(--ease); }
+  :is(.tx-panel, .acct-panel)[data-closing] { animation: ui-panel-out var(--m-exit) var(--ease) forwards; }
+
   .ui-dialog { transition: transform var(--m-dialog) var(--ease), opacity var(--m-dialog) var(--ease); }
   .ui-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: scale(0.97); }
   .ui-dialog[data-ending-style] { transition-duration: var(--m-exit); }
+  /* 手機上貼著底部的對話框，例如記一筆和待處理：和面板、App 一樣從底下升起。條件是外框換成平板版面以前。 */
+  @media not (((min-width: 37.5em) and (min-height: 480px)) or (min-width: 75em)) {
+    .ui-rise { transition: transform var(--m-sheet) var(--ease); }
+    .ui-rise:is([data-starting-style], [data-ending-style]) { opacity: 1; transform: translateY(100%); }
+  }
 
   /* ── 通知 ── */
   .ui-toasts {
@@ -216,6 +235,11 @@
   }
   @media (min-width: 37.5rem) {
     .ui-toasts { inset-inline: auto 1.5rem; align-items: flex-end; }
+    /* 右邊有面板時讓到旁邊，不能蓋住面板下面的「存好」。左邊放不下就改到上面。 */
+    body:has(.ui-sheet[data-open]) .ui-toasts { inset-block: 1rem auto; inset-inline: 1.5rem auto; align-items: flex-start; }
+  }
+  @media (min-width: 52.5rem) {
+    body:has(.ui-sheet[data-open]) .ui-toasts { inset-block: auto calc(var(--shell-bottom, env(safe-area-inset-bottom, 0px)) + 1rem); inset-inline: auto calc(var(--l-panel) + 1.5rem); align-items: flex-end; }
   }
   .ui-toast { pointer-events: auto; }
 
@@ -236,17 +260,25 @@
   @media (prefers-reduced-motion: no-preference) {
     .ui-tab-link::after { transition: opacity var(--m-press), transform var(--m-toggle) var(--ease); }
     .ui-toast { animation: ui-toast-in var(--m-expand) var(--ease); }
+    .ui-toast[data-leaving] { animation: ui-toast-out var(--m-exit) ease-in forwards; }
     .ui-field-error > svg { animation: ui-field-error-in var(--m-toggle) var(--ease); }
-    details[open] > .ui-disclosure-body { animation: ui-disclosure-in var(--m-expand) var(--ease); }
+    /* 高度跟著內容展開。Safari 和 Firefox 還不會算 auto 的高度，直接到位、只有淡入；更舊的整段略過。 */
+    .ui-disclosure { interpolate-size: allow-keywords; }
+    .ui-disclosure::details-content { overflow: clip; block-size: 0; opacity: 0; transition: block-size var(--m-expand) var(--ease), opacity var(--m-expand) var(--ease), content-visibility var(--m-expand) allow-discrete; }
+    .ui-disclosure[open]::details-content { block-size: auto; opacity: 1; }
+    .ui-done { animation: ui-done var(--m-toggle) var(--ease); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .ui-dialog:is([data-starting-style], [data-ending-style]) { transform: none; }
+    .ui-dialog:is([data-starting-style], [data-ending-style]) { opacity: 0; transform: none; }
     .ui-sheet:is([data-starting-style], [data-ending-style]) { transform: none; }
   }
 }
 
+@keyframes ui-panel-in { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes ui-panel-out { to { opacity: 0; transform: translateX(1.5rem); } }
 @keyframes ui-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes ui-toast-in { from { opacity: 0; transform: translateY(0.375rem); } }
 @keyframes ui-field-error-in { from { opacity: .5; transform: scale(.84); } }
-@keyframes ui-disclosure-in { from { opacity: .7; } }
+@keyframes ui-toast-out { to { opacity: 0; transform: translateY(0.375rem); } }
+@keyframes ui-done { from { opacity: 0; transform: scale(.8); } }

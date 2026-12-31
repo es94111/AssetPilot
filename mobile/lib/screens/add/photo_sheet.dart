@@ -237,8 +237,8 @@ class _Thumb extends StatelessWidget {
 void _view(BuildContext context, ImageProvider image) {
   // 照片一律配深底，淺色主題也一樣。
   const p = ApPalette.dark;
-  showDialog<void>(
-    context: context,
+  apShowDialog<void>(
+    context,
     builder: (context) => Dialog.fullscreen(
       backgroundColor: p.bg,
       child: SafeArea(

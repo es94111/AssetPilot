@@ -1,5 +1,7 @@
 import '../../l10n.dart';
 import '../../ledger_clock.dart';
+import '../plan/plan_dates.dart' show daysBetween;
+import '../plan/plan_words.dart' show planSoon;
 
 String _two(int value) => value.toString().padLeft(2, '0');
 
@@ -31,6 +33,22 @@ String whenWords(num at) {
   final time = clockTime(at);
   return trKey('uiSettingsWhen', {
     'day': dayWords(time),
+    'time': '${_two(time.hour)}:${_two(time.minute)}',
+  });
+}
+
+/// 還沒到的期限：今天 14:32、明天 09:05、1 月 7 日 14:32。跨年也不寫年份。
+/// 和網頁 `useWhen()` 的 `until` 相同。
+String untilWords(num at) {
+  if (at <= 0) return '—';
+  final time = clockTime(at), today = LedgerClock.today();
+  final day = LedgerDate.dateOnly(time);
+  return trKey('uiSettingsWhen', {
+    'day': switch (daysBetween(today, day)) {
+      0 => trKey('uiCoreToday'),
+      1 => trKey('uiAppHomeTomorrow'),
+      _ => planSoon(day, today),
+    },
     'time': '${_two(time.hour)}:${_two(time.minute)}',
   });
 }

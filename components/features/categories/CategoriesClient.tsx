@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { SearchField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Segmented } from '@/components/ui/Segmented';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -102,7 +103,7 @@ export default function CategoriesClient() {
         />
       )}
       {arrange && canWrite && <Arrange key={arrange.key} open={arrange.open} kind={kind} groups={groups} onClose={() => setArrange((now) => now && { ...now, open: false })} />}
-      {deleting && canWrite && <DeleteCategory key={deleting.id} category={deleting} categories={all} today={today} onClose={() => setDeleting(null)} />}
+      <Presence>{deleting && canWrite && <DeleteCategory key={deleting.id} category={deleting} categories={all} today={today} onClose={() => setDeleting(null)} />}</Presence>
     </div>
   );
 }

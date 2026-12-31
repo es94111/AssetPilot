@@ -56,7 +56,7 @@ export function Line(props: LineProps) {
   const { dates, series, kind = 'money', currency, reference, shade, area = false, marks = [], hidden = false, height } = props;
   const { t } = useT();
   const { ref, width, zoom } = useBox<HTMLDivElement>();
-  const entering = useEntrance();
+  const entering = useEntrance((props.state ?? 'ready') === 'ready' && width > 0);
   const id = useId();
   const tall = Math.round((height ?? (width && width < 480 ? 220 : 288)) + (zoom - 1) * 48);
   const secret = hidden && kind !== 'percent';

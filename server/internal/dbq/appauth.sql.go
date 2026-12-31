@@ -10,7 +10,7 @@ import (
 )
 
 const appauthUser = `-- name: AppauthUser :one
-SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role FROM users WHERE id = $1
+SELECT id, email, password_hash, display_name, created_at, role, is_admin, timezone, theme_mode, google_id, google_sub, line_id, apple_id, has_password, avatar_url, token_version, passkey_credentials, updated_at, is_active, admin_role, email_verified_at FROM users WHERE id = $1
 `
 
 func (q *Queries) AppauthUser(ctx context.Context, id string) (User, error) {
@@ -37,6 +37,7 @@ func (q *Queries) AppauthUser(ctx context.Context, id string) (User, error) {
 		&i.UpdatedAt,
 		&i.IsActive,
 		&i.AdminRole,
+		&i.EmailVerifiedAt,
 	)
 	return i, err
 }

@@ -3,6 +3,7 @@ package userdefaults
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -24,27 +25,13 @@ func CategoryKey(kind, parent, name string) string {
 	return kind + ":" + parent + ":" + name
 }
 
-// Create 對應 createDefaultsForUser，在呼叫端的交易裡建立分類、現金帳戶與各項設定。
+// Create 對應 createDefaultsForUser，在呼叫端的交易裡建立一本帳的內容，加上只屬於個人的設定。
 //
 // 分類沒有唯一索引，重複呼叫會產生重複的分類。請在新增 users 資料列的同一個交易裡呼叫一次，
 // 兩個請求同時建立同一個使用者時，users 的主鍵會擋下其中一個。
 func Create(ctx context.Context, tx pgx.Tx, userID string, now time.Time) error {
 	q, ms := dbq.New(tx), now.UnixMilli()
-	batch := newBatch(userID, 0)
-	for _, group := range defaultCategories {
-		for _, parent := range group.parents {
-			parentID := batch.add(group.kind, "", parent.category)
-			for _, child := range parent.children {
-				batch.add(group.kind, parentID, child)
-			}
-		}
-	}
-	if err := q.UserdefaultsInsertCategories(ctx, batch.rows); err != nil {
-		return err
-	}
-	if err := q.UserdefaultsInsertCashAccount(ctx, dbq.UserdefaultsInsertCashAccountParams{
-		ID: ids.New(), UserID: userID, CreatedAt: new(Today(now)), UpdatedAt: &ms,
-	}); err != nil {
+	if err := CreateLedger(ctx, tx, userID, now); err != nil {
 		return err
 	}
 	if err := q.UserdefaultsInsertUserSettings(ctx, dbq.UserdefaultsInsertUserSettingsParams{UserID: userID, UpdatedAt: &ms}); err != nil {
@@ -54,6 +41,52 @@ func Create(ctx context.Context, tx pgx.Tx, userID string, now time.Time) error 
 		return err
 	}
 	return q.UserdefaultsInsertStockSettings(ctx, dbq.UserdefaultsInsertStockSettingsParams{UserID: userID, UpdatedAt: &ms})
+}
+
+// CreateLedger 建立一本新帳的內容：預設分類與「現金」帳戶。沒有帳戶時，手機連第一筆都存不了。
+//
+// ownerID 是資料擁有者，在新增帳本的同一個交易裡呼叫一次，原因和 Create 相同。
+// 共用帳本不建立個人設定，讀取時一直都用預設值。
+func CreateLedger(ctx context.Context, tx pgx.Tx, ownerID string, now time.Time) error {
+	batch := newBatch(ownerID, 0)
+	for _, group := range defaultsOf(ownerID, nil) {
+		for _, parent := range group.parents {
+			parentID := batch.add(group.kind, "", parent.category)
+			for _, child := range parent.children {
+				batch.add(group.kind, parentID, child)
+			}
+		}
+	}
+	q := dbq.New(tx)
+	if err := q.UserdefaultsInsertCategories(ctx, batch.rows); err != nil {
+		return err
+	}
+	return q.UserdefaultsInsertCashAccount(ctx, dbq.UserdefaultsInsertCashAccountParams{
+		ID: ids.New(), UserID: ownerID, CreatedAt: new(Today(now)), UpdatedAt: new(now.UnixMilli()),
+	})
+}
+
+// defaultsOf 選出這個資料擁有者用哪一組。補回時 has 說目前有沒有這個父分類，沒有內容的新帳本給 nil。
+//
+// v8.5.0 以前的共用帳本是空的，按「恢復預設」會得到個人的那一組。這些帳本繼續用同一組，不要變成兩組混在一起。
+func defaultsOf(ownerID string, has func(kind, name string) bool) []categoryGroup {
+	if !strings.HasPrefix(ownerID, store.LedgerOwnerPrefix) {
+		return defaultCategories
+	}
+	count := func(groups []categoryGroup) (n int) {
+		for _, group := range groups {
+			for _, parent := range group.parents {
+				if has != nil && has(group.kind, parent.name) {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	if count(defaultCategories) > count(sharedCategories) {
+		return defaultCategories
+	}
+	return sharedCategories
 }
 
 // Backfill 對應 backfillDefaultsForUser，補回缺少的預設分類並回傳新增筆數。
@@ -96,7 +129,7 @@ func backfill(ctx context.Context, tx pgx.Tx, userID string) (int, error) {
 		}
 	}
 	batch := newBatch(userID, last)
-	for _, group := range defaultCategories {
+	for _, group := range defaultsOf(userID, func(kind, name string) bool { return existing[slot{kind, "", name}] != "" }) {
 		for _, parent := range group.parents {
 			if deleted[CategoryKey(group.kind, "", parent.name)] {
 				continue

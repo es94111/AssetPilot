@@ -21,7 +21,7 @@ import 'trade_form_screen.dart';
 /// 表單蓋住底部導覽，鍵盤和「存好」才放得下。
 Future<T?> _open<T>(BuildContext context, Widget page) =>
     Navigator.of(context, rootNavigator: true).push<T>(
-      MaterialPageRoute(fullscreenDialog: true, builder: (_) => page),
+      ApPageRoute(fullscreenDialog: true, builder: (_) => page),
     );
 
 List<Holding> _stocks(InvestStore store) =>

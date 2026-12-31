@@ -1,4 +1,5 @@
 // 帳本與成員、分類的圖。平常只檢查不溢出，設了 AP_SHOTS 才存圖。
+// 邀請的在 test/invites/invite_shots_test.dart。
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/screens/categories_screen.dart';
 import 'package:assetpilot/screens/ledger_screen.dart';
@@ -9,8 +10,6 @@ import '../reports/report_shell.dart';
 import 'settings_fixture.dart';
 import 'settings_shots_test.dart' show draw, looks, settle, tallIos, tapText;
 
-const _token =
-    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 const _narrow200 = (
   Device('w360-long', TargetPlatform.android, Size(360, 2600), 32, 24),
   Brightness.light,
@@ -52,21 +51,7 @@ void main() {
     );
   });
 
-  testWidgets('帳本：很多本、只有個人、邀請、離線', (tester) async {
-    await draw(tester, 'ledger-invite', () {
-      return const LedgerScreen(invitationToken: _token);
-    }, _phones);
-    server.refused['POST /api/ledgers/invitations/accept'] = (
-      403,
-      {'error': '請使用收到邀請的電子郵件帳號登入'},
-    );
-    await draw(
-      tester,
-      'ledger-invite-wrong',
-      () => const LedgerScreen(invitationToken: _token),
-      _phones.take(1),
-      act: () => tapText(tester, '加入帳本'),
-    );
+  testWidgets('帳本：很多本、只有個人、離線', (tester) async {
     server.ledgers = [
       ...server.ledgers,
       for (var i = 0; i < 17; i++)

@@ -295,16 +295,20 @@ type LedgerAuditLog struct {
 }
 
 type LedgerInvitation struct {
-	ID         string
-	LedgerID   string
-	Email      string
-	Role       string
-	TokenHash  string
-	InvitedBy  *string
-	CreatedAt  int64
-	ExpiresAt  int64
-	AcceptedAt int64
-	RevokedAt  int64
+	ID               string
+	LedgerID         string
+	Email            string
+	Role             string
+	TokenHash        string
+	InvitedBy        *string
+	CreatedAt        int64
+	ExpiresAt        int64
+	AcceptedAt       int64
+	RevokedAt        int64
+	NotifiedAt       int64
+	RemindedAt       int64
+	DeclinedAt       int64
+	ReminderFailedAt int64
 }
 
 type LedgerMember struct {
@@ -884,6 +888,7 @@ type User struct {
 	UpdatedAt          *int64
 	IsActive           *int64
 	AdminRole          *string
+	EmailVerifiedAt    int64
 }
 
 type UserPhotoKey struct {
@@ -908,6 +913,7 @@ type UserSetting struct {
 	PushBudgetExceeded       int64
 	PushDividend             int64
 	InvoiceAllocationMethod  string
+	PushLedger               int64
 }
 
 type WebPushSchedulerLock struct {

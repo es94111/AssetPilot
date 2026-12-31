@@ -98,7 +98,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   void _open(Widget page) => unawaited(
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page)),
+    Navigator.of(context).push<void>(ApPageRoute(builder: (_) => page)),
   );
 
   Widget _body(BuildContext context, BoxConstraints box) {
@@ -129,7 +129,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         // 換條件時舊的內容變淡留著，讀好再換掉。
         AnimatedOpacity(
           opacity: _source.stale ? .5 : 1,
-          duration: ApTime.toggle,
+          duration: apTime(context, ApTime.toggle),
           child: IgnorePointer(
             ignoring: _source.stale,
             child: _content(view, wide),
@@ -223,7 +223,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             actionLabel: canAdd ? trKey('uiHomeWelcomeAdd') : null,
             onAction: () => unawaited(
               Navigator.of(context, rootNavigator: true).push<bool>(
-                MaterialPageRoute(
+                ApPageRoute(
+                  fullscreenDialog: true,
                   builder: (_) =>
                       TransactionFormScreen(initialType: view.kind.name),
                 ),
@@ -250,7 +251,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         chevron: true,
         onTap: () => unawaited(
           Navigator.of(context).push<void>(
-            MaterialPageRoute(builder: (_) => const ReportScheduleScreen()),
+            ApPageRoute(builder: (_) => const ReportScheduleScreen()),
           ),
         ),
       ),

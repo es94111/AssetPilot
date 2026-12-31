@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
+import '../../ledger_invites.dart';
 import '../../ui/ui.dart';
 import '../ledger_screen.dart' show LedgerOption;
 import 'confirm_dialog.dart';
@@ -110,6 +111,10 @@ class _LedgerDetailState extends State<LedgerDetail> {
       if (_me.data == null) _me,
       if (_owner) ...[_invitations, _log],
     ]);
+    // 看到成員就知道誰加入了，首頁那一行不用再提。
+    if (mounted && _members.error == null) {
+      LedgerInvites.instance.closeJoins(_ledger.id);
+    }
   }
 
   void _refresh() {
@@ -140,9 +145,17 @@ class _LedgerDetailState extends State<LedgerDetail> {
     ),
   );
 
-  void _invite() => openSheet<void>(
+  /// [again] 是過期或沒有加入的那一份，再邀請一次。
+  void _invite([LedgerInvitation? again]) => openSheet<void>(
     context,
-    (_) => InviteSheet(page: context, ledgerId: _ledger.id, onSent: _refresh),
+    (_) => InviteSheet(
+      page: context,
+      ledgerId: _ledger.id,
+      ledgerName: _ledger.displayName,
+      again: again,
+      waiting: _invitations.data ?? const [],
+      onSent: _refresh,
+    ),
   );
 
   void _openMember(LedgerMember member) => openSheet<void>(
@@ -250,9 +263,10 @@ class _LedgerDetailState extends State<LedgerDetail> {
         _people(members),
         if (_owner)
           PendingInvitations(
-            ledgerId: ledger.id,
+            ledger: ledger,
             feed: _invitations,
             onChanged: _refresh,
+            onInviteAgain: _invite,
           ),
         if (_owner) LedgerLog(feed: _log, members: members ?? const []),
         LedgerEnd(

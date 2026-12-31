@@ -2,7 +2,7 @@ openapi: "3.2.0"
 
 info:
   title: AssetPilot API
-  version: "8.5.0"
+  version: "8.6.0"
   description: |
     個人資產管理平台 AssetPilot 的 OpenAPI 3.2 契約。
     Web 登入使用 HttpOnly Cookie（authToken），各端點依 security 宣告套用認證。
@@ -247,13 +247,47 @@ components:
         createdAt: { type: integer }
     LedgerInvitation:
       type: object
-      required: [id, email, role, createdAt, expiresAt]
+      required: [id, email, role, createdAt, expiresAt, status]
       properties:
         id: { type: string }
         email: { type: string }
         role: { type: string }
         createdAt: { type: integer }
         expiresAt: { type: integer }
+        status: { type: string, enum: [pending, expired, declined] }
+    ReceivedLedgerInvitation:
+      type: object
+      required: [id, ledgerName, inviterName, inviterEmail, role, createdAt, expiresAt]
+      properties:
+        id: { type: string }
+        ledgerName: { type: string }
+        inviterName: { type: string, description: 沒有設定名稱時是空字串，畫面改用 inviterEmail }
+        inviterEmail: { type: string }
+        role: { type: string, enum: [editor, viewer] }
+        createdAt: { type: integer }
+        expiresAt: { type: integer }
+    LedgerInvitationPreview:
+      type: object
+      description: mine 是 false 時只有前五個欄位，而且 state 一定是 pending
+      required: [state, mine, emailHint, canRegister, expiresAt]
+      properties:
+        state: { type: string, enum: [pending, expired, declined, revoked, accepted] }
+        mine: { type: boolean, description: 現在登入的信箱就是受邀的信箱 }
+        emailHint: { type: string, description: 遮住一部分的受邀信箱 }
+        canRegister: { type: boolean, description: 這個信箱照現在的規則能不能建立帳號，不代表有沒有帳號 }
+        expiresAt: { type: integer }
+        id: { type: string }
+        ledgerId: { type: string, description: 已經是成員才有 }
+        ledgerName: { type: string }
+        inviterName: { type: string }
+        inviterEmail: { type: string }
+        role: { type: string }
+    LedgerInvitationReply:
+      type: object
+      description: 兩個欄位擇一。同時送出時以 invitationId 為準
+      properties:
+        invitationId: { type: string, description: 來自 GET /api/ledgers/invitations }
+        token: { type: string, pattern: "^[a-fA-F0-9]{64}$", description: 信中連結的權杖 }
     LedgerAccess:
       type: object
       required: [id, name, isShared, role]
@@ -649,15 +683,35 @@ components:
     HomeModule:
       type: string
       enum: [recent, spending, netWorth, upcoming, heatmap, invest, goals]
+    HomeStart:
+      type: [object, "null"]
+      description: 首頁最上面的引導卡，一次最多一張。沒有要說的、過去的月份、只能看的人都是 null
+      required: [card]
+      properties:
+        card:
+          type: string
+          enum: [start, list, done, back]
+          description: start 是個人帳本還沒記過帳；list 是帳號不到 30 天的起步清單；done 是清單都做完了；back 是 30 天以上沒有記帳
+        name: { type: string, description: 收起來時送給 PUT /api/user/settings/start。start 不能收起來，沒有這一項 }
+        lastDate: { type: string, format: date, description: back 才有，最後一筆在哪一天 }
+        steps:
+          type: object
+          description: list 與 done 才有，三件事做了沒有
+          required: [budget, balance, recurring]
+          properties:
+            budget: { type: boolean, description: 這個月有總預算 }
+            balance: { type: boolean, description: 有帳戶填過餘額、加過別的帳戶，或記下填過了 }
+            recurring: { type: boolean, description: 有固定收支 }
     Home:
       type: object
-      required: [today, hour, yearMonth, current, daysInMonth, daysLeft, income, expense, net, expenseAfterToday, budget, previous,
-                 daily, previousDaily, categories, incomeCategories, recent, upcoming, netWorth, todo, layout]
+      required: [today, hour, yearMonth, current, started, daysInMonth, daysLeft, income, expense, net, expenseAfterToday, budget, previous,
+                 daily, previousDaily, categories, incomeCategories, recent, upcoming, netWorth, todo, start, layout]
       properties:
         today: { type: string, format: date, description: 帳本時區的今天 }
         hour: { type: number, description: 帳本時區現在幾點，14.5 是下午 2 點半 }
         yearMonth: { type: string }
         current: { type: boolean, description: 是不是本月 }
+        started: { type: boolean, description: 這本帳有沒有記過帳或買賣過股票，不管多久以前 }
         daysInMonth: { type: integer }
         daysLeft: { type: integer, description: 含今天。過去的月份是 0，未來的月份是整個月 }
         income: { type: number }
@@ -759,6 +813,7 @@ components:
               properties:
                 date: { type: string, format: date }
                 balance: { type: number }
+        start: { $ref: '#/components/schemas/HomeStart' }
         layout: { $ref: '#/components/schemas/HomeLayout' }
     DashboardRecent:
       type: object
@@ -1544,11 +1599,12 @@ components:
     # ── 通用 ──
     PushPreferences:
       type: object
-      required: [bill_due, budget_exceeded, dividend]
+      required: [bill_due, budget_exceeded, dividend, ledger]
       properties:
         bill_due: { type: boolean }
         budget_exceeded: { type: boolean }
         dividend: { type: boolean }
+        ledger: { type: boolean, description: 帳本邀請，以及有人加入你的帳本 }
     TransferLeg:
       type: object
       required: [id, accountId, toAccountId, amount, currency, date, linkedId, updatedAt]
@@ -3421,17 +3477,19 @@ paths:
                 role: { type: string, enum: [editor, viewer] }
       responses:
         "201":
-          description: 已寄送 7 天有效的單次邀請，不回傳原始 token
+          description: 已建立 7 天有效的單次邀請，不回傳原始 token。mailed 是 false 代表信沒有寄出，邀請仍然有效
           content:
             application/json:
               schema:
                 type: object
                 additionalProperties: false
-                required: [id, email, role]
+                required: [id, email, role, expiresAt, mailed]
                 properties:
                   id: { type: string }
                   email: { type: string }
                   role: { type: string }
+                  expiresAt: { type: integer }
+                  mailed: { type: boolean }
         '400':
           $ref: '#/components/responses/ValidationError'
         '401':
@@ -3442,9 +3500,9 @@ paths:
         "409":
           $ref: '#/components/responses/Conflict'
           description: 已是成員
-        "503":
-          $ref: '#/components/responses/ServerError'
-          description: 寄信服務未設定或寄送失敗，邀請已撤銷
+        '429':
+          $ref: '#/components/responses/RateLimited'
+          description: 一小時內邀請太多人，或一天內邀請同一個信箱超過三次（code 是 invitation_too_soon）
     patch:
       operationId: updateLedgerMemberRole
       tags: [Ledgers]
@@ -3505,6 +3563,8 @@ paths:
       operationId: listLedgerInvitations
       tags: [Ledgers]
       summary: owner 列出尚未接受且未到期的邀請（不含 token 雜湊）
+      parameters:
+        - { name: all, in: query, required: false, schema: { type: string, enum: ["1"] }, description: 1 代表連最近 30 天過期與被拒絕的一起列 }
       responses:
         "200":
           description: 待處理邀請清單
@@ -3550,11 +3610,45 @@ paths:
           $ref: '#/components/responses/NotFound'
           description: 找不到待處理邀請
 
-  /api/ledgers/invitations/accept:
-    post:
-      operationId: acceptLedgerInvitation
+  /api/ledgers/invitations:
+    get:
+      operationId: listReceivedLedgerInvitations
       tags: [Ledgers]
-      summary: 使用受邀電子郵件帳號登入後接受邀請
+      summary: 列出寄給登入者、還沒回覆也還沒到期的邀請
+      responses:
+        "200":
+          description: 信箱沒有證明過時 invitations 是空的，unverified 是份數
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invitations, unverified, joined]
+                properties:
+                  invitations:
+                    type: array
+                    items: { $ref: '#/components/schemas/ReceivedLedgerInvitation' }
+                  unverified: { type: integer }
+                  joined:
+                    type: array
+                    description: 七天內加入我的共用帳本的人
+                    items:
+                      type: object
+                      required: [ledgerId, ledgerName, name, email, joinedAt]
+                      properties:
+                        ledgerId: { type: string }
+                        ledgerName: { type: string }
+                        name: { type: string }
+                        email: { type: string }
+                        joinedAt: { type: integer }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/ledgers/invitations/preview:
+    post:
+      operationId: previewLedgerInvitation
+      tags: [Ledgers]
+      summary: 打開邀請連結時先看狀態，不必登入
+      security: []
       requestBody:
         required: true
         content:
@@ -3566,15 +3660,64 @@ paths:
                 token: { type: string, pattern: "^[a-fA-F0-9]{64}$" }
       responses:
         "200":
+          description: 用受邀的信箱登入時才有帳本與邀請的人
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LedgerInvitationPreview' }
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 沒有這個連結，或不是用受邀的信箱登入而且已經不能用
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/ledgers/invitations/decline:
+    post:
+      operationId: declineLedgerInvitation
+      tags: [Ledgers]
+      summary: 婉拒邀請
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LedgerInvitationReply' }
+      responses:
+        "200":
+          description: 已婉拒，信中的連結同時失效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationOK'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+          description: 使用權杖時，登入信箱不是受邀信箱
+        "404":
+          $ref: '#/components/responses/NotFound'
+          description: 邀請無效、到期、撤銷、已回覆，或不是寄給登入者
+
+  /api/ledgers/invitations/accept:
+    post:
+      operationId: acceptLedgerInvitation
+      tags: [Ledgers]
+      summary: 使用受邀電子郵件帳號登入後接受邀請
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LedgerInvitationReply' }
+      responses:
+        "200":
           description: 已加入帳本，回傳 ledgerId 與角色
           content:
             application/json:
               schema:
                 type: object
-                required: [ledgerId, role, accepted]
+                required: [ledgerId, ledgerName, role, accepted]
                 properties:
                   ledgerId: { type: string }
-                  role: { type: string }
+                  ledgerName: { type: string }
+                  role: { type: string, description: 已經是成員時是現在的角色 }
                   accepted: { type: boolean }
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -3583,10 +3726,7 @@ paths:
           description: 登入信箱不是受邀信箱
         "404":
           $ref: '#/components/responses/NotFound'
-          description: 邀請無效、到期、撤銷或已使用
-        "409":
-          $ref: '#/components/responses/Conflict'
-          description: 已是帳本成員
+          description: 邀請無效、到期或撤銷。已經是成員時回 200
 
   /api/ledgers/{ledgerId}/transfer:
     parameters:
@@ -10956,6 +11096,9 @@ paths:
       tags:
       - Account
       summary: 上傳備份 ZIP 合併式還原個人資料
+      description: >-
+        只補回缺少的資料，不刪除也不覆蓋目前的。收支類型、上層與名稱都相同的分類沿用目前的；
+        同一個月份、同一個分類已經有預算時沿用目前的金額，`perTable.budgets.kept` 是這樣略過的筆數。
       security:
       - cookieAuth: []
       parameters:
@@ -13204,7 +13347,7 @@ paths:
                     type: array
                     items:
                       type: string
-                      enum: [bill_due, budget_exceeded, dividend]
+                      enum: [bill_due, budget_exceeded, dividend, ledger]
                   preferences:
                     $ref: '#/components/schemas/PushPreferences'
                 additionalProperties: true
@@ -13232,6 +13375,8 @@ paths:
                     budget_exceeded:
                       type: boolean
                     dividend:
+                      type: boolean
+                    ledger:
                       type: boolean
                   additionalProperties: false
             example:
@@ -15460,6 +15605,45 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /api/user/settings/start:
+    put:
+      operationId: updateUserSettingsStart
+      tags:
+      - Account
+      summary: 收起首頁的一張引導卡或清單裡的一件事，或把它放回來
+      description: 跟著登入的人，換裝置也不會再出現。只記得最近收起來的 50 張。
+      security:
+      - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, putAway]
+              properties:
+                name: { type: string, description: /api/home 的 start.name。balance 代表「現在有多少錢」填過了，填的金額剛好等於記過的收支時要送 }
+                putAway: { type: boolean }
+            example:
+              name: list
+              putAway: true
+      responses:
+        '200':
+          description: 目前收起來的引導卡
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [putAway]
+                properties:
+                  putAway: { type: array, items: { type: string } }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /api/user/settings/default-currency:
     get:
       operationId: getUserSettingsDefaultCurrency
@@ -17513,6 +17697,10 @@ paths:
                     type: boolean
                   stockAutoUpdateIntervalMin:
                     type: number
+                  invitedRegistration:
+                    type: string
+                    enum: [admin, member, none]
+                    description: 誰寄的帳本邀請可以讓不在註冊名單上的人建立帳號。由環境變數 INVITED_REGISTRATION 決定，只能讀
                   success:
                     type: boolean
                   transactionPhotoMaxBytes:

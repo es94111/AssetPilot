@@ -16,7 +16,7 @@ import { Group, Setting } from '../../settings/shared/list';
 import { ledgerUrl, memberName, type AuditEntry, type Invitation, type Ledger, type Member } from './model';
 import { AuditLog, Pending } from './OwnerTools';
 import { DeleteLedger } from './DeleteLedger';
-import { InviteSheet, MemberSheet, RenameSheet } from './sheets';
+import { InviteSheet, MemberSheet, RemindSheet, RenameSheet } from './sheets';
 
 /** 一本帳：你能做什麼、有誰、還在等誰、怎麼離開。擁有者才看得到管理的部分。 */
 export function LedgerDetail({ ledger, onChange, onLeft }: { ledger: Ledger; onChange: () => void; onLeft: () => void }) {
@@ -27,14 +27,17 @@ export function LedgerDetail({ ledger, onChange, onLeft }: { ledger: Ledger; onC
   const owner = ledger.isShared && ledger.role === 'owner';
   const viewer = ledger.role === 'viewer';
   const people = useHomeData<{ members?: Member[] }>(ledger.isShared ? ledgerUrl(ledger.id, '/members') : null);
-  const invitations = useHomeData<Invitation[]>(owner ? ledgerUrl(ledger.id, '/invitations') : null);
+  const invitations = useHomeData<Invitation[]>(owner ? ledgerUrl(ledger.id, '/invitations?all=1') : null);
   const audit = useHomeData<AuditEntry[]>(owner ? ledgerUrl(ledger.id, '/audit?limit=50') : null);
   const [opened, setOpened] = useState<Member | null>(null);
-  const [inviting, setInviting] = useState(0);
+  const [inviting, setInviting] = useState<{ key: number; open: boolean; initial?: Invitation }>({ key: 0, open: false });
+  const [reminding, setReminding] = useState<Invitation | null>(null);
   const [renaming, setRenaming] = useState(0);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const members = people.data?.members ?? null;
   const refresh = () => { people.reload(); invitations.reload(); audit.reload(); onChange(); };
+  /** 沒有給 initial 就從空白開始填。 */
+  const invite = (initial?: Invitation) => setInviting({ key: Date.now(), open: true, initial });
   /** 名稱或帳本本身變了，側欄切換帳本的清單也要重讀。 */
   const refreshAll = () => { refresh(); retry(); };
 
@@ -69,7 +72,7 @@ export function LedgerDetail({ ledger, onChange, onLeft }: { ledger: Ledger; onC
             id="ledger-members" title={tl('members')}
             foot={!members ? (people.error
               ? <Notice role="alert" action={<Button type="button" variant="outline" size="sm" onClick={people.reload}>{t('ui.core.tryAgain')}</Button>}>{tl('membersUnread')}</Notice>
-              : <SkeletonRows count={2} />) : owner && <Button type="button" variant="outline" className="justify-self-start" onClick={() => setInviting(Date.now())}><UserPlus aria-hidden="true" strokeWidth={1.75} />{tl('invite')}</Button>}
+              : <SkeletonRows count={2} />) : owner && <Button type="button" variant="outline" className="justify-self-start" onClick={() => invite()}><UserPlus aria-hidden="true" strokeWidth={1.75} />{tl('invite')}</Button>}
           >
             {members?.map((member) => (
               <Setting
@@ -79,7 +82,7 @@ export function LedgerDetail({ ledger, onChange, onLeft }: { ledger: Ledger; onC
               />
             ))}
           </Group>
-          {owner && <Pending ledgerId={ledger.id} feed={invitations} onConfirm={setConfirmation} />}
+          {owner && <Pending ledgerId={ledger.id} feed={invitations} onConfirm={setConfirmation} onRemind={setReminding} onInvite={invite} />}
           {owner && <AuditLog feed={audit} members={members ?? []} />}
           <Group
             id="ledger-leave" title={tl(owner ? 'endTitle' : 'leaveTitle')}
@@ -92,7 +95,11 @@ export function LedgerDetail({ ledger, onChange, onLeft }: { ledger: Ledger; onC
           />
         </>
       )}
-      <InviteSheet key={inviting} ledgerId={ledger.id} open={inviting > 0} onClose={() => setInviting(0)} onSent={refresh} />
+      <InviteSheet
+        key={inviting.key} ledger={ledger} open={inviting.open} initial={inviting.initial} onClose={() => setInviting((old) => ({ ...old, open: false }))} onSent={refresh}
+        waiting={(invitations.data ?? []).filter(({ status }) => status === 'pending').map(({ email }) => email.toLowerCase())}
+      />
+      <RemindSheet ledger={ledger} item={reminding} onClose={() => setReminding(null)} onSent={refresh} />
       <RenameSheet key={`rename-${renaming}`} ledger={ledger} open={renaming > 0} onClose={() => setRenaming(0)} onChange={refreshAll} />
       <MemberSheet ledgerId={ledger.id} member={opened} onClose={() => setOpened(null)} onChange={refresh} onHand={hand} onRemove={remove} />
       <ConfirmDialog item={confirmation} onClose={() => setConfirmation(null)} />

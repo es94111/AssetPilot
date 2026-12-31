@@ -132,9 +132,9 @@ void main() {
       expect(find.byType(ApCard), findsOneWidget);
       expect(find.text('先記一筆今天花的錢'), findsOneWidget);
       expect(addButton, findsOneWidget);
-      // 結餘已經是最大的數字，旁邊寫收入。
+      // 沒有航線可以畫，只留數字和那句話，卡片才看得到。
       expect(words('本月結餘'), findsOneWidget);
-      expect(words('收入'), findsWidgets);
+      expect(words('收入'), findsNothing);
       await tap(tester, importButton);
       expect(find.byType(TransferScreen), findsOneWidget);
     });

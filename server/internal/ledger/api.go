@@ -14,25 +14,39 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/ids"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/letter"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/textx"
+	"github.com/es94111/AssetPilot/server/internal/userdefaults"
 	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 const maxBody = 1 << 20
 
-// SendMail 寄出一封 HTML 信件，回傳 nil 才代表已經寄出。
-// core 會用到這個套件，所以不能直接匯入 mailer，由 routes 接上。
-type SendMail func(ctx context.Context, to, subject, html string) error
+// SendMail 寄出一封信，回傳 nil 才代表已經寄出。
+type SendMail func(ctx context.Context, to string, mail letter.Letter) error
+
+// Links 是要用到寄信、推播與註冊規則的部分。core 會用到這個套件，所以不能直接匯入它們，由 routes 接上。
+type Links struct {
+	Mail SendMail
+	// Invited 告訴收件人有新的邀請，在背景執行。
+	Invited func(email string)
+	// Joined 推播給擁有者，回傳 false 代表沒有送到，要改用寄信。
+	Joined func(ctx context.Context, ownerID, invitationID string) (told bool, err error)
+	// CanRegister 是這個信箱照現在的規則能不能建立帳號，不看有沒有帳號。
+	CanRegister func(ctx context.Context, email string) (bool, error)
+}
 
 type api struct {
 	*Service
-	mail SendMail
+	links Links
+	guard *access.Guard
 }
 
 // Register 登記 ledgers 群組。這些 API 管理帳本本身，不受 X-Ledger-Id 影響。
-func (s *Service) Register(rt *httpapi.Router, guard *access.Guard, mail SendMail) {
-	a := api{s, mail}
+func (s *Service) Register(rt *httpapi.Router, guard *access.Guard, links Links) {
+	a := api{s, links, guard}
+	rt.API("ledgers", "POST /api/ledgers/invitations/preview", a.preview) // 登入前就要用，自己決定給多少
 	for pattern, h := range map[string]access.Handler{
 		"GET /api/ledgers":                           a.list,
 		"POST /api/ledgers":                          a.create,
@@ -46,7 +60,9 @@ func (s *Service) Register(rt *httpapi.Router, guard *access.Guard, mail SendMai
 		"POST /api/ledgers/{ledgerId}/transfer":      a.transfer,
 		"GET /api/ledgers/{ledgerId}/invitations":    a.invitations,
 		"DELETE /api/ledgers/{ledgerId}/invitations": a.revokeInvitation,
+		"GET /api/ledgers/invitations":               a.received,
 		"POST /api/ledgers/invitations/accept":       a.accept,
+		"POST /api/ledgers/invitations/decline":      a.decline,
 	} {
 		rt.API("ledgers", pattern, guard.User(h))
 	}
@@ -111,19 +127,22 @@ func (a api) create(r *http.Request, id auth.Identity) (*httpapi.Response, error
 	if err != nil {
 		return nil, err
 	}
-	now, ledgerID := a.now().UnixMilli(), ids.New()
+	now, ledgerID, dataOwner := a.now().UnixMilli(), ids.New(), store.LedgerOwnerPrefix+ids.New()
 	entry := a.entry(id, ledgerID, auth.RoleOwner, "ledger.created", "ledgers", ledgerID)
 	entry.IPAddress, entry.UserAgent = forwardedFor(r), httpapi.Header(r.Header, "User-Agent")
 	err = a.store.InTx(r.Context(), func(tx pgx.Tx) error {
 		q := dbq.New(tx)
 		if err := q.LedgerCreate(r.Context(), dbq.LedgerCreateParams{
-			ID: ledgerID, Name: name, OwnerID: id.ActorID, DataOwnerID: store.LedgerOwnerPrefix + ids.New(), Timezone: id.Timezone, NowMs: now,
+			ID: ledgerID, Name: name, OwnerID: id.ActorID, DataOwnerID: dataOwner, Timezone: id.Timezone, NowMs: now,
 		}); err != nil {
 			return err
 		}
 		if err := q.LedgerAddMember(r.Context(), dbq.LedgerAddMemberParams{
 			LedgerID: ledgerID, UserID: id.ActorID, Role: string(auth.RoleOwner), JoinedAt: now,
 		}); err != nil {
+			return err
+		}
+		if err := userdefaults.CreateLedger(r.Context(), tx, dataOwner, a.now()); err != nil {
 			return err
 		}
 		return WriteAudit(r.Context(), tx, now, entry)

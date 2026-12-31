@@ -46,7 +46,7 @@ class _PlanDetailState<T> extends State<PlanDetail<T>> {
   Future<void> _edit(GoalsBook book, T item) async {
     final message = await Navigator.of(context, rootNavigator: true)
         .push<String>(
-          MaterialPageRoute(
+          ApPageRoute(
             fullscreenDialog: true,
             builder: (_) => widget.form(book, item),
           ),

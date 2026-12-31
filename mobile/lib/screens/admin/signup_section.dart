@@ -174,9 +174,19 @@ class _SignupSectionState extends State<SignupSection> {
     final open = data['publicRegistration'] == true;
     final list = _list(data['allowedRegistrationEmails']);
     final busy = _settings.act.busy;
-    final rule = list.isNotEmpty
-        ? trKey('uiAdminSignupNowList', {'count': list.length})
-        : trKey(open ? 'uiAdminSignupNowOpen' : 'uiAdminSignupNowClosed');
+    // 有限制時，也要說收到帳本邀請的人是例外。舊的伺服器沒有這一項，就不說。
+    final rule = list.isEmpty && open
+        ? trKey('uiAdminSignupNowOpen')
+        : [
+            list.isEmpty
+                ? trKey('uiAdminSignupNowClosed')
+                : trKey('uiAdminSignupNowList', {'count': list.length}),
+            switch (data['invitedRegistration']) {
+              'admin' => trKey('uiAdminSignupInvitedAdmin'),
+              'member' => trKey('uiAdminSignupInvitedMember'),
+              _ => '',
+            },
+          ].join();
     return SettingGroup(
       title: trKey('uiAdminSignupTitle'),
       hint: trKey('uiAdminSignupHint'),

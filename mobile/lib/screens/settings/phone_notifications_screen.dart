@@ -256,20 +256,23 @@ class _PhoneNotificationsScreenState extends State<PhoneNotificationsScreen>
               'uiSettingsNotifyDividend',
               'uiSettingsNotifyDividendHint',
             ),
+            ('ledger', 'uiSettingsNotifyShared', 'uiSettingsNotifySharedHint'),
           ])
-            ApSwitchRow(
-              title: trKey(name),
-              subtitle: trKey(hint),
-              value: kinds[kind] ?? true,
-              onChanged: _kindAct.busy
-                  ? null
-                  : (on) => _setKind(kind, trKey(name), on),
-            ),
+            // 比較舊的伺服器還沒有的種類就不列。
+            if (kinds[kind] case final on?)
+              ApSwitchRow(
+                title: trKey(name),
+                subtitle: trKey(hint),
+                value: on,
+                onChanged: _kindAct.busy
+                    ? null
+                    : (on) => _setKind(kind, trKey(name), on),
+              ),
       ],
       foot: [
         if (kinds == null)
           _kinds.error == null
-              ? const SettingBones(count: 3)
+              ? const SettingBones(count: 4)
               : UnreadNotice(
                   trKey('uiSettingsNotifyKindsUnread'),
                   onRetry: _kinds.load,

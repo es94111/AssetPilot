@@ -7,6 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { Row } from '@/components/ui/Row';
 import { Loading, Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -28,7 +29,7 @@ export default function InvoiceReceipt({ tx, categories, canWrite }: { tx: Tx; c
   return (
     <>
       <Button type="button" variant="outline" className="mt-5 w-full" onClick={() => setPicking(true)}><ReceiptText strokeWidth={1.75} aria-hidden="true" />{t('ui.tx.invoice.bind')}</Button>
-      {picking && <InvoicePicker tx={tx} onClose={() => setPicking(false)} />}
+      <Presence>{picking && <InvoicePicker tx={tx} onClose={() => setPicking(false)} />}</Presence>
     </>
   );
 }

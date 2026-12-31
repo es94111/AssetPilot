@@ -15,18 +15,25 @@ bool bigText(BuildContext context) =>
 class SettingsBody extends StatelessWidget {
   const SettingsBody({
     super.key,
+    this.top,
     required this.first,
     this.second = const [],
     this.onRefresh,
     this.flex = (1, 1),
+    this.shown,
     this.controller,
   });
 
+  /// 橫跨兩欄的最上面，和下面的間隔由它自己留，沒有東西時才不會空一段。
+  final Widget? top;
   final List<Widget> first, second;
   final Future<void> Function()? onRefresh;
 
   /// 平板兩欄的寬度比例。
   final (int, int) flex;
+
+  /// 平板右邊那一欄正在看的是哪一個，換了就淡入。
+  final Object? shown;
   final ScrollController? controller;
 
   @override
@@ -45,7 +52,10 @@ class SettingsBody extends StatelessWidget {
                 children: [
                   Expanded(flex: flex.$1, child: PlanColumn(first)),
                   const SizedBox(width: 16),
-                  Expanded(flex: flex.$2, child: PlanColumn(second)),
+                  Expanded(
+                    flex: flex.$2,
+                    child: ApSwap(id: shown, child: PlanColumn(second)),
+                  ),
                 ],
               ),
             ]
@@ -62,7 +72,12 @@ class SettingsBody extends StatelessWidget {
         ),
         itemCount: children.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (_, index) => children[index],
+        itemBuilder: (_, index) => index == 0 && top != null
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [top!, children[0]],
+              )
+            : children[index],
       );
       return onRefresh == null
           ? list

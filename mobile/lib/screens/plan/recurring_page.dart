@@ -129,7 +129,7 @@ class _RecurringPageState extends State<RecurringPage> {
     if (_readOnly) return;
     final message = await Navigator.of(context, rootNavigator: true)
         .push<String>(
-          MaterialPageRoute(
+          ApPageRoute(
             fullscreenDialog: true,
             builder: (_) => RecurringFormScreen(
               refs: book.refs,

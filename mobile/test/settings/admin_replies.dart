@@ -42,6 +42,7 @@ Json _run(String status) => {
 Json adminReplies() => {
   'system-settings': <String, dynamic>{
     'publicRegistration': true,
+    'invitedRegistration': 'admin',
     'allowedRegistrationEmails': <String>[],
     'adminIpAllowlist': <String>[],
     'routeAuditMode': 'security',

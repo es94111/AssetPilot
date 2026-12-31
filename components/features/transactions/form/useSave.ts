@@ -35,6 +35,13 @@ export function useSave(form: TransactionFormModel, { original, onClose, onSaved
   const showToast = useToast();
   const [hidden] = useHideAmounts();
   const [saving, setSaving] = useState(false);
+  /** 剛存好：按鈕上的轉圈換成勾。視窗關掉前，或連續記帳的下一筆開始前看得到。 */
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done || finished.current) return;
+    const timer = setTimeout(() => setDone(false), 900);
+    return () => clearTimeout(timer);
+  }, [done]);
   /** 連續記帳：手機由右上角開關，電腦按 Ctrl+Enter。 */
   const [continuous, setContinuous] = useState(false);
   const [tally, setTally] = useState<Tally | null>(null);
@@ -106,6 +113,7 @@ export function useSave(form: TransactionFormModel, { original, onClose, onSaved
   const finish = (next: boolean) => {
     form.lock(false);
     form.forgetDraft();
+    setDone(true);
     if (next) {
       sender.current!.renew();
       form.startNext();
@@ -227,6 +235,7 @@ export function useSave(form: TransactionFormModel, { original, onClose, onSaved
     busy.current = true;
     form.lock(true);
     setSaving(true);
+    setDone(false);
     try {
       if (form.edit) await saveEdit(form.editId);
       else await saveNew(next);
@@ -250,7 +259,7 @@ export function useSave(form: TransactionFormModel, { original, onClose, onSaved
   }, []);
 
   return {
-    canWrite, saving, tally, continuous, setContinuous, conflict,
+    canWrite, saving, done, tally, continuous, setContinuous, conflict,
     /** 關掉比較的視窗，回到表單繼續改。 */
     dismissConflict: () => { setConflict(null); form.fail('form', t('ui.add.conflictTitle')); },
     /** 看過帳上現在的內容，仍然存自己改的。 */

@@ -4,10 +4,11 @@ import { Settings2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import PageHeader from '@/components/layout/PageHeader';
-import { LoadErrorState } from '@/components/ui/AsyncState';
+import { LoadErrorState, PageSkeleton } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Presence } from '@/components/ui/Presence';
 import { useApiData } from '@/hooks/useApiData';
 import { apiGet } from '@/lib/clientApi';
 import type { InvoiceBindingStatus, InvoiceDetail } from '@/types/api';
@@ -34,8 +35,10 @@ function focusRow(id: string | null) {
 
 export default function InvoicesClient() {
   const { t } = useWords();
-  const { ledgers, activeId } = useActiveLedger();
+  const { ledgers, activeId, error } = useActiveLedger();
   const active = ledgers.find((ledger) => ledger.id === activeId);
+  // 還不知道是哪一本時先等一下。帳本晚一點才讀到的話整頁會重來，剛打的搜尋字就不見了，發票也會讀兩次。
+  if (!activeId && !error) return <PageSkeleton />;
   return (
     <div className="inv-page">
       {active?.isShared ? <><PageHeader title={t('ui.tx.title')} /><PersonalOnly /></> : <PersonalInvoices key={activeId} />}
@@ -139,14 +142,14 @@ function PersonalInvoices() {
           )}
         </>
       )}
-      {openId && (
+      <Presence swap>{openId && (
         <InvoicePanel
           id={openId} desktop={desktop} today={today}
           position={inTodo ? { at: todo.findIndex((invoice) => invoice.id === openId) + 1, of: todo.length } : null}
           onChanged={changed} onDecided={advance} onClose={close}
         />
-      )}
-      {settingsOpen && <ConnectionSheet key={settings.data ? 'ready' : 'waiting'} settings={settings.data} error={settings.error} onSaved={settings.reload} onClose={() => setSettingsOpen(false)} />}
+      )}</Presence>
+      <Presence>{settingsOpen && <ConnectionSheet key={settings.data ? 'ready' : 'waiting'} settings={settings.data} error={settings.error} onSaved={settings.reload} onClose={() => setSettingsOpen(false)} />}</Presence>
     </>
   );
 }

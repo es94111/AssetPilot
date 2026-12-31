@@ -17,7 +17,8 @@ func checkUpgrade(l *lab) {
 	photos := map[string][]byte{old.upload(old.addTransaction("v6 新增的交易"), picture): picture}
 	notes := []string{"v6 新增的交易"}
 	old.stop()
-	before := db.contents("assetpilot")
+	columns := db.columns("assetpilot")
+	before := db.contentsOf("assetpilot", columns)
 
 	verify := func(a *app, name string) {
 		a.waitReady(2 * time.Minute)
@@ -37,8 +38,8 @@ func checkUpgrade(l *lab) {
 	current.cookie = old.cookie
 	current.waitReady(2 * time.Minute)
 	current.stop()
-	tables, rows := l.same("換成 v7 啟動後", db.contents("assetpilot"), before, startupTables...)
-	l.say("換成 v7 啟動並停止後，%d 張資料表、%d 筆資料和 v6 停止時完全相同", tables, rows)
+	tables, rows := l.same("換成 v7 啟動後", db.contentsOf("assetpilot", columns), before, startupTables...)
+	l.say("換成 v7 啟動並停止後，%d 張資料表、%d 筆資料原本的欄位和 v6 停止時完全相同", tables, rows)
 	current.start()
 	verify(current, "v7")
 	took, code := current.stop()

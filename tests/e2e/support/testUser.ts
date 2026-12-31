@@ -26,6 +26,7 @@ function testkit<Result>(args: string[], input?: unknown): Promise<Result> {
       if (error) reject(new Error(`testkit ${args[0]} 失敗：${stderr || error.message}`));
       else resolve(JSON.parse(stdout) as Result);
     });
+    child.stdin?.on('error', () => {}); // 不用讀輸入的指令可能先結束
     child.stdin?.end(input === undefined ? '' : JSON.stringify(input));
   });
 }

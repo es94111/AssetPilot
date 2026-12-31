@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../generated/design_tokens.dart';
 import '../l10n.dart';
 import 'icons.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'platform.dart';
 
@@ -376,20 +377,23 @@ class _ApAddButtonState extends State<ApAddButton> {
             CustomSemanticsAction(label: _label(type)): () =>
                 widget.onAdd(type),
         },
-        child: Material(
-          color: p.accent,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            focusColor: p.onAccent.withValues(alpha: .25),
-            onTap: () => widget.onAdd(null),
-            onLongPress: _menu.open,
-            // 鍵盤與滑鼠沒有長按，用右鍵。
-            onSecondaryTap: _menu.open,
-            child: SizedBox.square(
-              dimension: 56,
-              child: Icon(ApIcons.plus, size: 28, color: p.onAccent),
+        child: ApPress(
+          scale: .95,
+          child: Material(
+            color: p.accent,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              focusColor: p.onAccent.withValues(alpha: .25),
+              onTap: () => widget.onAdd(null),
+              onLongPress: _menu.open,
+              // 鍵盤與滑鼠沒有長按，用右鍵。
+              onSecondaryTap: _menu.open,
+              child: SizedBox.square(
+                dimension: 56,
+                child: Icon(ApIcons.plus, size: 28, color: p.onAccent),
+              ),
             ),
           ),
         ),

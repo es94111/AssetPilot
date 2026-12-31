@@ -15,16 +15,25 @@ class LedgerMember {
   String get name => displayName.isEmpty ? email : displayName;
 }
 
-/// 還沒接受的邀請。
+/// 寄出去、對方還沒加入的邀請。
 class LedgerInvitation {
   LedgerInvitation.fromJson(Map<String, dynamic> json)
     : id = '${json['id'] ?? ''}',
       email = '${json['email'] ?? ''}',
       role = '${json['role'] ?? 'viewer'}',
-      expiresAt = json['expiresAt'] as num? ?? 0;
+      expiresAt = json['expiresAt'] as num? ?? 0,
+      status = '${json['status'] ?? ''}';
 
   final String id, email, role;
   final num expiresAt;
+
+  /// `pending`、`expired`、`declined`。比較舊的伺服器只給等待中的，沒有這一項，
+  /// 那時對方也還不能一登入就看到邀請。
+  final String status;
+
+  bool get expired => status == 'expired';
+  bool get declined => status == 'declined';
+  bool get pending => !expired && !declined;
 }
 
 /// 誰做了什麼。
@@ -116,6 +125,8 @@ String tellLedgerLog(
       return trKey('uiLedgersActRevoked');
     case 'invitation.accepted':
       return trKey('uiLedgersActAccepted');
+    case 'invitation.declined':
+      return trKey('uiLedgersActDeclined');
     case 'recurring.generated':
       return trKey('uiLedgersActRecurring');
     case 'stock_recurring.generated':

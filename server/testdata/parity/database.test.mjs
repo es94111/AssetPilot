@@ -126,6 +126,10 @@ test('verify synthetic invitation links in SMTP transport encodings without stor
   assert.equal(invitationDigest(['Content-Transfer-Encoding: base64', '', Buffer.from(html).toString('base64')]), expected);
   assert.equal(invitationDigest(['Content-Transfer-Encoding: quoted-printable', '', ...html.replaceAll('=', '=3D').replace('invite=3D','invite=\n=3D').split('\n')]), expected);
   assert.throws(() => invitationDigest(['', html.replace('example.test', 'other.test')]), /one local/);
+  const parts = (text) => ['Content-Type: multipart/related;', ' boundary=outer', '', '--outer', 'Content-Type: multipart/alternative; boundary="inner"', '',
+    '--inner', 'Content-Type: text/plain', '', text, '--inner', 'Content-Type: text/html', '', html, '--inner--', '--outer', 'Content-Type: image/png', '', 'AAAA', '--outer--'];
+  assert.equal(invitationDigest(parts('https://example.test/settings/ledgers?invite=' + value)), expected);
+  assert.throws(() => invitationDigest(parts('https://example.test/settings/ledgers?invite=' + 'cd'.repeat(32))), /one local/);
 });
 
 test('an invalid webhook ciphertext fails without exposing it or the underlying error', () => {

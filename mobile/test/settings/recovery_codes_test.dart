@@ -199,13 +199,19 @@ void main() {
       (_) async => temp!.path,
     );
     ExchangeFolder.forget();
+    bool working(int asked) =>
+        files.asked < asked ||
+        temp!.listSync(recursive: true).whereType<File>().isNotEmpty;
     Future<void> save() async {
+      final asked = files.asked + 1;
       await tester.tap(find.text('存成檔案'));
-      for (var i = 0; i < 20; i++) {
+      // 真的在寫磁碟，電腦忙的時候會久一點。寫完、收好暫存檔以後再等幾格畫面。
+      for (var i = 0, left = 5; i < 400 && left > 0; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 5)),
         );
         await tester.pump(const Duration(milliseconds: 20));
+        if (!working(asked)) left--;
       }
     }
 

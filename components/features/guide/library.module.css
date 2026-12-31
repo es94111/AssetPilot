@@ -3,9 +3,11 @@
   color: var(--text);
   background: var(--surface);
   container: guide / inline-size;
+  overflow-x: clip; /* 換課時從旁邊滑進來，不要多出捲軸 */
 }
 
 .library :is(button, a) {
+  flex-shrink: 1; /* 共用按鈕不縮，窄螢幕放大字時會超出去 */
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -83,7 +85,7 @@
 .progress progress::-webkit-progress-value {
   background: var(--accent-text);
   border-radius: var(--r-pill);
-  transition: inline-size 240ms ease-out;
+  transition: inline-size var(--m-chart) var(--ease);
 }
 
 .progress progress::-moz-progress-bar {
@@ -111,8 +113,7 @@
   font-size: 1rem;
 }
 
-.group h3,
-.demoHeading {
+.group h3 {
   display: flex;
   gap: .625rem;
   align-items: center;
@@ -123,7 +124,6 @@
 .group h3 { margin-block-end: .375rem; }
 
 .group h3 > svg,
-.demoHeading > svg,
 .platforms dt > svg {
   inline-size: 1.125rem;
   block-size: 1.125rem;
@@ -145,7 +145,7 @@
   border-block-start: 1px solid var(--line);
   font-size: 1rem;
   line-height: 1.45;
-  transition: background-color 160ms ease-out;
+  transition: background-color var(--m-press);
 }
 
 .lessonRow :is(.pending, .done, .chevron) {
@@ -197,46 +197,7 @@
 
 .platforms dd { color: var(--text2); }
 
-.demo {
-  --scene-tone: var(--accent);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--surface);
-}
-
-.demo:is([data-scene="data"], [data-scene="import"], [data-scene="security"]) { --scene-tone: var(--cat5); }
-.demo:is([data-scene="home"], [data-scene="goal"], [data-scene="people"]) { --scene-tone: var(--cat7); }
-.demo:is([data-scene="transfer"], [data-scene="invoice"], [data-scene="lunch"]) { --scene-tone: var(--cat3); }
-.demo:is([data-scene="report"], [data-scene="invest"], [data-scene="budget"]) { --scene-tone: var(--cat4); }
-.demo:is([data-scene="calendar"], [data-scene="recurring"], [data-scene="notice"]) { --scene-tone: var(--cat8); }
-
-.demoBody {
-  background: linear-gradient(130deg, color-mix(in srgb, var(--scene-tone) 8%, var(--surface)), var(--surface) 75%);
-  padding: clamp(.75rem, 3.5cqi, 1.5rem);
-}
-
-.demoHeading > svg { color: color-mix(in srgb, var(--scene-tone) 54%, var(--text)); }
-.sequence {
-  margin-block-start: .75rem;
-  position: relative;
-  isolation: isolate;
-}
-
-.sequence::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset-block: 1.125rem auto;
-  inset-inline-start: 1.0625rem;
-  inline-size: 2px;
-  block-size: calc(100% - 3rem);
-  background: var(--line-strong);
-}
-
-.steps { margin: 0; padding: 0; list-style: none; }
-
-.step, .outcome {
+.outcome {
   position: relative;
   display: grid;
   grid-template-columns: min-content minmax(0, 1fr);
@@ -247,8 +208,6 @@
   font-size: 1rem;
   line-height: 1.5;
 }
-
-.step > span:last-child { padding-block: .325rem; overflow-wrap: anywhere; }
 
 .node {
   display: grid;
@@ -272,17 +231,6 @@
 .outcome .node svg { inline-size: 1.125rem; block-size: 1.125rem; }
 .outcome strong { display: block; padding-block-start: .25rem; }
 .outcome p { color: var(--text2); }
-
-.sequence:not([data-illustrated]) :is(.step, .outcome)::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset-block: 0;
-  inset-inline: 0;
-  border-radius: var(--r-control);
-  background: color-mix(in srgb, var(--scene-tone) 14%, var(--surface));
-  opacity: 0;
-}
 
 .actions {
   display: flex;
@@ -342,25 +290,10 @@
   }
 }
 
-@container guide (min-width: 46rem) {
-  .demo[data-illustrated] {
-    display: grid;
-    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-    background: linear-gradient(130deg, color-mix(in srgb, var(--scene-tone) 8%, var(--surface)), var(--surface) 75%);
-  }
-
-  .demo[data-illustrated] > :first-child { align-self: center; margin: 1rem; }
-  .demo[data-illustrated] .demoBody { background: none; padding-inline-start: .5rem; }
-}
-
+/* 下一課從右邊進來，上一課從左邊，和 App 的 ApStep 相同。 */
 @media (prefers-reduced-motion: no-preference) {
-  .article { animation: lesson-enter 320ms cubic-bezier(.19, 1, .22, 1) both; }
-  .sequence:not([data-illustrated]) :is(.step, .outcome)::before {
-    animation: step-focus 720ms cubic-bezier(.19, 1, .22, 1) var(--step-delay, 0ms) both;
-  }
-  .step:nth-child(2) { --step-delay: 500ms; }
-  .step:nth-child(3) { --step-delay: 1000ms; }
-  .outcome { --step-delay: 1500ms; }
+  .article { animation: lesson-enter var(--m-sheet) var(--ease) both; }
+  .article[data-back] { --from: -1.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -371,14 +304,7 @@
 }
 
 @keyframes lesson-enter {
-  from { opacity: .72; transform: translateY(.375rem); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes step-focus {
-  0% { opacity: 0; clip-path: inset(0 100% 0 0 round var(--r-control)); }
-  30%, 64% { opacity: 1; clip-path: inset(0 round var(--r-control)); }
-  100% { opacity: 0; clip-path: inset(0 round var(--r-control)); }
+  from { opacity: 0; transform: translateX(var(--from, 1.5rem)); }
 }
 
 @media (forced-colors: active) {

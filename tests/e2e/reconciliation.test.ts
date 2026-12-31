@@ -127,6 +127,21 @@ test('回應遺失時直接打開已經比對好的結果，伺服器拒絕時�
   expect((await callApi<{ sessions: unknown[] }>(page, 'GET', '/api/reconciliation/sessions')).sessions).toHaveLength(1);
 });
 
+test('帳戶還在讀的時候先不能比對，讀好以後沒有留下錯誤', async ({ authedPage: page, testUser }) => {
+  const account = await seed(page, testUser.id);
+  let go = () => {};
+  const held = new Promise<void>((done) => { go = done; });
+  await page.route((url) => url.pathname === '/api/accounts', async (route) => { await held; await route.fallback(); });
+  await page.goto(`/finance/reconciliation?accountId=${account}`);
+  await pick(page, `${HEAD}2026/11/03,全聯,185,\n`);
+  await expect(page.getByText('讀到 1 筆')).toBeVisible();
+  await expect(page.getByRole('button', { name: '開始比對' })).toBeDisabled();
+  go();
+  await expect(page.getByLabel('是哪個帳戶的明細')).toHaveValue(account);
+  await expect(page.getByRole('button', { name: '開始比對' })).toBeEnabled();
+  await expect(page.getByText('選擇這份明細是哪個帳戶的。')).toHaveCount(0);
+});
+
 test('先選檔案、後選信用卡，正負號照信用卡重新判斷，改過的格式不動', async ({ authedPage: page }) => {
   await callApi(page, 'POST', '/api/accounts', { name: '現金回饋卡', category: 'credit_card', initialBalance: 0, currency: 'TWD' });
   await page.goto('/finance/reconciliation');

@@ -6,6 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/Field';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { getActiveLedgerId, notifyDataChanged } from '@/lib/clientApi';
@@ -171,12 +172,12 @@ function Panel({ target, shown, today, phase, categories, taken, canWrite, onClo
           )}
         </div>
       </Sheet>
-      {conflict && (
+      <Presence>{conflict && (
         <ConflictDialog
           rows={conflict.rows.map(({ amount: latest }) => [name, latest ? say(latest) : t('ui.budget.notSet'), say(Number(evaluateAmount(amount, 0).text) || 0), true] as const)}
           onLatest={takeLatest} onMine={() => { accept(); void save(); }} onClose={() => setConflict(null)}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

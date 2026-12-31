@@ -10,6 +10,8 @@ export interface Settings {
   stockAutoUpdateIntervalMin: number;
   stockAutoUpdateLastRun: number;
   stockAutoUpdateLastSummary: string;
+  /** 誰寄的帳本邀請可以讓不在名單上的人建立帳號。由環境變數決定，這裡只能看。 */
+  invitedRegistration: 'admin' | 'member' | 'none';
 }
 export interface User { id: string; email: string; displayName: string; createdAt: string | null; googleId: string; appleLinked?: boolean; isAdmin: boolean; adminRole: string; isSuperAdmin: boolean }
 export interface EmailProviders { primary: string; fallback: string; configured: { smtp: boolean; resend: boolean } }

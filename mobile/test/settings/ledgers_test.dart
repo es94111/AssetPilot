@@ -1,13 +1,11 @@
 // 帳本與成員：切換和看分得開、每個角色看得到什麼、改名與刪除的防護。
+// 收到的邀請在 test/invites/link_states_test.dart，寄出去的在 test/invites/sent_test.dart。
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/screens/ledger_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'steps.dart';
-
-const token =
-    '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 void main() {
   late SettingsServer server;
@@ -21,11 +19,10 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    String? invitation,
     Size size = const Size(400, 6000),
   }) => openPage(
     tester,
-    LedgerScreen(invitationToken: invitation, onLedgerChanged: () => changed++),
+    LedgerScreen(onLedgerChanged: () => changed++),
     size: size,
   );
   String active() => ApiClient.instance.activeLedgerId;
@@ -86,41 +83,6 @@ void main() {
     expect(server.to('POST /api/ledgers/club/leave'), hasLength(1));
     expect(find.text('你離開「登山社」了'), findsOneWidget);
     expect(switchTo('登山社'), findsNothing);
-  });
-
-  testWidgets('邀請：信箱要對、寄不出去說原因、重寄與收回', (tester) async {
-    await open(tester);
-    await press(tester, '我們家');
-    await press(tester, '邀請成員');
-    await type(tester, '對方的電子郵件', '小華');
-    await press(tester, '寄出邀請');
-    expect(has('請寫對方的信箱'), findsOneWidget);
-    expect(server.writes, isEmpty);
-    server.refused['POST /api/ledgers/home/members'] = (
-      503,
-      {'error': '無法寄送邀請信，請檢查郵件服務設定'},
-    );
-    await type(tester, '對方的電子郵件', 'hua@example.com');
-    await press(tester, find.text('只能看').last);
-    await press(tester, '寄出邀請');
-    expect(has('邀請信寄不出去'), findsOneWidget);
-    await press(tester, '再試一次');
-    expect(server.sent('POST /api/ledgers/home/members').last, {
-      'email': 'hua@example.com',
-      'role': 'viewer',
-    });
-    expect(find.text('邀請寄給 hua@example.com 了'), findsOneWidget);
-
-    await press(tester, find.bySemanticsLabel('重寄給 auntie@example.com'));
-    await press(tester, find.text('重寄').last);
-    expect(server.sent('POST /api/ledgers/home/members').last, {
-      'email': 'auntie@example.com',
-      'role': 'viewer',
-    });
-    await press(tester, find.bySemanticsLabel('收回給 auntie@example.com 的邀請'));
-    await press(tester, find.text('收回').last);
-    expect(server.to('DELETE /api/ledgers/home/invitations'), hasLength(1));
-    expect(find.text('auntie@example.com'), findsNothing);
   });
 
   testWidgets('改權限、移除、移交', (tester) async {
@@ -240,6 +202,7 @@ void main() {
   testWidgets('建立以後就用這一本', (tester) async {
     await open(tester);
     await press(tester, find.byTooltip('建立共用帳本'));
+    expect(find.text('會先放好常用分類和「現金」帳戶。你個人帳本裡的帳不會搬過去。'), findsOneWidget);
     await press(tester, '建立帳本');
     expect(find.text('請寫一個名稱。'), findsOneWidget);
     await type(tester, '帳本名稱', '旅行');
@@ -247,37 +210,5 @@ void main() {
     expect(server.sent('POST /api/ledgers').single, {'name': '旅行'});
     expect(active(), 'new3');
     expect(find.text('「旅行」建立好了，現在用這本記帳'), findsOneWidget);
-  });
-
-  testWidgets('邀請連結：先說會看到什麼，按了才加入', (tester) async {
-    await open(tester, invitation: token);
-    expect(find.text('有人邀請你一起記帳'), findsOneWidget);
-    expect(server.writes, isEmpty);
-    await press(tester, '加入帳本');
-    expect(server.sent('POST /api/ledgers/invitations/accept').single, {
-      'token': token,
-    });
-    expect(active(), 'joined');
-    expect(find.text('有人邀請你一起記帳'), findsNothing);
-    expect(find.text('朋友旅遊'), findsOneWidget);
-
-    await open(tester, invitation: 'broken');
-    expect(find.text('這個邀請不能用了'), findsOneWidget);
-    expect(find.text('加入帳本'), findsNothing);
-    for (final (status, title) in [
-      (404, '這個邀請不能用了'),
-      (403, '這封邀請是寄給別的信箱'),
-      (409, '你已經在這本帳裡'),
-    ]) {
-      server.refused['POST /api/ledgers/invitations/accept'] = (
-        status,
-        {'error': '不行'},
-      );
-      await open(tester, invitation: token);
-      await press(tester, '加入帳本');
-      expect(find.text(title), findsOneWidget);
-      await press(tester, '知道了');
-      expect(find.text(title), findsNothing);
-    }
   });
 }

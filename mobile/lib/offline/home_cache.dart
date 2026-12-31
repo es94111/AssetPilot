@@ -57,6 +57,20 @@ class HomeCache {
     }
   }
 
+  /// 引導卡收起來了，留著的那一份也不要再有。
+  static Future<void> putAwayStart(String ledgerId, String name) async {
+    final saved = await read(ledgerId);
+    if (saved == null) return;
+    if (saved.body['start'] case {'name': final kept} when kept == name) {
+      await write(
+        ledgerId: ledgerId,
+        ledger: saved.ledger,
+        savedAt: saved.savedAt,
+        body: {...saved.body, 'start': null},
+      );
+    }
+  }
+
   static Future<void> clear() async {
     try {
       overrideBackend != null

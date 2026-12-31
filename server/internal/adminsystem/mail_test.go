@@ -19,6 +19,8 @@ func TestEmailProvidersAndTestMail(t *testing.T) {
 		To      []string `json:"to"`
 		Subject string   `json:"subject"`
 		HTML    string   `json:"html"`
+		Text    string   `json:"text"`
+		Images  []any    `json:"attachments"`
 	}
 	s.mail = func(r *http.Request) (*http.Response, error) {
 		b, err := io.ReadAll(r.Body)
@@ -28,8 +30,8 @@ func TestEmailProvidersAndTestMail(t *testing.T) {
 		return reply(200, `{"id":"m1"}`), nil
 	}
 	s.want("root", "POST", "/api/admin/test-email", "", 200, `{"success":true,"provider":"resend","to":"root@example.test"}`)
-	if len(sent.To) != 1 || sent.To[0] != "root@example.test" || sent.Subject != "AssetPilot 寄信設定測試" ||
-		sent.HTML != "<p>這是一封測試信，用來驗證寄信設定正確。</p><p>若您能收到此信，代表「寄送資產統計報表」功能已可正常使用。</p>" {
+	if len(sent.To) != 1 || sent.To[0] != "root@example.test" || sent.Subject != "寄信設定成功了｜AssetPilot 測試信" ||
+		!strings.Contains(sent.HTML, "root@example.test") || !strings.Contains(sent.Text, "APP_URL") || len(sent.Images) != 1 {
 		t.Errorf("寄出 %+v", sent)
 	}
 

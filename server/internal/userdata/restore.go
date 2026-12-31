@@ -22,6 +22,9 @@ func restoreRows(ctx context.Context, tx pgx.Tx, scope ledger.Scope, files bundl
 	if err := lockOwner(ctx, tx, scope.OwnerID); err != nil {
 		return nil, err
 	}
+	if err := store.LockOwner(ctx, tx, "budgets", scope.OwnerID); err != nil { // 沒有唯一索引，靠 sameBudgets 檢查
+		return nil, err
+	}
 	if !scope.Shared { // 共用帳本沒有發票
 		if err := store.LockOwner(ctx, tx, "expense-invoices", scope.OwnerID); err != nil {
 			return nil, err
@@ -31,7 +34,10 @@ func restoreRows(ctx context.Context, tx pgx.Tx, scope ledger.Scope, files bundl
 	for _, t := range append(dataTables[:len(dataTables):len(dataTables)], legacyTables...) {
 		keys[t.name] = t.keys
 	}
-	m := merger{tx: tx, q: dbq.New(tx), scope: scope, tags: map[string]string{}}
+	m := merger{tx: tx, q: dbq.New(tx), scope: scope, tags: map[string]string{}, categories: map[string]string{}}
+	if err := m.sameCategories(ctx, files); err != nil {
+		return nil, err
+	}
 	out := map[string]*tableSummary{}
 	for _, name := range restoreOrder {
 		summary, err := m.table(ctx, bundleTable{name, keys[name]}, files)
@@ -48,7 +54,7 @@ func restoreRows(ctx context.Context, tx pgx.Tx, scope ledger.Scope, files bundl
 // rejected 說明資料庫為什麼不接受備份的內容，例如舊資料庫留下的無限大金額，或自己改過的檔案。
 func rejected(table string, err error) error {
 	pg, ok := errors.AsType[*pgconn.PgError](err)
-	if !ok || !strings.HasPrefix(pg.Code, "22") && !strings.HasPrefix(pg.Code, "23") {
+	if !ok || !strings.HasPrefix(pg.Code, "22") && !strings.HasPrefix(pg.Code, "23") && pg.Code != "54000" { // 54000 是識別碼長到放不進索引
 		return fmt.Errorf("還原 %s: %w", table, err)
 	}
 	reason := "內容不符合規定"
@@ -67,6 +73,8 @@ type merger struct {
 	q     *dbq.Queries
 	scope ledger.Scope
 	tags  map[string]string // 備份的標籤 → 目前同名的標籤
+
+	categories map[string]string // 備份的分類 → 目前同名的分類
 
 	needAccount bool // 交易的帳戶不可以是 NULL，沒有帳戶時改寫空字串
 }
@@ -94,9 +102,10 @@ func (m *merger) table(ctx context.Context, t bundleTable, files bundleReader) (
 	}
 	prepare := map[string]func(context.Context, row) (bool, error){
 		invoicesTable: m.invoice, invoiceItemsTable: m.invoiceItem, tagsTable: m.tag, tagLinksTable: m.tagLink, "user_settings": m.settings,
+		"categories": m.category,
 	}[t.name]
 	// 發票、品項與標籤的檢查會用到前一列寫入的結果，所以一列一列寫。
-	oneByOne := prepare != nil && t.name != tagLinksTable
+	oneByOne := prepare != nil && t.name != tagLinksTable && t.name != "categories"
 
 	var batch []row
 	size := 0
@@ -153,11 +162,21 @@ func (m *merger) insert(ctx context.Context, t bundleTable, rows []row, summary 
 	if err != nil {
 		return err
 	}
+	taken := func(row) bool { return false }
+	if t.name == "budgets" {
+		if taken, err = m.sameBudgets(ctx, rows); err != nil {
+			return err
+		}
+	}
 	batch := &pgx.Batch{}
 	for _, v := range rows {
 		key := keyOf(t, v)
 		if seen[key] {
 			summary.Skipped++
+			continue
+		}
+		if taken(v) {
+			summary.Skipped, summary.Kept = summary.Skipped+1, summary.Kept+1
 			continue
 		}
 		seen[key] = true

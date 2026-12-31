@@ -34,7 +34,7 @@ class DraftEditScreen extends StatefulWidget {
 
   final OfflineDraft draft;
 
-  static Route<void> route(OfflineDraft draft) => MaterialPageRoute(
+  static Route<void> route(OfflineDraft draft) => ApPageRoute(
     fullscreenDialog: true,
     builder: (_) => DraftEditScreen(draft: draft),
   );

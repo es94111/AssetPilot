@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../generated/design_tokens.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'platform.dart';
 
@@ -224,21 +225,13 @@ class _ApTabsState extends State<ApTabs> {
                                 ),
                               ),
                               Text(label, style: _style(p, i == index)),
-                              if (i == index)
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 0,
-                                  height: 3,
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      color: p.accent,
-                                      borderRadius: const BorderRadius.vertical(
-                                        top: Radius.circular(3),
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                bottom: 0,
+                                height: 3,
+                                child: _TabLine(i == index),
+                              ),
                             ],
                           ),
                         ),
@@ -256,5 +249,29 @@ class _ApTabsState extends State<ApTabs> {
   TextStyle _style(ApPalette p, bool selected) => ApType.body.copyWith(
     color: selected ? p.text : p.text2,
     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+  );
+}
+
+/// 選中分頁下面的線，從中間長出來。時間和網頁的 `.ui-tab-link::after` 相同。
+class _TabLine extends StatelessWidget {
+  const _TabLine(this.on);
+
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: on ? 1 : 0,
+    duration: apTime(context, ApTime.press),
+    child: AnimatedFractionallySizedBox(
+      widthFactor: on ? 1 : .65,
+      duration: apTime(context, ApTime.toggle),
+      curve: ApTime.ease,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.ap.accent,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+        ),
+      ),
+    ),
   );
 }

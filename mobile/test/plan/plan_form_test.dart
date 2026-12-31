@@ -255,8 +255,8 @@ void main() {
     for (final (at, text) in ['機車貸款', '2.5', '24'].indexed) {
       await tester.enterText(find.byType(TextField).at(at), text);
     }
-    await amount(tester, 'uiAppPlanLoanAmount', '60000');
-    await again(tester, '/api/repayment-plans', 'uiAppPlanLoanAmount', '50000');
+    await amount(tester, 'uiGoalsPlanPrincipalField', '60000');
+    await again(tester, '/api/repayment-plans', 'uiGoalsPlanPrincipalField', '50000');
     expect(server.loans, hasLength(before + 1));
     expect(server.loans.last['principal'], 50000);
   });

@@ -1,24 +1,53 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api_client.dart';
 import '../../generated/guide_lessons.dart';
 import '../../l10n.dart';
 import '../../ui/ui.dart';
-import 'guide_scene.dart';
-import 'start_cards.dart';
+import 'guide_player.dart';
+import 'guide_stage.dart';
 
-/// 教學只讀固定內容。每位已確認身分的使用者有各自的本機進度。
+/// 目錄上每一課的圖示，名稱是 `shared/guide/lessons.json` 的 scene。
+const _topicIcons = <String, IconData>{
+  'lunch': ApIcons.receiptText,
+  'budget': ApIcons.piggyBank,
+  'report': ApIcons.chartBar,
+  'transfer': ApIcons.arrowRightLeft,
+  'recurring': ApIcons.calendarClock,
+  'invest': ApIcons.chartLine,
+  'import': ApIcons.fileText,
+  'home': ApIcons.house,
+  'calendar': ApIcons.calendarDays,
+  'invoice': ApIcons.receiptText,
+  'goal': ApIcons.flag,
+  'settings': ApIcons.settings,
+  'people': ApIcons.users,
+  'security': ApIcons.shieldCheck,
+  'tool': ApIcons.plugZap,
+  'notice': ApIcons.bell,
+  'data': ApIcons.databaseBackup,
+};
+
+/// 使用教學的課程目錄，從「更多」或首頁的引導卡打開。只能看的人先說明要記帳該去哪裡。
+///
+/// 只讀固定內容。每位已確認身分的使用者有各自的本機進度。
 class GuideCenter extends StatefulWidget {
-  const GuideCenter({
-    super.key,
-    required this.userId,
-    required this.isAdmin,
-    required this.onReturnToGuide,
-  });
+  const GuideCenter({super.key, required this.userId, required this.isAdmin});
 
   final String userId;
   final bool isAdmin;
-  final VoidCallback onReturnToGuide;
+
+  /// 蓋住底部的導覽打開。
+  static Future<void> show(
+    BuildContext context, {
+    String userId = '',
+    bool isAdmin = false,
+  }) => Navigator.of(context, rootNavigator: true).push<void>(
+    ApPageRoute(
+      builder: (_) => GuideCenter(userId: userId, isAdmin: isAdmin),
+    ),
+  );
 
   @override
   State<GuideCenter> createState() => _GuideCenterState();
@@ -65,12 +94,11 @@ class _GuideCenterState extends State<GuideCenter> {
     if (ModalRoute.of(context)?.isCurrent != true) return;
     _searchFocus.unfocus();
     Navigator.of(context).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => _GuideDetail(
           lessons: lessons,
           initialIndex: lessons.indexOf(lesson),
           progress: _progress,
-          onReturnToGuide: widget.onReturnToGuide,
         ),
       ),
     );
@@ -85,10 +113,6 @@ class _GuideCenterState extends State<GuideCenter> {
     final matching = all.where(_matches).toList(growable: false);
     return ApScaffold(
       title: trKey('uiGuideTopics'),
-      bottom: ApButton.text(
-        label: trKey('uiGuideBack'),
-        onPressed: widget.onReturnToGuide,
-      ),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -103,6 +127,13 @@ class _GuideCenterState extends State<GuideCenter> {
                   builder: (context, _) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (ApiClient.instance.activeLedgerReadOnly) ...[
+                        Text(
+                          trKey('uiLedgersWelcomeViewer'),
+                          style: ApType.body.copyWith(color: context.ap.text2),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       _GuideMeter(
                         learned: all
                             .where((lesson) => _progress.has(lesson.id))
@@ -184,7 +215,7 @@ class _GuideCenterState extends State<GuideCenter> {
                                 ApRow(
                                   key: ValueKey(lesson.id),
                                   leading: ApIconBadge(
-                                    icon: guideExampleOf(lesson.scene).icon,
+                                    icon: _topicIcons[lesson.scene]!,
                                   ),
                                   title: lesson.title,
                                   subtitle: _progress.has(lesson.id)
@@ -310,13 +341,11 @@ class _GuideDetail extends StatefulWidget {
     required this.lessons,
     required this.initialIndex,
     required this.progress,
-    required this.onReturnToGuide,
   });
 
   final List<GuideLessonData> lessons;
   final int initialIndex;
   final _GuideProgress progress;
-  final VoidCallback onReturnToGuide;
 
   @override
   State<_GuideDetail> createState() => _GuideDetailState();
@@ -349,13 +378,8 @@ class _GuideDetailState extends State<_GuideDetail> {
   @override
   Widget build(BuildContext context) {
     final lesson = widget.lessons[_index];
-    final example = guideExampleOf(lesson.scene);
     return ApScaffold(
       title: trKey('uiGuideTopics'),
-      bottom: ApButton.text(
-        label: trKey('uiGuideBack'),
-        onPressed: widget.onReturnToGuide,
-      ),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -365,135 +389,97 @@ class _GuideDetailState extends State<_GuideDetail> {
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 540),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Semantics(
-                      header: true,
-                      liveRegion: true,
-                      child: Text(lesson.title, style: ApType.title),
-                    ),
-                    const SizedBox(height: 18),
-                    _EntryPaths(app: lesson.app, web: lesson.web),
-                    const SizedBox(height: 16),
-                    GuideDemo(
-                      key: ValueKey(lesson.id),
-                      example: example,
-                      sceneLabel: lesson.title,
-                      sceneSteps: lesson.steps,
-                      standardScene: const {
-                        'lunch',
-                        'budget',
-                        'report',
-                        'transfer',
-                        'recurring',
-                        'invest',
-                        'import',
-                      }.contains(lesson.id),
-                      showScene:
-                          MediaQuery.textScalerOf(context).scale(16) < 24,
-                    ),
-                    const SizedBox(height: 14),
-                    _GuideHeading(trKey('uiGuideSteps')),
-                    const SizedBox(height: 8),
-                    ApCard.rows(
-                      dividerInset: 49,
-                      rows: [
-                        for (final (index, step) in lesson.steps.indexed)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 11,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                CircleAvatar(
-                                  radius: 13,
-                                  backgroundColor: context.ap.accentSoft,
-                                  foregroundColor: context.ap.accentText,
-                                  child: FittedBox(
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(3),
-                                      child: Text(
-                                        '${index + 1}',
-                                        style: ApType.sub,
-                                      ),
+                child: ApStep(
+                  index: _index,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        liveRegion: true,
+                        child: Text(lesson.title, style: ApType.title),
+                      ),
+                      const SizedBox(height: 18),
+                      FutureBuilder(
+                        key: ValueKey(lesson.id),
+                        future: GuideTimeline.load(lesson.id),
+                        builder: (context, film) => film.hasData
+                            ? GuidePlayer(
+                                timeline: film.data!,
+                                steps: lesson.steps,
+                              )
+                            : const AspectRatio(aspectRatio: 320 / 240),
+                      ),
+                      const SizedBox(height: 15),
+                      _GuideHeading(trKey('uiGuideResult')),
+                      const SizedBox(height: 6),
+                      Text(
+                        lesson.result,
+                        style: ApType.body.copyWith(color: context.ap.text2),
+                      ),
+                      const SizedBox(height: 16),
+                      _EntryPaths(app: lesson.app, web: lesson.web),
+                      const SizedBox(height: 16),
+                      AnimatedBuilder(
+                        animation: widget.progress,
+                        builder: (context, _) {
+                          if (widget.progress.unavailable) {
+                            return Text(
+                              trKey('uiGuideProgressUnavailable'),
+                              textAlign: TextAlign.center,
+                              style: ApType.sub.copyWith(
+                                color: context.ap.text2,
+                              ),
+                            );
+                          }
+                          final done = widget.progress.has(lesson.id);
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (done)
+                                Semantics(
+                                  liveRegion: true,
+                                  child: Text(
+                                    trKey('uiGuideCompleted'),
+                                    textAlign: TextAlign.center,
+                                    style: ApType.body.copyWith(
+                                      color: context.ap.accentText,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(child: Text(step, style: ApType.body)),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 15),
-                    _GuideHeading(trKey('uiGuideResult')),
-                    const SizedBox(height: 6),
-                    Text(
-                      lesson.result,
-                      style: ApType.body.copyWith(color: context.ap.text2),
-                    ),
-                    const SizedBox(height: 16),
-                    AnimatedBuilder(
-                      animation: widget.progress,
-                      builder: (context, _) {
-                        if (widget.progress.unavailable) {
-                          return Text(
-                            trKey('uiGuideProgressUnavailable'),
-                            textAlign: TextAlign.center,
-                            style: ApType.sub.copyWith(color: context.ap.text2),
-                          );
-                        }
-                        final done = widget.progress.has(lesson.id);
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (done)
-                              Semantics(
-                                liveRegion: true,
-                                child: Text(
-                                  trKey('uiGuideCompleted'),
-                                  textAlign: TextAlign.center,
-                                  style: ApType.body.copyWith(
-                                    color: context.ap.accentText,
-                                  ),
+                              ApButton.outline(
+                                label: trKey(
+                                  done ? 'uiGuideReset' : 'uiGuideComplete',
                                 ),
+                                icon: done ? ApIcons.rotateCcw : ApIcons.check,
+                                onPressed: widget.progress.canMark
+                                    ? () => _toggle(lesson.id)
+                                    : null,
                               ),
-                            ApButton.outline(
-                              label: trKey(
-                                done ? 'uiGuideReset' : 'uiGuideComplete',
-                              ),
-                              icon: done ? ApIcons.rotateCcw : ApIcons.check,
-                              onPressed: widget.progress.canMark
-                                  ? () => _toggle(lesson.id)
-                                  : null,
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        children: [
+                          if (_index > 0)
+                            ApButton.text(
+                              label: trKey('uiGuidePrevLesson'),
+                              icon: ApIcons.arrowLeft,
+                              onPressed: () => _go(_index - 1),
                             ),
-                          ],
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      children: [
-                        if (_index > 0)
-                          ApButton.text(
-                            label: trKey('uiGuidePrevLesson'),
-                            icon: ApIcons.arrowLeft,
-                            onPressed: () => _go(_index - 1),
-                          ),
-                        if (_index + 1 < widget.lessons.length)
-                          ApButton.text(
-                            label: trKey('uiGuideNextLesson'),
-                            icon: ApIcons.arrowRight,
-                            onPressed: () => _go(_index + 1),
-                          ),
-                      ],
-                    ),
-                  ],
+                          if (_index + 1 < widget.lessons.length)
+                            ApButton.text(
+                              label: trKey('uiGuideNextLesson'),
+                              icon: ApIcons.arrowRight,
+                              onPressed: () => _go(_index + 1),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

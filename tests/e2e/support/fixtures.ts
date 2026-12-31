@@ -5,6 +5,7 @@
 // 彼此獨立、可並行執行，且不依賴任何正式環境 OAuth 憑證（見 testUser.ts）。
 import { randomBytes } from 'node:crypto';
 import { test as base, expect, type Page } from '@playwright/test';
+import { query } from './db';
 import { createE2ETestUser, deleteE2ETestUser, type E2ETestUser } from './testUser';
 
 type Fixtures = {
@@ -23,6 +24,8 @@ export const test = base.extend<Fixtures>({
   testUser: async ({}, use) => {
     const user = await createE2ETestUser();
     await use(user);
+    // testkit 不清報表排程，留下來會出現在別的測試的後台。
+    await query('DELETE FROM report_schedules WHERE user_id = $1', [user.id]);
     await deleteE2ETestUser(user.id);
   },
 

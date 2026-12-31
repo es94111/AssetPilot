@@ -229,7 +229,7 @@ class _DeleteSheetState extends State<_DeleteSheet> {
               final navigator = Navigator.of(widget.page);
               Navigator.pop(context);
               navigator.push(
-                MaterialPageRoute<void>(
+                ApPageRoute<void>(
                   builder: (_) => const RecurringScreen(),
                 ),
               );

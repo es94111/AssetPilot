@@ -14,11 +14,12 @@ export async function assertNoSeriousA11yViolations(
   label: string,
 ): Promise<void> {
   // 視窗淡入到一半時文字是半透明的，對比會不夠，要等動畫播完再量。
-  // 剛打開的視窗要再過一格才開始淡入，所以連續三格都沒有動畫才算播完。不會結束的動畫（骨架、轉圈）不等。
+  // 剛打開的視窗會先帶著 data-starting-style 停幾格才開始淡入，這時還沒有動畫，也不能算播完。
+  // 不會結束的動畫（骨架、轉圈）不等。
   await page.evaluate(async () => {
     for (let quiet = 0; quiet < 3; quiet += 1) {
       const running = document.getAnimations().filter((animation) => animation.playState === 'running' && animation.effect?.getComputedTiming().endTime !== Infinity);
-      if (running.length) quiet = -1;
+      if (running.length || document.querySelector('[data-starting-style], [data-ending-style]')) quiet = -1;
       await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
       await new Promise((resolve) => requestAnimationFrame(resolve));
     }

@@ -228,7 +228,7 @@ void main() {
       final server = await open(tester, LoginServer(config: config));
       expect(find.textContaining(text), findsNothing);
       await tester.tap(find.text('登不進去？'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.textContaining(text), findsOneWidget);
       expect(find.textContaining('asset.shao.one'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);

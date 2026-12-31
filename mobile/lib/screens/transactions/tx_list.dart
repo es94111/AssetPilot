@@ -64,18 +64,95 @@ class TxList extends StatefulWidget {
   final Widget? newcomer;
 
   @override
-  State<TxList> createState() => _TxListState();
+  State<TxList> createState() => TxListState();
 }
 
-class _TxListState extends State<TxList> {
+class TxListState extends State<TxList> with TickerProviderStateMixin {
   final _open = ValueNotifier<String?>(null);
 
   TxStore get _store => widget.store;
 
+  /// 整份清單各共用一個，不替每一列都建立。
+  late final _leave = AnimationController(vsync: this, duration: ApTime.expand);
+  late final _glow = apGlowController(this)..addStatusListener(_onGlow);
+
+  /// 讓位在標示的最前面 200 毫秒做完。
+  late final _enter = _glow.drive(
+    CurveTween(
+      curve: Interval(
+        0,
+        ApTime.expand.inMilliseconds / ApTime.mark.inMilliseconds,
+        curve: ApTime.ease,
+      ),
+    ),
+  );
+  Set<String> _leaving = const {}, _entering = const {}, _fresh = const {};
+  Set<String> _known = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _store.addListener(_onStore);
+  }
+
   @override
   void dispose() {
+    _store.removeListener(_onStore);
+    _leave.dispose();
+    _glow.dispose();
     _open.dispose();
     super.dispose();
+  }
+
+  /// 剛記好的、剛改好的在哪裡：底色亮 1.6 秒，新的那一列先讓出位置。
+  void _onStore() {
+    final before = _known;
+    _known = {for (final item in _store.items) item.id};
+    if (identical(_store.fresh, _fresh)) return;
+    _fresh = _store.fresh;
+    _entering = _fresh.difference(before);
+    if (_fresh.isNotEmpty) _glow.forward(from: 0);
+  }
+
+  void _onGlow(AnimationStatus status) {
+    if (!status.isCompleted) return;
+    setState(() => _entering = _fresh = _store.fresh = const {});
+  }
+
+  /// 伺服器確認刪掉以後呼叫：這幾列馬上看不到，空出來的位置 200 毫秒收起來。
+  Future<void> collapse(List<Txn> gone) async {
+    final ids = {
+      for (final item in _store.items)
+        if (gone.any((tx) => txSameGroup(item, tx))) item.id,
+    };
+    if (ids.isEmpty) return;
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      // 前一批還在收。它們已經看不到了，直接拿掉；不然動畫換給這一批用時，會跑回畫面上。
+      if (_leaving.isNotEmpty) _store.drop(_leaving);
+      setState(() => _leaving = ids);
+      try {
+        await _leave.forward(from: 0).orCancel;
+      } on TickerCanceled {
+        return; // 後面又刪了一批，已經由它拿掉，或離開了這一頁
+      }
+      _leaving = const {};
+    }
+    _store.drop(ids);
+  }
+
+  /// 外面這一層一直都在：動完才拿掉的話，正在按的、剛左滑打開的會被重設。
+  Widget _moving(String id, Widget row) {
+    final still = MediaQuery.disableAnimationsOf(context);
+    final leaving = _leaving.contains(id);
+    return SizeTransition(
+      sizeFactor: leaving
+          ? ReverseAnimation(_leave.drive(CurveTween(curve: ApTime.ease)))
+          : _entering.contains(id) && !still
+          ? _enter
+          : kAlwaysCompleteAnimation,
+      alignment: Alignment.topCenter,
+      child: leaving ? Visibility.maintain(visible: false, child: row) : row,
+    );
   }
 
   bool _onScroll(Notification notification) {
@@ -170,8 +247,9 @@ class _TxListState extends State<TxList> {
                   days.isNotEmpty &&
                   _store.filter.type != 'transfer')
                 SliverToBoxAdapter(
-                  child: Opacity(
+                  child: AnimatedOpacity(
                     opacity: dim,
+                    duration: apTime(context, ApTime.toggle),
                     child: TxTotals(summary, type: _store.filter.type),
                   ),
                 ),
@@ -180,8 +258,9 @@ class _TxListState extends State<TxList> {
                   hasScrollBody: false,
                   child: _store.loading ? null : _empty(),
                 ),
-              SliverOpacity(
+              SliverAnimatedOpacity(
                 opacity: dim,
+                duration: apTime(context, ApTime.toggle),
                 sliver: _store.filter.byDay
                     ? TxDays(
                         dates: days.keys.toList(),
@@ -232,43 +311,48 @@ class _TxListState extends State<TxList> {
     );
   }
 
-  Widget _row(Txn item, TxRefs refs, bool selecting, {String? date}) => TxSwipe(
-    key: ValueKey(item.id),
-    id: item.id,
-    open: _open,
-    actions: widget.readOnly || selecting
-        ? const []
-        : [
-            if (!item.isTransfer && !item.isFxFee)
-              TxSwipeAction(
-                icon: ApIcons.shapes,
-                label: trKey('uiAppTxChangeCategory'),
-                onPressed: () => widget.onCategory(item),
-              ),
-            TxSwipeAction(
-              icon: ApIcons.trash2,
-              label: trKey('commonDelete'),
-              danger: true,
-              onPressed: () => widget.onDelete(item),
-            ),
-          ],
-    child: TxRow(
-      tx: item,
-      refs: refs,
-      selecting: selecting,
-      selected: widget.selected.contains(item.id),
-      // 轉帳的兩邊是同一列。
-      current:
-          item.id == widget.current?.id ||
-          (item.isTransfer &&
-              widget.current != null &&
-              txSameGroup(item, widget.current!)),
-      signed: _store.filter.accountId.isNotEmpty,
-      date: date,
-      onTap: () => selecting ? widget.onSelect(item) : widget.onOpen(item),
-      onLongPress: widget.readOnly ? null : () => widget.onSelect(item),
-    ),
-  );
+  Widget _row(Txn item, TxRefs refs, bool selecting, {String? date}) =>
+      _moving(item.id, _swipe(item, refs, selecting, date: date));
+
+  Widget _swipe(Txn item, TxRefs refs, bool selecting, {String? date}) =>
+      TxSwipe(
+        key: ValueKey(item.id),
+        id: item.id,
+        open: _open,
+        actions: widget.readOnly || selecting
+            ? const []
+            : [
+                if (!item.isTransfer && !item.isFxFee)
+                  TxSwipeAction(
+                    icon: ApIcons.shapes,
+                    label: trKey('uiAppTxChangeCategory'),
+                    onPressed: () => widget.onCategory(item),
+                  ),
+                TxSwipeAction(
+                  icon: ApIcons.trash2,
+                  label: trKey('commonDelete'),
+                  danger: true,
+                  onPressed: () => widget.onDelete(item),
+                ),
+              ],
+        child: TxRow(
+          tx: item,
+          refs: refs,
+          selecting: selecting,
+          selected: widget.selected.contains(item.id),
+          // 轉帳的兩邊是同一列。
+          current:
+              item.id == widget.current?.id ||
+              (item.isTransfer &&
+                  widget.current != null &&
+                  txSameGroup(item, widget.current!)),
+          signed: _store.filter.accountId.isNotEmpty,
+          glow: _fresh.contains(item.id) ? _glow : null,
+          date: date,
+          onTap: () => selecting ? widget.onSelect(item) : widget.onOpen(item),
+          onLongPress: widget.readOnly ? null : () => widget.onSelect(item),
+        ),
+      );
 
   Widget _empty() {
     final filter = _store.filter;

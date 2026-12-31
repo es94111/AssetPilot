@@ -221,7 +221,7 @@ func appleReturnTo(raw string) string {
 		return appleHome
 	}
 	switch u.Path {
-	case appleHome, appleSettings, "/login":
+	case appleHome, "/login":
 		u.Fragment = ""
 		return u.RequestURI()
 	default:
@@ -383,7 +383,10 @@ func (s *Service) applyApple(r *http.Request, id, renewing *auth.Identity, clien
 			if taken {
 				return appleError(http.StatusConflict, "apple_in_use", "此 Apple 帳號已被其他使用者綁定")
 			}
-			return bindApple(ctx, tx, id.ActorID, claims.Subject, clientID, secret)
+			if err := bindApple(ctx, tx, id.ActorID, claims.Subject, clientID, secret); err != nil {
+				return err
+			}
+			return s.confirmApple(ctx, tx, id.ActorID, claims)
 		})
 		if err != nil {
 			return nil, err
@@ -413,7 +416,7 @@ func (s *Service) applyApple(r *http.Request, id, renewing *auth.Identity, clien
 				}
 			}
 			if auth.IsActive(user.IsActive) {
-				err = appleauth.SaveGrant(ctx, tx, user.ID, clientID, claims.Subject, secret)
+				err = errors.Join(appleauth.SaveGrant(ctx, tx, user.ID, clientID, claims.Subject, secret), s.confirmApple(ctx, tx, user.ID, claims))
 			}
 			return user, nil, err
 		}
@@ -421,7 +424,7 @@ func (s *Service) applyApple(r *http.Request, id, renewing *auth.Identity, clien
 			return dbq.User{}, conflict("", "account_mismatch", "請使用目前帳號的 Apple 登入方式"), nil
 		}
 		email := auth.NormalizeEmail(claims.Email)
-		if email == "" || !claims.VerifiedEmail() {
+		if email == "" || !claims.VerifiedEmail() || lookalike(claims.Email) {
 			return dbq.User{}, conflict("", "apple_email_unverified", "Apple 未提供已驗證的電子郵件"), nil
 		}
 		if err := lockRegistration(ctx, tx); err != nil {
@@ -451,6 +454,13 @@ func (s *Service) applyApple(r *http.Request, id, renewing *auth.Identity, clien
 		user.AppleID = &claims.Subject
 		return user, nil, nil
 	})
+}
+
+func (s *Service) confirmApple(ctx context.Context, tx pgx.Tx, userID string, claims appleauth.Claims) error {
+	if !claims.VerifiedEmail() || lookalike(claims.Email) {
+		return nil
+	}
+	return auth.ConfirmEmail(ctx, tx, userID, claims.Email, s.d.NowMS())
 }
 
 func (s *Service) holdAppleSession(ctx context.Context, tx pgx.Tx, id auth.Identity) error {

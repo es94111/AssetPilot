@@ -45,6 +45,26 @@ Json memberRow(String id, String email, String? name, String role) => {
   'joinedAt': 1000,
 };
 
+/// 寄出去的一份邀請。[left] 是還有多久到期，過期的是負的。
+Json sentRow(
+  String id,
+  String email, {
+  String role = 'editor',
+  Duration left = const Duration(days: 6),
+  bool declined = false,
+}) => {
+  'id': id,
+  'email': email,
+  'role': role,
+  'createdAt': ago(const Duration(days: 7) - left),
+  'expiresAt': ago(-left),
+  'status': declined
+      ? 'declined'
+      : left.isNegative
+      ? 'expired'
+      : 'pending',
+};
+
 Json session(
   String id,
   String device,

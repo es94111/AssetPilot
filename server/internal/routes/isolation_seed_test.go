@@ -138,7 +138,7 @@ func isoValue(c isoColumn, owner, user string) any {
 		return "mcp-client-" + owner
 	case "transaction_attachments.local_path":
 		return owner + "/photo.png"
-	case "users.email":
+	case "users.email", "ledger_invitations.email":
 		return user + "@example.test"
 	}
 	if ref, ok := isoReferences[c.Name]; ok {
@@ -157,7 +157,7 @@ func isoValue(c isoColumn, owner, user string) any {
 		return "false"
 	case c.Name == "expires_at":
 		return fmt.Sprint(testapp.Now.UnixMilli() + 1<<40)
-	case c.Name == "revoked_at" || c.Name == "accepted_at" || c.Name == "consumed_at" || c.Name == "used_at" || c.Name == "disabled_at" || c.Name == "sort_order":
+	case c.Name == "revoked_at" || c.Name == "accepted_at" || c.Name == "declined_at" || c.Name == "consumed_at" || c.Name == "used_at" || c.Name == "disabled_at" || c.Name == "sort_order":
 		return "0"
 	case c.Name == "shares":
 		return "1000"

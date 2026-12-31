@@ -74,7 +74,7 @@ class AddLayout extends StatelessWidget {
                   children: [
                     ...top,
                     Expanded(child: scroll),
-                    ?notice,
+                    if (notice case final notice?) _Grow(notice),
                   ],
                 ),
               ),
@@ -97,7 +97,7 @@ class AddLayout extends StatelessWidget {
                   ...top,
                   amount(compact),
                   Expanded(child: scroll),
-                  ?notice,
+                  if (notice case final notice?) _Grow(notice),
                   keys,
                 ],
               ),
@@ -148,6 +148,28 @@ class AddLayout extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 訊息出現時把上面的內容慢慢推開，不會跳一下。收掉時馬上收，不讓打字等動畫。
+class _Grow extends StatelessWidget {
+  const _Grow(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: apTime(context, ApTime.expand),
+    curve: ApTime.ease,
+    builder: (_, size, child) => ClipRect(
+      child: Align(
+        alignment: Alignment.topCenter,
+        heightFactor: size,
+        child: child,
+      ),
+    ),
+    child: child,
+  );
 }
 
 /// 通知草稿來自哪個 App，以及是不是可能重複。

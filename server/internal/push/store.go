@@ -20,15 +20,17 @@ const (
 	billDue        = "bill_due"
 	budgetExceeded = "budget_exceeded"
 	dividend       = "dividend"
+	ledgerNews     = "ledger" // 共用帳本：有人邀請我、有人加入。Node 沒有，不存進 web_push_send_log，見 claim
 )
 
-var categories = []string{billDue, budgetExceeded, dividend}
+var categories = []string{billDue, budgetExceeded, dividend, ledgerNews}
 
 // Preferences 對應 PushPreferences，沒有設定過的種類視為開啟。
 type Preferences struct {
 	BillDue        bool `json:"bill_due"`
 	BudgetExceeded bool `json:"budget_exceeded"`
 	Dividend       bool `json:"dividend"`
+	Ledger         bool `json:"ledger"`
 }
 
 func (p Preferences) allows(category string) bool {
@@ -37,17 +39,21 @@ func (p Preferences) allows(category string) bool {
 		return p.BillDue
 	case budgetExceeded:
 		return p.BudgetExceeded
+	case dividend:
+		return p.Dividend
+	case ledgerNews:
+		return p.Ledger
 	}
-	return p.Dividend
+	return false // 新增種類時要在這裡加開關，不能沿用別種的
 }
 
 // preferences 對應 getUserPushPreferences。
 func preferences(ctx context.Context, q *dbq.Queries, userID string) (Preferences, error) {
 	row, err := q.PushPreferences(ctx, userID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Preferences{true, true, true}, nil
+		return Preferences{true, true, true, true}, nil
 	}
-	return Preferences{row.PushBillDue != 0, row.PushBudgetExceeded != 0, row.PushDividend != 0}, err
+	return Preferences{row.PushBillDue != 0, row.PushBudgetExceeded != 0, row.PushDividend != 0, row.PushLedger != 0}, err
 }
 
 // setPreferences 對應 setUserPushPreference，一次寫入所有要改的種類。
@@ -64,9 +70,9 @@ func (s *Service) setPreferences(ctx context.Context, userID string, changes map
 		return &v
 	}
 	row, err := dbq.New(s.d.Store.Pool).PushSetPreferences(ctx, dbq.PushSetPreferencesParams{
-		UserID: userID, Now: s.d.NowMS(), BillDue: value(billDue), BudgetExceeded: value(budgetExceeded), Dividend: value(dividend),
+		UserID: userID, Now: s.d.NowMS(), BillDue: value(billDue), BudgetExceeded: value(budgetExceeded), Dividend: value(dividend), Ledger: value(ledgerNews),
 	})
-	return Preferences{row.PushBillDue != 0, row.PushBudgetExceeded != 0, row.PushDividend != 0}, err
+	return Preferences{row.PushBillDue != 0, row.PushBudgetExceeded != 0, row.PushDividend != 0, row.PushLedger != 0}, err
 }
 
 // save 對應 savePushSubscription：新增訂閱，同一個端點重送時改為更新。

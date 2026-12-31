@@ -269,7 +269,7 @@ class AccountDetailBody extends StatelessWidget {
           ),
           chevron: true,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
+            ApPageRoute<void>(
               builder: (_) => ReconciliationScreen(accountId: account.id),
             ),
           ),

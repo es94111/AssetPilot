@@ -8,17 +8,20 @@ import {
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
 import { Button, buttonVariants, IconButton } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/Field';
 import lessons from '@/shared/guide/lessons.json';
-import { GuideScene } from './GuideScene';
+import scenes from '@/shared/guide/scenes.json';
+import type { Scene } from '@/lib/guide/stage';
+import { GuidePlayer } from './GuidePlayer';
 import styles from './library.module.css';
 
 type Lesson = (typeof lessons)[number];
 
-const scenes = {
+const topicIcons = {
   security: ShieldCheck,
   home: House,
   tool: Wrench,
@@ -85,40 +88,24 @@ function toggleProgress(key: string, lesson: string) {
   window.dispatchEvent(new Event(progressEvent));
 }
 
-function isIllustrated(id: string): id is import('./GuideScene').Scene {
-  return id === 'lunch' || id === 'budget' || id === 'report' || id === 'transfer' || id === 'recurring' || id === 'invest' || id === 'import';
-}
-
-function LessonSteps({ lesson, replay }: { lesson: Lesson; replay: number }) {
+/** 圖、步驟、結果放在一起，標題下面第一個看到的就是示範。 */
+function LessonSteps({ lesson }: { lesson: Lesson }) {
   const { t } = useT();
-  const Icon = scenes[lesson.scene as keyof typeof scenes];
-  const scene = isIllustrated(lesson.id) ? lesson.id : null;
-  return (
-    <div className={styles.demo} data-scene={lesson.scene} data-illustrated={scene ? true : undefined}>
-      {scene && <GuideScene lesson={scene} replay={replay + 1} />}
-      <div className={styles.demoBody}>
-        <h3 className={styles.demoHeading}><Icon aria-hidden />{t('ui.guide.steps')}</h3>
-        <div className={styles.sequence} data-illustrated={scene ? true : undefined} key={replay}>
-          <ol className={styles.steps} role="list">
-            {lesson.steps.map((step, index) => (
-              <li className={styles.step} key={step}>
-                <span className={styles.node} aria-hidden>{index + 1}</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-          <div className={styles.outcome}>
-            <span className={styles.node}><Check aria-hidden /></span>
-            <div><strong>{t('ui.guide.result')}</strong><p>{lesson.result}</p></div>
-          </div>
-        </div>
-      </div>
+  return <>
+    <GuidePlayer key={lesson.id} scene={(scenes as unknown as Record<string, Scene>)[lesson.id]} steps={lesson.steps} />
+    <div className={styles.outcome}>
+      <span className={styles.node}><Check aria-hidden /></span>
+      <div><strong>{t('ui.guide.result')}</strong><p>{lesson.result}</p></div>
     </div>
-  );
+  </>;
 }
 
-export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
+export interface GuideLibraryProps { onClose: () => void }
+
+/** 課程目錄。只能看的人，先說明要記帳該去哪裡。程式不小，頁面要用 LazyGuide.tsx 裡的，不要直接匯入這一支。 */
+export function GuideLibrary({ onClose }: GuideLibraryProps) {
   const { t } = useT();
+  const { readOnly } = useActiveLedger();
   const { user, error: userError } = useCurrentUser();
   const pathname = usePathname();
   const userKey = user ? `assetpilot:guide:completed:v1:${user.id}` : '';
@@ -128,7 +115,8 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('');
   const [selected, setSelected] = useState<string>();
-  const [replay, setReplay] = useState(0);
+  /** 按的是上一課。 */
+  const [back, setBack] = useState(false);
   const library = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const origin = useRef('');
@@ -157,13 +145,13 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
         return;
       }
     }
-    // 首頁上方有總覽。先對齊教學開頭，避免新課的示範在畫面下方播完。
+    // 先對齊教學開頭，避免新課的示範在畫面下方播完。
     title.current?.focus({ preventScroll: true });
     library.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, [selected]);
 
-  function openLesson(id: string) {
-    setReplay(0);
+  function openLesson(id: string, back = false) {
+    setBack(back);
     setSelected(id);
   }
 
@@ -175,27 +163,21 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
   return (
     <section ref={library} aria-labelledby={titleId} className={styles.library}>
       <header className={styles.toolbar}>
-        <Button type="button" variant="ghost" onClick={lesson ? () => setSelected(undefined) : onBack}>
-          <ArrowLeft aria-hidden />
-          {t(lesson ? 'ui.guide.topics' : 'ui.guide.back')}
-        </Button>
+        {lesson ? <Button type="button" variant="ghost" onClick={() => setSelected(undefined)}><ArrowLeft aria-hidden />{t('ui.guide.topics')}</Button> : <span />}
         <IconButton label={t('common.close')} onClick={onClose} icon={<X aria-hidden />} />
       </header>
       {lesson ? (
-        <article className={styles.article} key={lesson.id}>
+        <article className={styles.article} data-back={back || undefined} key={lesson.id}>
           <header className={styles.lessonHeader}>
             <h2 id={titleId} className="type-title" ref={title} tabIndex={-1}>{lesson.title}</h2>
             <span className="type-sub text-text2">{lesson.group}</span>
           </header>
+          <LessonSteps lesson={lesson} />
           <dl className={styles.platforms}>
             <div><dt><Monitor aria-hidden />{t('ui.guide.web')}</dt><dd>{lesson.web}</dd></div>
             <div><dt><Smartphone aria-hidden />{t('ui.guide.app')}</dt><dd>{lesson.app}</dd></div>
           </dl>
-          <LessonSteps lesson={lesson} replay={replay} />
           <div className={styles.actions}>
-            <Button type="button" variant="ghost" onClick={() => setReplay(value => value + 1)}>
-              <RotateCcw aria-hidden />{t('ui.guide.replay')}
-            </Button>
             {feature && <Link className={buttonVariants({ variant: 'outline' })} href={feature} onClick={event => {
               // 同一頁沒有路徑變更事件，直接回到該頁。換頁時讓外層依路徑關閉教學。
               if (pathname === feature && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
@@ -218,7 +200,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
           {progressUnavailable && <p className="type-sub text-text2" role="status">{t('ui.guide.progressUnavailable')}</p>}
           <nav className={styles.chapterNav} aria-label={t('ui.guide.topics')}>
             {[available[index - 1], available[index + 1]].map((item, direction) => item ? (
-              <button type="button" key={item.id} className={styles.chapterButton} onClick={() => openLesson(item.id)}>
+              <button type="button" key={item.id} className={styles.chapterButton} onClick={() => openLesson(item.id, direction === 0)}>
                 {direction === 0 ? <ArrowLeft aria-hidden /> : <ArrowRight aria-hidden />}
                 <span><small>{t(direction === 0 ? 'ui.guide.prevLesson' : 'ui.guide.nextLesson')}</small>{item.title}</span>
               </button>
@@ -230,7 +212,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
           <div className={styles.catalogHeader}>
             <div>
               <h2 id={titleId} className="type-title" ref={title} tabIndex={-1}>{t('ui.guide.topics')}</h2>
-              <p className="type-body text-text2">{t('ui.guide.pick')}</p>
+              <p className="type-body text-text2">{t(readOnly ? 'ui.ledgers.welcome.viewer' : 'ui.guide.pick')}</p>
             </div>
             <div className={styles.progress}>
               <label htmlFor={`${titleId}-progress`}>
@@ -261,7 +243,7 @@ export function GuideLibrary({ onBack, onClose }: { onBack: () => void; onClose:
             const items = visible.filter(item => item.group === name);
             if (!items.length) return null;
             const first = items[0];
-            const GroupIcon = scenes[first.scene as keyof typeof scenes] ?? BookOpen;
+            const GroupIcon = topicIcons[first.scene as keyof typeof topicIcons] ?? BookOpen;
             return (
               <section className={styles.group} key={name}>
                 <h3><GroupIcon aria-hidden />{name}</h3>

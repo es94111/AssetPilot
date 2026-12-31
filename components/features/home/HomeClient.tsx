@@ -4,6 +4,7 @@ import { SlidersHorizontal } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { SkyBackdrop, SkyHero, SkyProvider } from '@/components/charts';
+import { useHomeNews } from '@/components/features/ledgers/invites/useHomeNews';
 import { useActiveLedger } from '@/components/features/ledgers/LedgerSwitcher';
 import { useT } from '@/components/i18n/I18nProvider';
 import PageHeader, { MonthSwitch, type PageMonth } from '@/components/layout/PageHeader';
@@ -13,7 +14,9 @@ import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { homeColumns, visibleModules, type HomeModule } from '@/lib/dashboardPreferences';
+import { useHandover } from '@/hooks/useHandover';
 import { useHideAmounts } from '@/lib/displayPreferences';
 import { skyAt } from '@/lib/generated/design';
 import { partsInTz } from '@/lib/userTime';
@@ -29,6 +32,8 @@ import { Balance, NetWorth } from './NetWorth';
 import { clock, Stale, Todo } from './Notices';
 import { Recent } from './Recent';
 import { Spending } from './Spending';
+import { StartCard } from './start/StartCard';
+import { usePutAway } from './start/usePutAway';
 import { Upcoming } from './Upcoming';
 import { useHomeData } from './useHomeData';
 import { useHomeLayout } from './useHomeLayout';
@@ -56,8 +61,8 @@ function useNow(timezone: string) {
   return { month, hour: Number(hour) };
 }
 
-/** 完全沒有資料：沒記過帳，也沒有餘額或排定的收支。 */
-const isNew = (home: HomeData) => home.current && !home.recent.length && !home.previous?.income && !home.previous?.expense
+/** 完全沒有資料：沒記過帳，也沒有餘額或排定的收支。隔很久才回來的人不算，不然看起來像帳不見了。 */
+const isNew = (home: HomeData) => home.current && !home.started && !home.recent.length && !home.previous?.income && !home.previous?.expense
   && !home.upcoming.items.length && !home.netWorth.total && !home.netWorth.cash && !home.netWorth.stocks && !home.netWorth.debt
   && !home.netWorth.unpricedStocks && !home.netWorth.missingRates.length;
 
@@ -118,9 +123,14 @@ export default function HomeClient() {
   const [last, setLast] = useState(home.data);
   if (home.data && home.data !== last) setLast(home.data);
   const base = home.data ?? last;
+  const { shown: seen, stale } = useHandover(home.data, !!home.error);
   const todo = home.recalled ? undefined : home.data?.todo;
   useEffect(() => { if (userId && activeId && todo) rememberTodo(userId, activeId, todo); }, [activeId, todo, userId]);
   const { layout, save } = useHomeLayout(base, home.started);
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => { if (base) setArrived(true); }, [base]);
+  const news = useHomeNews(arrived);
+  const { away, putAway } = usePutAway(home.reload);
   const [editing, setEditing] = useState(false);
   const foot = useRef<HTMLElement>(null);
   const wasEditing = useRef(false);
@@ -140,18 +150,19 @@ export default function HomeClient() {
   const header: PageMonth = { value: viewing, onChange: setMonth, current: current || undefined, max: current || undefined };
 
   if (home.error && !home.data) {
-    return <Frame hour={hour} month={header}><div className={styles.grid}><LoadErrorState error={home.error} onRetry={home.reload} /></div></Frame>;
+    return <Frame hour={hour} month={header}><div className={styles.grid}>{news.cards}<LoadErrorState error={home.error} onRetry={home.reload} /></div></Frame>;
   }
 
-  const fresh = home.data !== null && isNew(home.data);
+  const fresh = seen !== null && isNew(seen);
+  const start = !editing && seen?.start && !away.has(seen.start.name ?? '') ? seen.start : null;
   const range = viewing ? monthRange(viewing) : null;
   const render = (id: HomeModule) => {
     const parts: Record<HomeModule, () => ReactNode> = {
-      recent: () => <Recent home={home.data} month={viewing} count={wide ? 5 : 3} />,
-      spending: () => <Spending home={home.data} month={viewing} />,
+      recent: () => <Recent home={seen} month={viewing} count={wide ? 5 : 3} />,
+      spending: () => <Spending home={seen} month={viewing} />,
       netWorth: () => <NetWorth home={base} history={history} />,
       upcoming: () => <Upcoming home={base} />,
-      heatmap: () => <DailySpend home={home.data} month={viewing} />,
+      heatmap: () => <DailySpend home={seen} month={viewing} />,
       invest: () => <Invest />,
       goals: () => <Goals />,
     };
@@ -164,31 +175,33 @@ export default function HomeClient() {
 
   return (
     <Frame hour={hour} month={{ ...header, elsewhereOnPhone: true }}>
-      <div className={styles.grid} data-columns={right.length ? 2 : 1} data-home={home.data ? 'ready' : 'loading'}>
+      <ListMotion version={`${news.version}${start?.card ?? ''}`} scope="home" className="contents"><div className={styles.grid} data-columns={right.length ? 2 : 1} data-home={home.data ? 'ready' : 'loading'} data-stale={stale || undefined}>
         <div className={styles.hero} data-home-hero="">
           <ModuleBoundary onRetry={retry}>
             <SkyHero
-              data={home.data} hidden={hidden} readOnly={readOnly} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
+              data={seen} stale={stale} hidden={hidden} readOnly={readOnly} bare={fresh && !seen.budget} corner={<MonthSwitch {...header} compact />} budgetHref={canWrite ? '/finance/budget' : undefined} categoriesHref="/finance/budget"
               incomeHref={range ? transactionsHref(range, 'income') : undefined} expenseHref={range ? transactionsHref(range, 'expense') : undefined}
             />
           </ModuleBoundary>
         </div>
         <div className={styles.notices}>
+          {news.cards}
           {!!home.error && <Stale error={home.error} at={home.at} timezone={timezone} onRetry={retry} />}
-          {!fresh && (!wide || !base) && <div className={styles.phoneOnly}><Balance home={home.data} showWorth={shown.includes('netWorth') && !(editing && layout.hidden.includes('netWorth'))} /></div>}
-          {base && <Todo home={base} />}
+          {start && <ModuleBoundary onRetry={retry}><StartCard key={activeId} home={seen!} start={start} onPutAway={() => putAway(start.name!, start.card === 'done')} /></ModuleBoundary>}
+          {!fresh && (!wide || !base) && <div className={styles.phoneOnly} data-move="home:balance"><Balance home={seen} showWorth={shown.includes('netWorth') && !(editing && layout.hidden.includes('netWorth'))} /></div>}
+          {base && <Todo home={base} expanded={news.expanded} />}
           {editing && <EditBar layout={layout} onChange={save} onDone={() => setEditing(false)} />}
-          {fresh && <Welcome offerGuide={!home.recalled && !home.error} key={userId} />}
+          {fresh && !start && <Welcome data-move="home:welcome" />}
         </div>
         {left.length > 0 && (
-          <div className={`${styles.stack} ${styles.left}`}>
+          <div className={`${styles.stack} ${styles.left}`} data-move="home:left">
             {/* 三個以上時自己分兩疊，一個放左一個放右，高度才會接近。兩個以下由樣式排。 */}
             {roomy && !editing && left.length > 2 ? [0, 1].map((side) => <div key={side} className={styles.stack}>{stack(left.filter((_, index) => index % 2 === side))}</div>) : stack(left)}
           </div>
         )}
-        {right.length > 0 && <div className={`${styles.stack} ${styles.right}`}>{stack(right)}</div>}
-        {!fresh && !shown.length && <Card className={styles.left}><EmptyState compact title={t('ui.home.allHidden')} /></Card>}
-      </div>
+        {right.length > 0 && <div className={`${styles.stack} ${styles.right}`} data-move="home:right">{stack(right)}</div>}
+        {!fresh && !shown.length && <Card className={styles.left} data-move="home:left"><EmptyState compact title={t('ui.home.allHidden')} /></Card>}
+      </div></ListMotion>
       {!fresh && (
         <footer ref={foot} className={styles.foot}>
           <Button type="button" variant="ghost" disabled={!base} onClick={() => setEditing(!editing)}><SlidersHorizontal aria-hidden="true" />{t(editing ? 'ui.home.edit.done' : 'ui.home.edit.open')}</Button>

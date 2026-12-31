@@ -77,7 +77,7 @@ class _ReconciliationState extends State<_Reconciliation> {
 
   Future<void> _open(String id) async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => ReconcileResultScreen(id: id)),
+      ApPageRoute(builder: (_) => ReconcileResultScreen(id: id)),
     );
     if (mounted) await _history.recount();
   }

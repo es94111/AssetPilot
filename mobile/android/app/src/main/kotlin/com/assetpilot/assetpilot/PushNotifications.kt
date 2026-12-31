@@ -242,6 +242,7 @@ object PushNotifications {
         "bill_due" to R.string.push_channel_bill,
         "budget_exceeded" to R.string.push_channel_budget,
         "dividend" to R.string.push_channel_dividend,
+        "ledger" to R.string.push_channel_ledger,
         "other" to R.string.push_channel_other,
     )
 
@@ -254,10 +255,17 @@ object PushNotifications {
         return "$LINK$page?tap=$now"
     }
 
-    /** 這個連結是上次打開 App 時就點過的通知。[restored] 是系統正在還原被收掉的畫面。 */
-    fun alreadyOpened(link: String?, restored: Boolean): Boolean = restored && link.orEmpty().startsWith(LINK)
+    /**
+     * 這個連結上次打開 App 時就處理過了：點過的通知，或帳本邀請。[restored] 是系統正在還原被收掉的畫面。
+     * 還沒回覆的邀請在首頁看得到，不必靠連結再打開一次。
+     */
+    fun alreadyOpened(link: String?, restored: Boolean): Boolean =
+        restored && (link.orEmpty().startsWith(LINK) || INVITE.containsMatchIn(link.orEmpty()))
 
     private const val LINK = "assetpilot://notification/"
+
+    /** 信裡的 /settings/ledgers?invite=…、擁有者自己傳的 ?invited=1，和 assetpilot://ledger/invite。 */
+    private val INVITE = Regex("""[?&]invited?=|^assetpilot://ledger/invite""")
 
     private fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return

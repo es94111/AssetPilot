@@ -8,6 +8,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Segmented } from '@/components/ui/Segmented';
 import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
@@ -133,7 +134,7 @@ function LoginList({ scope, setScope, canWrite }: { scope: Scope; setScope: (sco
           </span>
         </div>
       )}
-      {opened && (
+      <Presence>{opened && (
         <Sheet
           open onOpenChange={(open) => { if (!open) setOpened(null); }} title={<span className="[overflow-wrap:anywhere]">{mine ? names.how(opened) : who(opened)}</span>} description={exact(opened.loginAt)}
           footer={canWrite && !mine && canDelete(opened) && <Button type="button" variant="destructive" onClick={() => { clear(); setAsking([opened]); setOpened(null); }}>{t('ui.admin.logins.deleteOne')}</Button>}
@@ -146,14 +147,14 @@ function LoginList({ scope, setScope, canWrite }: { scope: Scope; setScope: (sco
             { label: t('ui.admin.logins.agent'), value: <span className="type-sub">{opened.userAgent || '—'}</span> },
           ]} />
         </Sheet>
-      )}
-      {asking && (
+      )}</Presence>
+      <Presence>{asking && (
         <ConfirmDialog
           title={t('ui.admin.logins.deleteAsk', { count: asking.length })} description={t('ui.plan.noUndo')} busy={!!busy} failure={failure?.text} action={t('ui.admin.logins.deleteGo', { count: asking.length })}
           subject={asking.length === 1 ? <>{who(asking[0])}<span className="type-sub block font-normal text-text2">{exact(asking[0].loginAt)}・{asking[0].ipAddress}</span></> : undefined}
           effects={[t('ui.admin.logins.deleteTrace'), t('ui.admin.logins.deleteKeep')]} onClose={() => setAsking(null)} onConfirm={remove}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

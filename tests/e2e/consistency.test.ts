@@ -112,6 +112,11 @@ test('記一筆：最近常用的帳戶在前面，證券放最後；共用帳�
   try {
     await page.addInitScript((id) => window.localStorage.setItem('assetpilot.active-ledger-id', id), ledger.id);
     for (const size of [PHONE, { width: 1440, height: 900 }]) {
+      // 手機的表單打開時會多放一筆瀏覽紀錄，關掉或視窗變寬時用 history.back() 收回，要一下子才做完。
+      // 沒等它就換頁，兩個會撞在一起，回到沒有 ?action=add 的那一筆，表單就不會打開。
+      await page.keyboard.press('Escape');
+      await expect(form(page)).toHaveCount(0);
+      await page.waitForFunction(() => !history.state?.uiSheet);
       await page.setViewportSize(size);
       await page.goto('/finance/reports?action=add');
       await expect(form(page).getByText('記到我們家')).toBeVisible();

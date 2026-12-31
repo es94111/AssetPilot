@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:assetpilot/api_client.dart';
+import 'package:assetpilot/ledger_invites.dart';
 import 'package:assetpilot/offline/connectivity_service.dart';
 import 'package:assetpilot/offline/home_cache.dart';
 import 'package:assetpilot/offline/offline_draft_store.dart';
@@ -11,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../invites/invite_answers.dart' show InviteAnswers;
 
 typedef Json = Map<String, dynamic>;
 
@@ -96,7 +99,7 @@ http.Response reply(Object? body, [int status = 200]) => http.Response(
 );
 
 /// 假的伺服器。改 [home]、[past] 就能換情境；[down] 是連不上。
-class FakeHomeServer {
+class FakeHomeServer with InviteAnswers {
   FakeHomeServer({Json? home, Json? past})
     : home = home ?? demo('home'),
       past = past ?? demo('past');
@@ -110,6 +113,12 @@ class FakeHomeServer {
 
   /// 確定不收的路徑和狀態碼，例如 422。
   final rejected = <String, int>{};
+
+  /// 帳本清單。加入一本就多一本。
+  List<Json> books = [];
+
+  @override
+  void addLedger(Json ledger) => books = [...books, ledger];
 
   /// 其他路徑的回應。
   final others = <String, Object? Function(http.Request request)>{};
@@ -127,6 +136,7 @@ class FakeHomeServer {
       return reply({'error': 'refused'}, status);
     }
     if (others[path] case final other?) return reply(other(request));
+    if (answerInvite(request) case final answer?) return answer;
     return switch (path) {
       '/api/home' => reply(
         request.url.queryParameters['yearMonth'] == past['yearMonth']
@@ -137,7 +147,7 @@ class FakeHomeServer {
       '/api/user/settings/home' => reply(jsonDecode(request.body)),
       '/api/stocks' => reply(demoStocks),
       '/api/transactions' => reply({'data': <Object>[], 'totalPages': 0}),
-      '/api/ledgers' ||
+      '/api/ledgers' => reply(books),
       '/api/accounts' ||
       '/api/categories' ||
       '/api/budgets' ||
@@ -154,7 +164,9 @@ class FakeHomeServer {
     OfflineDraftStore.overrideBackend = {};
     ApiClient.testClientFactory = () => MockClient(handle);
     ConnectivityService.instance.isOnline.value = true;
+    LedgerInvites.instance.clear();
     addTearDown(() async {
+      LedgerInvites.instance.clear();
       ApiClient.testClientFactory = null;
       HomeCache.overrideBackend = null;
       OfflineDraftStore.overrideBackend = null;

@@ -1,7 +1,7 @@
 import Flutter
 import UIKit
 
-/// 把系統送來的深層連結（`assetpilot://…`）轉送給 Flutter 層。
+/// 把系統送來的深層連結（`assetpilot://…` 與帳本邀請的網址）轉送給 Flutter 層。
 ///
 /// ## 為什麼需要自己實作
 ///
@@ -44,7 +44,8 @@ import UIKit
 /// ## 支援的連結
 ///
 /// - `assetpilot://transaction/new?…` — 開啟記帳表單（Widget 與 Siri 共用）。
-/// - `assetpilot://ledger/invite?token=…` — 共享帳本邀請。
+/// - `assetpilot://ledger/invite?token=…`、`assetpilot://ledger/invites` — 共享帳本邀請。
+///   別人給的 https 網址也換成這兩種寫法，見 `DeepLinkQueue.accepted`。
 /// - `assetpilot://notification/…` — 點了手機通知。
 /// - `assetpilot://google-callback?…` — Google 登入回呼。
 /// - `assetpilot://auth-ticket?ticket=…` — Passkey 登入回呼。
@@ -141,9 +142,8 @@ final class DeepLinkChannel: NSObject, FlutterPlugin, FlutterStreamHandler {
   /// 這是所有入口（場景連線、場景開啟 URL、AppDelegate 回呼、繼續
   /// 使用者活動）的唯一收斂點，確保不論從哪裡進來，連結都會送到 Dart。
   static func handle(url: URL) {
-    // 只處理本 App 自己的 scheme，避免把其他 App 的連結也送進來。
-    guard url.scheme == "assetpilot" else { return }
-    let link = url.absoluteString
+    // 只收本 App 自己的 scheme 和帳本邀請的網址，避免把其他 App 的連結也送進來。
+    guard let link = DeepLinkQueue.accepted(url) else { return }
     let hasListener = eventSink != nil
     queue.record(link, hasListener: hasListener)
     if let sink = eventSink {

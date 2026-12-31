@@ -36,7 +36,7 @@ export function Segments(props: SegmentsProps) {
   const { items, name, list = true, hidden = false, onPick, currency, others } = props;
   const { t } = useT();
   const { ref, width } = useBox<HTMLDivElement>();
-  const entering = useEntrance();
+  const entering = useEntrance((props.state ?? 'ready') === 'ready' && width > 0);
   const [hover, setHover] = useState<number | null>(null);
   const segments = useMemo(() => rankSegments(items), [items]);
   const title = (s: Segment) => (s.id === 'other' && s.merged.length ? others?.(s.merged.length) ?? t('ui.chart.other', { count: s.merged.length }) : s.name);

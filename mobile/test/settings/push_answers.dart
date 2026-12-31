@@ -63,6 +63,7 @@ mixin PushAnswers {
     'bill_due': true,
     'budget_exceeded': true,
     'dividend': false,
+    'ledger': true,
   };
   List<Json> browsers = [];
 

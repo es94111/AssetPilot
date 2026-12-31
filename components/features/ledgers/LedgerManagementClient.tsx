@@ -7,6 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import PageHeader from '@/components/layout/PageHeader';
 import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { Row } from '@/components/ui/Row';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { setActiveLedgerId } from '@/lib/clientApi';
@@ -15,22 +16,25 @@ import { useHomeData } from '../home/useHomeData';
 import '../plan/plan.css';
 import { Columns, Group } from '../settings/shared/list';
 import { useWhen } from '../settings/shared/when';
-import { InviteCard } from './manage/InviteCard';
+import { useInviteCards } from './invites/useInviteCards';
 import { LedgerDetail } from './manage/LedgerDetail';
 import { inviteToken, type Ledger } from './manage/model';
 import { CreateSheet } from './manage/sheets';
 import { useActiveLedger } from './LedgerSwitcher';
+
+const LIST = 'ledger-list';
 
 /** 帳本與成員：左邊選一本，右邊看有誰、能做什麼。只是看，不會換掉現在記帳用的那一本。 */
 export default function LedgerManagementClient() {
   const { t } = useT();
   const tl = (key: string, vars?: Record<string, number>) => t(`ui.ledgers.${key}`, vars);
   const router = useRouter();
-  const invite = inviteToken(useSearchParams().get('invite') ?? '');
+  const params = useSearchParams();
   const feed = useHomeData<Ledger[]>('/api/ledgers');
   const { activeId, retry } = useActiveLedger();
   const { timezone } = useWhen();
-  const [viewing, setViewing] = useState('');
+  // 從首頁的「誰加入了」過來時，直接看那一本。
+  const [viewing, setViewing] = useState(params.get('ledger') ?? '');
   const [creating, setCreating] = useState(0);
   const detail = useRef<HTMLDivElement>(null);
   const ledgers = Array.isArray(feed.data) ? feed.data : null;
@@ -41,7 +45,7 @@ export default function LedgerManagementClient() {
     // 手機上內容在清單下面，選了要看得到。
     if (window.matchMedia('(max-width: 74.99em)').matches) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   };
-  /** 建立或加入之後，接下來就用這一本記帳。 */
+  /** 建立之後，接下來就用這一本記帳。 */
   const adopt = (id: string) => { setActiveLedgerId(id); setViewing(id); feed.reload(); };
   const left = () => {
     const personal = ledgers?.find((ledger) => ledger.isPersonal);
@@ -51,20 +55,23 @@ export default function LedgerManagementClient() {
     setViewing('');
     feed.reload();
   };
-  const closeInvite = () => router.replace('/settings/ledgers');
+  const invites = useInviteCards({
+    ...inviteToken(params.get('invite') ?? ''), asked: params.get('invited') === '1', late: ledgers !== null, listId: LIST,
+    onClose: () => router.replace('/settings/ledgers', { scroll: false }),
+  });
 
   return (
     <>
       <PageHeader title={t('ui.shell.nav.settings')} />
-      <div className="plan-stack" data-settings="ledgers">
-        {(invite.token || invite.broken) && <InviteCard key={invite.token} {...invite} onJoined={(id) => { adopt(id); closeInvite(); }} onClose={closeInvite} onUnsure={feed.reload} />}
+      <div data-settings="ledgers"><ListMotion version={invites.version} scope="ledgers" className="plan-stack">
+        {invites.cards}
         {ledgers && shown ? (
           <>
             {feed.error ? <Stale error={feed.error} at={feed.at} timezone={timezone} onRetry={feed.reload} /> : null}
-            <Columns wide="end">
+            <Columns wide="end" data-move="ledgers">
               <div className="plan-stack">
                 <Group
-                  id="ledger-list" title={tl('list')} hint={ledgers.length > 1 ? tl('listHint') : undefined}
+                  id={LIST} title={tl('list')} hint={ledgers.length > 1 ? tl('listHint') : undefined}
                   foot={<Button type="button" variant="outline" className="justify-self-start" onClick={() => setCreating(Date.now())}><Plus aria-hidden="true" strokeWidth={1.75} />{tl('create')}</Button>}
                 >
                   {ledgers.map((ledger) => (
@@ -84,7 +91,7 @@ export default function LedgerManagementClient() {
         ) : feed.error ? <LoadErrorState error={feed.error} onRetry={feed.reload} /> : (
           <Loading className="plan-stack"><Skeleton className="h-40 w-full rounded-card" /><Skeleton className="h-64 w-full rounded-card" /></Loading>
         )}
-      </div>
+      </ListMotion></div>
       <CreateSheet key={creating} open={creating > 0} onClose={() => setCreating(0)} onCreated={adopt} onUnsure={feed.reload} />
     </>
   );

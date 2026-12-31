@@ -187,6 +187,7 @@ test.describe('without the service worker', () => {
     await page.goto('/login/recovery', { waitUntil: 'commit' });
     await page.getByRole('textbox').first().pressSequentially('someone@example.com');
     release();
+    await page.waitForLoadState('networkidle'); // 程式接手以後按鈕才有作用
     await page.getByRole('textbox').last().fill('ABCD-EFGH-JKLM');
     await page.getByRole('button', { name: '驗證復原碼' }).click();
     await expect.poll(() => sent).toEqual(['someone@example.com']);

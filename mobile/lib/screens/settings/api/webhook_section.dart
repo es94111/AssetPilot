@@ -44,7 +44,8 @@ class _WebhookSectionState extends State<WebhookSection>
 
   Future<void> _add() async {
     final secret = await Navigator.of(context).push(
-      MaterialPageRoute<String>(
+      ApPageRoute<String>(
+        fullscreenDialog: true,
         builder: (_) => WebhookForm(once: _once, feed: widget.feed),
       ),
     );
@@ -61,7 +62,7 @@ class _WebhookSectionState extends State<WebhookSection>
 
   void _open(Webhook hook) => unawaited(
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      ApPageRoute<void>(
         builder: (_) =>
             WebhookScreen(hook: hook, once: _once, feed: widget.feed),
       ),

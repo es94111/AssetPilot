@@ -12,22 +12,9 @@ Future<T?> openSheet<T>(
   BuildContext context,
   WidgetBuilder builder, {
   bool keep = true,
-}) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: false,
-  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-      ? AnimationStyle.noAnimation
-      : const AnimationStyle(
-          duration: ApTime.sheet,
-          reverseDuration: ApTime.exit,
-          curve: ApTime.ease,
-        ),
-  builder: keep
-      ? (context) => KeepOpen(child: Builder(builder: builder))
-      : builder,
+}) => apOpenSheet<T>(
+  context,
+  keep ? (context) => KeepOpen(child: Builder(builder: builder)) : builder,
 );
 
 /// 改一個值的面板：說明、欄位、失敗的原因、底部一顆按鈕。存的時候欄位鎖住，
@@ -44,6 +31,7 @@ class EditSheet extends StatefulWidget {
     this.valid,
     this.unsure,
     this.onUnsure,
+    this.stays = false,
     this.foot = const [],
     required this.children,
   });
@@ -62,6 +50,9 @@ class EditSheet extends StatefulWidget {
   final VoidCallback onSaved;
   final String? unsure;
   final VoidCallback? onUnsure;
+
+  /// 存好以後面板留著，由 [onSaved] 換成下一步。
+  final bool stays;
 
   /// 按鈕下面的其他動作，例如移除。存的時候不能按。
   final List<Widget> foot;
@@ -90,7 +81,7 @@ class _EditSheetState extends State<EditSheet> {
       onUnsure: widget.onUnsure,
     );
     if (done) {
-      if (mounted) apClose(context);
+      if (mounted && !widget.stays) apClose(context);
       onSaved();
     } else if (!mounted && page.mounted && _act.problem != null) {
       apToast(page, _act.problem!.text, kind: ApToastKind.error);

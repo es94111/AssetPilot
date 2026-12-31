@@ -1,0 +1,41 @@
+.stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-radius: var(--r-card);
+  background: var(--sky);
+}
+.stage :global(.entry-sky) { --ridge: 34%; }
+.stage :global(.entry-cloud) { max-width: 34%; }
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0;
+  text-rendering: geometricPrecision;
+}
+.scene [data-cue] { transform-box: view-box; }
+.paper { fill: var(--surface); filter: drop-shadow(0 1px 2px rgb(17 38 59 / 8%)) drop-shadow(0 6px 14px rgb(17 38 59 / 14%)); }
+:global(.dark-mode) .paper { filter: none; stroke: var(--line); }
+.ahead, .flown, .trace, .dots { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ahead { stroke: var(--route); stroke-width: 1.8; stroke-dasharray: .1 6; }
+.flown { stroke: var(--route); stroke-width: 1.8; stroke-dasharray: 1 1; }
+.trace { stroke-dasharray: 1 1; }
+.dots { stroke-dasharray: .1 5; }
+.stop circle { fill: var(--surface); stroke: var(--route); stroke-width: 1.6; }
+.stop text { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--text); }
+.stop[data-past] circle { fill: var(--text); stroke: var(--surface); }
+.stop[data-past] text { fill: var(--surface); }
+.stop path { fill: none; stroke: var(--surface); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.label { font-size: 12px; font-weight: 600; text-anchor: middle; fill: var(--sky-text); }
+.mail rect { fill: var(--plane-body); stroke: var(--plane-line); stroke-width: 1.2; }
+.mail path { fill: none; stroke: var(--plane-line); stroke-width: 1.2; stroke-linecap: round; }
+/* 高對比模式：系統不會替 SVG 換色，把用到的顏色改成系統色就好。 */
+@media (forced-colors: active) {
+  .stage { --surface: Canvas; --raised: Canvas; --surface2: Canvas; --text: CanvasText; --text2: CanvasText; --text3: CanvasText; --line: CanvasText; --line-strong: CanvasText; --route: CanvasText; --accent: Highlight; --accent-text: Highlight; --on-accent: HighlightText; --accent-soft: Canvas; --expense-chart: CanvasText; --income: CanvasText; forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
+  .stage :global(.entry-sky) { display: none; }
+  .paper { stroke: CanvasText; filter: none; }
+}

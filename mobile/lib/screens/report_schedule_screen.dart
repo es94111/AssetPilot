@@ -59,7 +59,7 @@ class _ReportScheduleScreenState extends State<ReportScheduleScreen> {
   }) async {
     final message = await Navigator.of(context, rootNavigator: true)
         .push<String>(
-          MaterialPageRoute(
+          ApPageRoute(
             fullscreenDialog: true,
             builder: (_) =>
                 ScheduleFormScreen(book: book, existing: existing, freq: freq),

@@ -339,11 +339,11 @@ func TestFallback(t *testing.T) {
 }
 
 // 有純文字版與圖片時，信箱要能選擇看得懂的版本，圖片要和 HTML 放在一起，不會變成附件。
-var letter = Message{To: "to@example.test", Subject: "收支\r\n報表", HTML: `<img src="cid:sky@example">`, Text: "純文字", Images: []Image{{ID: "sky@example", Name: "sky.png", PNG: []byte("\x89PNG 圖")}}}
+var rich = Message{To: "to@example.test", Subject: "收支\r\n報表", HTML: `<img src="cid:sky@example">`, Text: "純文字", Images: []Image{{ID: "sky@example", Name: "sky.png", PNG: []byte("\x89PNG 圖")}}}
 
 func TestSMTPRichMessage(t *testing.T) {
 	f := (&fakeSMTP{}).start(t)
-	if _, err := service(f.env()).SendStatsEmail(t.Context(), letter); err != nil {
+	if _, err := service(f.env()).SendStatsEmail(t.Context(), rich); err != nil {
 		t.Fatal(err)
 	}
 	_, mails := f.sent()
@@ -385,7 +385,7 @@ func TestSMTPRichMessage(t *testing.T) {
 		got = append(got, strings.TrimSpace(media+" "+string(b)+" "+disposition+" "+header("Content-ID")))
 	}
 	walk(m.Header.Get("Content-Type"), m.Header.Get, m.Body)
-	want := []string{"multipart/related", "multipart/alternative", "text/plain " + letter.Text, "text/html " + letter.HTML, "image/png \x89PNG 圖 inline <sky@example>"}
+	want := []string{"multipart/related", "multipart/alternative", "text/plain " + rich.Text, "text/html " + rich.HTML, "image/png \x89PNG 圖 inline <sky@example>"}
 	if !slices.Equal(got, want) {
 		t.Errorf("信件的結構是 %q\n應為 %q", got, want)
 	}
@@ -394,7 +394,7 @@ func TestSMTPRichMessage(t *testing.T) {
 func TestResendRichMessage(t *testing.T) {
 	base, _, bodies := fakeResend(t, http.StatusOK, `{"id":"mail-1"}`)
 	env := map[string]string{"EMAIL_PROVIDER_PRIMARY": "resend", "RESEND_API_KEY": "key", "RESEND_FROM_EMAIL": "from@example.test", "RESEND_BASE_URL": base, "NODE_ENV": "test"}
-	if _, err := service(env).SendStatsEmail(t.Context(), letter); err != nil {
+	if _, err := service(env).SendStatsEmail(t.Context(), rich); err != nil {
 		t.Fatal(err)
 	}
 	var body struct {
@@ -405,7 +405,7 @@ func TestResendRichMessage(t *testing.T) {
 	if err := json.Unmarshal([]byte((*bodies)[0]), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body.Subject != "收支 報表" || body.Text != letter.Text || len(body.Attachments) != 1 || body.Attachments[0]["content_id"] != "sky@example" ||
+	if body.Subject != "收支 報表" || body.Text != rich.Text || len(body.Attachments) != 1 || body.Attachments[0]["content_id"] != "sky@example" ||
 		body.Attachments[0]["content_type"] != "image/png" || body.Attachments[0]["filename"] != "sky.png" {
 		t.Errorf("內容 %s", (*bodies)[0])
 	}

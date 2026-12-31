@@ -483,6 +483,9 @@ test('轉帳也一樣：回應遺失後改了金額重按儲存，兩邊都是�
   await page.goto('/finance/transactions?action=add');
   const dialog = page.getByRole('dialog');
   await pickType(dialog, '轉帳');
+  // 兩個帳戶同時建立時，先選好的是哪一個不一定，所以兩邊都自己選。
+  const first = dialog.locator('#transaction-from option:not([value=""])').filter({ hasNotText: '第二個帳戶' });
+  await dialog.locator('#transaction-from').selectOption((await first.first().getAttribute('value'))!);
   await dialog.locator('#transaction-to').selectOption({ label: '第二個帳戶 (TWD)' });
   await dialog.locator('#transaction-amount').fill('120');
   await saveButton(dialog).click();

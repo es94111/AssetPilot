@@ -67,7 +67,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
 
   late final _store = TxStore(_initialFilter());
   final _search = TextEditingController();
-  final _listKey = GlobalKey();
+  final _listKey = GlobalKey<TxListState>();
   bool _searching = false;
 
   TxRefs? _refs;
@@ -300,7 +300,7 @@ class _TransactionsScreenState extends State<TransactionsScreen>
     }
     // 蓋住底部導覽，明細的按鈕才放得下。
     Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => TransactionDetailScreen(
           transaction: tx,
           refs: _refs,
@@ -331,6 +331,10 @@ class _TransactionsScreenState extends State<TransactionsScreen>
         when outcome == TxOutcome.changed &&
             items.any((item) => txSameGroup(item, current))) {
       _current = null;
+    }
+    if (outcome == TxOutcome.changed && mounted) {
+      setState(_endSelecting);
+      await _listKey.currentState?.collapse(items);
     }
     return outcome;
   }
@@ -432,7 +436,9 @@ class _TransactionsScreenState extends State<TransactionsScreen>
                   child: list,
                 ),
                 VerticalDivider(width: 1, color: context.ap.line),
-                Expanded(child: _pane()),
+                Expanded(
+                  child: ApSwap(id: _current?.id, child: _pane()),
+                ),
               ],
             );
           },
@@ -536,12 +542,12 @@ class _TransactionsScreenState extends State<TransactionsScreen>
 
   void _openCalendar() => unawaited(
     Navigator.of(context)
-        .push<void>(MaterialPageRoute(builder: (_) => const CalendarScreen())),
+        .push<void>(ApPageRoute(builder: (_) => const CalendarScreen())),
   );
 
   void _add() => unawaited(
     Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
+      ApPageRoute(
         fullscreenDialog: true,
         builder: (_) => const TransactionFormScreen(),
       ),
@@ -557,14 +563,15 @@ class _TransactionsScreenState extends State<TransactionsScreen>
         TxDraftNotice(onTap: _openDrafts),
         FirstEntryCard(
           title: trKey('uiAppTxEmpty'),
+          hint: trKey(
+            readOnly ? 'uiHomeWelcomeViewerHint' : 'uiHomeWelcomeHint',
+          ),
           onAdd: readOnly ? null : _add,
           onImport: readOnly
               ? null
               : () => unawaited(
                   Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const TransferScreen(),
-                    ),
+                    ApPageRoute<void>(builder: (_) => const TransferScreen()),
                   ),
                 ),
         ),

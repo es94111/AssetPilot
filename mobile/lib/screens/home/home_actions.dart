@@ -1,10 +1,20 @@
 import '../transactions_screen.dart' show CashFlowType;
 import 'home_data.dart';
+import 'home_start.dart';
 
 /// 首頁上按得到的東西要去哪裡，由 `DashboardScreen` 實作。
 abstract interface class HomeActions {
   /// 不能切換帳本時是 null。
   void Function()? get openLedgers;
+
+  /// 「帳本與成員」，還沒回覆的邀請在最上面。
+  void openInvites();
+
+  /// 這本帳有誰。
+  void openMembers(String ledgerId);
+
+  /// 換回個人帳本。
+  void openPersonal();
   void openSearch();
 
   /// 沒給 [todo] 就是現在要處理的事。
@@ -14,6 +24,7 @@ abstract interface class HomeActions {
   void openTodo(HomeTodoKind kind, HomeTodo todo);
   void shiftMonth(int delta);
   void showCurrentMonth();
+  void showMonth(DateTime month);
   void retry();
 
   /// 「12 月怎麼算的」。
@@ -43,10 +54,16 @@ abstract interface class HomeActions {
 
   /// 匯入以前的紀錄。
   void openImport();
+
+  /// 使用教學的課程目錄。
+  void openGuide();
+
+  /// 收起引導卡。
+  void putAwayStart(HomeStart start);
   void openStocks();
   void openGoals();
   void editHome();
 }
 
 /// 待處理的種類，照急的程度排。
-enum HomeTodoKind { shortfall, recurring, invoices, uncategorized }
+enum HomeTodoKind { shortfall, invites, recurring, invoices, uncategorized }

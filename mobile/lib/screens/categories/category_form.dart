@@ -185,7 +185,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   }
 
   void _seeTransactions(Category item) => Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    ApPageRoute<void>(
       builder: (_) =>
           TransactionsScreen(initialFilter: TxFilter(categoryId: item.id)),
     ),

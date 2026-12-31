@@ -4,7 +4,9 @@ import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button, IconButton } from '@/components/ui/button';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { PROGRAM_READY } from '@/lib/earlyInputScript';
+import { MOTION } from '@/lib/generated/design';
 import { cn } from '@/lib/utils';
 
 export type ToastType = 'info' | 'success' | 'error';
@@ -19,7 +21,7 @@ export interface ToastOptions {
 /** 第三個參數可以只給毫秒數。 */
 export type ShowToast = (message: string, type?: ToastType, options?: number | ToastOptions) => void;
 
-type Item = { id: number; message: string; type: ToastType; duration: number; action?: ToastOptions['action'] };
+type Item = { id: number; message: string; type: ToastType; duration: number; action?: ToastOptions['action']; /** 正在淡出，馬上就拿掉。 */ leaving?: boolean };
 
 const SHORT = 5000;
 const WITH_ACTION = 8000;
@@ -65,17 +67,18 @@ function useScreenReaderGuess() {
 
 function ToastItem({ item, paused, onClose }: { item: Item; paused: boolean; onClose: (id: number) => void }) {
   const { t } = useT();
-  const { id, message, type, duration, action } = item;
+  const { id, message, type, duration, action, leaving } = item;
   useEffect(() => {
-    if (!duration || paused) return;
+    if (!duration || paused || leaving) return;
     const timer = setTimeout(() => onClose(id), duration);
     return () => clearTimeout(timer);
-  }, [id, duration, paused, onClose]);
+  }, [id, duration, paused, leaving, onClose]);
 
   const Icon = ICONS[type];
   return (
     <div
       role={type === 'error' ? 'alert' : 'status'}
+      data-move={id} data-leaving={leaving || undefined} inert={leaving}
       className="ui-toast flex min-h-14 w-full max-w-[30rem] items-center gap-3 rounded-control border border-line bg-raised py-1 ps-4 pe-1.5 text-text shadow-float tablet:w-auto tablet:min-w-80"
     >
       <Icon aria-hidden="true" className={cn('size-5 shrink-0', TONES[type])} />
@@ -115,7 +118,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, [screenReader]);
 
   const close = useCallback((id: number) => {
-    setItems((old) => old.filter((item) => item.id !== id));
+    setItems((old) => old.map((item) => (item.id === id ? { ...item, leaving: true } : item)));
+    setTimeout(() => setItems((old) => old.filter((item) => item.id !== id)), MOTION.exit);
     // 按掉的通知會連同焦點一起消失，不會有離開的事件，其他通知要繼續倒數。
     setHeld(false);
   }, []);
@@ -141,7 +145,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         onFocus={() => setHeld(true)}
         onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setHeld(false)}
       >
-        {items.map((item) => <ToastItem key={item.id} item={item} paused={held || away} onClose={close} />)}
+        <ListMotion version={items.map(({ id }) => id).join()} scope="toasts" className="contents">
+          {items.map((item) => <ToastItem key={item.id} item={item} paused={held || away} onClose={close} />)}
+        </ListMotion>
       </div>
     </ToastContext.Provider>
   );

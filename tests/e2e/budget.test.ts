@@ -121,7 +121,8 @@ test('沿用上個月，沒收到回應時說不確定，重試也不會變成�
   await page.goto('/finance/budget');
   await page.getByRole('button', { name: '沿用 11 月的預算' }).click();
   const dialog = page.getByRole('dialog');
-  if (await dialog.getByText('第 1 步，共 3 步').isVisible()) await dialog.getByRole('button', { name: '下一步' }).click();
+  // 資料到了會自己跳到第二步。讀取中看得到「第 1 步」，這時去按下一步會多跳一步。
+  await expect(dialog.getByText('第 2 步，共 3 步')).toBeVisible();
   await expect(dialog.getByLabel('總預算')).toHaveValue('20,000');
   await dialog.getByRole('button', { name: '下一步' }).click();
 

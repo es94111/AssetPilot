@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n.dart';
+import '../../ledger_invites.dart';
 import '../../ui/charts/charts.dart';
 import '../../ui/ui.dart';
 import '../ledger_screen.dart' show LedgerOption;
@@ -10,6 +13,7 @@ import 'home_cards.dart';
 import 'home_controller.dart';
 import 'home_data.dart';
 import 'home_hero.dart' show routeDataOf;
+import 'home_invites.dart' show inviteLines;
 
 /// 「12 月怎麼算的」：大數字與結餘的算式，收入與支出可以點進去看明細。
 Future<void> showHomeBreakdown(
@@ -128,60 +132,88 @@ Future<void> showHomeTodos(
   context,
   title: trKey('uiAppHomeTodo'),
   builder: (_) => ListenableBuilder(
-    listenable: home,
+    listenable: Listenable.merge([home, LedgerInvites.instance]),
     builder: (context, _) {
       final todo = fixed ?? home.todo;
-      if (todo != null) return _todoList(context, todo, actions, readOnly);
-      // 還不知道有沒有，不能說沒有。
-      return home.loading
-          ? const HomeLoadingLines()
-          : HomeSectionFailed(onRetry: actions.retry);
+      final invites = _inviteRows(context, actions);
+      final kinds = todo == null
+          ? const <HomeTodoKind>[]
+          : todoKinds(todo, readOnly: readOnly, invites: false);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...invites,
+          for (final kind in kinds)
+            if (todoText(kind, todo!) case final item)
+              _todoRow(
+                context,
+                icon: item.icon,
+                ink: context.ap.warn,
+                title: item.text,
+                action: item.action,
+                onTap: () => actions.openTodo(kind, todo),
+              ),
+          // 還不知道有沒有，不能說沒有。
+          if (todo == null)
+            home.loading
+                ? const HomeLoadingLines()
+                : HomeSectionFailed(onRetry: actions.retry)
+          else if (invites.isEmpty && kinds.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              child: Text(
+                trKey('uiShellTodoEmpty'),
+                textAlign: TextAlign.center,
+                style: ApType.body.copyWith(color: context.ap.text2),
+              ),
+            ),
+        ],
+      );
     },
   ),
 );
 
-Widget _todoList(
-  BuildContext context,
-  HomeTodo todo,
-  HomeActions actions,
-  bool readOnly,
-) {
-  final kinds = todoKinds(todo, readOnly: readOnly);
-  if (kinds.isEmpty) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      child: Text(
-        trKey('uiShellTodoEmpty'),
-        textAlign: TextAlign.center,
-        style: ApType.body.copyWith(color: context.ap.text2),
-      ),
-    );
-  }
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      for (final kind in kinds)
-        if (todoText(kind, todo) case final item)
-          ApRow(
-            leading: Icon(item.icon, size: 22, color: context.ap.warn),
-            title: item.text,
-            trailing: Text(
-              item.action,
-              style: ApType.body.copyWith(
-                color: context.ap.accentText,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            onTap: () {
-              Navigator.pop(context);
-              actions.openTodo(kind, todo);
-            },
-          ),
-    ],
-  );
-}
+/// 還沒回覆的邀請，排在最前面。
+List<Widget> _inviteRows(BuildContext context, HomeActions actions) => [
+  for (final (:title, :hint) in inviteLines(LedgerInvites.instance))
+    _todoRow(
+      context,
+      icon: ApIcons.mail,
+      // 邀請不是出錯，不用要留意的顏色。
+      ink: context.ap.text2,
+      title: title,
+      hint: hint,
+      action: trKey('uiLedgersJoinLook'),
+      onTap: actions.openInvites,
+    ),
+];
 
-/// 切換帳本。
+Widget _todoRow(
+  BuildContext context, {
+  required IconData icon,
+  required Color ink,
+  required String title,
+  String? hint,
+  required String action,
+  required VoidCallback onTap,
+}) => ApRow(
+  leading: Icon(icon, size: 22, color: ink),
+  title: title,
+  subtitle: hint,
+  trailing: Text(
+    action,
+    style: ApType.body.copyWith(
+      color: context.ap.accentText,
+      fontWeight: FontWeight.w600,
+    ),
+  ),
+  onTap: () {
+    Navigator.pop(context);
+    onTap();
+  },
+);
+
+/// 切換帳本。還沒回覆的邀請也列在這裡，點了和「管理帳本」去同一頁。
 Future<void> showHomeLedgers(
   BuildContext context, {
   required Future<List<LedgerOption>> Function() load,
@@ -225,6 +257,28 @@ class _LedgersState extends State<_Ledgers> {
       (widget.activeId.isEmpty && ledger.isPersonal);
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(LedgerInvites.instance.refresh(force: true));
+  }
+
+  void _manage() {
+    Navigator.pop(context);
+    widget.onManage();
+  }
+
+  Widget _invites() => ListenableBuilder(
+    listenable: LedgerInvites.instance,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (:title, :hint) in inviteLines(LedgerInvites.instance))
+          ApRow(title: title, subtitle: hint, chevron: true, onTap: _manage),
+      ],
+    ),
+  );
+
+  @override
   Widget build(BuildContext context) => FutureBuilder(
     future: _rows,
     builder: (context, snapshot) {
@@ -261,14 +315,12 @@ class _LedgersState extends State<_Ledgers> {
                 },
               ),
             ),
+          _invites(),
           Divider(height: 1, color: context.ap.line),
           ApRow(
             title: trKey('uiAppHomeManageLedgers'),
             chevron: true,
-            onTap: () {
-              Navigator.pop(context);
-              widget.onManage();
-            },
+            onTap: _manage,
           ),
         ],
       );

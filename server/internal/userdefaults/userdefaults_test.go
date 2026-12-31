@@ -3,6 +3,7 @@ package userdefaults
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/noderef"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
@@ -222,5 +224,76 @@ func TestTodayUsesGivenZone(t *testing.T) {
 	}
 	if got := Today(now.In(time.FixedZone("", 8*3600))); got != "2027-01-01" {
 		t.Errorf("台北日期 = %s", got)
+	}
+}
+
+// 共用帳本的預設分類：顏色都是現有的分類色，每個父分類底下都有子分類（記帳只能選子分類），名稱不重複。
+func TestSharedCategoriesFitTheDesign(t *testing.T) {
+	raw, err := os.ReadFile("../../../shared/design/tokens.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tokens struct {
+		Color map[string]struct {
+			Light string `json:"light"`
+		} `json:"color"`
+	}
+	if err := json.Unmarshal(raw, &tokens); err != nil {
+		t.Fatal(err)
+	}
+	allowed, total := map[string]bool{"#64748b": true}, 0 // 「其他」沿用個人帳本的灰色
+	for i := 1; i <= 10; i++ {
+		allowed[strings.ToLower(tokens.Color[fmt.Sprintf("cat%d", i)].Light)] = true
+	}
+	for _, group := range sharedCategories {
+		seen := map[string]bool{}
+		for _, parent := range group.parents {
+			if len(parent.children) == 0 || !allowed[parent.color] || seen[parent.name] {
+				t.Errorf("%s %s：子分類 %d 個，顏色 %s，重複 %v", group.kind, parent.name, len(parent.children), parent.color, seen[parent.name])
+			}
+			seen[parent.name] = true
+			total += 1 + len(parent.children)
+		}
+	}
+	if total != 58 {
+		t.Errorf("共 %d 個。改動數量時，testdata/parity/intended.mjs 的 settleReadyLedgers 也要改", total)
+	}
+}
+
+// v8.5.0 以前的共用帳本是空的，按「恢復預設」得到的是個人那一組。之後再按，也只能補那一組。
+func TestBackfillKeepsTheSameSet(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	testdb.User(t, s, "u")
+	owner := func(id string) string { return store.LedgerOwnerPrefix + id }
+	for _, id := range []string{"old", "new", "empty"} {
+		testdb.Exec(t, s, "INSERT INTO financial_ledgers (id, name, owner_user_id, data_owner_id, is_shared) VALUES ($1, 'x', 'u', $2, 1)", id, owner(id))
+	}
+	do := func(fn func(tx pgx.Tx) error) {
+		t.Helper()
+		if err := s.InTx(t.Context(), fn); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := newBatch(owner("old"), 0) // 照以前的程式補一次
+	for _, group := range defaultCategories {
+		for _, parent := range group.parents {
+			id := old.add(group.kind, "", parent.category)
+			for _, child := range parent.children {
+				old.add(group.kind, id, child)
+			}
+		}
+	}
+	do(func(tx pgx.Tx) error { return dbq.New(tx).UserdefaultsInsertCategories(t.Context(), old.rows) })
+	do(func(tx pgx.Tx) error { return CreateLedger(t.Context(), tx, owner("new"), time.Now()) })
+	for ledger, c := range map[string]struct {
+		removed string // 使用者後來刪掉的，沒有記在 deleted_defaults
+		total   int
+	}{"old": {"教育", 65}, "new": {"家人", 58}, "empty": {"", 58}} {
+		testdb.Exec(t, s, "DELETE FROM categories WHERE user_id = $1 AND (name = $2 OR parent_id IN (SELECT id FROM categories WHERE user_id = $1 AND name = $2))", owner(ledger), c.removed)
+		do(func(tx pgx.Tx) error { _, err := Backfill(t.Context(), tx, owner(ledger)); return err })
+		if n := testdb.One[int](t, s, "SELECT count(*) FROM categories WHERE user_id = $1", owner(ledger)); n != c.total {
+			t.Errorf("%s 補回後有 %d 個，應為 %d 個", ledger, n, c.total)
+		}
 	}
 }

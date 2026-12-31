@@ -178,6 +178,10 @@ func TestPagesMatchNode(t *testing.T) {
 				want += "?returnTo=%2Fsettings%2Fledgers"
 			case "/settings/admin":
 				want += "?returnTo=%2Fsettings%2Fadmin"
+			case "/settings/account": // 這兩頁 Node 不會記，見 PARITY.md
+				want += "?returnTo=%2Fsettings%2Faccount"
+			case "/settings/export":
+				want += "?returnTo=%2Fsettings%2Fexport"
 			}
 			for name, cookie := range map[string]string{"沒有登入": "", "無效的登入": "bad"} {
 				if w := s.do("GET", path, cookie); w.Code != 307 || w.Header().Get("Location") != want || strings.Contains(w.Body.String(), "資料") {
@@ -270,7 +274,7 @@ func TestPublicFilesNeedNoLogin(t *testing.T) {
 
 func TestHomeAndInvites(t *testing.T) {
 	t.Parallel()
-	s := newSite(t, export(t, []string{"/settings/ledgers", "/settings/admin", "/dashboard"}, nil))
+	s := newSite(t, export(t, []string{"/settings/ledgers", "/settings/admin", "/settings/account", "/settings/export", "/dashboard"}, nil))
 	for _, path := range threeFiles("/") {
 		if w := s.do("GET", path, ""); w.Code != 200 || w.Header().Get("Cache-Control") != private {
 			t.Errorf("%s 得到 %d %v", path, w.Code, w.Header())
@@ -291,8 +295,17 @@ func TestHomeAndInvites(t *testing.T) {
 		{"/settings/ledgers?invite=https://evil.example", "bad", back},
 		{"/settings/ledgers?invite=" + hex + "0", "bad", back},
 		{"/settings/ledgers?returnTo=https://evil.example", "bad", back},
+		{"/settings/ledgers?invited=1", "", back + "%3Finvited%3D1"},
+		{"/settings/ledgers?invited=1&openExternalBrowser=1", "", back + "%3Finvited%3D1%26openExternalBrowser%3D1"},
+		{"/settings/ledgers?invited=1&openExternalBrowser=1", "bad", back + "%3Finvited%3D1"},
+		{"/settings/ledgers.txt?invited=1&_rsc=x1", "bad", back + "%3Finvited%3D1"},
+		{"/settings/ledgers?invited=1&invite=" + hex, "bad", back + "%3Finvite%3D" + strings.ToLower(hex)},
+		{"/settings/ledgers?invited=//evil.example", "bad", back},
 		{"/settings/admin?tab=users&_rsc=x&returnTo=//evil", "bad", "/login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dusers"},
 		{"/settings/admin?tab=unknown", "", "/login?returnTo=%2Fsettings%2Fadmin"},
+		{"/settings/account?open=security&_rsc=x&returnTo=//evil", "bad", "/login?returnTo=%2Fsettings%2Faccount%3Fopen%3Dsecurity"},
+		{"/settings/account?appleLinked=1", "", "/login?returnTo=%2Fsettings%2Faccount%3FappleLinked%3D1"},
+		{"/settings/export?tab=//evil", "bad", "/login?returnTo=%2Fsettings%2Fexport"},
 		{"/dashboard?returnTo=//evil.example", "bad", "/login"},
 		{"/dashboard?returnTo=//evil.example", "", "/login"},
 	} {
@@ -302,6 +315,21 @@ func TestHomeAndInvites(t *testing.T) {
 	}
 	if w := s.do("GET", "/settings/ledgers?invite="+hex, token); w.Code != 200 {
 		t.Errorf("已登入開啟邀請連結得到 %d", w.Code)
+	}
+}
+
+// 邀請的權杖在這兩頁的網址裡，不能跟著 Referer 送出去。其他頁面照入口的設定。
+func TestInviteReferrer(t *testing.T) {
+	s := newSite(t, export(t, []string{"/settings/ledgers", "/settings/account"}, nil))
+	token := s.signIn(t)
+	for path, want := range map[string]string{
+		"/login": "strict-origin", "/login?returnTo=%2Fsettings%2Fledgers%3Finvite%3Dabc": "strict-origin", "/settings/ledgers?invite=abc": "strict-origin",
+		"/settings/account": "strict-origin-when-cross-origin",
+	} {
+		w := s.do("GET", path, token)
+		if got := w.Header().Values("Referrer-Policy"); w.Code != 200 || len(got) != 1 || got[0] != want {
+			t.Errorf("%s 得到 %d %q，應為 %q", path, w.Code, got, want)
+		}
 	}
 }
 

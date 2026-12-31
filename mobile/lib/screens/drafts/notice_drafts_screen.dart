@@ -34,7 +34,7 @@ class _NotificationDraftsScreenState extends State<NotificationDraftsScreen> {
 
   Future<void> _openLedgerPicker() async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => LedgerScreen(onLedgerChanged: widget.onLedgerChanged),
       ),
     );
@@ -43,7 +43,8 @@ class _NotificationDraftsScreenState extends State<NotificationDraftsScreen> {
 
   Future<void> _review(NotificationDraft draft) async {
     final saved = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
+      ApPageRoute(
+        fullscreenDialog: true,
         builder: (_) => TransactionFormScreen(notificationDraft: draft),
       ),
     );

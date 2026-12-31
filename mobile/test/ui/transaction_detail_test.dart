@@ -5,6 +5,7 @@ import 'package:assetpilot/models.dart';
 import 'package:assetpilot/screens/transaction_detail_screen.dart';
 import 'package:assetpilot/screens/transaction_form_screen.dart';
 import 'package:assetpilot/screens/transactions/tx_photos.dart';
+import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,6 +144,109 @@ void main() {
     expect(server.to('POST', path), hasLength(1));
     expect(find.byType(TransactionDetailScreen), findsNothing);
     expect(changed, 1);
+  });
+
+  /// 打開的那一張現在畫在哪裡：畫面上最大的，其他縮圖都是 96。
+  Rect photoAt(WidgetTester tester) => [
+    for (final photo in find.byType(Image).evaluate())
+      tester.getRect(find.byElementPredicate((one) => one == photo)),
+  ].reduce((a, b) => b.width > a.width ? b : a);
+
+  testWidgets('照片從縮圖放大，關掉時縮回去；底色只淡入，不從底下升起', (tester) async {
+    fakePhotos();
+    try {
+      await show(tester, 'market');
+      await loadPhotos(tester);
+      final small = photoAt(tester);
+      expect(small.size, const Size(96, 96));
+      await tester.tapAt(small.center);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final early = photoAt(tester);
+      expect(early.width, greaterThan(small.width));
+      expect(early.width, lessThan(390));
+      // 走直線：中心一直在縮圖和畫面中央的連線上，不會往旁邊晃。
+      await tester.pumpAndSettle();
+      final full = photoAt(tester);
+      expect(full.width, 400);
+      final line = full.center - small.center,
+          step = early.center - small.center;
+      expect(
+        line.dx * step.dy - line.dy * step.dx,
+        closeTo(0, line.distanceSquared * .02),
+      );
+      await tester.tap(find.byIcon(ApIcons.x));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 140));
+      expect(photoAt(tester).width, inExclusiveRange(96, 400));
+      await tester.pumpAndSettle();
+      expect(photoAt(tester), small);
+    } finally {
+      realPhotos();
+    }
+  });
+
+  testWidgets('同一筆同時開在兩個分頁，照片照樣從按下去的那一張放大', (tester) async {
+    fakePhotos();
+    try {
+      tester.view
+        ..physicalSize = const Size(400, 1400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final server = TxServer();
+      await server.install();
+      final market = server.rows.firstWhere((row) => row['id'] == 'market');
+      Widget tab() => Navigator(
+        onGenerateRoute: (_) => ApPageRoute<void>(
+          builder: (_) => TransactionDetailScreen(
+            transaction: Txn.fromJson(market),
+            onChanged: () {},
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAssetPilotTheme(Brightness.light),
+          home: IndexedStack(children: [tab(), tab()]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await loadPhotos(tester);
+      await tester.tap(find.bySemanticsLabel('第 1 張照片').hitTestable());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('刪除這張照片'), findsOneWidget);
+    } finally {
+      realPhotos();
+    }
+  });
+
+  testWidgets('縮圖還沒讀到、減少動態時，照片直接打開', (tester) async {
+    fakePhotos();
+    try {
+      await show(tester, 'market'); // 沒有等照片讀好
+      await tester.tap(find.bySemanticsLabel('第 1 張照片'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('刪除這張照片'), findsOneWidget);
+      await tester.tap(find.byIcon(ApIcons.x));
+      await tester.pumpAndSettle();
+      await loadPhotos(tester);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('第 1 張照片'));
+      await tester.pump();
+      await tester.pump();
+      expect(photoAt(tester).width, 400);
+      expect(tester.hasRunningAnimations, isFalse);
+    } finally {
+      realPhotos();
+    }
   });
 
   testWidgets('照片可以看大圖與刪除，刪除前說明交易不受影響', (tester) async {

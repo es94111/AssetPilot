@@ -40,6 +40,18 @@ void main() {
     );
   });
 
+  testWidgets('只能看的人打開空的交易頁，不教他怎麼記', (tester) async {
+    final server = TxServer(rows: []);
+    await _show(tester, server);
+    await tester.pumpWidget(const SizedBox());
+    await ApiClient.instance.setActiveLedgerId('shared:1', readOnly: true);
+    await tester.pumpWidget(const MaterialApp(home: TransactionsScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text(trKey('uiHomeWelcomeViewerHint')), findsOneWidget);
+    expect(find.text(trKey('uiHomeWelcomeHint')), findsNothing);
+    expect(find.text(trKey('mobileLegacyAddTransaction')), findsNothing);
+  });
+
   testWidgets('用共用帳本時，交易頁看得出現在是哪一本', (tester) async {
     final server = TxServer();
     server.override = (request) => request.url.path == '/api/ledgers'

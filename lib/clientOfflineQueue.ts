@@ -196,6 +196,16 @@ export function getQueueSummary(): QueueSummary {
   return summarizeQueue(readQueue());
 }
 
+/** 登出以前要問的：這台裝置上還有幾筆沒送出去。剛打開頁面、還沒向伺服器確認是誰時，看最近一次登入的人的。 */
+export function unsentCount(): number {
+  const owner = activeUserId ?? lastVerifiedUserId();
+  try {
+    return owner ? summarizeQueue(parseQueue(window.localStorage.getItem(`${STORAGE_PREFIX}.${owner}`))).total : 0;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * 把一筆交易／轉帳排入離線佇列。
  * 回傳產生的項目與是否確實寫入本機儲存；`persisted` 為 false 時呼叫端必須改以

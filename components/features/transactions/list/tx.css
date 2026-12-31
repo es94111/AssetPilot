@@ -252,7 +252,7 @@ button.tx-field[aria-busy] { opacity: .5; }
   .tx-sheet > * { flex: none; overflow: visible; }
 }
 @media (min-width: 75em) {
-  .shell-col:has(.tx-panel) { padding-inline-end: var(--l-panel); }
+  .shell-col:has(.tx-panel:not([data-closing])) { padding-inline-end: var(--l-panel); }
   .tx-page[data-panel] .tx-bar { inset-inline-end: calc(var(--l-panel) + 32px); }
   :root:has(.tx-panel) .ui-toasts { inset-inline-end: calc(var(--l-panel) + 1.5rem); }
   :root:has(.tx-panel) .shell-floats > [role="status"] { inset-inline-end: calc(var(--l-panel) + 1.5rem); }

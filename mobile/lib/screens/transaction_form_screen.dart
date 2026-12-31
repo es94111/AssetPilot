@@ -216,6 +216,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
     if (_saving || !form.ready) return;
     final problem = form.check();
     if (problem != null) {
+      unawaited(apHaptic(ApHaptic.failed));
       if (problem == AddProblem.category) setState(() => _missed++);
       if (problem == AddProblem.rate) unawaited(editRate(context, form));
       return;
@@ -231,6 +232,7 @@ class _TransactionFormScreenState extends State<TransactionFormScreen>
       case SaveFailed(:final message, :final calm):
         // 送出前留在手機的那份還在，之後關掉或接續都用同一個識別碼。
         _keptHere = _create;
+        if (!calm) unawaited(apHaptic(ApHaptic.failed));
         setState(() => _notice = AddNotice(message, error: !calm));
       case SaveConflict(:final latest):
         await _settleConflict(latest);

@@ -207,16 +207,21 @@ func (s *Service) exchange(ctx context.Context, code, redirect string) (googlePr
 }
 
 // verified 表示 Google 確認過這個信箱屬於本人。旗標有的端點送布林值，有的送文字。
-//
-// 信箱轉小寫後會拿來找既有帳號。有些字元轉小寫會變成英文字母，例如克耳文符號 K（U+212A）變成 k，
-// 別人就能用看起來相同的信箱登入，所以含有這種字元時當成沒有驗證。
 func verified(info map[string]any) bool {
-	for _, r := range jsin.String(info["email"]) {
+	return !lookalike(jsin.String(info["email"])) && strings.ToLower(jsin.String(info["email_verified"])) == "true"
+}
+
+// lookalike 找出轉小寫後會變成另一個信箱的寫法，Google 與 Apple 都把這種信箱當成沒有驗證。
+//
+// 信箱轉小寫後會拿來找既有帳號與帳本邀請。有些字元轉小寫會變成英文字母，例如克耳文符號 K（U+212A）變成 k，
+// 別人就能用看起來相同的信箱登入。
+func lookalike(email string) bool {
+	for _, r := range email {
 		if r >= utf8.RuneSelf && strings.ContainsFunc(auth.NormalizeEmail(string(r)), func(r rune) bool { return r < utf8.RuneSelf }) {
-			return false
+			return true
 		}
 	}
-	return strings.ToLower(jsin.String(info["email_verified"])) == "true"
+	return false
 }
 
 // googleUser 找出、更新或建立 Google 登入的帳號。
@@ -260,6 +265,9 @@ func (s *Service) googleUser(ctx context.Context, tx pgx.Tx, p googleProfile, sa
 		err = dbq.New(tx).OauthloginUpdateGoogleUser(ctx, dbq.OauthloginUpdateGoogleUserParams{
 			GoogleID: user.GoogleID, HasPassword: user.HasPassword, AvatarUrl: user.AvatarUrl, DisplayName: user.DisplayName, ID: user.ID,
 		})
+	}
+	if err == nil && p.verified {
+		err = auth.ConfirmEmail(ctx, tx, user.ID, p.email, s.d.NowMS())
 	}
 	return user, nil, err
 }

@@ -44,6 +44,9 @@ export default defineConfig({
     video: 'retain-on-failure',
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
+    // 網站的 service worker 接手後，請求不再經過 page.route，模擬的斷線與錯誤就沒有作用，測試時好時壞。
+    // 要測離線頁與快取的地方自己改成 'allow'。
+    serviceWorkers: 'block',
   },
   projects: [
     {

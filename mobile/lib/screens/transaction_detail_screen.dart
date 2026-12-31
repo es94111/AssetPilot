@@ -218,7 +218,10 @@ class _TxDetailViewState extends State<TxDetailView> {
       if (fee.isFxFee) tx = tx.withFxFee(fee.amount);
     }
     final changed = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(builder: (_) => TransactionFormScreen(existing: tx)),
+      ApPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TransactionFormScreen(existing: tx),
+      ),
     );
     if (changed != true) return;
     if (mounted) await _load();
@@ -227,7 +230,10 @@ class _TxDetailViewState extends State<TxDetailView> {
 
   Future<void> _again() async {
     final changed = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(builder: (_) => TransactionFormScreen(copyOf: _tx)),
+      ApPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => TransactionFormScreen(copyOf: _tx),
+      ),
     );
     if (changed == true) _notify();
   }
@@ -257,7 +263,7 @@ class _TxDetailViewState extends State<TxDetailView> {
     final linked = _linked;
     if (linked == null) return;
     Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => TransactionDetailScreen(
           transaction: linked,
           refs: _refs.accounts.isEmpty ? null : _refs,

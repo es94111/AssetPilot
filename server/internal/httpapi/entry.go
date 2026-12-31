@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -27,6 +28,7 @@ var (
 		"/api/health", "/api/i18n/locale", "/api/mcp", "/offline",
 		// 由路由自己檢查 Bearer 憑證。
 		"/api/app/notification-capture/parse",
+		"/api/ledgers/invitations/preview", // 登入前就要用，由路由決定給多少
 	)
 	publicPrefixes = []string{
 		"/api/auth/passkey/", "/api/auth/recovery/", "/api/setup/", "/api/oauth/",
@@ -51,6 +53,7 @@ var (
 	oauthLimitedPaths = set("/api/oauth/authorize", "/api/oauth/token", "/api/oauth/revoke")
 	authorizePage     = set("/oauth/authorize")
 	registerPath      = set("/api/oauth/register")
+	invitePreview     = set("/api/ledgers/invitations/preview")
 )
 
 func set(values ...string) map[string]bool {
@@ -107,7 +110,7 @@ func isPublic(path string) bool { return publicPaths[path] || hasAnyPrefix(path,
 // isCostly 是每一次都要用到外部服務的：收據辨識可能要付費，邀請、測試信與立即寄送會寄到別人的信箱。
 func isCostly(path string) bool {
 	return path == "/api/transactions/receipt-ocr" || path == "/api/admin/test-email" || strings.HasSuffix(path, "/run-now") ||
-		strings.HasPrefix(path, "/api/ledgers/") && strings.HasSuffix(path, "/invitations")
+		strings.HasPrefix(path, "/api/ledgers/") && strings.HasSuffix(path, "/members")
 }
 
 type gate struct {
@@ -151,6 +154,7 @@ func newGate(o EntryOptions, next http.Handler) *gate {
 			limit(in(oauthLimitedPaths), 100, quarter, `{"error":"too_many_requests","error_description":"OAuth 請求過於頻繁，請稍後再試"}`),
 			limit(in(authorizePage), 30, quarter, `{"error":"too_many_requests","error_description":"OAuth 授權請求過於頻繁，請稍後再試"}`),
 			limit(in(registerPath), 20, time.Hour, `{"error":"too_many_requests","error_description":"MCP client 註冊請求過於頻繁，請稍後再試"}`),
+			limit(in(invitePreview), 30, quarter, tooMany), // 打開一次連結只要一次，擋的是拿整批舊連結來查
 			limit(open, 600, quarter, tooMany),
 			limit(isCostly, 600, quarter, tooMany),
 			// 要登入的 API 比 proxy.ts 寬。新的畫面換一頁要讀五、六次，一家人共用一個 IP 時 600 次不夠用。
@@ -191,25 +195,53 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 const ledgersPage = "/settings/ledgers"
 
-const AdminPage = "/settings/admin"
+// 這三頁有要再登入一次才能做的設定，登入以後要回得去，和 lib/loginReturn.ts 的清單相同。
+// 用 Apple 登入回來時瀏覽器不帶 Cookie，會先被轉到登入頁，所以轉址時就要記住是哪一頁。
+const (
+	AdminPage    = "/settings/admin"
+	AccountPage  = "/settings/account"
+	TransferPage = "/settings/export"
+)
 
-// AdminReturn 只帶回後台分區，不把網址裡的其他參數帶到登入頁。分區見 components/features/admin/sections.ts。
-func AdminReturn(tab string) string {
-	switch tab {
-	case "users", "signup", "logins", "email", "push", "reports", "stocks", "ai", "backup", "photos", "audit", "keys", "certs", "time":
-		return AdminPage + "?tab=" + tab
+var appleError = regexp.MustCompile(`^[a-z_]{1,40}$`)
+
+// SettingsReturn 是登入後要回到的設定頁，只帶那一頁認得的參數，不把網址裡的其他東西帶到登入頁。
+// 不是這三頁時回傳空字串。
+func SettingsReturn(page string, query url.Values) string {
+	keep := url.Values{}
+	switch page {
+	case AdminPage:
+		switch tab := query.Get("tab"); tab { // 分區見 components/features/admin/sections.ts
+		case "users", "signup", "logins", "email", "push", "reports", "stocks", "ai", "backup", "photos", "audit", "keys", "certs", "time":
+			keep.Set("tab", tab)
+		}
+	case AccountPage: // 見 AccountSettingsClient.tsx
+		if query.Get("open") == "security" {
+			keep.Set("open", "security")
+		}
+		if query.Get("appleLinked") == "1" {
+			keep.Set("appleLinked", "1")
+		}
+		if reason := query.Get("appleError"); appleError.MatchString(reason) {
+			keep.Set("appleError", reason)
+		}
+	case TransferPage:
 	default:
-		return AdminPage
+		return ""
 	}
+	if len(keep) > 0 {
+		page += "?" + keep.Encode()
+	}
+	return page
 }
 
-// loginURL 保留帳本邀請及後台分區。站內切換頁面抓的是 .txt 與 __next.*.txt。
+// loginURL 保留帳本邀請和上面那三頁。站內切換頁面抓的是 .txt 與 __next.*.txt。
 func loginURL(path, rawQuery string) string {
 	page, _, _ := strings.Cut(path, "/__next.")
 	path = strings.TrimSuffix(page, ".txt")
-	if path == AdminPage {
-		query, _ := url.ParseQuery(rawQuery)
-		return "/login?returnTo=" + formEscape(AdminReturn(query.Get("tab")))
+	query, _ := url.ParseQuery(rawQuery)
+	if back := SettingsReturn(path, query); back != "" {
+		return "/login?returnTo=" + formEscape(back)
 	}
 	if path != ledgersPage {
 		return "/login"

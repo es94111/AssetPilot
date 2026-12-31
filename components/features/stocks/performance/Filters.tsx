@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Segmented } from '@/components/ui/Segmented';
 import { Sheet } from '@/components/ui/Sheet';
 import styles from '../portfolio/invest.module.css';
@@ -28,7 +29,7 @@ export function PerformanceFilters({ market, range, today, onMarket, onRange }: 
           {range.period === 'custom' ? `${short(range.from)}－${short(range.to)}` : t('ui.invest.perf.custom')}
         </button>
       </div>
-      {picking && <CustomRange range={range} today={today} onClose={() => setPicking(false)} onPick={(from, to) => { setPicking(false); onRange({ period: 'custom', from, to }); }} />}
+      <Presence>{picking && <CustomRange range={range} today={today} onClose={() => setPicking(false)} onPick={(from, to) => { setPicking(false); onRange({ period: 'custom', from, to }); }} />}</Presence>
     </div>
   );
 }

@@ -10,10 +10,12 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/auth"
+	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
 	"github.com/es94111/AssetPilot/server/internal/mailer"
+	"github.com/es94111/AssetPilot/server/internal/usertime"
 )
 
 const maxBody = 1 << 20
@@ -64,10 +66,15 @@ func (h handlers) testEmail(r *http.Request, id auth.Identity) (*httpapi.Respons
 	if to == "" {
 		return nil, badRequest("目前管理員未設定 Email，無法寄送測試信")
 	}
-	sent, err := h.mail.SendStatsEmail(r.Context(), mailer.Message{
-		To: to, Subject: "AssetPilot 寄信設定測試",
-		HTML: "<p>這是一封測試信，用來驗證寄信設定正確。</p><p>若您能收到此信，代表「寄送資產統計報表」功能已可正常使用。</p>",
-	})
+	zone, err := usertime.Location(id.Timezone)
+	if err != nil {
+		return nil, err
+	}
+	m, err := testLetter(to, config.MailLinkOrigin(h.d.Env), h.d.Now().In(zone))
+	if err != nil {
+		return nil, err
+	}
+	sent, err := h.mail.SendStatsEmail(r.Context(), mailer.For(to, m))
 	if errors.Is(err, mailer.ErrNotConfigured) {
 		return nil, httpapi.Reject(http.StatusServiceUnavailable, "寄信服務未設定（請設定 EMAIL_PROVIDER_PRIMARY 環境變數）")
 	}

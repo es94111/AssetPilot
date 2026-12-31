@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/page_transitions.dart';
 import '../transactions/ledger_bound.dart';
 import '../transactions/tx_filter.dart';
 import '../transactions_screen.dart';
@@ -25,7 +26,7 @@ TxFilter reportFilter(
 
 void openTransactions(BuildContext context, TxFilter filter) =>
     Navigator.of(context).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => LedgerBound(
           builder: (_, switched) =>
               TransactionsScreen(initialFilter: switched ? null : filter),

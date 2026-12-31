@@ -105,7 +105,7 @@ class _TradeFormScreenState extends State<TradeFormScreen> {
     if (id == null || !mounted) return;
     if (id.isNotEmpty) return _useStock(id);
     final added = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
+      ApPageRoute(
         fullscreenDialog: true,
         builder: (_) => StockFormScreen(pin: _pin),
       ),

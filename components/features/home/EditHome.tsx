@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ArrowUpToLine, GripVertical } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button, IconButton } from '@/components/ui/button';
+import { ListMotion } from '@/components/ui/ListMotion';
 import { Switch } from '@/components/ui/Switch';
 import {
   DEFAULT_HOME_LAYOUT, HOME_PRESETS, moveModule, presetOf, sameLayout, toggleModule, type HomeLayout, type HomeModule, type HomePreset,
@@ -57,11 +58,12 @@ export function EditStack({ modules, layout, suggested, onChange, render }: {
     });
   };
   return (
-    <ol className={styles.editStack}>
+    // 拖著的那張跟著手指，不能加 data-move，否則會被拉回原位。
+    <ListMotion version={order.join()} scope="edit"><ol className={styles.editStack}>
       {order.map((id, at) => {
         const name = t(moduleName(id)), on = !layout.hidden.includes(id);
         return (
-          <li key={id} ref={itemRef(id)} data-home-edit={id} data-dragging={dragging === id || undefined} className={styles.editItem}>
+          <li key={id} ref={itemRef(id)} data-move={dragging === id ? undefined : id} data-home-edit={id} data-dragging={dragging === id || undefined} className={styles.editItem}>
             <div className="flex flex-wrap items-center gap-x-1 px-2 py-1">
               <span {...handle(id)} title={t('ui.home.edit.drag')} aria-hidden="true" className={styles.grip}><GripVertical className="size-5" /></span>
               <Switch
@@ -80,6 +82,6 @@ export function EditStack({ modules, layout, suggested, onChange, render }: {
           </li>
         );
       })}
-    </ol>
+    </ol></ListMotion>
   );
 }

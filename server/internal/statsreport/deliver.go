@@ -263,7 +263,7 @@ func (s *Service) send(ctx context.Context, row dbq.ReportSchedule, to string, e
 	}
 	var out mailer.Delivery
 	if err == nil {
-		out, err = s.mail.SendStatsEmail(ctx, mailer.Message{To: to, Subject: email.Subject, HTML: email.HTML, Text: email.Text, Images: email.Images})
+		out, err = s.mail.SendStatsEmail(ctx, mailer.For(to, email))
 	}
 	switch {
 	case errors.Is(err, mailer.ErrNotConfigured):

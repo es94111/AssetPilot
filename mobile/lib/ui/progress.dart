@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../generated/design_tokens.dart';
 import '../l10n.dart';
 import 'money_format.dart';
+import 'motion.dart';
 import 'palette.dart';
 
 /// 預算長條：從左填滿＝已花。
@@ -49,18 +51,24 @@ class ApProgress extends StatelessWidget {
     ];
     return Semantics(
       label: words.join('，'),
-      child: CustomPaint(
-        size: Size(double.infinity, height + 8),
-        painter: _ProgressPainter(
-          value: spent,
-          kept: math.max(0, kept),
-          today: today,
-          height: height,
-          fill: color ?? (warn ? p.warn : p.text),
-          track: track ?? p.surface2,
-          tick: color ?? p.text,
-          gap: p.surface,
-          direction: Directionality.of(context),
+      // 第一次直接畫好，之後花的錢變了才走過去，和網頁的 .ui-progress-track 相同。
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(end: spent),
+        duration: apTime(context, ApTime.chart),
+        curve: ApTime.ease,
+        builder: (context, shown, _) => CustomPaint(
+          size: Size(double.infinity, height + 8),
+          painter: _ProgressPainter(
+            value: shown,
+            kept: math.max(0, kept),
+            today: today,
+            height: height,
+            fill: color ?? (warn ? p.warn : p.text),
+            track: track ?? p.surface2,
+            tick: color ?? p.text,
+            gap: p.surface,
+            direction: Directionality.of(context),
+          ),
         ),
       ),
     );

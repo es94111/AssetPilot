@@ -8,8 +8,11 @@ import 'package:assetpilot/theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'entry/entry_fixture.dart' show LoginServer;
 import 'home/fixture.dart';
 import 'plugin_mocks.dart';
 
@@ -19,7 +22,6 @@ class LinkedApp {
 
   final WidgetTester tester;
   final server = FakeHomeServer();
-  final _openPages = OpenPages();
   MockStreamHandlerEventSink? _system;
 
   /// [initial] 是打開 App 的那個連結，Android 會一直記得它。
@@ -31,7 +33,9 @@ class LinkedApp {
   }) async {
     mockPlugins(tester);
     if (login) {
-      FlutterSecureStorage.setMockInitialValues({'authCookie': 'authToken=evan'});
+      FlutterSecureStorage.setMockInitialValues({
+        'authCookie': 'authToken=evan',
+      });
       OfflineDraftStore.overrideBackend = {};
       addTearDown(() => OfflineDraftStore.overrideBackend = null);
     }
@@ -58,12 +62,18 @@ class LinkedApp {
     server.others['/api/auth/me'] = (_) => {
       'user': {'id': 'evan'},
     };
-    server.others['/api/ledgers'] = (_) => [
+    server.books = [
       for (final (id, name, role) in const [
         ('personal:evan', '個人帳本', 'owner'),
         ('family', '家裡', 'editor'),
       ])
-        {'id': id, 'name': name, 'role': role, 'isShared': id == 'family'},
+        {
+          'id': id,
+          'name': name,
+          'role': role,
+          'isShared': id == 'family',
+          'isPersonal': id != 'family',
+        },
     ];
     await ApiClient.instance.init();
     await ApiClient.instance.setActiveLedgerId(ledger);
@@ -76,15 +86,43 @@ class LinkedApp {
   }
 
   /// 登入後的主畫面。再叫一次等於登出再登入。
-  Future<void> show() async {
+  Future<void> show() => _start(HomeShell(onLoggedOut: () {}));
+
+  /// 和真的 App 一樣，依有沒有登入決定是登入頁還是主畫面。
+  Future<void> gate() => _start(const AuthGate());
+
+  Future<void> _start(Widget home) async {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       MaterialApp(
         theme: buildAssetPilotTheme(Brightness.light),
-        navigatorObservers: [_openPages],
-        home: HomeShell(onLoggedOut: () {}),
+        // 每次都是新的導覽，不能還記得上一個導覽的頁面。
+        navigatorObservers: [OpenPages()],
+        home: home,
       ),
     );
+    await settle();
+  }
+
+  /// 登入成功。登入的最後一步不經過 testClientFactory，要用 zone 換掉。
+  Future<void> signIn() async {
+    await tester.runAsync(
+      () => http.runWithClient(
+        () => ApiClient.instance.exchangeAppAuthTicket('ticket'),
+        () => MockClient((_) async => LoginServer.loggedIn()),
+      ),
+    );
+    await settle();
+  }
+
+  /// 登出要真的寫入儲存空間，只推進假的時間會停在一半。
+  Future<void> written() async {
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     await settle();
   }
 

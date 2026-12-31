@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../generated/design_tokens.dart';
 import 'icons.dart';
+import 'motion.dart';
 import 'palette.dart';
 
 /// 按一下才展開的內容。開或關由外面記住，捲出畫面再回來時不會變。
@@ -74,9 +75,7 @@ class ApDisclosure extends StatelessWidget {
                         const SizedBox(width: 8),
                         AnimatedRotation(
                           turns: open ? .5 : 0,
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : ApTime.expand,
+                          duration: apTime(context, ApTime.expand),
                           child: Icon(
                             ApIcons.chevronDown,
                             size: 18,
@@ -90,7 +89,16 @@ class ApDisclosure extends StatelessWidget {
               ),
             ),
           ),
-          if (open) ...[Divider(height: 1, color: p.line), child],
+          ApExpand(
+            open: open,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Divider(height: 1, color: p.line),
+                child,
+              ],
+            ),
+          ),
         ],
       ),
     );

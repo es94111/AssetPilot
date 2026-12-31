@@ -105,10 +105,7 @@ func LoadHome(r *http.Request, db dbq.DBTX, userID string) (HomeLayout, error) {
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return HomeLayout{}, err
 	}
-	saved := ""
-	if row.DashboardLayout != nil {
-		saved = *row.DashboardLayout
-	}
+	saved := textOf(row.DashboardLayout)
 	if home, ok := savedHome(saved); ok {
 		return home, nil
 	}
@@ -121,31 +118,44 @@ func LoadHome(r *http.Request, db dbq.DBTX, userID string) (HomeLayout, error) {
 	return defaultHomeLayout(), nil
 }
 
-// withHome 只換掉 home，其他欄位原樣保留。原本的內容不是 JSON 物件時沒有可以保留的。
-func withHome(layout string, home HomeLayout) (string, error) {
+// setLayout 只換掉 dashboard_layout 的一個欄位，其他原樣保留。原本的內容不是 JSON 物件時沒有可以保留的。
+func setLayout(ctx context.Context, q *dbq.Queries, userID, saved, key string, value any) error {
 	fields := map[string]json.RawMessage{}
-	if json.Unmarshal([]byte(layout), &fields) != nil || fields == nil {
+	if json.Unmarshal([]byte(saved), &fields) != nil || fields == nil {
 		fields = map[string]json.RawMessage{}
 	}
-	value, err := json.Marshal(home)
-	if err != nil {
-		return "", err
+	var err error
+	if fields[key], err = json.Marshal(value); err != nil {
+		return err
 	}
-	fields[homeKey] = value
-	out, err := json.Marshal(fields)
-	return string(out), err
-}
-
-func setHome(ctx context.Context, q *dbq.Queries, userID string, saved *string, home HomeLayout) error {
-	layout := ""
-	if saved != nil {
-		layout = *saved
-	}
-	layout, err := withHome(layout, home)
+	layout, err := json.Marshal(fields)
 	if err != nil {
 		return err
 	}
-	return q.UsersettingsSetDashboard(ctx, dbq.UsersettingsSetDashboardParams{UserID: userID, DashboardLayout: layout})
+	return q.UsersettingsSetDashboard(ctx, dbq.UsersettingsSetDashboardParams{UserID: userID, DashboardLayout: string(layout)})
+}
+
+// changeLayout 鎖住設定列以後，把 dashboard_layout 的一個欄位換成 next 算出來的內容。還沒有設定列時先新增。
+func (h handlers) changeLayout(ctx context.Context, userID, key string, next func(saved string) any) error {
+	return h.d.Store.InTx(ctx, func(tx pgx.Tx) error {
+		q := dbq.New(tx)
+		if err := q.UsersettingsInsertCurrency(ctx, dbq.UsersettingsInsertCurrencyParams{UserID: userID, UpdatedAt: new(h.d.NowMS())}); err != nil {
+			return err
+		}
+		row, err := q.UsersettingsLockDashboard(ctx, userID)
+		if err != nil {
+			return err
+		}
+		saved := textOf(row)
+		return setLayout(ctx, q, userID, saved, key, next(saved))
+	})
+}
+
+func textOf(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 // RestoreHome 從個人資料包帶回新首頁的版面。設定已經存在的人，資料包的整列會被略過，
@@ -163,12 +173,10 @@ func RestoreHome(ctx context.Context, tx pgx.Tx, userID, layout string) error {
 	if err != nil {
 		return err
 	}
-	if saved != nil {
-		if _, exists := savedHome(*saved); exists {
-			return nil
-		}
+	if _, exists := savedHome(textOf(saved)); exists {
+		return nil
 	}
-	return setHome(ctx, q, userID, saved, home)
+	return setLayout(ctx, q, userID, textOf(saved), homeKey, home)
 }
 
 // saveHome 對應 PUT /api/user/settings/home。版面跟著登入的人，存進資料庫，每個裝置都相同。
@@ -177,18 +185,7 @@ func (h handlers) saveHome(r *http.Request, id auth.Identity) (*httpapi.Response
 	if !ok {
 		return nil, invalid("order", "order 與 hidden 都要是陣列")
 	}
-	ctx := r.Context()
-	if err := h.d.Store.InTx(ctx, func(tx pgx.Tx) error {
-		q := dbq.New(tx)
-		if err := q.UsersettingsInsertCurrency(ctx, dbq.UsersettingsInsertCurrencyParams{UserID: id.ActorID, UpdatedAt: new(h.d.NowMS())}); err != nil {
-			return err
-		}
-		saved, err := q.UsersettingsLockDashboard(ctx, id.ActorID)
-		if err != nil {
-			return err
-		}
-		return setHome(ctx, q, id.ActorID, saved, home)
-	}); err != nil {
+	if err := h.changeLayout(r.Context(), id.ActorID, homeKey, func(string) any { return home }); err != nil {
 		return nil, err
 	}
 	return private(httpapi.JSON(http.StatusOK, home))

@@ -38,7 +38,7 @@ export default function TransactionTable({ rows, days, today, grouped, signed, n
       {(grouped ? groupByDay(rows) : [{ date: '', rows }]).map((day) => (
         <tbody key={day.date} role="rowgroup">
           {day.date && (
-            <tr role="row" className="tx-day">
+            <tr role="row" className="tx-day" data-move={`day:${day.date}`}>
               <th role="rowheader" scope="rowgroup">
                 <DateHeader level={2} date={day.date} today={today} className="static flex-1 bg-transparent px-0" />
                 {!!days[day.date]?.expense && <span className="tx-day-total">{t('ui.tx.expense')} <Money value={days[day.date].expense} kind="expense" className="text-text2" /></span>}
@@ -68,7 +68,7 @@ const TableRow = memo(function TableRow({ tx, names, today, showDate, signed, op
   const note = tx.note?.trim();
   return (
     <tr
-      role="row" data-tx={tx.id} data-open={open || undefined} data-selected={selected || undefined}
+      role="row" data-tx={tx.id} data-move={tx.id} data-version={tx.updatedAt} data-open={open || undefined} data-selected={selected || undefined}
       onClick={(event) => { if (!(event.target as Element).closest('button, a, label, input') && !window.getSelection()?.toString()) onOpen(tx.id); }}
     >
       {canWrite && <td role="cell" className="tx-c-check"><Checkbox label={t('ui.tx.selectOne', { name: names.title })} checked={selected} onChange={() => onToggle(tx)} /></td>}

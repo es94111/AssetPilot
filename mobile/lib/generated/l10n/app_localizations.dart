@@ -1979,12 +1979,6 @@ abstract class AppLocalizations {
   /// **'2026 年 12 月 27 日'**
   String get publicCommonDatesApiCredits;
 
-  /// Web path: ui.entry.steps
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'第 {step} 步，共 {total} 步'**
-  String uiEntrySteps(Object step, Object total);
-
   /// Web path: ui.entry.place
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -1996,6 +1990,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'登入後繼續記帳'**
   String get uiEntryLoginLine;
+
+  /// Web path: ui.entry.login.invite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'登入後就能打開共用帳本的邀請'**
+  String get uiEntryLoginInvite;
 
   /// Web path: ui.entry.login.noGoogle
   ///
@@ -2405,65 +2405,11 @@ abstract class AppLocalizations {
   /// **'請再試一次，或改用先前設定的登入方式。'**
   String get uiAppEntryProblemAppleHint;
 
-  /// Web path: ui.app.start.add.title
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'記下今天的午餐'**
-  String get uiAppStartAddTitle;
-
-  /// Web path: ui.app.start.add.body
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。'**
-  String get uiAppStartAddBody;
-
-  /// Web path: ui.app.start.home.title
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還能花多少？'**
-  String get uiAppStartHomeTitle;
-
-  /// Web path: ui.app.start.home.body
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。'**
-  String get uiAppStartHomeBody;
-
-  /// Web path: ui.app.start.more.title
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'找回這筆午餐費'**
-  String get uiAppStartMoreTitle;
-
-  /// Web path: ui.app.start.more.body
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。'**
-  String get uiAppStartMoreBody;
-
-  /// Web path: ui.app.start.first
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'記第一筆'**
-  String get uiAppStartFirst;
-
-  /// Web path: ui.app.start.look
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'先看看'**
-  String get uiAppStartLook;
-
   /// Web path: public.home.tagline
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'個人資產管理'**
   String get publicHomeTagline;
-
-  /// Web path: public.home.startUsing
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'開始使用'**
-  String get publicHomeStartUsing;
 
   /// Web path: public.apiCreditsPage.title
   ///
@@ -3311,11 +3257,35 @@ abstract class AppLocalizations {
   /// **'還沒有貸款'**
   String get uiGoalsPlanEmpty;
 
+  /// Web path: ui.goals.plan.schedule
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還款表'**
+  String get uiGoalsPlanSchedule;
+
+  /// Web path: ui.goals.plan.principalField
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'借多少'**
+  String get uiGoalsPlanPrincipalField;
+
+  /// Web path: ui.goals.plan.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分幾期還'**
+  String get uiGoalsPlanCount;
+
   /// Web path: ui.goals.paceFlat
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'設定目標後沒有變多'**
   String get uiGoalsPaceFlat;
+
+  /// Web path: ui.recurring.add
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'新增固定收支'**
+  String get uiRecurringAdd;
 
   /// Web path: ui.recurring.resume
   ///
@@ -9389,23 +9359,11 @@ abstract class AppLocalizations {
   /// **'例如：車貸'**
   String get uiAppPlanLoanNameHint;
 
-  /// Web path: ui.appPlan.loanAmount
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'借款金額'**
-  String get uiAppPlanLoanAmount;
-
   /// Web path: ui.appPlan.loanRate
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'年利率'**
   String get uiAppPlanLoanRate;
-
-  /// Web path: ui.appPlan.loanPeriods
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'期數（月）'**
-  String get uiAppPlanLoanPeriods;
 
   /// Web path: ui.appPlan.loanStart
   ///
@@ -10105,12 +10063,6 @@ abstract class AppLocalizations {
   /// **'每年'**
   String get featuresStocksSettingsFrequencyLabelsYearly;
 
-  /// Mobile compatibility string: 下一步
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'下一步'**
-  String get mobileLegacyNext;
-
   /// Mobile compatibility string: 已刪除
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -10380,12 +10332,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'資產管理 · iOS 客戶端'**
   String get mobileLegacyPersonalFinanceIosApp;
-
-  /// Mobile compatibility string: 跳過
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'跳過'**
-  String get mobileLegacySkip;
 
   /// Mobile compatibility string: 預算
   ///
@@ -15939,6 +15885,12 @@ abstract class AppLocalizations {
   /// **'唯讀'**
   String get uiShellReadOnly;
 
+  /// Web path: ui.shell.toPersonal
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換到個人帳本'**
+  String get uiShellToPersonal;
+
   /// Web path: ui.shell.theme.title
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16476,7 +16428,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.createHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'會是一本空的帳，你的個人帳本不會被複製過去。'**
+  /// **'會先放好常用分類和「現金」帳戶。你個人帳本裡的帳不會搬過去。'**
   String get uiLedgersCreateHint;
 
   /// Web path: ui.ledgers.createName
@@ -16590,7 +16542,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.inviteBody
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'寄一封信給對方。信裡的連結七天內有效，只能用一次，而且要用這個信箱登入才能加入。'**
+  /// **'對方會收到一封信。用這個信箱登入 AssetPilot，也會直接看到邀請。七天內有效。'**
   String get uiLedgersInviteBody;
 
   /// Web path: ui.ledgers.inviteEmail
@@ -16626,7 +16578,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.inviteUnsure
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'沒收到回應，不確定信寄出了沒有。「等對方加入」裡有這個信箱，就是寄出了。'**
+  /// **'沒收到回應，不確定有沒有邀請成功。「等對方加入」裡有這個信箱，就是好了。'**
   String get uiLedgersInviteUnsure;
 
   /// Web path: ui.ledgers.inviteMailDown
@@ -16650,7 +16602,7 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.pendingHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'過期的邀請不會列在這裡，再邀請一次就好。'**
+  /// **'過期、對方沒有加入的，會在這裡留 30 天。'**
   String get uiLedgersPendingHint;
 
   /// Web path: ui.ledgers.pendingNone
@@ -16671,18 +16623,6 @@ abstract class AppLocalizations {
   /// **'{role}・{when} 到期'**
   String uiLedgersExpires(Object role, Object when);
 
-  /// Web path: ui.ledgers.resend
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'重寄'**
-  String get uiLedgersResend;
-
-  /// Web path: ui.ledgers.resendName
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'重寄給 {email}'**
-  String uiLedgersResendName(Object email);
-
   /// Web path: ui.ledgers.revoke
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -16694,24 +16634,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'收回給 {email} 的邀請'**
   String uiLedgersRevokeName(Object email);
-
-  /// Web path: ui.ledgers.resendTitle
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'再寄一次邀請？'**
-  String get uiLedgersResendTitle;
-
-  /// Web path: ui.ledgers.resendOld
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'上一封信的連結會失效，以新的為準'**
-  String get uiLedgersResendOld;
-
-  /// Web path: ui.ledgers.resendNew
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'新的連結再有效七天'**
-  String get uiLedgersResendNew;
 
   /// Web path: ui.ledgers.revokeTitle
   ///
@@ -17079,12 +17001,6 @@ abstract class AppLocalizations {
   /// **'加入帳本'**
   String get uiLedgersJoinAccept;
 
-  /// Web path: ui.ledgers.join.joined
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已經加入帳本，現在用這本記帳'**
-  String get uiLedgersJoinJoined;
-
   /// Web path: ui.ledgers.join.goneTitle
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -17106,8 +17022,8 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.join.wrong
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'你現在用 {email} 登入。請登出，改用收到信的那個信箱登入，再點一次信裡的連結。'**
-  String uiLedgersJoinWrong(Object email);
+  /// **'邀請寄給 {to}，你現在用 {email} 登入。換成那個信箱登入，邀請會自己出現。'**
+  String uiLedgersJoinWrong(Object to, Object email);
 
   /// Web path: ui.ledgers.join.alreadyTitle
   ///
@@ -17118,13 +17034,13 @@ abstract class AppLocalizations {
   /// Web path: ui.ledgers.join.already
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'不用再加入，在下面的清單就找得到。'**
+  /// **'不用再加入，直接打開就能用。'**
   String get uiLedgersJoinAlready;
 
   /// Web path: ui.ledgers.join.unsure
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'沒收到回應，不確定有沒有加入。下面的清單有新的帳本，就是加入了。'**
+  /// **'沒收到回應，不確定有沒有加入。再按一次就好，不會重複加入。'**
   String get uiLedgersJoinUnsure;
 
   /// Web path: ui.ledgers.join.close
@@ -17132,12 +17048,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'知道了'**
   String get uiLedgersJoinClose;
-
-  /// Web path: ui.ledgers.join.account
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'去登出'**
-  String get uiLedgersJoinAccount;
 
   /// Web path: ui.ledgers.useView
   ///
@@ -19140,7 +19050,7 @@ abstract class AppLocalizations {
   /// Web path: ui.app.push.switchHint
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'帳單、預算和股利有消息時會跳出來，不會寫出金額。'**
+  /// **'帳單、預算、股利和共用帳本有消息時會跳出來，不會寫出金額。'**
   String get uiAppPushSwitchHint;
 
   /// Web path: ui.app.push.notAsked
@@ -20617,12 +20527,6 @@ abstract class AppLocalizations {
   /// **'編輯目標'**
   String get featuresGoalsEditGoal;
 
-  /// Web path: features.goals.newGoal
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'新增存錢目標'**
-  String get featuresGoalsNewGoal;
-
   /// Web path: features.goals.targetDateLabel
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -20676,12 +20580,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'最後一期'**
   String get featuresGoalsFinalDue;
-
-  /// Web path: features.goals.scheduleTitleFallback
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'攤還表'**
-  String get featuresGoalsScheduleTitleFallback;
 
   /// Web path: features.smartAssist.dismiss
   ///
@@ -26824,12 +26722,6 @@ abstract class AppLocalizations {
   /// **'你的資料都還在，可能是網路或伺服器暫時沒有回應。'**
   String get uiCoreErrorHint;
 
-  /// Web path: ui.guide.more
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'更多教學'**
-  String get uiGuideMore;
-
   /// Web path: ui.guide.replay
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -26842,155 +26734,17 @@ abstract class AppLocalizations {
   /// **'播放示範'**
   String get uiGuidePlay;
 
-  /// Web path: ui.guide.previous
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'上一步'**
-  String get uiGuidePrevious;
-
-  /// Web path: ui.guide.back
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'回到入門教學'**
-  String get uiGuideBack;
-
   /// Web path: ui.guide.example
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'示範資料，不會寫入帳本'**
   String get uiGuideExample;
 
-  /// Web path: ui.guide.practice
+  /// Web path: ui.guide.title
   ///
   /// In zh_Hant_TW, this message translates to:
-  /// **'試記午餐'**
-  String get uiGuidePractice;
-
-  /// Web path: ui.guide.done
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已試記'**
-  String get uiGuideDone;
-
-  /// Web path: ui.guide.lunch
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'午餐'**
-  String get uiGuideLunch;
-
-  /// Web path: ui.guide.food
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'餐飲'**
-  String get uiGuideFood;
-
-  /// Web path: ui.guide.cash
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'現金'**
-  String get uiGuideCash;
-
-  /// Web path: ui.guide.bank
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'銀行'**
-  String get uiGuideBank;
-
-  /// Web path: ui.guide.rent
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'房租'**
-  String get uiGuideRent;
-
-  /// Web path: ui.guide.month
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'每月 5 日'**
-  String get uiGuideMonth;
-
-  /// Web path: ui.guide.budget
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'餐飲預算'**
-  String get uiGuideBudget;
-
-  /// Web path: ui.guide.left
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'還能花'**
-  String get uiGuideLeft;
-
-  /// Web path: ui.guide.used
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已花'**
-  String get uiGuideUsed;
-
-  /// Web path: ui.guide.match
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'核對明細'**
-  String get uiGuideMatch;
-
-  /// Web path: ui.guide.buy
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'買進'**
-  String get uiGuideBuy;
-
-  /// Web path: ui.guide.shares
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'持股'**
-  String get uiGuideShares;
-
-  /// Web path: ui.guide.stock
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'範例公司'**
-  String get uiGuideStock;
-
-  /// Web path: ui.guide.preview
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'預覽'**
-  String get uiGuidePreview;
-
-  /// Web path: ui.guide.report
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'本月支出'**
-  String get uiGuideReport;
-
-  /// Web path: ui.guide.units
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'10 股'**
-  String get uiGuideUnits;
-
-  /// Web path: ui.guide.transfer
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'帳戶與轉帳'**
-  String get uiGuideTransfer;
-
-  /// Web path: ui.guide.recurring
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'固定收支'**
-  String get uiGuideRecurring;
-
-  /// Web path: ui.guide.invest
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'投資與持股'**
-  String get uiGuideInvest;
-
-  /// Web path: ui.guide.import
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'匯入與對帳'**
-  String get uiGuideImport;
+  /// **'使用教學'**
+  String get uiGuideTitle;
 
   /// Web path: ui.guide.search
   ///
@@ -27070,12 +26824,6 @@ abstract class AppLocalizations {
   /// **'取消已學'**
   String get uiGuideReset;
 
-  /// Web path: ui.guide.steps
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'操作步驟'**
-  String get uiGuideSteps;
-
   /// Web path: ui.guide.clearSearch
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -27087,6 +26835,702 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'目前無法保存教學進度，請稍後再試。'**
   String get uiGuideProgressUnavailable;
+
+  /// Web path: ui.ledgers.join.from
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 邀請你一起記「{ledger}」'**
+  String uiLedgersJoinFrom(Object name, Object ledger);
+
+  /// Web path: ui.ledgers.join.canEditor
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入後，你可以記帳和修改。'**
+  String get uiLedgersJoinCanEditor;
+
+  /// Web path: ui.ledgers.join.canViewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'加入後，你只能看，不能新增或修改。'**
+  String get uiLedgersJoinCanViewer;
+
+  /// Web path: ui.ledgers.join.seen
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'帳本裡的人會看到你的名字和信箱。你的個人帳本還是只有你看得到。'**
+  String get uiLedgersJoinSeen;
+
+  /// Web path: ui.ledgers.join.until
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{when} 到期'**
+  String uiLedgersJoinUntil(Object when);
+
+  /// Web path: ui.ledgers.join.soon
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'快到期了，{when} 之後就不能用。'**
+  String uiLedgersJoinSoon(Object when);
+
+  /// Web path: ui.ledgers.join.later
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'晚點再說'**
+  String get uiLedgersJoinLater;
+
+  /// Web path: ui.ledgers.join.laterDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請還留著，在「待處理」裡找得到'**
+  String get uiLedgersJoinLaterDone;
+
+  /// Web path: ui.ledgers.join.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 個邀請'**
+  String uiLedgersJoinMore(Object count);
+
+  /// Web path: ui.ledgers.join.look
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看邀請'**
+  String get uiLedgersJoinLook;
+
+  /// Web path: ui.ledgers.join.reading
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'正在讀取邀請…'**
+  String get uiLedgersJoinReading;
+
+  /// Web path: ui.ledgers.join.unread
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在讀不到這個邀請。'**
+  String get uiLedgersJoinUnread;
+
+  /// Web path: ui.ledgers.join.decline
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕'**
+  String get uiLedgersJoinDecline;
+
+  /// Web path: ui.ledgers.join.declineName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕「{ledger}」的邀請'**
+  String uiLedgersJoinDeclineName(Object ledger);
+
+  /// Web path: ui.ledgers.join.declineTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕這個邀請？'**
+  String get uiLedgersJoinDeclineTitle;
+
+  /// Web path: ui.ledgers.join.declineGone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請會從你這裡消失，也不會再提醒'**
+  String get uiLedgersJoinDeclineGone;
+
+  /// Web path: ui.ledgers.join.declineTold
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方會看到你選擇不加入'**
+  String get uiLedgersJoinDeclineTold;
+
+  /// Web path: ui.ledgers.join.declineAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'改變主意的話，請對方再邀請一次'**
+  String get uiLedgersJoinDeclineAgain;
+
+  /// Web path: ui.ledgers.join.declineAction
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'拒絕邀請'**
+  String get uiLedgersJoinDeclineAction;
+
+  /// Web path: ui.ledgers.join.declined
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'已拒絕「{ledger}」的邀請'**
+  String uiLedgersJoinDeclined(Object ledger);
+
+  /// Web path: ui.ledgers.join.declineUnsure
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒收到回應，不確定有沒有拒絕。邀請還在的話，再按一次就好。'**
+  String get uiLedgersJoinDeclineUnsure;
+
+  /// Web path: ui.ledgers.join.wrongAsk
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想用現在這個帳號加入，就把信箱傳給對方，請對方改邀請這個信箱。'**
+  String get uiLedgersJoinWrongAsk;
+
+  /// Web path: ui.ledgers.join.relay
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你用 Apple 的「隱藏我的電子郵件」登入，所以信箱和邀請上的不一樣。'**
+  String get uiLedgersJoinRelay;
+
+  /// Web path: ui.ledgers.join.switch
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'換帳號登入'**
+  String get uiLedgersJoinSwitch;
+
+  /// Web path: ui.ledgers.join.copyMine
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製我的信箱'**
+  String get uiLedgersJoinCopyMine;
+
+  /// Web path: ui.ledgers.join.expiredTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個邀請過期了'**
+  String get uiLedgersJoinExpiredTitle;
+
+  /// Web path: ui.ledgers.join.expired
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{when} 到期的。想加入「{ledger}」，請 {name} 再邀請一次。'**
+  String uiLedgersJoinExpired(Object when, Object ledger, Object name);
+
+  /// Web path: ui.ledgers.join.revokedTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個邀請收回了'**
+  String get uiLedgersJoinRevokedTitle;
+
+  /// Web path: ui.ledgers.join.revoked
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想加入「{ledger}」的話，先問問 {name}。'**
+  String uiLedgersJoinRevoked(Object ledger, Object name);
+
+  /// Web path: ui.ledgers.join.brokenTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個連結不完整'**
+  String get uiLedgersJoinBrokenTitle;
+
+  /// Web path: ui.ledgers.join.broken
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'網址可能被切斷了。不用找連結，用收到邀請的信箱登入，邀請會自己出現。'**
+  String get uiLedgersJoinBroken;
+
+  /// Web path: ui.ledgers.join.open
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打開這本帳'**
+  String get uiLedgersJoinOpen;
+
+  /// Web path: ui.ledgers.join.noneTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個信箱沒有等待中的邀請'**
+  String get uiLedgersJoinNoneTitle;
+
+  /// Web path: ui.ledgers.join.none
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你現在用 {email} 登入。邀請可能寄到你的另一個信箱，或已經過期、被收回。'**
+  String uiLedgersJoinNone(Object email);
+
+  /// Web path: ui.ledgers.welcome.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你加入「{ledger}」了'**
+  String uiLedgersWelcomeTitle(Object ledger);
+
+  /// Web path: ui.ledgers.welcome.editor
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在記的帳會放進這本，大家都看得到。要記自己的，從左上角換回個人帳本。'**
+  String get uiLedgersWelcomeEditor;
+
+  /// Web path: ui.ledgers.welcome.viewer
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你看得到這本帳全部的內容，不能新增或修改。要記自己的，從左上角換回個人帳本。'**
+  String get uiLedgersWelcomeViewer;
+
+  /// Web path: ui.ledgers.welcome.members
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看有誰'**
+  String get uiLedgersWelcomeMembers;
+
+  /// Web path: ui.ledgers.inviteTooSoon
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'今天已經寄給這個信箱好幾次了，明天再寄。急的話，把文字複製起來自己傳。'**
+  String get uiLedgersInviteTooSoon;
+
+  /// Web path: ui.ledgers.sentTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請好了，跟對方說一聲'**
+  String get uiLedgersSentTitle;
+
+  /// Web path: ui.ledgers.sentBody
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'信寄到 {email} 了。對方用這個信箱登入就看得到邀請，不一定要點信。'**
+  String uiLedgersSentBody(Object email);
+
+  /// Web path: ui.ledgers.sentNoMail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請建立好了，但信沒有寄出去。對方用 {email} 登入還是看得到，請把下面的文字傳給對方。'**
+  String uiLedgersSentNoMail(Object email);
+
+  /// Web path: ui.ledgers.share.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再提醒對方一次'**
+  String get uiLedgersShareTitle;
+
+  /// Web path: ui.ledgers.share.body
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'對方用 {email} 登入，就會看到邀請。'**
+  String uiLedgersShareBody(Object email);
+
+  /// Web path: ui.ledgers.share.label
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'傳給對方的文字'**
+  String get uiLedgersShareLabel;
+
+  /// Web path: ui.ledgers.share.text
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'我在 AssetPilot 邀請你一起記「{ledger}」。用 {email} 登入，就會看到邀請：\n{url}'**
+  String uiLedgersShareText(Object ledger, Object email, Object url);
+
+  /// Web path: ui.ledgers.share.line
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用 LINE 傳'**
+  String get uiLedgersShareLine;
+
+  /// Web path: ui.ledgers.share.copy
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製文字'**
+  String get uiLedgersShareCopy;
+
+  /// Web path: ui.ledgers.share.copied
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'複製好了，貼給對方就可以'**
+  String get uiLedgersShareCopied;
+
+  /// Web path: ui.ledgers.share.more
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'用別的方式傳'**
+  String get uiLedgersShareMore;
+
+  /// Web path: ui.ledgers.share.mail
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再寄一次信'**
+  String get uiLedgersShareMail;
+
+  /// Web path: ui.ledgers.share.safe
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'只有用這個信箱登入的人能加入，轉傳出去也不會讓別人進來。'**
+  String get uiLedgersShareSafe;
+
+  /// Web path: ui.ledgers.remind
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再提醒'**
+  String get uiLedgersRemind;
+
+  /// Web path: ui.ledgers.remindName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再提醒 {email}'**
+  String uiLedgersRemindName(Object email);
+
+  /// Web path: ui.ledgers.inviteExpired
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{role}・{when} 過期了'**
+  String uiLedgersInviteExpired(Object role, Object when);
+
+  /// Web path: ui.ledgers.inviteRefused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{role}・對方選擇不加入'**
+  String uiLedgersInviteRefused(Object role);
+
+  /// Web path: ui.ledgers.inviteAgain
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再邀請一次'**
+  String get uiLedgersInviteAgain;
+
+  /// Web path: ui.ledgers.inviteAgainName
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再邀請一次：{email}'**
+  String uiLedgersInviteAgainName(Object email);
+
+  /// Web path: ui.ledgers.memberJoined
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{name} 加入「{ledger}」了'**
+  String uiLedgersMemberJoined(Object name, Object ledger);
+
+  /// Web path: ui.entry.login.inviteAs
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請用 {email} 登入，才能加入。'**
+  String uiEntryLoginInviteAs(Object email);
+
+  /// Web path: ui.entry.login.inviteAny
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'請用收到邀請的那個信箱登入。'**
+  String get uiEntryLoginInviteAny;
+
+  /// Web path: ui.entry.login.inviteFirst
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'第一次來，登入就會建立帳號。用 Apple 登入時，不要選「隱藏我的電子郵件」，信箱才對得上。'**
+  String get uiEntryLoginInviteFirst;
+
+  /// Web path: ui.entry.login.inviteNotAllowed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請還留著。把這個畫面傳給邀請你的人，請網站管理員開放你的信箱，再登入一次就能加入。'**
+  String get uiEntryLoginInviteNotAllowed;
+
+  /// Web path: ui.settings.notify.shared
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'共用帳本'**
+  String get uiSettingsNotifyShared;
+
+  /// Web path: ui.settings.notify.sharedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有人邀請你，或有人加入你的共用帳本時'**
+  String get uiSettingsNotifySharedHint;
+
+  /// Web path: ui.ledgers.join.unverifiedTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有帳本邀請，先確認信箱是你的'**
+  String get uiLedgersJoinUnverifiedTitle;
+
+  /// Web path: ui.ledgers.join.unverified
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'邀請信寄到你登入用的信箱了，點信裡的連結，就看得到是誰、哪一本帳。找不到信的話，用同一個信箱的 Google 或 Apple 再登入一次。'**
+  String get uiLedgersJoinUnverified;
+
+  /// Web path: ui.ledgers.join.refusedTitle
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你拒絕過這個邀請'**
+  String get uiLedgersJoinRefusedTitle;
+
+  /// Web path: ui.ledgers.join.refused
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'想加入「{ledger}」的話，請 {name} 再邀請一次。'**
+  String uiLedgersJoinRefused(Object ledger, Object name);
+
+  /// Web path: ui.ledgers.join.noneIn
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'你已經加入「{ledger}」了，直接打開就能用。'**
+  String uiLedgersJoinNoneIn(Object ledger);
+
+  /// Web path: ui.ledgers.act.declined
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'選擇不加入帳本'**
+  String get uiLedgersActDeclined;
+
+  /// Web path: ui.shell.todo.invites
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{count} 個帳本邀請還沒回覆'**
+  String uiShellTodoInvites(Object count);
+
+  /// Web path: ui.shell.todo.inviteHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒回覆，{when} 到期'**
+  String uiShellTodoInviteHint(Object when);
+
+  /// Web path: ui.home.todo.invite
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'「{ledger}」的邀請還沒回覆'**
+  String uiHomeTodoInvite(Object ledger);
+
+  /// Web path: ui.app.ledgers.otherMailbox
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。'**
+  String get uiAppLedgersOtherMailbox;
+
+  /// Web path: ui.guide.pause
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'暫停示範'**
+  String get uiGuidePause;
+
+  /// Web path: ui.admin.signup.invitedAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'例外：收到超級管理員寄的帳本邀請，也能建立帳號。'**
+  String get uiAdminSignupInvitedAdmin;
+
+  /// Web path: ui.admin.signup.invitedMember
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'例外：收到帳本邀請的人，也能建立帳號。'**
+  String get uiAdminSignupInvitedMember;
+
+  /// Web path: ui.start.body
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'打金額、點分類、按「存好」。記錯了可以馬上復原。'**
+  String get uiStartBody;
+
+  /// Web path: ui.start.title
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'把首頁準備好'**
+  String get uiStartTitle;
+
+  /// Web path: ui.start.why
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再填兩個數字，首頁就能告訴你還能花多少、總共有多少。'**
+  String get uiStartWhy;
+
+  /// Web path: ui.start.left
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還有 {count} 件'**
+  String uiStartLeft(Object count);
+
+  /// Web path: ui.start.next
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'接著做下面幾件'**
+  String get uiStartNext;
+
+  /// Web path: ui.start.record
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記下第一筆'**
+  String get uiStartRecord;
+
+  /// Web path: ui.start.budget
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月想花多少？'**
+  String get uiStartBudget;
+
+  /// Web path: ui.start.budgetHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'先抓一個大概，隨時能改。'**
+  String get uiStartBudgetHint;
+
+  /// Web path: ui.start.budgetBoth
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'這個月快結束了，會連下個月一起設好。'**
+  String get uiStartBudgetBoth;
+
+  /// Web path: ui.start.budgetDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{month} 月還能花 {amount}'**
+  String uiStartBudgetDone(Object month, Object amount);
+
+  /// Web path: ui.start.balance
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'現在有多少錢？'**
+  String get uiStartBalance;
+
+  /// Web path: ui.start.balanceHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填上現在的金額，總資產才會對。'**
+  String get uiStartBalanceHint;
+
+  /// Web path: ui.start.balanceMore
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'再加一個銀行帳戶'**
+  String get uiStartBalanceMore;
+
+  /// Web path: ui.start.balanceDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'總資產 {amount}'**
+  String uiStartBalanceDone(Object amount);
+
+  /// Web path: ui.start.recurring
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'每個月固定要付什麼？'**
+  String get uiStartRecurring;
+
+  /// Web path: ui.start.recurringHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'房租、電話費、訂閱設一次，時間到就自動記好。'**
+  String get uiStartRecurringHint;
+
+  /// Web path: ui.start.finished
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'完成'**
+  String get uiStartFinished;
+
+  /// Web path: ui.start.hide
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收起來'**
+  String get uiStartHide;
+
+  /// Web path: ui.start.hidden
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'收起來了'**
+  String get uiStartHidden;
+
+  /// Web path: ui.start.notKept
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有收好，下次打開還會看到。'**
+  String get uiStartNotKept;
+
+  /// Web path: ui.start.allDone
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'首頁準備好了'**
+  String get uiStartAllDone;
+
+  /// Web path: ui.start.allDoneHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'平常按＋記帳就好，其他功能用到再看。'**
+  String get uiStartAllDoneHint;
+
+  /// Web path: ui.start.ok
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'知道了'**
+  String get uiStartOk;
+
+  /// Web path: ui.start.back
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'好久不見，上次記到 {date}'**
+  String uiStartBack(Object date);
+
+  /// Web path: ui.start.backBody
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'從今天接著記就好，中間的不用補。'**
+  String get uiStartBackBody;
+
+  /// Web path: ui.start.today
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記今天的'**
+  String get uiStartToday;
+
+  /// Web path: ui.start.missed
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'匯入漏掉的紀錄'**
+  String get uiStartMissed;
+
+  /// Web path: ui.start.last
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'看上次的紀錄'**
+  String get uiStartLast;
+
+  /// Web path: ui.start.day
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{month} 月 {day} 日'**
+  String uiStartDay(Object month, Object day);
+
+  /// Web path: ui.start.dayOfYear
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'{year} 年 {month} 月 {day} 日'**
+  String uiStartDayOfYear(Object year, Object month, Object day);
+
+  /// Web path: ui.home.welcome.shared
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還沒有人記帳'**
+  String get uiHomeWelcomeShared;
+
+  /// Web path: ui.home.welcome.sharedHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'記下第一筆，大家都看得到。'**
+  String get uiHomeWelcomeSharedHint;
+
+  /// Web path: ui.home.welcome.viewerHint
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'有人記帳以後，這裡就會出現。'**
+  String get uiHomeWelcomeViewerHint;
+
+  /// Web path: ui.appStart.fill
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填金額'**
+  String get uiAppStartFill;
+
+  /// 起步清單：「現在有多少錢」填的是哪一個帳戶。只有 App 用，網頁的欄位名稱就是帳戶
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填上「{name}」現在的金額，總資產才會對。'**
+  String uiAppStartBalanceIn(Object name);
+
+  /// 起步清單：存「現在有多少錢」時，帳戶已經不在了
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到可以填的帳戶。先加一個現金或銀行帳戶。'**
+  String get uiStartNoAccount;
+
+  /// 按了「復原」，但引導卡沒有放回來。旁邊有「再試一次」
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有放回來。'**
+  String get uiStartNotBack;
+
+  /// 起步清單：填預算時，別的裝置已經設好這個月的
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'別的裝置剛設了 {amount}，沒有再改。'**
+  String uiStartBudgetTaken(Object amount);
 }
 
 class _AppLocalizationsDelegate

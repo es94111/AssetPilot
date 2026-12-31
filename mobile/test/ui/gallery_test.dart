@@ -155,6 +155,7 @@ final _controls = _list('按鈕與選擇', [
     runSpacing: 8,
     children: [
       ApButton(label: '記一筆', icon: ApIcons.plus, onPressed: () {}),
+      ApButton.soft(label: '加入帳本', onPressed: () {}),
       ApButton.outline(label: '匯出', onPressed: () {}),
       ApButton.text(label: '取消', onPressed: () {}),
       ApButton.danger(label: '刪除', onPressed: () {}),

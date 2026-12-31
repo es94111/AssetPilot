@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -298,6 +299,30 @@ func TestSafeReturnToRejectsOddForms(t *testing.T) {
 	} {
 		if got := auth.SafeReturnTo(v); got != "" {
 			t.Errorf("%.60q 得到 %q", v, got)
+		}
+	}
+}
+
+// 登入頁自己也會檢查一次。兩邊的清單不同時，伺服器記住的頁面會在登入頁被丟掉，登入後到了首頁。
+func TestReturnPagesMatchLoginPage(t *testing.T) {
+	source, err := os.ReadFile("../../../lib/loginReturn.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, _ := strings.Cut(string(source), "!['")
+	list, _, ok := strings.Cut(rest, "'].includes(")
+	if !ok {
+		t.Fatal("lib/loginReturn.ts 找不到清單")
+	}
+	pages := strings.Split(list, "', '")
+	for _, page := range pages {
+		if auth.SafeReturnTo(page) != page {
+			t.Errorf("登入頁接受 %s，伺服器不接受", page)
+		}
+	}
+	for _, page := range []string{httpapi.AdminPage, httpapi.AccountPage, httpapi.TransferPage} {
+		if !slices.Contains(pages, page) || httpapi.SettingsReturn(page, url.Values{}) != page {
+			t.Errorf("%s 登入後回不去", page)
 		}
 	}
 }

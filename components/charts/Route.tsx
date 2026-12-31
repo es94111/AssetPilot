@@ -32,7 +32,7 @@ const BAR = 10, TODAY_TAIL = 5;
 export function Route({ month, previousExpense, hidden = false, idle, idleText = '', asTable = false, ...input }: RouteProps) {
   const { t } = useT();
   const { ref, width, zoom } = useBox<HTMLDivElement>();
-  const entering = useEntrance();
+  const entering = useEntrance(width > 0);
   const id = useId();
   const { days, daily, previousDaily, budget, current, planned, later } = input;
   const model = useMemo(() => routeModel({ days, daily, previousDaily, budget, current, planned, later }), [days, daily, previousDaily, budget, current, planned, later]);

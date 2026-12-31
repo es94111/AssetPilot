@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ui/AsyncState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { useApiData } from '@/hooks/useApiData';
 import { apiGet, errorText } from '@/lib/clientApi';
@@ -121,7 +122,7 @@ export function MegaPanel({ canChange }: { canChange: boolean }) {
         </form>
       )}
       {outcome && <Note tone={outcome.good ? 'good' : 'bad'} role={outcome.good ? 'status' : 'alert'}>{outcome.text}</Note>}
-      {uploading && <PassphraseDialog kind="cloud" onClose={() => setUploading(false)} onDone={(text) => { setUploading(false); setOutcome({ good: true, text }); }} />}
+      <Presence>{uploading && <PassphraseDialog kind="cloud" onClose={() => setUploading(false)} onDone={(text) => { setUploading(false); setOutcome({ good: true, text }); }} />}</Presence>
     </Card>
   );
 }

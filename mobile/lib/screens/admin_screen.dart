@@ -73,7 +73,7 @@ class _AdminScreenState extends State<AdminScreen> {
       AdminSection.certs => CertsSection(canWrite: canWrite),
     };
     await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => page));
+        .push(ApPageRoute<void>(builder: (_) => page));
     // 在裡面改過的，首頁的值要跟著變。
     if (mounted) unawaited(_load());
   }

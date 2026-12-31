@@ -476,3 +476,58 @@ class _DayHeader extends SliverPersistentHeaderDelegate {
       old.background != background ||
       old.child != child;
 }
+
+/// 卡片的內容，右上角可以有一顆按鈕，例如 ✕ 或「收起來」。
+///
+/// 按鈕比內容靠近邊 12 點，看起來才和卡片的邊對齊。用留白排出來，不用位移：位移出去的
+/// 部分按不到。放在沒有留白的卡片裡，留白寫在 [padding]。
+class ApCardBody extends StatelessWidget {
+  const ApCardBody({
+    super.key,
+    required this.padding,
+    required this.head,
+    this.corner,
+    this.children = const [],
+  });
+
+  final EdgeInsets padding;
+
+  /// 按鈕左邊的內容，通常是標題和說明。
+  final Widget head;
+  final Widget? corner;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final out = corner == null ? 0.0 : 12.0;
+    return Padding(
+      padding: padding.copyWith(
+        top: padding.top - out,
+        right: padding.right - out,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(top: out),
+                  child: head,
+                ),
+              ),
+              ?corner,
+            ],
+          ),
+          for (final child in children)
+            Padding(
+              padding: EdgeInsets.only(right: out),
+              child: child,
+            ),
+        ],
+      ),
+    );
+  }
+}

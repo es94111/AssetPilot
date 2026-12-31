@@ -5,6 +5,7 @@ import { useHomeData } from '@/components/features/home/useHomeData';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Field, SelectField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import type { SectionProps } from '../AdminClient';
 import { send } from '../api';
 import { API, type PhotoStorage } from '../data';
@@ -88,12 +89,12 @@ function Encryption({ storage, canWrite }: { storage: ReturnType<typeof useHomeD
           </>
         )}
       </Loaded>
-      {asking && (
+      <Presence>{asking && (
         <ConfirmDialog
           title={t('ui.admin.photos.encryptAsk')} description={t('ui.admin.photos.encryptWhat')} effects={[t('ui.admin.photos.overwrite'), t('ui.admin.photos.keepKey'), t('ui.admin.photos.leave')]}
           action={t('ui.admin.photos.encrypt')} busy={false} onClose={() => setAsking(false)} onConfirm={start}
         />
-      )}
+      )}</Presence>
     </Panel>
   );
 }
@@ -117,12 +118,12 @@ function Compression() {
         {job.running && <span role="status" className="type-sub min-w-0 flex-1 basis-48 text-text2">{t('ui.admin.photos.working')}</span>}
       </div>
       {job.text && <Note tone={job.tone} role={job.tone === 'bad' ? 'alert' : 'status'}>{job.text}</Note>}
-      {asking && (
+      <Presence>{asking && (
         <ConfirmDialog
           title={t('ui.admin.photos.compressAsk')} description={t('ui.admin.photos.compressWhat')} effects={[t('ui.admin.photos.compressLoss'), t('ui.admin.photos.compressAll'), t('ui.admin.photos.leave')]}
           action={t('ui.admin.photos.compress')} busy={false} onClose={() => setAsking(false)} onConfirm={start}
         />
-      )}
+      )}</Presence>
     </Panel>
   );
 }

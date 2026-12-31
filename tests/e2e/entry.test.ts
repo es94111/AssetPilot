@@ -203,6 +203,34 @@ test('first-time setup goes one step at a time and keeps what was typed', async 
   expect(sent.at(-1)).toMatchObject({ token: 'ap-setup-right', challengeKey: 'k', email: 'a@b.co', displayName: '小明', deviceName: '' });
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`換一步時飛機飛到下一站、內容淡入，剛打開不動（${reducedMotion}）`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      addEventListener('animationstart', (event) => seen.push(event.animationName));
+      addEventListener('transitionend', (event) => { if (event.elapsedTime > 0.1) seen.push(event.propertyName); });
+    });
+    await page.route('**/api/setup/status', route => route.fulfill({ json: { required: true, tokenActive: true } }));
+    const seen = () => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+    const plane = page.locator('.entry-steps svg');
+    await page.goto('/setup');
+    await expect(page.getByText('第 1 步，共 3 步')).toBeVisible();
+    const from = (await plane.boundingBox())!.x;
+    expect(await seen()).not.toContain('entry-step');
+    await page.getByLabel('初始化憑證').fill('ap-setup');
+    await page.getByRole('button', { name: '下一步' }).click();
+    // 內容還在淡入就可以打字。
+    await page.getByLabel('電子信箱').fill('a@b.co');
+    await expect.poll(async () => (await plane.boundingBox())!.x - from).toBeGreaterThan(100);
+    if (reducedMotion === 'reduce') expect(await seen()).not.toContain('left');
+    else await expect.poll(seen).toEqual(expect.arrayContaining(['entry-step', 'left']));
+    await page.getByRole('button', { name: '上一步' }).click();
+    await expect.poll(async () => Math.abs((await plane.boundingBox())!.x - from)).toBeLessThan(1);
+  });
+}
+
 test('an expired setup token says how to get a new one, and an unreachable server is not "already set up"', async ({ page }) => {
   await page.route('**/api/setup/status', route => route.fulfill({ json: { required: true, tokenActive: false } }));
   await page.goto('/setup');

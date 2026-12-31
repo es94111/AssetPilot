@@ -3,6 +3,7 @@ library;
 
 export '../generated/design_tokens.dart';
 export 'card.dart';
+export 'card_stack.dart';
 export 'category_style.dart';
 export 'close.dart';
 export 'controls.dart';
@@ -12,6 +13,8 @@ export 'field.dart';
 export 'gain_color_setting.dart';
 export 'icons.dart' show ApIcons, ApIconsBold;
 export 'money.dart';
+export 'motion.dart';
+export 'page_transitions.dart' show ApPageRoute, ApStep;
 export 'palette.dart' show ApContext;
 export 'platform.dart';
 export 'preferences.dart';

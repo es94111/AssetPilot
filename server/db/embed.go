@@ -18,13 +18,17 @@ var pushDevices string
 //go:embed apple_grants.sql
 var appleGrants string
 
+//go:embed ledger_invites.sql
+var ledgerInvites string
+
 // Upgrades 是第 2 版起每一版的升級，照順序執行。內容都已經包含在 schema.sql，可以重複執行。
 //
 // 發布過的不能再改，要改結構就往後加一版。
 var Upgrades = []string{
-	grants,      // v8.1.0：AI 工具可以逐項選擇查詢權限與期限
-	pushDevices, // v8.2.0：手機 App 的通知
-	appleGrants, // 支援 Apple 登入授權撤銷
+	grants,        // v8.1.0：AI 工具可以逐項選擇查詢權限與期限
+	pushDevices,   // v8.2.0：手機 App 的通知
+	appleGrants,   // 支援 Apple 登入授權撤銷
+	ledgerInvites, // v8.6.0：在 App 裡看到、接受與婉拒帳本邀請
 }
 
 //go:embed seed.sql

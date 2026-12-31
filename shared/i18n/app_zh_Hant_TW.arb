@@ -1622,7 +1622,7 @@
     "x-webPath": "ui.settings.notify.on",
     "x-only": "web"
   },
-  "uiSettingsNotifyOnHint": "帳單、預算和股利有消息時，會直接跳出來。",
+  "uiSettingsNotifyOnHint": "帳單、預算、股利和共用帳本有消息時，會直接跳出來。",
   "@uiSettingsNotifyOnHint": {
     "description": "Web path: ui.settings.notify.onHint",
     "x-webPath": "ui.settings.notify.onHint",
@@ -2714,7 +2714,8 @@
     "placeholders": {
       "step": {},
       "total": {}
-    }
+    },
+    "x-only": "web"
   },
   "uiEntryNext": "下一步",
   "@uiEntryNext": {
@@ -2753,8 +2754,7 @@
   "uiEntryLoginInvite": "登入後就能打開共用帳本的邀請",
   "@uiEntryLoginInvite": {
     "description": "Web path: ui.entry.login.invite",
-    "x-webPath": "ui.entry.login.invite",
-    "x-only": "web"
+    "x-webPath": "ui.entry.login.invite"
   },
   "uiEntryLoginTool": "登入後繼續連接 AI 工具",
   "@uiEntryLoginTool": {
@@ -3248,47 +3248,6 @@
     "description": "Web path: ui.app.entry.problem.apple.hint",
     "x-webPath": "ui.app.entry.problem.apple.hint",
     "x-only": "app"
-  },
-  "uiAppStartAddTitle": "記下今天的午餐",
-  "@uiAppStartAddTitle": {
-    "description": "Web path: ui.app.start.add.title",
-    "x-webPath": "ui.app.start.add.title"
-  },
-  "uiAppStartAddBody": "按「記一筆」或下方的＋，選「支出」並輸入 120 元。選「現金」和「餐飲」下的「午餐」，再儲存。",
-  "@uiAppStartAddBody": {
-    "description": "Web path: ui.app.start.add.body",
-    "x-webPath": "ui.app.start.add.body"
-  },
-  "uiAppStartHomeTitle": "這個月還能花多少？",
-  "@uiAppStartHomeTitle": {
-    "description": "Web path: ui.app.start.home.title",
-    "x-webPath": "ui.app.start.home.title"
-  },
-  "uiAppStartHomeBody": "在「預算」為餐飲設定每月 3,000 元。記下 120 元午餐後，餐飲預算還剩 2,880 元。",
-  "@uiAppStartHomeBody": {
-    "description": "Web path: ui.app.start.home.body",
-    "x-webPath": "ui.app.start.home.body"
-  },
-  "uiAppStartMoreTitle": "找回這筆午餐費",
-  "@uiAppStartMoreTitle": {
-    "description": "Web path: ui.app.start.more.title",
-    "x-webPath": "ui.app.start.more.title"
-  },
-  "uiAppStartMoreBody": "在「報表」選本月，點「餐飲」查看支出明細。想再練習，從「更多」打開「使用教學」。",
-  "@uiAppStartMoreBody": {
-    "description": "Web path: ui.app.start.more.body",
-    "x-webPath": "ui.app.start.more.body"
-  },
-  "uiAppStartFirst": "記第一筆",
-  "@uiAppStartFirst": {
-    "description": "Web path: ui.app.start.first",
-    "x-webPath": "ui.app.start.first",
-    "x-only": "app"
-  },
-  "uiAppStartLook": "先看看",
-  "@uiAppStartLook": {
-    "description": "Web path: ui.app.start.look",
-    "x-webPath": "ui.app.start.look"
   },
   "uiEntryRecoveryTitle": "救回帳號",
   "@uiEntryRecoveryTitle": {
@@ -4197,12 +4156,6 @@
   "@publicHomeTagline": {
     "description": "Web path: public.home.tagline",
     "x-webPath": "public.home.tagline",
-    "x-only": "app"
-  },
-  "publicHomeStartUsing": "開始使用",
-  "@publicHomeStartUsing": {
-    "description": "Web path: public.home.startUsing",
-    "x-webPath": "public.home.startUsing",
     "x-only": "app"
   },
   "publicApiCreditsPageTitle": "API 使用與授權",
@@ -6682,8 +6635,7 @@
   "uiGoalsPlanSchedule": "還款表",
   "@uiGoalsPlanSchedule": {
     "description": "Web path: ui.goals.plan.schedule",
-    "x-webPath": "ui.goals.plan.schedule",
-    "x-only": "web"
+    "x-webPath": "ui.goals.plan.schedule"
   },
   "uiGoalsPlanScheduleOf": "{name}的還款表",
   "@uiGoalsPlanScheduleOf": {
@@ -6781,8 +6733,7 @@
   "uiGoalsPlanPrincipalField": "借多少",
   "@uiGoalsPlanPrincipalField": {
     "description": "Web path: ui.goals.plan.principalField",
-    "x-webPath": "ui.goals.plan.principalField",
-    "x-only": "web"
+    "x-webPath": "ui.goals.plan.principalField"
   },
   "uiGoalsPlanPrincipalHint": "一開始借的本金。",
   "@uiGoalsPlanPrincipalHint": {
@@ -6799,8 +6750,7 @@
   "uiGoalsPlanCount": "分幾期還",
   "@uiGoalsPlanCount": {
     "description": "Web path: ui.goals.plan.count",
-    "x-webPath": "ui.goals.plan.count",
-    "x-only": "web"
+    "x-webPath": "ui.goals.plan.count"
   },
   "uiGoalsPlanCountUnit": "期",
   "@uiGoalsPlanCountUnit": {
@@ -6864,8 +6814,7 @@
   "uiRecurringAdd": "新增固定收支",
   "@uiRecurringAdd": {
     "description": "Web path: ui.recurring.add",
-    "x-webPath": "ui.recurring.add",
-    "x-only": "web"
+    "x-webPath": "ui.recurring.add"
   },
   "uiRecurringResume": "恢復",
   "@uiRecurringResume": {
@@ -15475,22 +15424,10 @@
     "x-webPath": "ui.appPlan.loanNameHint",
     "x-only": "app"
   },
-  "uiAppPlanLoanAmount": "借款金額",
-  "@uiAppPlanLoanAmount": {
-    "description": "Web path: ui.appPlan.loanAmount",
-    "x-webPath": "ui.appPlan.loanAmount",
-    "x-only": "app"
-  },
   "uiAppPlanLoanRate": "年利率",
   "@uiAppPlanLoanRate": {
     "description": "Web path: ui.appPlan.loanRate",
     "x-webPath": "ui.appPlan.loanRate",
-    "x-only": "app"
-  },
-  "uiAppPlanLoanPeriods": "期數（月）",
-  "@uiAppPlanLoanPeriods": {
-    "description": "Web path: ui.appPlan.loanPeriods",
-    "x-webPath": "ui.appPlan.loanPeriods",
     "x-only": "app"
   },
   "uiAppPlanLoanStart": "第一次繳款日",
@@ -16583,12 +16520,6 @@
     "description": "Web path: features.stocks.settings.frequencyLabels.yearly",
     "x-webPath": "features.stocks.settings.frequencyLabels.yearly"
   },
-  "mobileLegacyNext": "下一步",
-  "@mobileLegacyNext": {
-    "description": "Mobile compatibility string: 下一步",
-    "x-webPath": "mobileLegacy.next",
-    "x-only": "app"
-  },
   "mobileLegacyDeleted": "已刪除",
   "@mobileLegacyDeleted": {
     "description": "Mobile compatibility string: 已刪除",
@@ -16853,12 +16784,6 @@
   "@mobileLegacyPersonalFinanceIosApp": {
     "description": "Mobile compatibility string: 資產管理 · iOS 客戶端",
     "x-webPath": "mobileLegacy.personalFinanceIosApp",
-    "x-only": "app"
-  },
-  "mobileLegacySkip": "跳過",
-  "@mobileLegacySkip": {
-    "description": "Mobile compatibility string: 跳過",
-    "x-webPath": "mobileLegacy.skip",
     "x-only": "app"
   },
   "mobileLegacyBudgets": "預算",
@@ -22733,8 +22658,7 @@
   "uiShellToPersonal": "換到個人帳本",
   "@uiShellToPersonal": {
     "description": "Web path: ui.shell.toPersonal",
-    "x-webPath": "ui.shell.toPersonal",
-    "x-only": "web"
+    "x-webPath": "ui.shell.toPersonal"
   },
   "uiShellAccount": "外觀與帳號",
   "@uiShellAccount": {
@@ -23695,7 +23619,7 @@
     "description": "Web path: ui.ledgers.create",
     "x-webPath": "ui.ledgers.create"
   },
-  "uiLedgersCreateHint": "會是一本空的帳，你的個人帳本不會被複製過去。",
+  "uiLedgersCreateHint": "會先放好常用分類和「現金」帳戶。你個人帳本裡的帳不會搬過去。",
   "@uiLedgersCreateHint": {
     "description": "Web path: ui.ledgers.createHint",
     "x-webPath": "ui.ledgers.createHint"
@@ -23726,7 +23650,7 @@
     "description": "Web path: ui.ledgers.createUnsure",
     "x-webPath": "ui.ledgers.createUnsure"
   },
-  "uiLedgersCreated": "共享帳本已建立。",
+  "uiLedgersCreated": "共用帳本建立好了",
   "@uiLedgersCreated": {
     "description": "Web path: ui.ledgers.created",
     "x-webPath": "ui.ledgers.created",
@@ -23808,7 +23732,7 @@
     "description": "Web path: ui.ledgers.invite",
     "x-webPath": "ui.ledgers.invite"
   },
-  "uiLedgersInviteBody": "寄一封信給對方。信裡的連結七天內有效，只能用一次，而且要用這個信箱登入才能加入。",
+  "uiLedgersInviteBody": "對方會收到一封信。用這個信箱登入 AssetPilot，也會直接看到邀請。七天內有效。",
   "@uiLedgersInviteBody": {
     "description": "Web path: ui.ledgers.inviteBody",
     "x-webPath": "ui.ledgers.inviteBody"
@@ -23841,7 +23765,7 @@
       "email": {}
     }
   },
-  "uiLedgersInviteUnsure": "沒收到回應，不確定信寄出了沒有。「等對方加入」裡有這個信箱，就是寄出了。",
+  "uiLedgersInviteUnsure": "沒收到回應，不確定有沒有邀請成功。「等對方加入」裡有這個信箱，就是好了。",
   "@uiLedgersInviteUnsure": {
     "description": "Web path: ui.ledgers.inviteUnsure",
     "x-webPath": "ui.ledgers.inviteUnsure"
@@ -23861,7 +23785,7 @@
     "description": "Web path: ui.ledgers.pending",
     "x-webPath": "ui.ledgers.pending"
   },
-  "uiLedgersPendingHint": "過期的邀請不會列在這裡，再邀請一次就好。",
+  "uiLedgersPendingHint": "過期、對方沒有加入的，會在這裡留 30 天。",
   "@uiLedgersPendingHint": {
     "description": "Web path: ui.ledgers.pendingHint",
     "x-webPath": "ui.ledgers.pendingHint"
@@ -23885,19 +23809,6 @@
       "when": {}
     }
   },
-  "uiLedgersResend": "重寄",
-  "@uiLedgersResend": {
-    "description": "Web path: ui.ledgers.resend",
-    "x-webPath": "ui.ledgers.resend"
-  },
-  "uiLedgersResendName": "重寄給 {email}",
-  "@uiLedgersResendName": {
-    "description": "Web path: ui.ledgers.resendName",
-    "x-webPath": "ui.ledgers.resendName",
-    "placeholders": {
-      "email": {}
-    }
-  },
   "uiLedgersRevoke": "收回",
   "@uiLedgersRevoke": {
     "description": "Web path: ui.ledgers.revoke",
@@ -23910,21 +23821,6 @@
     "placeholders": {
       "email": {}
     }
-  },
-  "uiLedgersResendTitle": "再寄一次邀請？",
-  "@uiLedgersResendTitle": {
-    "description": "Web path: ui.ledgers.resendTitle",
-    "x-webPath": "ui.ledgers.resendTitle"
-  },
-  "uiLedgersResendOld": "上一封信的連結會失效，以新的為準",
-  "@uiLedgersResendOld": {
-    "description": "Web path: ui.ledgers.resendOld",
-    "x-webPath": "ui.ledgers.resendOld"
-  },
-  "uiLedgersResendNew": "新的連結再有效七天",
-  "@uiLedgersResendNew": {
-    "description": "Web path: ui.ledgers.resendNew",
-    "x-webPath": "ui.ledgers.resendNew"
   },
   "uiLedgersRevokeTitle": "收回這個邀請？",
   "@uiLedgersRevokeTitle": {
@@ -24303,11 +24199,6 @@
     "description": "Web path: ui.ledgers.join.accept",
     "x-webPath": "ui.ledgers.join.accept"
   },
-  "uiLedgersJoinJoined": "已經加入帳本，現在用這本記帳",
-  "@uiLedgersJoinJoined": {
-    "description": "Web path: ui.ledgers.join.joined",
-    "x-webPath": "ui.ledgers.join.joined"
-  },
   "uiLedgersJoinGoneTitle": "這個邀請不能用了",
   "@uiLedgersJoinGoneTitle": {
     "description": "Web path: ui.ledgers.join.goneTitle",
@@ -24323,11 +24214,12 @@
     "description": "Web path: ui.ledgers.join.wrongTitle",
     "x-webPath": "ui.ledgers.join.wrongTitle"
   },
-  "uiLedgersJoinWrong": "你現在用 {email} 登入。請登出，改用收到信的那個信箱登入，再點一次信裡的連結。",
+  "uiLedgersJoinWrong": "邀請寄給 {to}，你現在用 {email} 登入。換成那個信箱登入，邀請會自己出現。",
   "@uiLedgersJoinWrong": {
     "description": "Web path: ui.ledgers.join.wrong",
     "x-webPath": "ui.ledgers.join.wrong",
     "placeholders": {
+      "to": {},
       "email": {}
     }
   },
@@ -24336,12 +24228,12 @@
     "description": "Web path: ui.ledgers.join.alreadyTitle",
     "x-webPath": "ui.ledgers.join.alreadyTitle"
   },
-  "uiLedgersJoinAlready": "不用再加入，在下面的清單就找得到。",
+  "uiLedgersJoinAlready": "不用再加入，直接打開就能用。",
   "@uiLedgersJoinAlready": {
     "description": "Web path: ui.ledgers.join.already",
     "x-webPath": "ui.ledgers.join.already"
   },
-  "uiLedgersJoinUnsure": "沒收到回應，不確定有沒有加入。下面的清單有新的帳本，就是加入了。",
+  "uiLedgersJoinUnsure": "沒收到回應，不確定有沒有加入。再按一次就好，不會重複加入。",
   "@uiLedgersJoinUnsure": {
     "description": "Web path: ui.ledgers.join.unsure",
     "x-webPath": "ui.ledgers.join.unsure"
@@ -24350,11 +24242,6 @@
   "@uiLedgersJoinClose": {
     "description": "Web path: ui.ledgers.join.close",
     "x-webPath": "ui.ledgers.join.close"
-  },
-  "uiLedgersJoinAccount": "去登出",
-  "@uiLedgersJoinAccount": {
-    "description": "Web path: ui.ledgers.join.account",
-    "x-webPath": "ui.ledgers.join.account"
   },
   "uiLedgersUseView": "改看這本",
   "@uiLedgersUseView": {
@@ -26687,7 +26574,7 @@
     "x-webPath": "ui.app.push.switch",
     "x-only": "app"
   },
-  "uiAppPushSwitchHint": "帳單、預算和股利有消息時會跳出來，不會寫出金額。",
+  "uiAppPushSwitchHint": "帳單、預算、股利和共用帳本有消息時會跳出來，不會寫出金額。",
   "@uiAppPushSwitchHint": {
     "description": "Web path: ui.app.push.switchHint",
     "x-webPath": "ui.app.push.switchHint",
@@ -28753,12 +28640,6 @@
     "x-webPath": "features.goals.editGoal",
     "x-only": "app"
   },
-  "featuresGoalsNewGoal": "新增存錢目標",
-  "@featuresGoalsNewGoal": {
-    "description": "Web path: features.goals.newGoal",
-    "x-webPath": "features.goals.newGoal",
-    "x-only": "app"
-  },
   "featuresGoalsTargetDateLabel": "目標日期",
   "@featuresGoalsTargetDateLabel": {
     "description": "Web path: features.goals.targetDateLabel",
@@ -28817,12 +28698,6 @@
   "@featuresGoalsFinalDue": {
     "description": "Web path: features.goals.finalDue",
     "x-webPath": "features.goals.finalDue",
-    "x-only": "app"
-  },
-  "featuresGoalsScheduleTitleFallback": "攤還表",
-  "@featuresGoalsScheduleTitleFallback": {
-    "description": "Web path: features.goals.scheduleTitleFallback",
-    "x-webPath": "features.goals.scheduleTitleFallback",
     "x-only": "app"
   },
   "navNotifications": "通知設定",
@@ -39221,11 +39096,6 @@
     "x-webPath": "ui.settings.methods.appleNative",
     "x-only": "web"
   },
-  "uiGuideMore": "更多教學",
-  "@uiGuideMore": {
-    "description": "Web path: ui.guide.more",
-    "x-webPath": "ui.guide.more"
-  },
   "uiGuideReplay": "重播動畫",
   "@uiGuideReplay": {
     "description": "Web path: ui.guide.replay",
@@ -39234,161 +39104,29 @@
   "uiGuidePlay": "播放示範",
   "@uiGuidePlay": {
     "description": "Web path: ui.guide.play",
-    "x-webPath": "ui.guide.play",
-    "x-only": "app"
-  },
-  "uiGuidePrevious": "上一步",
-  "@uiGuidePrevious": {
-    "description": "Web path: ui.guide.previous",
-    "x-webPath": "ui.guide.previous"
-  },
-  "uiGuideBack": "回到入門教學",
-  "@uiGuideBack": {
-    "description": "Web path: ui.guide.back",
-    "x-webPath": "ui.guide.back"
+    "x-webPath": "ui.guide.play"
   },
   "uiGuideExample": "示範資料，不會寫入帳本",
   "@uiGuideExample": {
     "description": "Web path: ui.guide.example",
     "x-webPath": "ui.guide.example"
   },
-  "uiGuidePractice": "試記午餐",
-  "@uiGuidePractice": {
-    "description": "Web path: ui.guide.practice",
-    "x-webPath": "ui.guide.practice"
-  },
-  "uiGuideDone": "已試記",
-  "@uiGuideDone": {
-    "description": "Web path: ui.guide.done",
-    "x-webPath": "ui.guide.done"
-  },
-  "uiGuideLunch": "午餐",
-  "@uiGuideLunch": {
-    "description": "Web path: ui.guide.lunch",
-    "x-webPath": "ui.guide.lunch"
-  },
-  "uiGuideFood": "餐飲",
-  "@uiGuideFood": {
-    "description": "Web path: ui.guide.food",
-    "x-webPath": "ui.guide.food"
-  },
   "uiGuideCash": "現金",
   "@uiGuideCash": {
     "description": "Web path: ui.guide.cash",
-    "x-webPath": "ui.guide.cash"
-  },
-  "uiGuideBank": "銀行",
-  "@uiGuideBank": {
-    "description": "Web path: ui.guide.bank",
-    "x-webPath": "ui.guide.bank"
-  },
-  "uiGuideRent": "房租",
-  "@uiGuideRent": {
-    "description": "Web path: ui.guide.rent",
-    "x-webPath": "ui.guide.rent"
-  },
-  "uiGuideMonth": "每月 5 日",
-  "@uiGuideMonth": {
-    "description": "Web path: ui.guide.month",
-    "x-webPath": "ui.guide.month"
-  },
-  "uiGuideBudget": "餐飲預算",
-  "@uiGuideBudget": {
-    "description": "Web path: ui.guide.budget",
-    "x-webPath": "ui.guide.budget"
-  },
-  "uiGuideLeft": "還能花",
-  "@uiGuideLeft": {
-    "description": "Web path: ui.guide.left",
-    "x-webPath": "ui.guide.left"
-  },
-  "uiGuideUsed": "已花",
-  "@uiGuideUsed": {
-    "description": "Web path: ui.guide.used",
-    "x-webPath": "ui.guide.used"
-  },
-  "uiGuideMatch": "核對明細",
-  "@uiGuideMatch": {
-    "description": "Web path: ui.guide.match",
-    "x-webPath": "ui.guide.match"
-  },
-  "uiGuideBuy": "買進",
-  "@uiGuideBuy": {
-    "description": "Web path: ui.guide.buy",
-    "x-webPath": "ui.guide.buy"
-  },
-  "uiGuideShares": "持股",
-  "@uiGuideShares": {
-    "description": "Web path: ui.guide.shares",
-    "x-webPath": "ui.guide.shares"
-  },
-  "uiGuideStock": "範例公司",
-  "@uiGuideStock": {
-    "description": "Web path: ui.guide.stock",
-    "x-webPath": "ui.guide.stock"
-  },
-  "uiGuidePreview": "預覽",
-  "@uiGuidePreview": {
-    "description": "Web path: ui.guide.preview",
-    "x-webPath": "ui.guide.preview"
-  },
-  "uiGuideReport": "本月支出",
-  "@uiGuideReport": {
-    "description": "Web path: ui.guide.report",
-    "x-webPath": "ui.guide.report"
+    "x-webPath": "ui.guide.cash",
+    "x-only": "web"
   },
   "uiGuideTitle": "使用教學",
   "@uiGuideTitle": {
     "description": "Web path: ui.guide.title",
-    "x-webPath": "ui.guide.title",
-    "x-only": "web"
-  },
-  "uiGuideSkip": "跳過",
-  "@uiGuideSkip": {
-    "description": "Web path: ui.guide.skip",
-    "x-webPath": "ui.guide.skip",
-    "x-only": "web"
-  },
-  "uiGuideNext": "下一步",
-  "@uiGuideNext": {
-    "description": "Web path: ui.guide.next",
-    "x-webPath": "ui.guide.next",
-    "x-only": "web"
-  },
-  "uiGuideUnits": "10 股",
-  "@uiGuideUnits": {
-    "description": "Web path: ui.guide.units",
-    "x-webPath": "ui.guide.units"
+    "x-webPath": "ui.guide.title"
   },
   "uiGuidePick": "選一個想學的主題",
   "@uiGuidePick": {
     "description": "Web path: ui.guide.pick",
     "x-webPath": "ui.guide.pick",
     "x-only": "web"
-  },
-  "uiGuideTransfer": "帳戶與轉帳",
-  "@uiGuideTransfer": {
-    "description": "Web path: ui.guide.transfer",
-    "x-webPath": "ui.guide.transfer",
-    "x-only": "app"
-  },
-  "uiGuideRecurring": "固定收支",
-  "@uiGuideRecurring": {
-    "description": "Web path: ui.guide.recurring",
-    "x-webPath": "ui.guide.recurring",
-    "x-only": "app"
-  },
-  "uiGuideInvest": "投資與持股",
-  "@uiGuideInvest": {
-    "description": "Web path: ui.guide.invest",
-    "x-webPath": "ui.guide.invest",
-    "x-only": "app"
-  },
-  "uiGuideImport": "匯入與對帳",
-  "@uiGuideImport": {
-    "description": "Web path: ui.guide.import",
-    "x-webPath": "ui.guide.import",
-    "x-only": "app"
   },
   "uiGuideSearch": "搜尋教學",
   "@uiGuideSearch": {
@@ -39455,11 +39193,6 @@
     "description": "Web path: ui.guide.reset",
     "x-webPath": "ui.guide.reset"
   },
-  "uiGuideSteps": "操作步驟",
-  "@uiGuideSteps": {
-    "description": "Web path: ui.guide.steps",
-    "x-webPath": "ui.guide.steps"
-  },
   "uiGuideClearSearch": "清除搜尋",
   "@uiGuideClearSearch": {
     "description": "Web path: ui.guide.clearSearch",
@@ -39481,5 +39214,781 @@
   "@uiGuideProgressUnavailable": {
     "description": "Web path: ui.guide.progressUnavailable",
     "x-webPath": "ui.guide.progressUnavailable"
+  },
+  "uiLedgersJoinFrom": "{name} 邀請你一起記「{ledger}」",
+  "@uiLedgersJoinFrom": {
+    "description": "Web path: ui.ledgers.join.from",
+    "x-webPath": "ui.ledgers.join.from",
+    "placeholders": {
+      "name": {},
+      "ledger": {}
+    }
+  },
+  "uiLedgersJoinCanEditor": "加入後，你可以記帳和修改。",
+  "@uiLedgersJoinCanEditor": {
+    "description": "Web path: ui.ledgers.join.canEditor",
+    "x-webPath": "ui.ledgers.join.canEditor"
+  },
+  "uiLedgersJoinCanViewer": "加入後，你只能看，不能新增或修改。",
+  "@uiLedgersJoinCanViewer": {
+    "description": "Web path: ui.ledgers.join.canViewer",
+    "x-webPath": "ui.ledgers.join.canViewer"
+  },
+  "uiLedgersJoinSeen": "帳本裡的人會看到你的名字和信箱。你的個人帳本還是只有你看得到。",
+  "@uiLedgersJoinSeen": {
+    "description": "Web path: ui.ledgers.join.seen",
+    "x-webPath": "ui.ledgers.join.seen"
+  },
+  "uiLedgersJoinUntil": "{when} 到期",
+  "@uiLedgersJoinUntil": {
+    "description": "Web path: ui.ledgers.join.until",
+    "x-webPath": "ui.ledgers.join.until",
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "uiLedgersJoinSoon": "快到期了，{when} 之後就不能用。",
+  "@uiLedgersJoinSoon": {
+    "description": "Web path: ui.ledgers.join.soon",
+    "x-webPath": "ui.ledgers.join.soon",
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "uiLedgersJoinLater": "晚點再說",
+  "@uiLedgersJoinLater": {
+    "description": "Web path: ui.ledgers.join.later",
+    "x-webPath": "ui.ledgers.join.later"
+  },
+  "uiLedgersJoinLaterDone": "邀請還留著，在「待處理」裡找得到",
+  "@uiLedgersJoinLaterDone": {
+    "description": "Web path: ui.ledgers.join.laterDone",
+    "x-webPath": "ui.ledgers.join.laterDone"
+  },
+  "uiLedgersJoinMore": "還有 {count} 個邀請",
+  "@uiLedgersJoinMore": {
+    "description": "Web path: ui.ledgers.join.more",
+    "x-webPath": "ui.ledgers.join.more",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiLedgersJoinLook": "看邀請",
+  "@uiLedgersJoinLook": {
+    "description": "Web path: ui.ledgers.join.look",
+    "x-webPath": "ui.ledgers.join.look"
+  },
+  "uiLedgersJoinReading": "正在讀取邀請…",
+  "@uiLedgersJoinReading": {
+    "description": "Web path: ui.ledgers.join.reading",
+    "x-webPath": "ui.ledgers.join.reading"
+  },
+  "uiLedgersJoinUnread": "現在讀不到這個邀請。",
+  "@uiLedgersJoinUnread": {
+    "description": "Web path: ui.ledgers.join.unread",
+    "x-webPath": "ui.ledgers.join.unread"
+  },
+  "uiLedgersJoinDecline": "拒絕",
+  "@uiLedgersJoinDecline": {
+    "description": "Web path: ui.ledgers.join.decline",
+    "x-webPath": "ui.ledgers.join.decline"
+  },
+  "uiLedgersJoinDeclineName": "拒絕「{ledger}」的邀請",
+  "@uiLedgersJoinDeclineName": {
+    "description": "Web path: ui.ledgers.join.declineName",
+    "x-webPath": "ui.ledgers.join.declineName",
+    "placeholders": {
+      "ledger": {}
+    }
+  },
+  "uiLedgersJoinDeclineTitle": "拒絕這個邀請？",
+  "@uiLedgersJoinDeclineTitle": {
+    "description": "Web path: ui.ledgers.join.declineTitle",
+    "x-webPath": "ui.ledgers.join.declineTitle"
+  },
+  "uiLedgersJoinDeclineGone": "邀請會從你這裡消失，也不會再提醒",
+  "@uiLedgersJoinDeclineGone": {
+    "description": "Web path: ui.ledgers.join.declineGone",
+    "x-webPath": "ui.ledgers.join.declineGone"
+  },
+  "uiLedgersJoinDeclineTold": "對方會看到你選擇不加入",
+  "@uiLedgersJoinDeclineTold": {
+    "description": "Web path: ui.ledgers.join.declineTold",
+    "x-webPath": "ui.ledgers.join.declineTold"
+  },
+  "uiLedgersJoinDeclineAgain": "改變主意的話，請對方再邀請一次",
+  "@uiLedgersJoinDeclineAgain": {
+    "description": "Web path: ui.ledgers.join.declineAgain",
+    "x-webPath": "ui.ledgers.join.declineAgain"
+  },
+  "uiLedgersJoinDeclineAction": "拒絕邀請",
+  "@uiLedgersJoinDeclineAction": {
+    "description": "Web path: ui.ledgers.join.declineAction",
+    "x-webPath": "ui.ledgers.join.declineAction"
+  },
+  "uiLedgersJoinDeclined": "已拒絕「{ledger}」的邀請",
+  "@uiLedgersJoinDeclined": {
+    "description": "Web path: ui.ledgers.join.declined",
+    "x-webPath": "ui.ledgers.join.declined",
+    "placeholders": {
+      "ledger": {}
+    }
+  },
+  "uiLedgersJoinDeclineUnsure": "沒收到回應，不確定有沒有拒絕。邀請還在的話，再按一次就好。",
+  "@uiLedgersJoinDeclineUnsure": {
+    "description": "Web path: ui.ledgers.join.declineUnsure",
+    "x-webPath": "ui.ledgers.join.declineUnsure"
+  },
+  "uiLedgersJoinWrongAsk": "想用現在這個帳號加入，就把信箱傳給對方，請對方改邀請這個信箱。",
+  "@uiLedgersJoinWrongAsk": {
+    "description": "Web path: ui.ledgers.join.wrongAsk",
+    "x-webPath": "ui.ledgers.join.wrongAsk"
+  },
+  "uiLedgersJoinRelay": "你用 Apple 的「隱藏我的電子郵件」登入，所以信箱和邀請上的不一樣。",
+  "@uiLedgersJoinRelay": {
+    "description": "Web path: ui.ledgers.join.relay",
+    "x-webPath": "ui.ledgers.join.relay"
+  },
+  "uiLedgersJoinSwitch": "換帳號登入",
+  "@uiLedgersJoinSwitch": {
+    "description": "Web path: ui.ledgers.join.switch",
+    "x-webPath": "ui.ledgers.join.switch"
+  },
+  "uiLedgersJoinCopyMine": "複製我的信箱",
+  "@uiLedgersJoinCopyMine": {
+    "description": "Web path: ui.ledgers.join.copyMine",
+    "x-webPath": "ui.ledgers.join.copyMine"
+  },
+  "uiLedgersJoinExpiredTitle": "這個邀請過期了",
+  "@uiLedgersJoinExpiredTitle": {
+    "description": "Web path: ui.ledgers.join.expiredTitle",
+    "x-webPath": "ui.ledgers.join.expiredTitle"
+  },
+  "uiLedgersJoinExpired": "{when} 到期的。想加入「{ledger}」，請 {name} 再邀請一次。",
+  "@uiLedgersJoinExpired": {
+    "description": "Web path: ui.ledgers.join.expired",
+    "x-webPath": "ui.ledgers.join.expired",
+    "placeholders": {
+      "when": {},
+      "ledger": {},
+      "name": {}
+    }
+  },
+  "uiLedgersJoinRevokedTitle": "這個邀請收回了",
+  "@uiLedgersJoinRevokedTitle": {
+    "description": "Web path: ui.ledgers.join.revokedTitle",
+    "x-webPath": "ui.ledgers.join.revokedTitle"
+  },
+  "uiLedgersJoinRevoked": "想加入「{ledger}」的話，先問問 {name}。",
+  "@uiLedgersJoinRevoked": {
+    "description": "Web path: ui.ledgers.join.revoked",
+    "x-webPath": "ui.ledgers.join.revoked",
+    "placeholders": {
+      "ledger": {},
+      "name": {}
+    }
+  },
+  "uiLedgersJoinBrokenTitle": "這個連結不完整",
+  "@uiLedgersJoinBrokenTitle": {
+    "description": "Web path: ui.ledgers.join.brokenTitle",
+    "x-webPath": "ui.ledgers.join.brokenTitle"
+  },
+  "uiLedgersJoinBroken": "網址可能被切斷了。不用找連結，用收到邀請的信箱登入，邀請會自己出現。",
+  "@uiLedgersJoinBroken": {
+    "description": "Web path: ui.ledgers.join.broken",
+    "x-webPath": "ui.ledgers.join.broken"
+  },
+  "uiLedgersJoinOpen": "打開這本帳",
+  "@uiLedgersJoinOpen": {
+    "description": "Web path: ui.ledgers.join.open",
+    "x-webPath": "ui.ledgers.join.open"
+  },
+  "uiLedgersJoinNoneTitle": "這個信箱沒有等待中的邀請",
+  "@uiLedgersJoinNoneTitle": {
+    "description": "Web path: ui.ledgers.join.noneTitle",
+    "x-webPath": "ui.ledgers.join.noneTitle"
+  },
+  "uiLedgersJoinNone": "你現在用 {email} 登入。邀請可能寄到你的另一個信箱，或已經過期、被收回。",
+  "@uiLedgersJoinNone": {
+    "description": "Web path: ui.ledgers.join.none",
+    "x-webPath": "ui.ledgers.join.none",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "uiLedgersWelcomeTitle": "你加入「{ledger}」了",
+  "@uiLedgersWelcomeTitle": {
+    "description": "Web path: ui.ledgers.welcome.title",
+    "x-webPath": "ui.ledgers.welcome.title",
+    "placeholders": {
+      "ledger": {}
+    }
+  },
+  "uiLedgersWelcomeEditor": "現在記的帳會放進這本，大家都看得到。要記自己的，從左上角換回個人帳本。",
+  "@uiLedgersWelcomeEditor": {
+    "description": "Web path: ui.ledgers.welcome.editor",
+    "x-webPath": "ui.ledgers.welcome.editor"
+  },
+  "uiLedgersWelcomeViewer": "你看得到這本帳全部的內容，不能新增或修改。要記自己的，從左上角換回個人帳本。",
+  "@uiLedgersWelcomeViewer": {
+    "description": "Web path: ui.ledgers.welcome.viewer",
+    "x-webPath": "ui.ledgers.welcome.viewer"
+  },
+  "uiLedgersWelcomeMembers": "看有誰",
+  "@uiLedgersWelcomeMembers": {
+    "description": "Web path: ui.ledgers.welcome.members",
+    "x-webPath": "ui.ledgers.welcome.members"
+  },
+  "uiLedgersInviteTooSoon": "今天已經寄給這個信箱好幾次了，明天再寄。急的話，把文字複製起來自己傳。",
+  "@uiLedgersInviteTooSoon": {
+    "description": "Web path: ui.ledgers.inviteTooSoon",
+    "x-webPath": "ui.ledgers.inviteTooSoon"
+  },
+  "uiLedgersSentTitle": "邀請好了，跟對方說一聲",
+  "@uiLedgersSentTitle": {
+    "description": "Web path: ui.ledgers.sentTitle",
+    "x-webPath": "ui.ledgers.sentTitle"
+  },
+  "uiLedgersSentBody": "信寄到 {email} 了。對方用這個信箱登入就看得到邀請，不一定要點信。",
+  "@uiLedgersSentBody": {
+    "description": "Web path: ui.ledgers.sentBody",
+    "x-webPath": "ui.ledgers.sentBody",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "uiLedgersSentNoMail": "邀請建立好了，但信沒有寄出去。對方用 {email} 登入還是看得到，請把下面的文字傳給對方。",
+  "@uiLedgersSentNoMail": {
+    "description": "Web path: ui.ledgers.sentNoMail",
+    "x-webPath": "ui.ledgers.sentNoMail",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "uiLedgersShareTitle": "再提醒對方一次",
+  "@uiLedgersShareTitle": {
+    "description": "Web path: ui.ledgers.share.title",
+    "x-webPath": "ui.ledgers.share.title"
+  },
+  "uiLedgersShareBody": "對方用 {email} 登入，就會看到邀請。",
+  "@uiLedgersShareBody": {
+    "description": "Web path: ui.ledgers.share.body",
+    "x-webPath": "ui.ledgers.share.body",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "uiLedgersShareLabel": "傳給對方的文字",
+  "@uiLedgersShareLabel": {
+    "description": "Web path: ui.ledgers.share.label",
+    "x-webPath": "ui.ledgers.share.label"
+  },
+  "uiLedgersShareText": "我在 AssetPilot 邀請你一起記「{ledger}」。用 {email} 登入，就會看到邀請：\n{url}",
+  "@uiLedgersShareText": {
+    "description": "Web path: ui.ledgers.share.text",
+    "x-webPath": "ui.ledgers.share.text",
+    "placeholders": {
+      "ledger": {},
+      "email": {},
+      "url": {}
+    }
+  },
+  "uiLedgersShareLine": "用 LINE 傳",
+  "@uiLedgersShareLine": {
+    "description": "Web path: ui.ledgers.share.line",
+    "x-webPath": "ui.ledgers.share.line"
+  },
+  "uiLedgersShareCopy": "複製文字",
+  "@uiLedgersShareCopy": {
+    "description": "Web path: ui.ledgers.share.copy",
+    "x-webPath": "ui.ledgers.share.copy"
+  },
+  "uiLedgersShareCopied": "複製好了，貼給對方就可以",
+  "@uiLedgersShareCopied": {
+    "description": "Web path: ui.ledgers.share.copied",
+    "x-webPath": "ui.ledgers.share.copied"
+  },
+  "uiLedgersShareMore": "用別的方式傳",
+  "@uiLedgersShareMore": {
+    "description": "Web path: ui.ledgers.share.more",
+    "x-webPath": "ui.ledgers.share.more"
+  },
+  "uiLedgersShareMail": "再寄一次信",
+  "@uiLedgersShareMail": {
+    "description": "Web path: ui.ledgers.share.mail",
+    "x-webPath": "ui.ledgers.share.mail"
+  },
+  "uiLedgersShareSafe": "只有用這個信箱登入的人能加入，轉傳出去也不會讓別人進來。",
+  "@uiLedgersShareSafe": {
+    "description": "Web path: ui.ledgers.share.safe",
+    "x-webPath": "ui.ledgers.share.safe"
+  },
+  "uiLedgersRemind": "再提醒",
+  "@uiLedgersRemind": {
+    "description": "Web path: ui.ledgers.remind",
+    "x-webPath": "ui.ledgers.remind"
+  },
+  "uiLedgersRemindName": "再提醒 {email}",
+  "@uiLedgersRemindName": {
+    "description": "Web path: ui.ledgers.remindName",
+    "x-webPath": "ui.ledgers.remindName",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "uiLedgersInviteExpired": "{role}・{when} 過期了",
+  "@uiLedgersInviteExpired": {
+    "description": "Web path: ui.ledgers.inviteExpired",
+    "x-webPath": "ui.ledgers.inviteExpired",
+    "placeholders": {
+      "role": {},
+      "when": {}
+    }
+  },
+  "uiLedgersInviteRefused": "{role}・對方選擇不加入",
+  "@uiLedgersInviteRefused": {
+    "description": "Web path: ui.ledgers.inviteRefused",
+    "x-webPath": "ui.ledgers.inviteRefused",
+    "placeholders": {
+      "role": {}
+    }
+  },
+  "uiLedgersInviteAgain": "再邀請一次",
+  "@uiLedgersInviteAgain": {
+    "description": "Web path: ui.ledgers.inviteAgain",
+    "x-webPath": "ui.ledgers.inviteAgain"
+  },
+  "uiLedgersInviteAgainName": "再邀請一次：{email}",
+  "@uiLedgersInviteAgainName": {
+    "description": "Web path: ui.ledgers.inviteAgainName",
+    "x-webPath": "ui.ledgers.inviteAgainName",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "uiLedgersMemberJoined": "{name} 加入「{ledger}」了",
+  "@uiLedgersMemberJoined": {
+    "description": "Web path: ui.ledgers.memberJoined",
+    "x-webPath": "ui.ledgers.memberJoined",
+    "placeholders": {
+      "name": {},
+      "ledger": {}
+    }
+  },
+  "uiEntryLoginInviteAs": "請用 {email} 登入，才能加入。",
+  "@uiEntryLoginInviteAs": {
+    "description": "Web path: ui.entry.login.inviteAs",
+    "x-webPath": "ui.entry.login.inviteAs",
+    "placeholders": {
+      "email": {}
+    }
+  },
+  "uiEntryLoginInviteAny": "請用收到邀請的那個信箱登入。",
+  "@uiEntryLoginInviteAny": {
+    "description": "Web path: ui.entry.login.inviteAny",
+    "x-webPath": "ui.entry.login.inviteAny"
+  },
+  "uiEntryLoginInviteFirst": "第一次來，登入就會建立帳號。用 Apple 登入時，不要選「隱藏我的電子郵件」，信箱才對得上。",
+  "@uiEntryLoginInviteFirst": {
+    "description": "Web path: ui.entry.login.inviteFirst",
+    "x-webPath": "ui.entry.login.inviteFirst"
+  },
+  "uiEntryLoginInviteNotAllowed": "邀請還留著。把這個畫面傳給邀請你的人，請網站管理員開放你的信箱，再登入一次就能加入。",
+  "@uiEntryLoginInviteNotAllowed": {
+    "description": "Web path: ui.entry.login.inviteNotAllowed",
+    "x-webPath": "ui.entry.login.inviteNotAllowed"
+  },
+  "uiSettingsNotifyShared": "共用帳本",
+  "@uiSettingsNotifyShared": {
+    "description": "Web path: ui.settings.notify.shared",
+    "x-webPath": "ui.settings.notify.shared"
+  },
+  "uiSettingsNotifySharedHint": "有人邀請你，或有人加入你的共用帳本時",
+  "@uiSettingsNotifySharedHint": {
+    "description": "Web path: ui.settings.notify.sharedHint",
+    "x-webPath": "ui.settings.notify.sharedHint"
+  },
+  "uiLedgersJoinUnverifiedTitle": "有帳本邀請，先確認信箱是你的",
+  "@uiLedgersJoinUnverifiedTitle": {
+    "description": "Web path: ui.ledgers.join.unverifiedTitle",
+    "x-webPath": "ui.ledgers.join.unverifiedTitle"
+  },
+  "uiLedgersJoinUnverified": "邀請信寄到你登入用的信箱了，點信裡的連結，就看得到是誰、哪一本帳。找不到信的話，用同一個信箱的 Google 或 Apple 再登入一次。",
+  "@uiLedgersJoinUnverified": {
+    "description": "Web path: ui.ledgers.join.unverified",
+    "x-webPath": "ui.ledgers.join.unverified"
+  },
+  "uiLedgersJoinRefusedTitle": "你拒絕過這個邀請",
+  "@uiLedgersJoinRefusedTitle": {
+    "description": "Web path: ui.ledgers.join.refusedTitle",
+    "x-webPath": "ui.ledgers.join.refusedTitle"
+  },
+  "uiLedgersJoinRefused": "想加入「{ledger}」的話，請 {name} 再邀請一次。",
+  "@uiLedgersJoinRefused": {
+    "description": "Web path: ui.ledgers.join.refused",
+    "x-webPath": "ui.ledgers.join.refused",
+    "placeholders": {
+      "ledger": {},
+      "name": {}
+    }
+  },
+  "uiLedgersJoinNoneIn": "你已經加入「{ledger}」了，直接打開就能用。",
+  "@uiLedgersJoinNoneIn": {
+    "description": "Web path: ui.ledgers.join.noneIn",
+    "x-webPath": "ui.ledgers.join.noneIn",
+    "placeholders": {
+      "ledger": {}
+    }
+  },
+  "uiLedgersActDeclined": "選擇不加入帳本",
+  "@uiLedgersActDeclined": {
+    "description": "Web path: ui.ledgers.act.declined",
+    "x-webPath": "ui.ledgers.act.declined"
+  },
+  "uiShellTodoInvites": "{count} 個帳本邀請還沒回覆",
+  "@uiShellTodoInvites": {
+    "description": "Web path: ui.shell.todo.invites",
+    "x-webPath": "ui.shell.todo.invites",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiShellTodoInviteHint": "還沒回覆，{when} 到期",
+  "@uiShellTodoInviteHint": {
+    "description": "Web path: ui.shell.todo.inviteHint",
+    "x-webPath": "ui.shell.todo.inviteHint",
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "uiHomeTodoInvite": "「{ledger}」的邀請還沒回覆",
+  "@uiHomeTodoInvite": {
+    "description": "Web path: ui.home.todo.invite",
+    "x-webPath": "ui.home.todo.invite",
+    "placeholders": {
+      "ledger": {}
+    }
+  },
+  "uiEntryInAppLineTitle": "在 LINE 裡面可能登不進去",
+  "@uiEntryInAppLineTitle": {
+    "description": "Web path: ui.entry.inApp.lineTitle",
+    "x-webPath": "ui.entry.inApp.lineTitle",
+    "x-only": "web"
+  },
+  "uiEntryInAppLineHint": "換成手機的瀏覽器就可以，邀請不會不見。",
+  "@uiEntryInAppLineHint": {
+    "description": "Web path: ui.entry.inApp.lineHint",
+    "x-webPath": "ui.entry.inApp.lineHint",
+    "x-only": "web"
+  },
+  "uiEntryInAppOtherTitle": "在這個 App 裡面可能登不進去",
+  "@uiEntryInAppOtherTitle": {
+    "description": "Web path: ui.entry.inApp.otherTitle",
+    "x-webPath": "ui.entry.inApp.otherTitle",
+    "x-only": "web"
+  },
+  "uiEntryInAppOtherHint": "打開畫面上的選單，選「在瀏覽器中開啟」，再登入一次。邀請不會不見。",
+  "@uiEntryInAppOtherHint": {
+    "description": "Web path: ui.entry.inApp.otherHint",
+    "x-webPath": "ui.entry.inApp.otherHint",
+    "x-only": "web"
+  },
+  "uiEntryInAppOpen": "用瀏覽器打開",
+  "@uiEntryInAppOpen": {
+    "description": "Web path: ui.entry.inApp.open",
+    "x-webPath": "ui.entry.inApp.open",
+    "x-only": "web"
+  },
+  "uiEntryInAppLinePlain": "換成手機的瀏覽器就可以。",
+  "@uiEntryInAppLinePlain": {
+    "description": "Web path: ui.entry.inApp.linePlain",
+    "x-webPath": "ui.entry.inApp.linePlain",
+    "x-only": "web"
+  },
+  "uiEntryInAppOtherPlain": "打開畫面上的選單，選「在瀏覽器中開啟」，再登入一次。",
+  "@uiEntryInAppOtherPlain": {
+    "description": "Web path: ui.entry.inApp.otherPlain",
+    "x-webPath": "ui.entry.inApp.otherPlain",
+    "x-only": "web"
+  },
+  "uiLedgersShareDone": "完成",
+  "@uiLedgersShareDone": {
+    "description": "Web path: ui.ledgers.share.done",
+    "x-webPath": "ui.ledgers.share.done",
+    "x-only": "web"
+  },
+  "uiAppLedgersOtherMailbox": "剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。",
+  "@uiAppLedgersOtherMailbox": {
+    "description": "Web path: ui.app.ledgers.otherMailbox",
+    "x-webPath": "ui.app.ledgers.otherMailbox",
+    "x-only": "app"
+  },
+  "uiGuidePause": "暫停示範",
+  "@uiGuidePause": {
+    "description": "Web path: ui.guide.pause",
+    "x-webPath": "ui.guide.pause"
+  },
+  "uiGuideNotReady": "教學打不開。先看看網路，還是不行就重新整理這一頁。",
+  "@uiGuideNotReady": {
+    "description": "Web path: ui.guide.notReady",
+    "x-webPath": "ui.guide.notReady",
+    "x-only": "web"
+  },
+  "uiAdminSignupInvitedAdmin": "例外：收到超級管理員寄的帳本邀請，也能建立帳號。",
+  "@uiAdminSignupInvitedAdmin": {
+    "description": "Web path: ui.admin.signup.invitedAdmin",
+    "x-webPath": "ui.admin.signup.invitedAdmin"
+  },
+  "uiAdminSignupInvitedMember": "例外：收到帳本邀請的人，也能建立帳號。",
+  "@uiAdminSignupInvitedMember": {
+    "description": "Web path: ui.admin.signup.invitedMember",
+    "x-webPath": "ui.admin.signup.invitedMember"
+  },
+  "uiStartBody": "打金額、點分類、按「存好」。記錯了可以馬上復原。",
+  "@uiStartBody": {
+    "description": "Web path: ui.start.body",
+    "x-webPath": "ui.start.body"
+  },
+  "uiStartTitle": "把首頁準備好",
+  "@uiStartTitle": {
+    "description": "Web path: ui.start.title",
+    "x-webPath": "ui.start.title"
+  },
+  "uiStartWhy": "再填兩個數字，首頁就能告訴你還能花多少、總共有多少。",
+  "@uiStartWhy": {
+    "description": "Web path: ui.start.why",
+    "x-webPath": "ui.start.why"
+  },
+  "uiStartLeft": "還有 {count} 件",
+  "@uiStartLeft": {
+    "description": "Web path: ui.start.left",
+    "x-webPath": "ui.start.left",
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "uiStartNext": "接著做下面幾件",
+  "@uiStartNext": {
+    "description": "Web path: ui.start.next",
+    "x-webPath": "ui.start.next"
+  },
+  "uiStartRecord": "記下第一筆",
+  "@uiStartRecord": {
+    "description": "Web path: ui.start.record",
+    "x-webPath": "ui.start.record"
+  },
+  "uiStartBudget": "這個月想花多少？",
+  "@uiStartBudget": {
+    "description": "Web path: ui.start.budget",
+    "x-webPath": "ui.start.budget"
+  },
+  "uiStartBudgetHint": "先抓一個大概，隨時能改。",
+  "@uiStartBudgetHint": {
+    "description": "Web path: ui.start.budgetHint",
+    "x-webPath": "ui.start.budgetHint"
+  },
+  "uiStartBudgetBoth": "這個月快結束了，會連下個月一起設好。",
+  "@uiStartBudgetBoth": {
+    "description": "Web path: ui.start.budgetBoth",
+    "x-webPath": "ui.start.budgetBoth"
+  },
+  "uiStartBudgetDone": "{month} 月還能花 {amount}",
+  "@uiStartBudgetDone": {
+    "description": "Web path: ui.start.budgetDone",
+    "x-webPath": "ui.start.budgetDone",
+    "placeholders": {
+      "month": {},
+      "amount": {}
+    }
+  },
+  "uiStartBalance": "現在有多少錢？",
+  "@uiStartBalance": {
+    "description": "Web path: ui.start.balance",
+    "x-webPath": "ui.start.balance"
+  },
+  "uiStartBalanceHint": "填上現在的金額，總資產才會對。",
+  "@uiStartBalanceHint": {
+    "description": "Web path: ui.start.balanceHint",
+    "x-webPath": "ui.start.balanceHint"
+  },
+  "uiStartBalanceMore": "再加一個銀行帳戶",
+  "@uiStartBalanceMore": {
+    "description": "Web path: ui.start.balanceMore",
+    "x-webPath": "ui.start.balanceMore"
+  },
+  "uiStartBalanceDone": "總資產 {amount}",
+  "@uiStartBalanceDone": {
+    "description": "Web path: ui.start.balanceDone",
+    "x-webPath": "ui.start.balanceDone",
+    "placeholders": {
+      "amount": {}
+    }
+  },
+  "uiStartRecurring": "每個月固定要付什麼？",
+  "@uiStartRecurring": {
+    "description": "Web path: ui.start.recurring",
+    "x-webPath": "ui.start.recurring"
+  },
+  "uiStartRecurringHint": "房租、電話費、訂閱設一次，時間到就自動記好。",
+  "@uiStartRecurringHint": {
+    "description": "Web path: ui.start.recurringHint",
+    "x-webPath": "ui.start.recurringHint"
+  },
+  "uiStartMissing": "請填一個數字。",
+  "@uiStartMissing": {
+    "description": "Web path: ui.start.missing",
+    "x-webPath": "ui.start.missing",
+    "x-only": "web"
+  },
+  "uiStartFinished": "完成",
+  "@uiStartFinished": {
+    "description": "Web path: ui.start.finished",
+    "x-webPath": "ui.start.finished"
+  },
+  "uiStartHide": "收起來",
+  "@uiStartHide": {
+    "description": "Web path: ui.start.hide",
+    "x-webPath": "ui.start.hide"
+  },
+  "uiStartHidden": "收起來了",
+  "@uiStartHidden": {
+    "description": "Web path: ui.start.hidden",
+    "x-webPath": "ui.start.hidden"
+  },
+  "uiStartNotKept": "沒有收好，下次打開還會看到。",
+  "@uiStartNotKept": {
+    "description": "Web path: ui.start.notKept",
+    "x-webPath": "ui.start.notKept"
+  },
+  "uiStartAllDone": "首頁準備好了",
+  "@uiStartAllDone": {
+    "description": "Web path: ui.start.allDone",
+    "x-webPath": "ui.start.allDone"
+  },
+  "uiStartAllDoneHint": "平常按＋記帳就好，其他功能用到再看。",
+  "@uiStartAllDoneHint": {
+    "description": "Web path: ui.start.allDoneHint",
+    "x-webPath": "ui.start.allDoneHint"
+  },
+  "uiStartOk": "知道了",
+  "@uiStartOk": {
+    "description": "Web path: ui.start.ok",
+    "x-webPath": "ui.start.ok"
+  },
+  "uiStartBack": "好久不見，上次記到 {date}",
+  "@uiStartBack": {
+    "description": "Web path: ui.start.back",
+    "x-webPath": "ui.start.back",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "uiStartBackBody": "從今天接著記就好，中間的不用補。",
+  "@uiStartBackBody": {
+    "description": "Web path: ui.start.backBody",
+    "x-webPath": "ui.start.backBody"
+  },
+  "uiStartToday": "記今天的",
+  "@uiStartToday": {
+    "description": "Web path: ui.start.today",
+    "x-webPath": "ui.start.today"
+  },
+  "uiStartMissed": "匯入漏掉的紀錄",
+  "@uiStartMissed": {
+    "description": "Web path: ui.start.missed",
+    "x-webPath": "ui.start.missed"
+  },
+  "uiStartLast": "看上次的紀錄",
+  "@uiStartLast": {
+    "description": "Web path: ui.start.last",
+    "x-webPath": "ui.start.last"
+  },
+  "uiStartDay": "{month} 月 {day} 日",
+  "@uiStartDay": {
+    "description": "Web path: ui.start.day",
+    "x-webPath": "ui.start.day",
+    "placeholders": {
+      "month": {},
+      "day": {}
+    }
+  },
+  "uiStartDayOfYear": "{year} 年 {month} 月 {day} 日",
+  "@uiStartDayOfYear": {
+    "description": "Web path: ui.start.dayOfYear",
+    "x-webPath": "ui.start.dayOfYear",
+    "placeholders": {
+      "year": {},
+      "month": {},
+      "day": {}
+    }
+  },
+  "uiHomeWelcomeShared": "還沒有人記帳",
+  "@uiHomeWelcomeShared": {
+    "description": "Web path: ui.home.welcome.shared",
+    "x-webPath": "ui.home.welcome.shared"
+  },
+  "uiHomeWelcomeSharedHint": "記下第一筆，大家都看得到。",
+  "@uiHomeWelcomeSharedHint": {
+    "description": "Web path: ui.home.welcome.sharedHint",
+    "x-webPath": "ui.home.welcome.sharedHint"
+  },
+  "uiHomeWelcomeViewerHint": "有人記帳以後，這裡就會出現。",
+  "@uiHomeWelcomeViewerHint": {
+    "description": "Web path: ui.home.welcome.viewerHint",
+    "x-webPath": "ui.home.welcome.viewerHint"
+  },
+  "uiAppStartFill": "填金額",
+  "@uiAppStartFill": {
+    "description": "Web path: ui.appStart.fill",
+    "x-webPath": "ui.appStart.fill",
+    "x-only": "app"
+  },
+  "uiSettingsLeaveUnsentTitle": "還有 {count} 筆帳沒有送出去",
+  "@uiSettingsLeaveUnsentTitle": {
+    "description": "Web path: ui.settings.leave.unsentTitle",
+    "x-webPath": "ui.settings.leave.unsentTitle",
+    "placeholders": {
+      "count": {}
+    },
+    "x-only": "web"
+  },
+  "uiSettingsLeaveUnsentGone": "換別人在這台裝置登入，這幾筆就會不見",
+  "@uiSettingsLeaveUnsentGone": {
+    "description": "Web path: ui.settings.leave.unsentGone",
+    "x-webPath": "ui.settings.leave.unsentGone",
+    "x-only": "web"
+  },
+  "uiSettingsLeaveUnsentStay": "用同一個帳號登入回來，會自己接著送出",
+  "@uiSettingsLeaveUnsentStay": {
+    "description": "Web path: ui.settings.leave.unsentStay",
+    "x-webPath": "ui.settings.leave.unsentStay",
+    "x-only": "web"
+  },
+  "uiAppStartBalanceIn": "填上「{name}」現在的金額，總資產才會對。",
+  "@uiAppStartBalanceIn": {
+    "description": "起步清單：「現在有多少錢」填的是哪一個帳戶。只有 App 用，網頁的欄位名稱就是帳戶",
+    "x-webPath": "ui.appStart.balanceIn",
+    "x-only": "app",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiStartNoAccount": "找不到可以填的帳戶。先加一個現金或銀行帳戶。",
+  "@uiStartNoAccount": {
+    "description": "起步清單：存「現在有多少錢」時，帳戶已經不在了",
+    "x-webPath": "ui.start.noAccount"
+  },
+  "uiStartNotBack": "沒有放回來。",
+  "@uiStartNotBack": {
+    "description": "按了「復原」，但引導卡沒有放回來。旁邊有「再試一次」",
+    "x-webPath": "ui.start.notBack"
+  },
+  "uiStartBudgetTaken": "別的裝置剛設了 {amount}，沒有再改。",
+  "@uiStartBudgetTaken": {
+    "description": "起步清單：填預算時，別的裝置已經設好這個月的",
+    "x-webPath": "ui.start.budgetTaken",
+    "placeholders": {
+      "amount": {}
+    }
   }
 }

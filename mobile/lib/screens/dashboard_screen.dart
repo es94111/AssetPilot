@@ -8,6 +8,7 @@ import '../home_preferences.dart';
 import '../l10n.dart';
 import '../ledger_changes.dart';
 import '../ledger_clock.dart';
+import '../ledger_invites.dart';
 import '../ledger_pages.dart';
 import '../models.dart' show Account;
 import '../offline/connectivity_service.dart';
@@ -19,16 +20,20 @@ import 'accounts/repay_screen.dart';
 import 'accounts_screen.dart';
 import 'budgets_screen.dart';
 import 'calendar/calendar_screen.dart';
+import 'entry/guide_center.dart';
 import 'home/home_actions.dart';
 import 'home/home_body.dart';
 import 'home/home_controller.dart';
 import 'home/home_data.dart';
 import 'home/home_editor.dart';
 import 'home/home_hero.dart';
+import 'home/home_invites.dart';
 import 'home/home_sheets.dart';
+import 'home/home_start.dart';
 import 'home/home_transactions.dart';
 import 'home/home_widgets_sync.dart';
 import 'invoices/invoices_screen.dart';
+import 'ledger_screen.dart';
 import 'ledger_title.dart';
 import 'plan/plan_screen.dart';
 import 'recurring_screen.dart';
@@ -47,11 +52,15 @@ class DashboardScreen extends StatefulWidget {
     super.key,
     this.onLedgerChanged,
     this.preferenceUserId = '',
+    this.isAdmin = false,
   });
 
   /// 換帳本後讓整個 App 重新讀資料。沒給時頂欄只顯示帳本名稱，不能切換。
   final VoidCallback? onLedgerChanged;
   final String preferenceUserId;
+
+  /// 管理員的使用教學多了管理後台的課。
+  final bool isAdmin;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -65,12 +74,14 @@ class _DashboardScreenState extends State<DashboardScreen>
     onCurrentLoaded: syncHomeWidgets,
   );
   final _spendingKey = GlobalKey();
+  final _invites = LedgerInvites.instance;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_home.start());
+    unawaited(_invites.refresh());
   }
 
   @override
@@ -102,6 +113,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([
       _home,
+      _invites,
       amountsHidden,
       ApiClient.instance.activeLedgerReadOnlyChanges,
       ConnectivityService.instance.isOnline,
@@ -123,7 +135,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           (box.maxWidth - ApLayout.content) / 2,
         );
         return RefreshIndicator.adaptive(
-          onRefresh: _home.refresh,
+          onRefresh: () =>
+              [_home.refresh(), _invites.refresh(force: true)].wait,
           edgeOffset: media.padding.top + barHeight,
           color: context.ap.accentText,
           backgroundColor: context.ap.raised,
@@ -137,7 +150,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             barBuilder: (context, color) => HomeBar(
               color: color,
               readOnly: readOnly,
-              todoCount: _home.todoCount,
+              todoCount: _home.todoCount + _invites.count,
               actions: this,
             ),
             hero: HomeHero(
@@ -148,7 +161,11 @@ class _DashboardScreenState extends State<DashboardScreen>
               actions: this,
             ),
             slivers: [
-              // 還沒送出的帳不在下面的數字裡，所以放在最前面說。
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: margin),
+                sliver: SliverToBoxAdapter(child: HomeInvites(actions: this)),
+              ),
+              // 還沒送出的帳不在下面的數字裡，所以放在數字前面說。
               SliverToBoxAdapter(
                 child: TxDraftWatcher(
                   builder: (_, count) => count.offline == 0
@@ -187,7 +204,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   // ── 換頁 ──────────────────────────────────────────────────
 
   void _push(Widget page) => unawaited(
-    Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page)),
+    Navigator.of(context).push<void>(ApPageRoute(builder: (_) => page)),
   );
 
   // 換帳本會重建首頁，已經打開的清單還在，所以現在就把要通知的對象交給它。
@@ -230,6 +247,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           openLedgerSwitcher(context, onChanged: widget.onLedgerChanged),
         );
 
+  @override
+  void openInvites() => _push(
+    LedgerScreen(invited: true, onLedgerChanged: widget.onLedgerChanged),
+  );
+
+  @override
+  void openMembers(String ledgerId) => _push(
+    LedgerScreen(viewing: ledgerId, onLedgerChanged: widget.onLedgerChanged),
+  );
+
+  @override
+  void openPersonal() => unawaited(ApiClient.instance.setActiveLedgerId(''));
+
   // App 的搜尋就在交易頁最上面。
   @override
   void openSearch() => openAllTransactions();
@@ -250,6 +280,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     switch (kind) {
       case HomeTodoKind.shortfall:
         openAccounts();
+      case HomeTodoKind.invites:
+        openInvites();
       case HomeTodoKind.recurring:
         openRecurring();
       case HomeTodoKind.invoices:
@@ -264,6 +296,10 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void showCurrentMonth() => _home.showMonth(null);
+
+  @override
+  void showMonth(DateTime month) =>
+      _home.showMonth(DateTime(month.year, month.month));
 
   @override
   void retry() => unawaited(_home.refresh());
@@ -306,7 +342,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (ApiClient.instance.activeLedgerReadOnly) return;
     unawaited(
       Navigator.of(context, rootNavigator: true).push<bool>(
-        MaterialPageRoute(builder: (_) => const TransactionFormScreen()),
+        ApPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => const TransactionFormScreen(),
+        ),
       ),
     );
   }
@@ -412,10 +451,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (!mounted) return;
       unawaited(
         Navigator.of(context, rootNavigator: true).push<bool>(
-          MaterialPageRoute(
-            fullscreenDialog: true,
-            builder: (_) => form(accounts),
-          ),
+          ApPageRoute(fullscreenDialog: true, builder: (_) => form(accounts)),
         ),
       );
     } catch (_) {
@@ -427,6 +463,43 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void openImport() => _push(const TransferScreen());
+
+  @override
+  void openGuide() => unawaited(
+    GuideCenter.show(
+      context,
+      userId: widget.preferenceUserId,
+      isAdmin: widget.isAdmin,
+    ),
+  );
+
+  @override
+  Future<void> putAwayStart(HomeStart start) async {
+    final kept = await _home.putAwayStart(start);
+    if (!mounted) return;
+    if (!kept) {
+      apToast(context, trKey('uiStartNotKept'), kind: ApToastKind.error);
+    } else if (start.kind != StartKind.done) {
+      // 看完「準備好了」不必再說一次收起來了。
+      apToast(
+        context,
+        trKey('uiStartHidden'),
+        actionLabel: trKey('uiAppUndo'),
+        onAction: () => unawaited(_putBackStart(start)),
+      );
+    }
+  }
+
+  Future<void> _putBackStart(HomeStart start) async {
+    if (await _home.putAwayStart(start, away: false) || !mounted) return;
+    apToast(
+      context,
+      trKey('uiStartNotBack'),
+      kind: ApToastKind.error,
+      actionLabel: trKey('uiAppRetry'),
+      onAction: () => unawaited(_putBackStart(start)),
+    );
+  }
 
   @override
   void openStocks() => _push(const StocksScreen());
@@ -441,7 +514,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     final userId = widget.preferenceUserId;
     final next = await Navigator.of(context, rootNavigator: true)
         .push<HomeLayoutPreference>(
-          MaterialPageRoute(
+          ApPageRoute(
             fullscreenDialog: true,
             builder: (_) => KeepOpen(
               child: HomeEditor(

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/Field';
 import { ErrorState } from '@/components/ui/AsyncState';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { Segmented } from '@/components/ui/Segmented';
 import { Sheet } from '@/components/ui/Sheet';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
@@ -262,12 +263,12 @@ export function SetupSheet({ yearMonth, today, budgets, categories, rules, start
             )}
         </form>
       </Sheet>
-      {conflict && (
+      <Presence>{conflict && (
         <ConflictDialog
           rows={conflict.rows.map(({ categoryId, amount }) => [nameOf(categoryId), budgetText(amount), budgetText(wanted.get(categoryId) ?? 0), true] as const)}
           onLatest={takeLatest} onMine={() => { accept(); void save(); }} onClose={() => setConflict(null)}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

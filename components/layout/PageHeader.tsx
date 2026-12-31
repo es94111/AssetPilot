@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import type { SkyName } from '@/lib/generated/design';
 import { sectionOf } from './navigation';
+import { rememberBackdrop } from './routeMotion';
 import SectionTabs from './SectionTabs';
 import { useShell } from './ShellContext';
 import ShellNotices from './ShellNotices';
@@ -52,7 +53,7 @@ export default function PageHeader({ title, month, actions, tabs, sky, backdrop,
 
   return (
     <div className="page-head" data-page-head data-actions={actions ? '' : undefined}>
-      {backdrop && <div className="page-backdrop">{backdrop}</div>}
+      {backdrop && <div ref={rememberBackdrop} className="page-backdrop">{backdrop}</div>}
       <div ref={row} className="page-head-row" data-bare={hideTitleOnPhone && (!month || month.elsewhereOnPhone) && !actions ? '' : undefined}>
         <h1 data-quiet className={hideTitleOnPhone ? 'page-head-title is-phone-hidden' : 'page-head-title'}>{title}</h1>
         {month && <MonthSwitch {...month} />}

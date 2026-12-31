@@ -14,6 +14,7 @@ import { Money } from '@/components/ui/Money';
 import { Loading, Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { getActiveLedgerId, notifyDataChanged } from '@/lib/clientApi';
 import { shiftMonth } from '@/lib/budgetPlan';
+import { useSlide } from '@/lib/motion';
 import { removeEdit } from '@/lib/saveEdit';
 import { ledgerApi } from '@/lib/saveOnce';
 import { useSay } from '../home/format';
@@ -78,6 +79,7 @@ export default function BudgetClient() {
   const phase = month && today ? phaseOf(month, today) : 'current';
   const total = Number(view?.total?.amount) || 0, over = view && total ? view.sum.total - total : 0;
   const empty = view !== null && !view.budgets.length;
+  const grid = useSlide<HTMLDivElement>(view ? month : '');
   const fixed = view && phase !== 'past' && fixedExpenses(view).length > 0 ? <FixedCard view={view} today={today} canWrite={canWrite} /> : null;
   const copyable = (before.data?.length ?? 0) > 0;
   const add = canWrite && (
@@ -92,7 +94,7 @@ export default function BudgetClient() {
         title={t('ui.shell.nav.planning')} month={{ value: month, onChange: goTo, current: current || undefined, max: last || undefined }}
       />
       {!view ? error ? <LoadErrorState error={error} onRetry={reload} /> : <BudgetSkeleton /> : (
-        <div className="plan-grid" data-columns={(fixed || view.loose.length) ? 2 : 1} data-budget={month}>
+        <div ref={grid} className="plan-grid" data-columns={(fixed || view.loose.length) ? 2 : 1} data-budget={month}>
           <div className="plan-stack">
             {!!error && <Stale error={error} at={at} timezone={timezone} onRetry={reload} />}
             {empty ? (

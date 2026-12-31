@@ -132,7 +132,7 @@ void main() {
     expect(lastSettings(), {
       'allowedRegistrationEmails': ['a@example.com', '*@example.org'],
     });
-    expect(has('只有名單上的 2 個信箱或網域'), findsOneWidget);
+    expect(has('只有名單上的 2 個信箱或網域能註冊。例外：收到超級管理員寄的帳本邀請'), findsOneWidget);
 
     await type(tester, '允許的網路位址', '203.0.113.77');
     await press(tester, '存好修改');

@@ -74,7 +74,7 @@ test('日期、帳戶、分類的標籤直接改，搜尋也找分類、標籤�
     await search.fill(words);
     await expect(row(page, '很久以前')).toHaveCount(0);
     await expect(row(page, '客運')).toBeVisible();
-    expect(param(page, 'keyword')).toBe(words);
+    await expect.poll(() => param(page, 'keyword')).toBe(words); // 停止打字後才寫進網址
     await search.press('Escape');
     await expect(row(page, '很久以前')).toBeVisible();
   }

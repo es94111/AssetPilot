@@ -191,7 +191,7 @@ class _RepayScreenState extends State<RepayScreen> {
   /// 設定扣款帳戶。存好後重讀一次帳戶再開始。
   Future<void> _link(Account card) async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
+      ApPageRoute(
         fullscreenDialog: true,
         builder: (_) => AccountFormScreen(
           existing: card,

@@ -42,6 +42,7 @@
   --color-danger-soft: var(--danger-soft);
   --color-danger-solid: var(--danger-solid);
   --color-on-danger: var(--on-danger);
+  --color-fresh: var(--fresh);
   --color-focus: var(--focus);
   --color-scrim: var(--scrim);
   --color-cat1: var(--cat1);
@@ -182,6 +183,30 @@
     background-color: var(--surface);
   }
   .dark-mode select { border-color: var(--line); }
+
+  /* 深淺色一起淡過去（lib/motion.ts 的 crossfade），元件自己的轉場先停。 */
+  [data-still] :is(*, ::before, ::after) { transition: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--m-expand); }
+
+  /* 登入後起飛（lib/motion.ts 的 arrive）：商標與天空各自移動，其他的淡入。名稱只在這一種轉場裡有，平常不影響別的。 */
+  html:active-view-transition-type(arrive) {
+    .entry-mark img, .side-brand img, .shell-who > img { view-transition-name: brand; }
+    .entry-sky, .page-backdrop { view-transition-name: sky; }
+    .entry-full > div:not(.entry-sky, .entry-flight) { view-transition-name: form; }
+    .shell-main { view-transition-name: page; }
+    .shell-bar { view-transition-name: bar; }
+    .shell-dock { view-transition-name: dock; }
+
+    &::view-transition-group(*) { animation-duration: var(--m-chart); animation-timing-function: var(--ease); }
+    &::view-transition-old(*), &::view-transition-new(*) { animation-duration: var(--m-chart); }
+    &::view-transition-old(sky), &::view-transition-new(sky) { height: 100%; overflow: clip; object-fit: cover; object-position: bottom; }
+    &::view-transition-old(form) { animation-duration: var(--m-press); }
+    /* 內容等天空收到一半才出現，前後加起來還是 300 毫秒。 */
+    &::view-transition-new(page), &::view-transition-new(bar) { animation-duration: var(--m-toggle); animation-delay: var(--m-toggle); animation-fill-mode: both; }
+    &::view-transition-group(page) { z-index: 1; }
+    &::view-transition-group(bar), &::view-transition-group(dock) { z-index: 2; }
+    &::view-transition-group(brand) { z-index: 3; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {

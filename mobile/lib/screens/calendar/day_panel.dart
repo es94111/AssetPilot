@@ -42,7 +42,7 @@ class _DayPanelState extends State<DayPanel> {
 
   void _push(Widget page) => unawaited(
     Navigator.of(context)
-        .push<void>(MaterialPageRoute<void>(builder: (_) => page)),
+        .push<void>(ApPageRoute<void>(builder: (_) => page)),
   );
 
   void _seeDay() {
@@ -60,7 +60,7 @@ class _DayPanelState extends State<DayPanel> {
     if (transaction == null) return _seeDay();
     unawaited(
       Navigator.of(context, rootNavigator: true).push<void>(
-        MaterialPageRoute(
+        ApPageRoute(
           builder: (_) => TransactionDetailScreen(
             transaction: transaction,
             categoryName: event.category,
@@ -73,7 +73,8 @@ class _DayPanelState extends State<DayPanel> {
 
   void _add() => unawaited(
     Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
+      ApPageRoute(
+        fullscreenDialog: true,
         builder: (_) =>
             TransactionFormScreen(initialDate: DateTime.parse(_day.date)),
       ),

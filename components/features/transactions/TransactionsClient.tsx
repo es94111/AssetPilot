@@ -7,6 +7,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import PageHeader from '@/components/layout/PageHeader';
 import { useShell } from '@/components/layout/ShellContext';
 import { Button } from '@/components/ui/button';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import { todayInUserTz } from '@/lib/userTime';
 import TransactionForm from './form/LazyTransactionForm';
@@ -113,7 +114,7 @@ export default function TransactionsClient() {
       <FilterBar filters={filters} meta={meta} today={today} onChange={setFilters} />
       {list.data && !list.stale && list.data.total > 0 && (
         <Summary
-          totals={list.data.totals} future={futureExpense(filters, today, rows, list.data.total, list.data.days)} count={list.data.total} desktop={desktop} onHelp={() => setHelp(true)}
+          of={filterKey} totals={list.data.totals} future={futureExpense(filters, today, rows, list.data.total, list.data.days)} count={list.data.total} desktop={desktop} onHelp={() => setHelp(true)}
           report={list.data.rows.some((tx) => tx.reportCategoryAmount != null)}
           transfers={filters.type === 'transfer'}
           onSelect={!desktop && canBatch && !showBar ? selection.start : undefined}
@@ -131,7 +132,7 @@ export default function TransactionsClient() {
           onSelectAll={selection.selectAll} isCurrent={selection.isCurrent} onDrop={selection.drop} onClear={clearSelection}
         />
       )}
-      {openId && (
+      <Presence swap>{openId && (
         <DetailPanel
           id={openId} row={openRow} meta={meta} nameOf={nameOf} today={today} canWrite={canWrite} desktop={desktop}
           onClose={() => { close(); if (desktop) focusRow(openId); }} onPrevious={step(-1)} onNext={step(1)} onOpen={open}
@@ -144,8 +145,8 @@ export default function TransactionsClient() {
             onClose={() => setForm((current) => ({ ...current, open: false }))} onDeleted={() => { if (form.transaction) deleted(form.transaction); }}
           />
         </DetailPanel>
-      )}
-      {help && <ShortcutHelp onClose={() => setHelp(false)} />}
+      )}</Presence>
+      <Presence>{help && <ShortcutHelp onClose={() => setHelp(false)} />}</Presence>
     </div>
   );
 }

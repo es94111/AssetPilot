@@ -72,13 +72,21 @@ func TestEntryRequiresCookie(t *testing.T) {
 		"/api/accounts": "401 ", "/api/nope": "401 ", "/api/health%2f": "401 ", "/api/%68ealth": "401 ",
 		"/api/external-apis": "401 ", "/api/changelog": "401 ", "/api/system/update-app": "401 ",
 		"/dashboard": "307 /login", "/dashboard?a=1": "307 /login", "/dashboardx": "307 /login",
-		"/administrator": "307 /login", "/settings/account?a=1": "307 /login", "/dashboard#x": "307 /login",
+		"/administrator": "307 /login", "/settings/calendar?a=1": "307 /login", "/dashboard#x": "307 /login",
 
 		"/settings/admin":                                             "307 /login?returnTo=%2Fsettings%2Fadmin",
 		"/settings/admin.txt?tab=users&_rsc=x":                        "307 /login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dusers",
 		"/settings/admin/__next._tree.txt?tab=backup&returnTo=//evil": "307 /login?returnTo=%2Fsettings%2Fadmin%3Ftab%3Dbackup",
 		"/settings/admin?tab=//evil":                                  "307 /login?returnTo=%2Fsettings%2Fadmin",
 		"/settings/admin-extra":                                       "307 /login",
+
+		"/settings/account":                                       "307 /login?returnTo=%2Fsettings%2Faccount",
+		"/settings/account?open=security":                         "307 /login?returnTo=%2Fsettings%2Faccount%3Fopen%3Dsecurity",
+		"/settings/account.txt?open=security&_rsc=x":              "307 /login?returnTo=%2Fsettings%2Faccount%3Fopen%3Dsecurity",
+		"/settings/account?appleLinked=1":                         "307 /login?returnTo=%2Fsettings%2Faccount%3FappleLinked%3D1",
+		"/settings/account?appleError=wrong_account&open=x&a=1":   "307 /login?returnTo=%2Fsettings%2Faccount%3FappleError%3Dwrong_account",
+		"/settings/account?appleError=%3Cb%3E&returnTo=//evil":    "307 /login?returnTo=%2Fsettings%2Faccount",
+		"/settings/export/__next._tree.txt?_rsc=x&returnTo=/evil": "307 /login?returnTo=%2Fsettings%2Fexport",
 
 		"/settings/ledgers":                      "307 /login?returnTo=%2Fsettings%2Fledgers",
 		"/settings/ledgers?":                     "307 /login?returnTo=%2Fsettings%2Fledgers",
@@ -212,7 +220,8 @@ func TestEntryRateLimits(t *testing.T) {
 		{"/api/health", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/auth/google/state", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/transactions/receipt-ocr", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
-		{"/api/ledgers/a/invitations", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/ledgers/a/members", 600, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
+		{"/api/ledgers/invitations/preview", 30, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/accounts", 3000, quarter, `{"error":"請求過於頻繁，請稍後再試"}`},
 		{"/api/v1/accounts", 3000, quarter, `{"error":"請求過於頻繁，請稍後再試"}`}, // 另有自己的額度
 	} {
@@ -330,7 +339,7 @@ func TestEntryListsMatchProxy(t *testing.T) {
 		return out
 	}
 	for name, c := range map[string][2][]string{
-		"PUBLIC_PATHS":       {append(list("PUBLIC_PATHS"), "/api/app/notification-capture/parse", "/api/auth/apple/start", "/api/auth/apple/callback"), keys(publicPaths)},
+		"PUBLIC_PATHS":       {append(list("PUBLIC_PATHS"), "/api/app/notification-capture/parse", "/api/auth/apple/start", "/api/auth/apple/callback", "/api/ledgers/invitations/preview"), keys(publicPaths)},
 		"PUBLIC_PREFIXES":    {append(list("PUBLIC_PREFIXES"), list("API_TOKEN_PREFIXES")...), publicPrefixes},
 		"SKIP_PREFIXES":      {append(list("SKIP_PREFIXES"), list("PWA_STATIC_PREFIXES")...), staticPrefixes},
 		"PWA_STATIC_PATHS":   {list("PWA_STATIC_PATHS"), keys(staticPaths)},

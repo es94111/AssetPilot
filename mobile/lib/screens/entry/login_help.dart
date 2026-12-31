@@ -81,8 +81,9 @@ class _LoginHelpState extends State<LoginHelp> {
             ),
           ),
         ),
-        if (_open)
-          Padding(
+        ApExpand(
+          open: _open,
+          child: Padding(
             padding: const EdgeInsets.only(top: 4),
             child: ApCard.rows(
               dividerInset: 16,
@@ -127,6 +128,7 @@ class _LoginHelpState extends State<LoginHelp> {
               ],
             ),
           ),
+        ),
       ],
     );
   }

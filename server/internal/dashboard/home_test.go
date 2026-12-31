@@ -89,14 +89,42 @@ func TestHomeEmpty(t *testing.T) {
 	s := testdb.New(t)
 	testdb.User(t, s, "u")
 	w := homeCase{t, s}.raw("2026-12-24 06:32:00", "")
-	want := `{"today":"2026-12-24","hour":14.53,"yearMonth":"2026-12","current":true,"daysInMonth":31,"daysLeft":8,"income":0,"expense":0,"net":0,"expenseAfterToday":0,"budget":null,` +
+	want := `{"today":"2026-12-24","hour":14.53,"yearMonth":"2026-12","current":true,"started":false,"daysInMonth":31,"daysLeft":8,"income":0,"expense":0,"net":0,"expenseAfterToday":0,"budget":null,` +
 		`"previous":{"through":"2026-11-24","income":0,"expense":0},"daily":[` + strings.Repeat("0,", 23) + `0],"previousDaily":[` + strings.Repeat("0,", 29) + `0],"categories":[],"incomeCategories":[],"recent":[],` +
 		`"upcoming":{"days":7,"expense":0,"income":0,"items":[]},"netWorth":{"total":0,"cash":0,"stocks":0,"debt":0,"unpricedStocks":0,"missingRates":[]},` +
-		`"todo":{"invoices":0,"uncategorized":0,"recurring":0,"shortfall":null},"layout":{"order":["recent","spending","netWorth","upcoming","heatmap","invest","goals"],"hidden":["invest","goals"]}}`
+		`"todo":{"invoices":0,"uncategorized":0,"recurring":0,"shortfall":null},"start":{"card":"start"},"layout":{"order":["recent","spending","netWorth","upcoming","heatmap","invest","goals"],"hidden":["invest","goals"]}}`
 	if w.Code != 200 || w.Body.String() != want {
 		t.Errorf("得到 %d %s\n應為 %s", w.Code, w.Body, want)
 	}
 	testapi.New(t, s, Register).Want("", "GET", "/api/home", "", 401, `{"error":"未登入"}`)
+}
+
+// 隔很久才回來的人：很久以前記過就算，不必有指定帳戶；只買賣過股票也算。別人記的不算。
+func TestHomeStarted(t *testing.T) {
+	t.Parallel()
+	s := testdb.New(t)
+	for _, u := range []string{"u", "other"} {
+		testdb.User(t, s, u)
+	}
+	h := homeCase{t, s}
+	started := func() bool { return h.get("2026-12-24 04:00:00", "").Started }
+	testdb.Exec(t, s, `INSERT INTO transactions (id, user_id, date, type, amount) VALUES ('x', 'other', '2026-12-24', 'expense', 1)`)
+	if started() {
+		t.Error("只有別人記過，不應該算")
+	}
+	testdb.Exec(t, s, `INSERT INTO transactions (id, user_id, date, type, amount) VALUES ('old', 'u', '2019-08-05', 'expense', 1)`)
+	if !started() {
+		t.Error("很久以前記過，應該算")
+	}
+	testdb.Exec(t, s, `DELETE FROM transactions WHERE user_id = 'u'`)
+	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name, current_price) VALUES ('s', 'u', '2330', '台積電', 10)`)
+	if started() {
+		t.Error("只加了股票，還沒有買賣，不應該算")
+	}
+	testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, type, shares, price, date) VALUES ('b', 'u', 's', 'buy', 1, 5, '2019-01-02')`)
+	if !started() {
+		t.Error("買賣過股票，應該算")
+	}
 }
 
 // 待確認的發票不含不處理的與全額折抵的，和發票頁的 counts.pending 相同。

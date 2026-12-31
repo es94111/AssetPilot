@@ -59,7 +59,7 @@ class _AccountsScreenState extends State<AccountsScreen>
     }
     // 蓋住底部導覽，明細的按鈕才放得下。
     Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => AccountDetailView(store: _store, account: account),
       ),
     );
@@ -104,7 +104,9 @@ class _AccountsScreenState extends State<AccountsScreen>
           children: [
             SizedBox(width: (box.maxWidth * .5).clamp(360, 480), child: list),
             VerticalDivider(width: 1, color: context.ap.line),
-            Expanded(child: _pane(context)),
+            Expanded(
+              child: ApSwap(id: _current?.id, child: _pane(context)),
+            ),
           ],
         );
       },

@@ -55,6 +55,8 @@ class ApPalette {
   final Color dangerSoft;
   /// 最後確認的刪除按鈕底，配白字
   final Color dangerSolid;
+  /// 剛記好的那一列、剛變動的數字，亮一下就淡掉
+  final Color fresh;
   /// 鍵盤焦點框
   final Color focus;
   /// 分類色 1
@@ -107,6 +109,7 @@ class ApPalette {
     required this.danger,
     required this.dangerSoft,
     required this.dangerSolid,
+    required this.fresh,
     required this.focus,
     required this.cat1,
     required this.cat2,
@@ -148,6 +151,7 @@ class ApPalette {
     danger: Color(0xFFA31C3A),
     dangerSoft: Color(0xFFFBE9EC),
     dangerSolid: Color(0xFFA31C3A),
+    fresh: Color(0xFFDCECF8),
     focus: Color(0xFF6A3A92),
     cat1: Color(0xFFB86713),
     cat2: Color(0xFF279584),
@@ -189,6 +193,7 @@ class ApPalette {
     danger: Color(0xFFFF9BAB),
     dangerSoft: Color(0xFF3A202C),
     dangerSolid: Color(0xFFB92F4D),
+    fresh: Color(0xFF21395A),
     focus: Color(0xFFDCB9F0),
     cat1: Color(0xFFF0AB62),
     cat2: Color(0xFF46C7B2),
@@ -233,6 +238,7 @@ class ApPalette {
     danger: Color.lerp(a.danger, b.danger, t)!,
     dangerSoft: Color.lerp(a.dangerSoft, b.dangerSoft, t)!,
     dangerSolid: Color.lerp(a.dangerSolid, b.dangerSolid, t)!,
+    fresh: Color.lerp(a.fresh, b.fresh, t)!,
     focus: Color.lerp(a.focus, b.focus, t)!,
     cat1: Color.lerp(a.cat1, b.cat1, t)!,
     cat2: Color.lerp(a.cat2, b.cat2, t)!,
@@ -436,6 +442,7 @@ abstract final class ApTime {
   static const sheet = Duration(milliseconds: 280);
   static const exit = Duration(milliseconds: 150);
   static const chart = Duration(milliseconds: 300);
+  static const mark = Duration(milliseconds: 1600);
   static const ease = Cubic(0.22, 1.0, 0.36, 1.0);
 }
 

@@ -43,8 +43,8 @@ HomeHeadline homeHeadline(
       return HomeHeadline(
         trKey('uiRouteBalance'),
         d.net,
-        // 檢視者不能記帳，也不能設定預算，不要叫他去做。
-        _note(readOnly ? 'uiRouteNoEntry' : 'uiRouteFirstEntry'),
+        // 檢視者不能記帳，也不能設定預算，不要叫他去做。記過帳的人也不必再說「第一筆」。
+        _note(readOnly || d.started ? 'uiRouteNoEntry' : 'uiRouteFirstEntry'),
       );
     }
     return HomeHeadline(

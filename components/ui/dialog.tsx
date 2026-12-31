@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { popupBox, usePresence } from "@/components/ui/Presence"
 import { isInsideToast } from "@/components/ui/Toast"
 import { useT } from "@/components/i18n/I18nProvider"
 import { XIcon } from "lucide-react"
@@ -19,7 +20,8 @@ type DialogRootProps = {
 }
 
 /** 需要馬上回答的小視窗：確認刪除、短表單。看明細或長表單用 <Sheet>。 */
-function Dialog({ onOpenChange, ...props }: DialogRootProps) {
+function Dialog({ onOpenChange, open, ...props }: DialogRootProps) {
+  const presence = usePresence(open)
   return (
     <DialogPrimitive.Root
       data-slot="dialog"
@@ -28,6 +30,7 @@ function Dialog({ onOpenChange, ...props }: DialogRootProps) {
         if (!open && isInsideToast(details.event.target)) details.cancel()
         else onOpenChange?.(open)
       }}
+      {...(open === undefined ? null : presence)}
       {...props}
     />
   )
@@ -84,6 +87,7 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        render={popupBox}
         className={cn(
           "ui-dialog fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-sheet bg-raised p-5 text-sm text-text shadow-float outline-none dark:border dark:border-line sm:max-w-sm",
           className

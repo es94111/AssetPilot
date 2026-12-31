@@ -9,7 +9,7 @@ test("8.1.0：合法的登入返回網址不受收緊影響", () => {
   for (const path of [
     `/oauth/authorize?${state}`,
     "/oauth/authorize?client_id=https%3A%2F%2Fchatgpt.com%2Foauth%2Fclient.json&redirect_uri=http%3A%2F%2F127.0.0.1%3A33418%2Fcallback",
-    "/settings/ledgers", `/settings/ledgers?invite=${"a".repeat(64)}`, "/settings/account?open=security", "/settings/admin?tab=users", "/settings/export",
+    "/settings/ledgers", `/settings/ledgers?invite=${"a".repeat(64)}`, "/settings/ledgers?invited=1", "/settings/ledgers?invited=1&openExternalBrowser=1", "/settings/account?open=security", "/settings/admin?tab=users", "/settings/export",
   ]) assert.equal(back(path), path);
 });
 

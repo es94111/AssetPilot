@@ -4,6 +4,8 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
 
+test.use({ serviceWorkers: 'allow' }); // 瀏覽器推播要靠它
+
 const KEY = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM';
 
 /** 假的瀏覽器推播。permission 是現在的權限，answer 是按下允許視窗的結果。 */
@@ -98,6 +100,11 @@ test('通知的種類和定期寄送報表真的存進伺服器', async ({ authe
   await expect(budget).toBeChecked();
   await budget.click();
   await expect(page.getByText('「預算超標」不再通知')).toBeVisible();
+  const shared = page.getByRole('switch', { name: '共用帳本' });
+  await expect(shared).toBeChecked();
+  await expect(shared).toHaveAccessibleDescription('有人邀請你，或有人加入你的共用帳本時');
+  await shared.click();
+  await expect(page.getByText('「共用帳本」不再通知')).toBeVisible();
 
   await page.getByRole('button', { name: '新增寄送' }).click();
   const sheet = page.getByRole('dialog');
@@ -113,6 +120,8 @@ test('通知的種類和定期寄送報表真的存進伺服器', async ({ authe
 
   await page.reload();
   await expect(page.getByRole('switch', { name: '預算超標' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: '共用帳本' })).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: '帳單到期' })).toBeChecked();
   await expect(mail).not.toBeChecked();
   await mail.click();
   await expect(page.getByText('已打開定期寄送')).toBeVisible();

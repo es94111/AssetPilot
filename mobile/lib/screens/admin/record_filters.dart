@@ -37,13 +37,9 @@ class FilterButton<F> extends StatelessWidget {
           ? trKey('uiAdminRecordsFilters')
           : trKey('uiAdminRecordsFiltersOn', {'count': count}),
       onPressed: () async {
-        final next = await showModalBottomSheet<F>(
-          context: context,
-          useRootNavigator: true,
-          isScrollControlled: true,
-          useSafeArea: true,
-          showDragHandle: false,
-          builder: (_) => _FilterSheet(this),
+        final next = await apOpenSheet<F>(
+          context,
+          (_) => _FilterSheet(this),
         );
         if (next != null) onChanged(next);
       },

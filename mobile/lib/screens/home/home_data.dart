@@ -1,5 +1,6 @@
 import '../../home_preferences.dart';
 import '../../models.dart';
+import 'home_start.dart';
 
 num _num(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 String _str(dynamic v) => v == null ? '' : '$v';
@@ -21,6 +22,7 @@ class HomeData {
       expense = _num(j['expense']),
       net = _num(j['net']),
       expenseAfterToday = _num(j['expenseAfterToday']),
+      started = j['started'] == true,
       budget = switch (_map(j['budget'])) {
         final b? => HomeBudget.fromJson(b),
         null => null,
@@ -48,6 +50,7 @@ class HomeData {
         _map(j['todo']) ?? const {},
         DateTime.parse('${j['yearMonth']}-01'),
       ),
+      start = HomeStart.tryParse(j['start']),
       layout = HomeLayoutPreference.tryParse(j['layout']);
 
   static List<num> _numbers(dynamic v) =>
@@ -60,6 +63,9 @@ class HomeData {
   /// 這份資料是哪個月，1 號。
   final DateTime month;
   final bool current;
+
+  /// 這本帳有沒有記過帳，不管多久以前。舊的伺服器沒有這一項，當成沒有。
+  final bool started;
 
   /// 到月底還有幾天，含今天。
   final int daysLeft;
@@ -79,6 +85,9 @@ class HomeData {
   final HomeUpcoming upcoming;
   final HomeWorth worth;
   final HomeTodo todo;
+
+  /// 最上面的引導卡。過去的月份、只能看的人和舊的伺服器都沒有。
+  final HomeStart? start;
   final HomeLayoutPreference? layout;
 
   /// 這個月一筆收支都沒有。
@@ -89,8 +98,10 @@ class HomeData {
       (previousExpense ?? 0) != 0 || (previousIncome ?? 0) != 0;
 
   /// 完全沒有資料：沒記過帳，也沒有餘額或排定的收支。規則和網頁的首頁相同。
+  /// 隔很久才回來的人不算，不然看起來像帳不見了。
   bool get fresh =>
       current &&
+      !started &&
       empty &&
       recent.isEmpty &&
       !hasPrevious &&

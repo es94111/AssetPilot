@@ -1,0 +1,18 @@
+{{range $i, $line := .Title}}{{if $i}} {{end}}{{$line}}{{end}}{{if .From}}
+{{.From}}{{end}}{{if .Lead}}
+
+{{.Lead}}{{end}}
+
+{{range .Facts}}{{.Name}}：{{.Value}}
+{{end}}{{if .Link}}
+{{.Button}}：
+{{.Link}}
+{{if .Hint}}
+{{.Hint}}
+{{end}}{{end}}{{range .Sections}}
+【{{.Title}}】
+{{.Body}}
+{{end}}
+
+{{.Reason}}
+AssetPilot 不會寫信要你匯款、打電話或加 LINE，也不會要你的密碼和驗證碼。

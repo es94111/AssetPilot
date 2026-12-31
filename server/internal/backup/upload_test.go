@@ -159,9 +159,7 @@ func TestOnlyOneUploadInMemory(t *testing.T) {
 	if status, got := first.answer(); status != 200 || !got.OK || h.note() != "original" {
 		t.Errorf("第一份得到 %d %+v", status, got)
 	}
-	if h.locked() {
-		t.Error("還原完沒有放開鎖")
-	}
+	waitFor(t, "放開還原鎖", func() bool { return !h.locked() }) // 送出回應以後才放開
 }
 
 // 停住、太慢或中途斷線的上傳都要放開還原鎖，資料不變，下一份才能還原。

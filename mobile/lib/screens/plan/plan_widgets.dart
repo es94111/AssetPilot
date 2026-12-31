@@ -330,7 +330,7 @@ class PlanForm extends StatelessWidget {
         absorbing: busy,
         child: AnimatedOpacity(
           opacity: busy ? .6 : 1,
-          duration: ApTime.toggle,
+          duration: apTime(context, ApTime.toggle),
           child: LayoutBuilder(
             builder: (context, box) {
               final side = ((box.maxWidth - ApLayout.form) / 2).clamp(

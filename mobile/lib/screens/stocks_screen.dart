@@ -87,7 +87,7 @@ class _StocksScreenState extends State<StocksScreen> {
     // 蓋住底部導覽，個股的內容才放得下。
     unawaited(
       Navigator.of(context, rootNavigator: true).push<void>(
-        MaterialPageRoute(
+        ApPageRoute(
           builder: (_) => StockPage(store: _store, stockId: stock.id),
         ),
       ),
@@ -95,9 +95,10 @@ class _StocksScreenState extends State<StocksScreen> {
   }
 
   void _openSettings() => unawaited(
-    Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(builder: (_) => const StockSettingsScreen()),
-    ),
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push<void>(ApPageRoute(builder: (_) => const StockSettingsScreen())),
   );
 
   void _show(StocksTab tab) => setState(() {
@@ -286,29 +287,32 @@ class _StocksScreenState extends State<StocksScreen> {
         Expanded(
           // 狀態列只捲左邊的清單。
           child: PrimaryScrollController.none(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
-                  child: Row(
-                    children: [
-                      Expanded(child: StockTitle(stock: stock)),
-                      if (!_store.readOnly)
-                        StockMenuButton(store: _store, stock: stock)
-                      else
-                        const SizedBox(height: ApLayout.touch),
-                    ],
+            child: ApSwap(
+              id: stock.id,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+                    child: Row(
+                      children: [
+                        Expanded(child: StockTitle(stock: stock)),
+                        if (!_store.readOnly)
+                          StockMenuButton(store: _store, stock: stock)
+                        else
+                          const SizedBox(height: ApLayout.touch),
+                      ],
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: StockBody(
-                    key: ValueKey(stock.id),
-                    store: _store,
-                    stockId: stock.id,
+                  Expanded(
+                    child: StockBody(
+                      key: ValueKey(stock.id),
+                      store: _store,
+                      stockId: stock.id,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

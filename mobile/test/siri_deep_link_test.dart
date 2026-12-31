@@ -144,7 +144,7 @@ void main() {
       expect(file.existsSync(), isTrue);
       final source = file.readAsStringSync();
       expect(source, contains('takePending'));
-      expect(source, contains('Uri? _pending'));
+      expect(source, contains('final _pending = ValueNotifier<Uri?>'));
     });
 
     test('只有本 App 支援的連結會被暫存', () {
@@ -222,7 +222,7 @@ void main() {
       final source = file.readAsStringSync();
       expect(
         source,
-        contains('_pending = null'),
+        contains('_pending.value = null'),
         reason: 'Dart 端的待處理連結必須被清掉。',
       );
       expect(

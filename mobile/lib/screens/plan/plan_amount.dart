@@ -27,6 +27,12 @@ class PlanAmount extends ChangeNotifier with AmountInput {
   /// 沒有輸入時是 null。
   num? get value => amount.isEmpty || !result.ok ? null : result.value;
 
+  /// 可以是 0 的金額。沒有輸入或算式不對時是 null。
+  num? get valueOrZero =>
+      result.status == AmountStatus.notPositive && !amount.hasOperator
+      ? 0
+      : value;
+
   void need() {
     problem = AddProblem.amount;
     changed();
@@ -58,7 +64,7 @@ class AmountConflict implements Exception {
 /// 打開鍵盤輸入一個金額，取消時是 null。
 ///
 /// [onSave] 有給時，按下按鈕先存，回傳錯誤說明就留在面板上；null 才關閉。
-/// 丟出 [AmountConflict] 會並排兩邊的金額，讓使用者選。
+/// 丟出 [AmountConflict] 會並排兩邊的金額，讓使用者選。[zero] 是可以填 0。
 Future<num?> pickAmount(
   BuildContext context, {
   required String title,
@@ -67,24 +73,22 @@ Future<num?> pickAmount(
   num? max,
   String? saveLabel,
   String? note,
+  bool zero = false,
   List<AmountHint> hints = const [],
   Future<String?> Function(num value)? onSave,
-}) => showModalBottomSheet<num>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  showDragHandle: false,
+}) => apOpenSheet<num>(
+  context,
   // 存到一半時不能往下拉掉，不然看不到有沒有存好。
-  enableDrag: onSave == null,
-  isDismissible: onSave == null,
-  builder: (_) => _AmountSheet(
+  drag: onSave == null,
+  dismissible: onSave == null,
+  (_) => _AmountSheet(
     title: title,
     value: value,
     currency: currency,
     max: max,
     saveLabel: saveLabel ?? trKey('uiAppDone'),
     note: note,
+    zero: zero,
     hints: hints,
     onSave: onSave,
   ),
@@ -98,6 +102,7 @@ class _AmountSheet extends StatefulWidget {
     required this.max,
     required this.saveLabel,
     required this.note,
+    required this.zero,
     required this.hints,
     required this.onSave,
   });
@@ -105,6 +110,7 @@ class _AmountSheet extends StatefulWidget {
   final String title, currency, saveLabel;
   final num? value, max;
   final String? note;
+  final bool zero;
   final List<AmountHint> hints;
   final Future<String?> Function(num value)? onSave;
 
@@ -129,8 +135,8 @@ class _AmountSheetState extends State<_AmountSheet> {
   }
 
   Future<void> _save() async {
-    final value = _amount.value;
-    if (value == null || value <= 0) return _amount.need();
+    final value = widget.zero ? _amount.valueOrZero : _amount.value;
+    if (value == null || value <= 0 && !widget.zero) return _amount.need();
     if (widget.max case final max? when value > max) {
       setState(
         () => _error = trKey('uiAppPlanMax', {'amount': formatMoney(max)}),
@@ -219,8 +225,7 @@ class _AmountSheetState extends State<_AmountSheet> {
                           const SizedBox(height: 8),
                         ],
                         // 沒有 onSave 時只是把數字交給打開它的那一頁。
-                        if (widget.onSave != null)
-                          OtherLedgerNote(_ledgerId),
+                        if (widget.onSave != null) OtherLedgerNote(_ledgerId),
                         AmountDisplay(amount: _amount),
                         if (widget.note != null) ...[
                           const SizedBox(height: 4),

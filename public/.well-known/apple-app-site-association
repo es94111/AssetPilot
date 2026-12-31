@@ -5,8 +5,14 @@
         "appIDs": ["3J24GFN36S.com.assetpilot.assetpilot"],
         "components": [
           {
-            "/": "/settings/ledgers*",
-            "comment": "共享帳本邀請連結：/settings/ledgers?invite=…"
+            "/": "/settings/ledgers",
+            "?": { "invite": "?*" },
+            "comment": "邀請信裡的連結：/settings/ledgers?invite=…"
+          },
+          {
+            "/": "/settings/ledgers",
+            "?": { "invited": "1" },
+            "comment": "擁有者自己傳的網址，沒有權杖：/settings/ledgers?invited=1。沒有這兩個參數的一般網址留在瀏覽器。"
           }
         ]
       }

@@ -2,9 +2,6 @@ package statsreport
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +9,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/accounts"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/design"
+	"github.com/es94111/AssetPilot/server/internal/letter"
+	"github.com/es94111/AssetPilot/server/internal/letter/lettertest"
 )
 
 const site = "https://asset.example.com"
@@ -132,53 +131,15 @@ func (s sample) build(t *testing.T) (report, Email) {
 func TestSamples(t *testing.T) {
 	for _, s := range samples() {
 		_, mail := s.build(t)
-		for ext, got := range map[string]string{".html": mail.HTML, ".txt": "主旨：" + mail.Subject + "\n\n" + mail.Text} {
-			file := filepath.Join("testdata", "mail", s.name+ext)
-			if os.Getenv("UPDATE_MAIL") != "" {
-				if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(file, []byte(got), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			want, err := os.ReadFile(file)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if got != strings.ReplaceAll(string(want), "\r\n", "\n") {
-				t.Errorf("%s 和樣本不同。畫面沒有問題的話，加上 UPDATE_MAIL=1 重跑", file)
-			}
-		}
+		lettertest.Same(t, s.name, mail)
 	}
 }
 
-// 信箱只支援很舊的寫法，寫錯時整段樣式會不見。規則見 mail.go。
+// 信箱只支援很舊的寫法，寫錯時整段樣式會不見。規則見 letter.go。
 func TestMailStaysCompatible(t *testing.T) {
-	banned := regexp.MustCompile(`(?i)<svg|<script|data:image|display:\s*(flex|grid)|position:|var\(--|rgba?\(|url\(|@import|<link|ZgotmplZ|<no value>|%!|\}\}`)
-	color := regexp.MustCompile(`#[0-9a-zA-Z]+`)
 	for _, s := range samples() {
 		_, mail := s.build(t)
-		if found := banned.FindString(mail.HTML); found != "" {
-			t.Errorf("%s 用了信箱不支援的 %q", s.name, found)
-		}
-		for _, hex := range color.FindAllString(regexp.MustCompile(`&#\d+;`).ReplaceAllString(mail.HTML, ""), -1) {
-			if !regexp.MustCompile(`^#[0-9a-f]{6}$`).MatchString(hex) {
-				t.Errorf("%s 的色碼 %s 不是 6 位", s.name, hex)
-			}
-		}
-		if len(mail.HTML) > 60_000 { // Gmail 大約在 100 KB 截斷
-			t.Errorf("%s 有 %d 個位元組", s.name, len(mail.HTML))
-		}
-		if strings.Count(mail.HTML, "<h1") != 1 || strings.Count(mail.HTML, "cid:"+skyID) != 1 || strings.Count(mail.HTML, "<table") != strings.Count(mail.HTML, "</table>") {
-			t.Errorf("%s 的標題、圖片或表格數量不對", s.name)
-		}
-		if len(mail.Images) != 1 || mail.Images[0].ID != skyID || !strings.HasPrefix(string(mail.Images[0].PNG), "\x89PNG") {
-			t.Errorf("%s 沒有附上天空", s.name)
-		}
-		if strings.ContainsAny(mail.Text, "<>&{}") || mail.Text == "" {
-			t.Errorf("%s 的純文字版不乾淨：%s", s.name, mail.Text)
-		}
+		lettertest.Check(t, s.name, mail)
 	}
 }
 
@@ -252,11 +213,7 @@ func TestSkyFollowsHour(t *testing.T) {
 	for _, s := range samples() {
 		r, mail := s.build(t)
 		want := design.SkyAt(float64(s.at.Hour()))
-		image, err := skies.ReadFile("sky/" + want.Name + ".png")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if r.hour != float64(s.at.Hour()) || string(mail.Images[0].PNG) != string(image) || !strings.Contains(mail.HTML, `bgcolor="`+want.Top+`"`) {
+		if r.hour != float64(s.at.Hour()) || string(mail.Images[0].PNG) != string(letter.Sky(want.Name).PNG) || !strings.Contains(mail.HTML, `bgcolor="`+want.Top+`"`) {
 			t.Errorf("%s 在 %v 點應該是 %s", s.name, r.hour, want.Name)
 		}
 	}

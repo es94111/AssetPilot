@@ -8,6 +8,7 @@ import { isValidIanaTimezone } from '@/lib/userTime';
 
 export interface CurrentUser {
   id: string;
+  email: string;
   timezone: string;
   isAdmin: boolean;
 }
@@ -23,11 +24,11 @@ export function useCurrentUser() {
 }
 
 async function readUser(): Promise<CurrentUser> {
-  const me = await apiGet('/api/users/me') as { id?: unknown; timezone?: unknown; is_admin?: unknown };
+  const me = await apiGet('/api/users/me') as { id?: unknown; email?: unknown; timezone?: unknown; is_admin?: unknown };
   const id = String(me?.id || '');
   if (!id) throw new Error('使用者資料缺少 id');
   const timezone = String(me.timezone || '');
-  return { id, isAdmin: me.is_admin === true, timezone: isValidIanaTimezone(timezone) ? timezone : 'Asia/Taipei' };
+  return { id, email: String(me.email || ''), isAdmin: me.is_admin === true, timezone: isValidIanaTimezone(timezone) ? timezone : 'Asia/Taipei' };
 }
 
 /**

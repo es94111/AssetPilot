@@ -17,14 +17,28 @@ class PushNotificationsTest {
         val link = PushNotifications.linkOf("budget", 5)
         assertEquals("從圖示回來", true, PushNotifications.alreadyOpened(link, restored = true))
         assertEquals("點通知打開", false, PushNotifications.alreadyOpened(link, restored = false))
-        for (other in listOf(null, "", "assetpilot://transaction/new?type=expense", "assetpilot://ledger/invite?token=a")) {
+        for (other in listOf(null, "", "assetpilot://transaction/new?type=expense", "https://asset.example.com/settings/ledgers?ledger=a")) {
             assertEquals(false, PushNotifications.alreadyOpened(other, restored = true))
         }
     }
 
     @Test
+    fun restoredAppDoesNotOpenTheSameInviteAgain() {
+        for (link in listOf(
+            "https://asset.example.com/settings/ledgers?invite=" + "a".repeat(64),
+            "https://asset.example.com/settings/ledgers?invited=1&openExternalBrowser=1",
+            "assetpilot://ledger/invite?token=a",
+        )) {
+            assertEquals("從圖示回來", true, PushNotifications.alreadyOpened(link, restored = true))
+            assertEquals("點連結打開", false, PushNotifications.alreadyOpened(link, restored = false))
+        }
+    }
+
+    @Test
     fun unknownKindsUseTheOtherChannel() {
-        assertEquals("bill_due", PushNotifications.channelOf("bill_due"))
+        for (known in listOf("bill_due", "budget_exceeded", "dividend", "ledger")) {
+            assertEquals(known, PushNotifications.channelOf(known))
+        }
         assertEquals("other", PushNotifications.channelOf("something_new"))
         assertEquals("other", PushNotifications.channelOf(null))
     }

@@ -22,6 +22,14 @@ UPDATE system_settings SET report_schedule_user_ids = sqlc.arg(targets)::text WH
 -- name: UserDataDeleteLedgers :exec
 DELETE FROM financial_ledgers WHERE owner_user_id = $1 AND is_shared = 0;
 
+-- name: UserDataKeepRecentInvitations :exec
+-- 刪除帳本以前，把今天寄出的邀請改掛在擁有者的個人帳本並收回。寄信次數是數邀請有幾份，不留著的話，
+-- 一直建立帳本、邀請、刪除，就能一直寄給同一個人。信裡的連結和帳本一起消失，所以權杖也換掉。
+-- 滿一天就用不到了，由 LedgerForgetDeletedInvitations 刪除。
+UPDATE ledger_invitations SET ledger_id = p.id, revoked_at = GREATEST(revoked_at, @now_ms::bigint), token_hash = 'deleted:' || ledger_invitations.id
+  FROM financial_ledgers p
+ WHERE ledger_id = @ledger_id AND ledger_invitations.created_at >= @since::bigint AND p.owner_user_id = @owner_id AND p.is_shared = 0;
+
 -- name: UserDataDeleteLedger :exec
 DELETE FROM financial_ledgers WHERE id = $1;
 
@@ -52,6 +60,15 @@ SELECT EXISTS (SELECT 1 FROM expense_invoice_items WHERE invoice_id = $1 AND pos
 
 -- name: UserDataExpenseCategoryExists :one
 SELECT EXISTS (SELECT 1 FROM categories WHERE user_id = $1 AND id = $2 AND type = 'expense');
+
+-- name: UserDataCategories :many
+SELECT id, type, name, COALESCE(parent_id, '')::text AS parent_id FROM categories WHERE user_id = $1 ORDER BY sort_order, id;
+
+-- name: UserDataBudgetPlaces :many
+-- 這些月份與分類目前已經有的預算。沒有分類的是總預算，用空字串表示。
+SELECT DISTINCT b.year_month::text AS year_month, COALESCE(b.category_id, '')::text AS category_id
+FROM budgets b JOIN (SELECT unnest(@months::text[]) AS month, unnest(@categories::text[]) AS category) w ON b.year_month = w.month AND COALESCE(b.category_id, '') = w.category
+WHERE b.user_id = @user_id;
 
 -- name: UserDataTagByNameKey :one
 SELECT id FROM transaction_tags WHERE user_id = $1 AND name_key = $2;

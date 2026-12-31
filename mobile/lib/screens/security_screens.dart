@@ -112,7 +112,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen>
   }
 
   void _openLedgers() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    ApPageRoute<void>(
       builder: (_) => LedgerScreen(onLedgerChanged: widget.onLedgerChanged),
     ),
   );
@@ -177,7 +177,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen>
                   name: trKey('uiSettingsDataExport'),
                   hint: trKey('uiSettingsDataExportHint'),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
+                    ApPageRoute<void>(
                       builder: (_) => const TransferScreen(),
                     ),
                   ),

@@ -27,7 +27,7 @@ const contrast = (a, b) => {
 };
 const need = (label, value, least) => value < least && problems.push(`${label}：${value.toFixed(2)}，至少要 ${least}`);
 
-const GROUNDS = ['bg', 'surface', 'surface2', 'raised'];
+const GROUNDS = ['bg', 'surface', 'surface2', 'raised', 'fresh'];
 const TEXTS = ['text', 'text2', 'text3', 'accentText', 'income', 'up', 'down', 'warn', 'danger'];
 const CATEGORIES = Array.from({ length: 10 }, (_, i) => `cat${i + 1}`);
 const PAIRS = [
@@ -42,6 +42,10 @@ for (const mode of MODES) {
   for (const [front, back, least] of PAIRS) need(`${mode} ${front} 放在 ${back}`, contrast(rgb(c[front]), rgb(c[back])), least);
   need(`${mode} 白字放在 dangerSolid`, contrast([1, 1, 1], rgb(c.dangerSolid)), 4.5);
 }
+
+/** 大數字變動時亮一下的底色。晚上的天空是深的、字是白的，淺色主題也要用深色的那一個。 */
+const skyFresh = (name) => tokens.color.fresh[name === 'night' ? 'dark' : 'light'];
+for (const name of SKIES) need(`天空 ${name} 的文字放在標示的底色`, contrast(rgb(tokens.sky[name].text), rgb(skyFresh(name))), 4.5);
 
 // 天空上的文字要在每一段漸層、雲與遠山上都讀得清楚。
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -107,7 +111,7 @@ const css = [
     const sky = tokens.sky[name];
     return block(`[data-sky="${name}"]`, [
       ['sky', `linear-gradient(180deg, ${sky.stops.map(([hex, at]) => `${hex} ${at}%`).join(', ')})`],
-      ['sky-text', sky.text], ['sky-text2', sky.text2], ['route', sky.route], ['route-soft', sky.routeSoft], ['ridge-far', sky.ridgeFar], ['ridge-near', sky.ridgeNear],
+      ['sky-text', sky.text], ['sky-text2', sky.text2], ['sky-fresh', skyFresh(name)], ['route', sky.route], ['route-soft', sky.routeSoft], ['ridge-far', sky.ridgeFar], ['ridge-near', sky.ridgeNear],
     ]);
   }),
 ].join('\n');
@@ -120,6 +124,9 @@ export function skyAt(hour: number): SkyName {
 ${['night', 'dusk', 'day', 'dawn'].map((name) => `  if (hour >= ${tokens.sky.hours[name][0]}) return '${name}';`).join('\n')}
   return 'night';
 }
+
+/** 動畫的毫秒數與曲線。不要從 CSS 變數讀：正式版的 CSS 會把 150ms 縮成 .15s。 */
+export const MOTION = { ${Object.entries(tokens.motion).filter(([name]) => name !== 'ease').map(([name, value]) => `${name}: ${value}`).join(', ')}, ease: 'cubic-bezier(${tokens.motion.ease.join(', ')})' } as const;
 
 export const CATEGORY_COLORS = [${CATEGORIES.map((name) => `'var(--${name})'`).join(', ')}] as const;
 `;

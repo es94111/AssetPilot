@@ -17,7 +17,7 @@ export default function TransactionCards({ rows, days, today, grouped, signed, n
   return (
     <div className="tx-cards">
       {(grouped ? groupByDay(rows) : [{ date: '', rows }]).map((day) => (
-        <section key={day.date}>
+        <section key={day.date} data-move={`day:${day.date}`}>
           {day.date && <DateHeader level={2} date={day.date} today={today} total={days[day.date]?.expense ? -days[day.date].expense : undefined} className="tx-card-day" />}
           <Card padded={false}>
             <ul>
@@ -41,7 +41,7 @@ const CardRow = memo(function CardRow({ tx, names, today, showDate, signed, open
   const { t } = useT();
   const detail = [showDate && shortDate(tx.date, today), names.detail].filter(Boolean).join(' · ');
   return (
-    <li data-tx={tx.id}>
+    <li data-tx={tx.id} data-move={tx.id} data-version={tx.updatedAt}>
       <Row
         icon={selecting
           ? <span aria-hidden="true" className={cn('tx-pick', selected && 'is-on')} />

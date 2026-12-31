@@ -9,6 +9,8 @@ import { ErrorState, LoadErrorState } from '@/components/ui/AsyncState';
 import { Button, IconButton } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ListMotion } from '@/components/ui/ListMotion';
+import { Presence } from '@/components/ui/Presence';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { getActiveLedgerId, notifyDataChanged } from '@/lib/clientApi';
@@ -112,11 +114,11 @@ export default function AccountsClient() {
 
   const dialogs = (
     <>
-      {canWrite && dialog?.kind === 'add' && <AccountForm accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}
-      {canWrite && dialog?.kind === 'edit' && chosen && <AccountForm key={chosen.id} account={chosen} accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}
-      {canWrite && dialog?.kind === 'delete' && chosen && <DeleteAccount account={chosen} accounts={list ?? []} onClose={() => setDialog(null)} onDeleted={() => { lastRow.current = null; setDialog(null); close(); requestAnimationFrame(() => focusRow(null)); }} />}
-      {canWrite && dialog?.kind === 'repay' && <RepaySheet accounts={list ?? []} rates={table} today={today} preferred={dialog.preferred} onClose={() => setDialog(null)} />}
-      {canWrite && dialog?.kind === 'rate' && <RateSheet currency={dialog.currency} rates={table} autoUpdate={!!rates.data?.settings.autoUpdate} onClose={() => setDialog(null)} />}
+      <Presence>{canWrite && dialog?.kind === 'add' && <AccountForm accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'edit' && chosen && <AccountForm key={chosen.id} account={chosen} accounts={list ?? []} rates={table} onClose={() => setDialog(null)} onSaved={() => {}} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'delete' && chosen && <DeleteAccount account={chosen} accounts={list ?? []} onClose={() => setDialog(null)} onDeleted={() => { lastRow.current = null; setDialog(null); close(); requestAnimationFrame(() => focusRow(null)); }} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'repay' && <RepaySheet accounts={list ?? []} rates={table} today={today} preferred={dialog.preferred} onClose={() => setDialog(null)} />}</Presence>
+      <Presence>{canWrite && dialog?.kind === 'rate' && <RateSheet currency={dialog.currency} rates={table} autoUpdate={!!rates.data?.settings.autoUpdate} onClose={() => setDialog(null)} />}</Presence>
     </>
   );
 
@@ -141,16 +143,16 @@ export default function AccountsClient() {
               <h2 id="accounts-list" tabIndex={-1} className="type-section outline-none">{t('ui.shell.nav.accounts')} <span className="type-body font-normal text-text2">{list && t('ui.accounts.count', { count: list.length })}</span></h2>
               {list && list.length > 1 && <SortMenu accounts={list} arrangement={arrangement} onChange={arrange} />}
             </div>
-            {!list ? <Card padded={false}><SkeletonRows count={6} /></Card> : split ? (
+            {!list ? <Card padded={false}><SkeletonRows count={6} /></Card> : <ListMotion version={accounts.at} scope={`${split}${arrangement.sort}${arrangement.ids}`}>{split ? (
               <div className="acct-columns">
                 <div>{groups.filter((group) => !side(group)).map(card)}</div>
                 <div>{groups.filter(side).map(card)}{ratesCard}</div>
               </div>
-            ) : <div className="acct-stack">{groups.map(card)}{ratesCard}</div>}
+            ) : <div className="acct-stack">{groups.map(card)}{ratesCard}</div>}</ListMotion>}
           </div>
         </>
       )}
-      {openId && list && (
+      <Presence swap>{openId && list && (
         <AccountPanel
           id={openId} desktop={desktop} onClose={closePanel} dialogs={dialogs}
           footer={current && canWrite && (
@@ -168,7 +170,7 @@ export default function AccountsClient() {
             />
           ) : <ErrorState className="px-0" title={t('ui.accounts.detail.missing')} hint={t('ui.accounts.detail.missingHint')} />}
         </AccountPanel>
-      )}
+      )}</Presence>
       {!(openId && list) && dialogs}
     </div>
   );

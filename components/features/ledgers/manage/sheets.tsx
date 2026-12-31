@@ -1,15 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { Mail } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/Field';
+import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { ApiResponseError } from '@/lib/clientApi';
-import { useLast } from '../../plan/parts';
+import { FADE_IN, play } from '@/lib/motion';
+import { Notice, useLast } from '../../plan/parts';
+import { StepUpError } from '../../settings/Reauth';
 import { send, useAct } from '../../settings/shared/act';
 import { EditSheet } from '../../settings/shared/EditSheet';
-import { ledgerUrl, memberName, type Ledger, type Member, type Role } from './model';
+import { ledgerUrl, memberName, type Invitation, type Ledger, type Member, type Role } from './model';
+import { ShareInvite } from './ShareInvite';
 
 type Grant = Exclude<Role, 'owner'>;
 
@@ -29,7 +34,7 @@ function RolePicker({ value, onChange }: { value: Grant; onChange: (role: Grant)
   );
 }
 
-/** 建立一本空的共用帳本。 */
+/** 建立一本共用帳本，伺服器會先放好常用分類和「現金」帳戶。 */
 export function CreateSheet({ open, onClose, onCreated, onUnsure }: { open: boolean; onClose: () => void; onCreated: (id: string) => void; onUnsure: () => void }) {
   const { t } = useT();
   const tl = (key: string) => t(`ui.ledgers.${key}`);
@@ -77,36 +82,131 @@ export function RenameSheet({ ledger, open, onClose, onChange }: { ledger: Ledge
   );
 }
 
-/** 寄邀請信。連結只會出現在信裡，這裡拿不到。 */
-export function sendInvite(ledgerId: string, email: string, role: Grant, mailDown: string) {
-  return send('POST', ledgerUrl(ledgerId, '/members'), { email, role }).catch((reason) => {
-    // 伺服器明確說寄不出去，邀請也收回了，不是不確定。
-    throw reason instanceof ApiResponseError && reason.status === 503 ? new Error(mailDown) : reason;
-  });
+/** 今天寄給這個信箱太多次了，要明天再寄。 */
+const isTooSoon = (reason: unknown) => reason instanceof ApiResponseError && reason.code === 'invitation_too_soon';
+
+/** 建立邀請並寄信。mailed 是 false 時信沒有寄出，但邀請有效，對方登入就看得到。連結只會出現在信裡，這裡拿不到。 */
+async function sendInvite(ledgerId: string, email: string, role: Grant): Promise<{ email: string; mailed: boolean }> {
+  const reply = await send('POST', ledgerUrl(ledgerId, '/members'), { email, role });
+  return { email: reply.email ?? email, mailed: reply.mailed !== false };
 }
 
-export function InviteSheet({ ledgerId, open, onClose, onSent }: { ledgerId: string; open: boolean; onClose: () => void; onSent: () => void }) {
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** 邀請成員：先填信箱和權限，寄出以後同一個面板換成「跟對方說一聲」。 */
+export function InviteSheet({ ledger, waiting, initial, open, onClose, onSent }: {
+  ledger: Ledger;
+  /** 還有效的邀請寄給了哪些信箱。 */
+  waiting: readonly string[];
+  /** 再邀請一次時先填好。 */
+  initial?: { email: string; role: Grant };
+  open: boolean; onClose: () => void; onSent: () => void;
+}) {
   const { t } = useT();
   const tl = (key: string, vars?: Record<string, string>) => t(`ui.ledgers.${key}`, vars);
-  const toast = useToast();
   const act = useAct(onSent);
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<Grant>('editor');
+  const id = useId();
+  const body = useRef<HTMLDivElement>(null), share = useRef<HTMLDivElement>(null);
+  const [email, setEmail] = useState(initial?.email ?? '');
+  const [role, setRole] = useState<Grant>(initial?.role ?? 'editor');
   const [bad, setBad] = useState(false);
+  /** 信不能再寄，但之前那一份還有效，可以自己把文字傳給對方。 */
+  const [stuck, setStuck] = useState('');
+  const [sent, setSent] = useState<{ email: string; mailed: boolean } | null>(null);
+  const close = () => { if (!act.busy) { act.clear(); onClose(); } };
+
+  // 內容整個換掉，焦點放回面板，報讀軟體才會念出新的標題。面板比螢幕長一點，不能讓瀏覽器為了它捲動。
+  useLayoutEffect(() => {
+    if (!sent) return;
+    play(body.current, FADE_IN, { id: 'step' });
+    body.current?.closest<HTMLElement>('[role="dialog"]')?.focus({ preventScroll: true });
+  }, [sent]);
+  // 手機上文字在表單下面，要看得到。
+  useEffect(() => { if (stuck) share.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [stuck]);
+
   const save = async () => {
     const to = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return setBad(true);
-    if (!await act.run(() => sendInvite(ledgerId, to, role, tl('inviteMailDown')), tl('inviteUnsure'))) return;
-    toast(tl('inviteSent', { email: to }), 'success');
-    onClose();
+    if (!EMAIL.test(to)) return setBad(true);
+    setStuck('');
+    let reply = { email: to, mailed: true };
+    const done = await act.run(async () => {
+      try {
+        reply = await sendInvite(ledger.id, to, role);
+      } catch (reason) {
+        if (!isTooSoon(reason) || !waiting.includes(to.toLowerCase())) throw reason;
+        setStuck(to);
+        throw new Error(tl('inviteTooSoon'));
+      }
+    }, tl('inviteUnsure'));
+    if (!done) return;
+    setSent(reply);
     onSent();
   };
   return (
-    <EditSheet open={open} title={tl('invite')} description={tl('inviteBody')} act={act} submit={tl('inviteSend')} onClose={onClose} onSubmit={save}>
-      <Field type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} label={tl('inviteEmail')} value={email} error={bad ? tl('inviteNeeded') : undefined} onChange={(event) => { setEmail(event.target.value); setBad(false); }} />
-      <RolePicker value={role} onChange={setRole} />
-      <p className="type-body text-pretty text-text2">{tl('canSee')}</p>
-    </EditSheet>
+    <Sheet
+      open={open} onOpenChange={(next) => { if (!next) close(); }}
+      title={tl(sent ? 'sentTitle' : 'invite')} description={sent ? tl(sent.mailed ? 'sentBody' : 'sentNoMail', { email: sent.email }) : tl('inviteBody')}
+      footer={sent ? <Button type="button" variant="outline" onClick={close}>{tl('share.done')}</Button> : (
+        <>
+          <Button type="button" variant="outline" disabled={act.busy} onClick={close}>{t('common.cancel')}</Button>
+          <Button type="submit" form={id} loading={act.busy} disabled={Boolean(stuck)}>{act.error && !stuck ? t('ui.core.tryAgain') : tl('inviteSend')}</Button>
+        </>
+      )}
+    >
+      <div ref={body}>
+        {sent ? <ShareInvite ledger={ledger.name} email={sent.email} /> : (
+          <form id={id} noValidate className="grid gap-4" onSubmit={(event) => { event.preventDefault(); if (!act.busy) void save(); }}>
+            <fieldset disabled={act.busy} className="grid min-w-0 gap-4">
+              <Field
+                type="email" inputMode="email" autoComplete="off" autoCapitalize="none" spellCheck={false} label={tl('inviteEmail')} value={email} error={bad ? tl('inviteNeeded') : undefined}
+                onChange={(event) => { setEmail(event.target.value); setBad(false); setStuck(''); act.clear(); }}
+              />
+              <RolePicker value={role} onChange={setRole} />
+              <p className="type-body text-pretty text-text2">{tl('canSee')}</p>
+            </fieldset>
+            <StepUpError flush error={act.error} />
+          </form>
+        )}
+        {stuck && !sent && <div ref={share} className="mt-4"><ShareInvite ledger={ledger.name} email={stuck} /></div>}
+      </div>
+    </Sheet>
+  );
+}
+
+/** 等很久還沒加入：再傳一次文字，或再寄一次信。 */
+export function RemindSheet({ ledger, item, onClose, onSent }: { ledger: Ledger; item: Invitation | null; onClose: () => void; onSent: () => void }) {
+  const { t } = useT();
+  const tl = (key: string, vars?: Record<string, string>) => t(`ui.ledgers.${key}`, vars);
+  const shown = useLast(item);
+  const act = useAct(onSent);
+  const [mailed, setMailed] = useState<{ to: string; mailed: boolean } | null>(null);
+  if (!shown) return null;
+  const { email, role } = shown;
+  const close = () => { if (!act.busy) { act.clear(); setMailed(null); onClose(); } };
+  const mail = async () => {
+    setMailed(null);
+    let reply = { email, mailed: true };
+    const done = await act.run(async () => {
+      try { reply = await sendInvite(ledger.id, email, role); } catch (reason) { throw isTooSoon(reason) ? new Error(tl('inviteTooSoon')) : reason; }
+    }, tl('inviteUnsure'));
+    if (!done) return;
+    setMailed({ to: email, mailed: reply.mailed });
+    onSent();
+  };
+  const result = mailed?.to === email ? mailed : null;
+  return (
+    <Sheet
+      open={item !== null} onOpenChange={(next) => { if (!next) close(); }} title={tl('share.title')} description={tl('share.body', { email })}
+      footer={<Button type="button" variant="outline" disabled={act.busy} onClick={close}>{tl('share.done')}</Button>}
+    >
+      <ShareInvite key={shown.id} ledger={ledger.name} email={email} />
+      <div className="mt-4 grid justify-items-start gap-3 border-t border-line pt-4">
+        <Button type="button" variant="outline" loading={act.busy} onClick={mail}><Mail aria-hidden="true" strokeWidth={1.75} />{tl('share.mail')}</Button>
+        <p role="status" className="type-body font-medium empty:hidden">{result?.mailed ? tl('inviteSent', { email }) : ''}</p>
+        {result && !result.mailed && <Notice role="alert">{tl('sentNoMail', { email })}</Notice>}
+        <StepUpError flush error={act.error} />
+      </div>
+    </Sheet>
   );
 }
 

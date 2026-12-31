@@ -168,7 +168,7 @@ class _LoanFormScreenState extends State<LoanFormScreen>
         mine: _name.text,
       ),
       (
-        label: trKey('uiAppPlanLoanAmount'),
+        label: trKey('uiGoalsPlanPrincipalField'),
         theirs: planMoney(latest.principal),
         mine: _amount == null ? '—' : planMoney(_amount!),
       ),
@@ -178,7 +178,7 @@ class _LoanFormScreenState extends State<LoanFormScreen>
         mine: '${_rateValue ?? '—'}',
       ),
       (
-        label: trKey('uiAppPlanLoanPeriods'),
+        label: trKey('uiGoalsPlanCount'),
         theirs: '${latest.periods}',
         mine: '${_periodsValue ?? '—'}',
       ),
@@ -193,7 +193,7 @@ class _LoanFormScreenState extends State<LoanFormScreen>
   Future<void> _pickAmount() async {
     final value = await pickAmount(
       context,
-      title: trKey('uiAppPlanLoanAmount'),
+      title: trKey('uiGoalsPlanPrincipalField'),
       value: _amount,
       max: LoanSchedule.maxAmount,
       saveLabel: trKey('uiAppDone'),
@@ -256,7 +256,7 @@ class _LoanFormScreenState extends State<LoanFormScreen>
         ),
         PlanPick(
           key: _amountKey,
-          label: trKey('uiAppPlanLoanAmount'),
+          label: trKey('uiGoalsPlanPrincipalField'),
           value: _amount == null ? null : formatMoney(_amount!),
           strong: true,
           icon: ApIcons.calculator,
@@ -282,7 +282,7 @@ class _LoanFormScreenState extends State<LoanFormScreen>
           ),
           ApField(
             key: _periodsKey,
-            label: trKey('uiAppPlanLoanPeriods'),
+            label: trKey('uiGoalsPlanCount'),
             controller: _periods,
             keyboardType: TextInputType.number,
             inputFormatters: [

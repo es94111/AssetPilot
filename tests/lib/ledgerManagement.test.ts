@@ -20,6 +20,7 @@ test('成員的操作紀錄說得出對象與權限', () => {
   assert.deepEqual(tell('member.role_changed', 'member', '{"role":"viewer"}'), { key: 'roleChanged', member: 'u2', role: 'viewer' });
   assert.deepEqual(tell('ledger.ownership_transferred', 'ledger'), { key: 'handed', member: 'u2' });
   assert.deepEqual(tell('ledger.renamed', 'ledgers', '{"name":"我們家","previousName":"家"}'), { key: 'renamed', name: '我們家' });
+  assert.deepEqual(tell('invitation.declined', 'invitations', '{"email":"a@example.com","role":"viewer"}'), { key: 'declined' });
   assert.equal(tell('member.removed', 'member', '不是 JSON').member, 'u2');
   assert.equal(tell('member.invited', 'member', 'null').key, 'invited');
 });

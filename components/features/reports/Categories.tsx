@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { rankSegments, Segments } from '@/components/charts';
 import { Card, CardHeader } from '@/components/ui/Card';
+import { Collapse } from '@/components/ui/Collapse';
 import { Money } from '@/components/ui/Money';
 import { categoryColor, categoryStyle } from '@/lib/categoryStyle';
 import { childHref, groupHref } from './links';
@@ -53,7 +54,7 @@ export function Categories({ view, today }: { view: View; today: string }) {
                   <Body name={t('ui.chart.other', { count: merged.length })} detail={insideOf(merged, shared.reason).join('、')} amount={segment.amount} color={segment.color} was={before && merged.reduce((sum, { id }) => sum + (before.get(id) ?? 0), 0)} {...shared} />
                   <ChevronDown aria-hidden="true" data-open={shown || undefined} />
                 </button>
-                {shown && <ul className="rp-children">{merged.map((group) => <GroupRow key={group.id} group={group} open={open} onToggle={toggle} {...shared} />)}</ul>}
+                <Collapse open={shown}><ul className="rp-children">{merged.map((group) => <GroupRow key={group.id} group={group} open={open} onToggle={toggle} {...shared} />)}</ul></Collapse>
               </li>
             );
           })}
@@ -75,7 +76,7 @@ function GroupRow({ group, color, open, onToggle, ...shared }: Shared & { group:
   return (
     <li>
       <button type="button" className="rp-row" aria-expanded={shown} onClick={() => onToggle(group.id)}>{body}<ChevronDown aria-hidden="true" data-open={shown || undefined} /></button>
-      {shown && (
+      <Collapse open={shown}>
         <ul className="rp-children">
           {group.children.map((child) => (
             <li key={child.id ?? 'direct'}>
@@ -87,7 +88,7 @@ function GroupRow({ group, color, open, onToggle, ...shared }: Shared & { group:
           ))}
           <li><Link href={groupHref(kind, query, group)} className="rp-link rp-all">{t('ui.reports.seeAll', { name })}<ChevronRight aria-hidden="true" /></Link></li>
         </ul>
-      )}
+      </Collapse>
     </li>
   );
 }

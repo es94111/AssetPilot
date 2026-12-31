@@ -1,0 +1,33 @@
+/* 首頁的引導卡。窄的時候圖在上面，寬的時候在左邊。斷點看卡片自己的寬度。 */
+.card { container-type: inline-size; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* 最前面的山和卡片同色，天空才會接到下面的文字。 */
+.art { --bg: var(--surface); min-width: 0; aspect-ratio: 320 / 124; background: var(--sky); overflow: clip; }
+.art > * { border-radius: 0; }
+.body { min-width: 0; padding: 14px 16px 16px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.actions > * { max-width: 100%; white-space: normal; }
+/* 窄的時候文字按鈕自己一行，和上面的字對齊。 */
+.actions > .last { flex-basis: 100%; justify-content: flex-start; margin: -4px 0 -10px; padding-inline: 0; }
+@container (min-width: 27em) {
+  .body { padding: 18px 20px 20px; }
+  .actions > .last { flex-basis: auto; margin: 0; padding-inline: 1rem; }
+}
+@container (min-width: 44em) {
+  .layout { grid-template-columns: minmax(0, 23rem) minmax(0, 1fr); align-items: start; gap: 24px; padding: 20px; }
+  .art { border-radius: var(--r-control); }
+  .body { padding: 0; }
+}
+@media (forced-colors: active) { .art { background: Canvas; } }
+
+.step { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding-block: 0.375rem; text-align: start; }
+button.step { border-radius: var(--r-tag); }
+button.step:hover .arrow { color: var(--text); }
+button.step:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.todo, .tick { flex: none; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); }
+.todo { border: 2px solid var(--line-strong); }
+.tick { background: var(--text); color: var(--surface); }
+.tick svg { width: 0.875rem; height: 0.875rem; }
+.arrow { flex: none; width: 1.25rem; height: 1.25rem; color: var(--text2); transition: rotate var(--m-expand) var(--ease); }
+button[aria-expanded="true"] .arrow { rotate: 180deg; }
+@media (forced-colors: active) { .tick { border: 1px solid CanvasText; } .todo { border-color: CanvasText; } }

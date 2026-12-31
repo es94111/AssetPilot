@@ -218,64 +218,84 @@ class HomeHero extends StatelessWidget {
                   ),
                 ),
               ),
-              Stack(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: ApRoute(
-                      data: data == null ? null : routeDataOf(data),
-                      hidden: hidden,
-                      note: [
-                        ...?headline?.note,
-                        if (headline?.link != null) (text: ' ›', strong: true),
-                      ],
-                      state: home.failed && data == null
-                          ? ApChartState.failed(
-                              message: trKey(
-                                home.serverOld
-                                    ? 'uiAppOldServerHome'
-                                    : offline
-                                    ? 'uiAppHomeFirstOffline'
-                                    : 'uiAppHomeFirstFailed',
-                              ),
-                              onRetry: actions.retry,
-                            )
-                          : const ApChartState.loading(),
-                      onShowTable: actions.openRouteTable,
+              // 完全沒有資料的帳本沒有航線可以畫，下面的引導卡才看得到。
+              if (data != null && data.fresh && data.budget == null)
+                Builder(
+                  builder: (context) => ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2, bottom: 12),
+                      child: Text(
+                        note,
+                        style: ApType.body.copyWith(
+                          color: ApSkyScope.of(context).text2,
+                        ),
+                      ),
                     ),
                   ),
-                  if (headline?.link case final link?)
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      child: Semantics(
-                        button: true,
-                        label: note,
-                        excludeSemantics: true,
-                        onTap: () => _follow(link),
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
+                )
+              else
+                Stack(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: ApRoute(
+                        data: data == null ? null : routeDataOf(data),
+                        hidden: hidden,
+                        note: [
+                          ...?headline?.note,
+                          if (headline?.link != null)
+                            (text: ' ›', strong: true),
+                        ],
+                        state: home.failed && data == null
+                            ? ApChartState.failed(
+                                message: trKey(
+                                  home.serverOld
+                                      ? 'uiAppOldServerHome'
+                                      : offline
+                                      ? 'uiAppHomeFirstOffline'
+                                      : 'uiAppHomeFirstFailed',
+                                ),
+                                onRetry: actions.retry,
+                              )
+                            : const ApChartState.loading(),
+                        onShowTable: actions.openRouteTable,
+                      ),
+                    ),
+                    if (headline?.link case final link?)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        child: Semantics(
+                          button: true,
+                          label: note,
+                          excludeSemantics: true,
                           onTap: () => _follow(link),
-                          // 用看不見的同一句話決定可以按多寬。
-                          child: Container(
-                            constraints: BoxConstraints(
-                              minHeight: ApLayout.touch,
-                              maxWidth: math.max(
-                                120,
-                                MediaQuery.sizeOf(context).width - 64,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _follow(link),
+                            // 用看不見的同一句話決定可以按多寬。
+                            child: Container(
+                              constraints: BoxConstraints(
+                                minHeight: ApLayout.touch,
+                                maxWidth: math.max(
+                                  120,
+                                  MediaQuery.sizeOf(context).width - 64,
+                                ),
                               ),
-                            ),
-                            padding: EdgeInsets.only(top: 2, right: 12 * scale),
-                            child: Opacity(
-                              opacity: 0,
-                              child: Text('$note ›', style: ApType.body),
+                              padding: EdgeInsets.only(
+                                top: 2,
+                                right: 12 * scale,
+                              ),
+                              child: Opacity(
+                                opacity: 0,
+                                child: Text('$note ›', style: ApType.body),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
             ],
           ),
         ),

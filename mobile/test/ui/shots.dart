@@ -125,6 +125,8 @@ Future<void> shoot(
     );
     await tester.pump(const Duration(milliseconds: 400));
     if (act != null) await act();
+    // 先推一格讓動畫開始，再推到播完，截到的才是最後的樣子。
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull, reason: '$name ${device.name}');
     final folder = Platform.environment['AP_SHOTS'] ?? '';

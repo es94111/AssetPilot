@@ -580,6 +580,10 @@ CREATE TABLE public.ledger_invitations (
     expires_at bigint NOT NULL,
     accepted_at bigint DEFAULT 0 NOT NULL,
     revoked_at bigint DEFAULT 0 NOT NULL,
+    notified_at bigint DEFAULT 0 NOT NULL,
+    reminded_at bigint DEFAULT 0 NOT NULL,
+    declined_at bigint DEFAULT 0 NOT NULL,
+    reminder_failed_at bigint DEFAULT 0 NOT NULL,
     CONSTRAINT ledger_invitations_role_check CHECK ((role = ANY (ARRAY['editor'::text, 'viewer'::text])))
 );
 
@@ -1415,7 +1419,8 @@ CREATE TABLE public.user_settings (
     push_bill_due bigint DEFAULT 1 NOT NULL,
     push_budget_exceeded bigint DEFAULT 1 NOT NULL,
     push_dividend bigint DEFAULT 1 NOT NULL,
-    invoice_allocation_method text DEFAULT 'proportional'::text NOT NULL
+    invoice_allocation_method text DEFAULT 'proportional'::text NOT NULL,
+    push_ledger bigint DEFAULT 1 NOT NULL
 );
 
 
@@ -1443,7 +1448,8 @@ CREATE TABLE public.users (
     passkey_credentials text DEFAULT '[]'::text,
     updated_at bigint DEFAULT 0,
     is_active bigint DEFAULT 1,
-    admin_role text DEFAULT 'super'::text
+    admin_role text DEFAULT 'super'::text,
+    email_verified_at bigint DEFAULT 0 NOT NULL
 );
 
 

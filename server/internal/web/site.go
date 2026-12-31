@@ -99,12 +99,9 @@ func (s *Site) allow(r *http.Request, f *file, path string) error {
 	if _, public := publicPages[f.page]; public || f.page == "" && isPublicFile(path) {
 		return nil
 	}
-	returnTo := ""
-	switch f.page {
-	case ledgersPage:
+	returnTo := httpapi.SettingsReturn(f.page, r.URL.Query())
+	if f.page == ledgersPage {
 		returnTo = inviteReturn(r)
-	case httpapi.AdminPage:
-		returnTo = httpapi.AdminReturn(r.URL.Query().Get("tab"))
 	}
 	_, err := s.signedIn(r, returnTo)
 	return err
@@ -127,9 +124,14 @@ func isPublicFile(path string) bool {
 var inviteToken = regexp.MustCompile(`^[A-Fa-f0-9]{64}$`)
 
 // inviteReturn 對應 requireLedgerSettingsAuth：登入後回到同一份共用帳本邀請。
+// 擁有者自己傳的網址沒有權杖，只有 invited=1，登入後由那一頁列出這個帳號收到的邀請。
 func inviteReturn(r *http.Request) string {
-	if token := r.URL.Query().Get("invite"); inviteToken.MatchString(token) {
+	query := r.URL.Query()
+	if token := query.Get("invite"); inviteToken.MatchString(token) {
 		return ledgersPage + "?invite=" + strings.ToLower(token)
+	}
+	if query.Get("invited") == "1" {
+		return ledgersPage + "?invited=1"
 	}
 	return ledgersPage
 }
@@ -183,6 +185,11 @@ func (s *Site) send(w http.ResponseWriter, r *http.Request, f *file) {
 		cache = private
 	}
 	h.Set("Cache-Control", cache)
+	if f.page == ledgersPage || f.page == "/login" {
+		// 網址可能帶著邀請的權杖，不要跟著 Referer 留在代理伺服器的紀錄裡。
+		// 頁面自己也有寫，但瀏覽器讀到那一行以前，已經用完整網址要了幾十個檔案。
+		h.Set("Referrer-Policy", "strict-origin")
+	}
 	if cache == shared { // 其他頁面禁止儲存，瀏覽器不會拿 ETag 回來問
 		h.Set("Etag", f.etag)
 		if matches(httpapi.Header(r.Header, "If-None-Match"), f.etag) {

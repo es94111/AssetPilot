@@ -204,7 +204,7 @@ class LegalLinks extends StatelessWidget {
               label: label,
               onPressed: () =>
                   Navigator.of(context)
-                      .push(MaterialPageRoute<void>(builder: (_) => page)),
+                      .push(ApPageRoute<void>(builder: (_) => page)),
             ),
       ],
     ),

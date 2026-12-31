@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 系統啟動畫面的底色，和接著出現的天空相同，才不會先閃一下白。 -->
+    <color name="launch_sky">#13204A</color>
+    <!-- 頁面底色。鍵盤收起、旋轉的瞬間會露出來。 -->
+    <color name="page">#0B1322</color>
+</resources>

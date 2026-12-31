@@ -63,3 +63,22 @@ UPDATE login_audit_logs SET country = $1 WHERE id = $2;
 
 -- name: AuthSetLoginAttemptCountry :exec
 UPDATE login_attempt_logs SET country = $1 WHERE id = $2;
+
+-- name: AuthConfirmEmail :exec
+-- email 是登入服務確認過、已經整理成小寫的信箱，和帳號的相同才算證明。
+UPDATE users SET email_verified_at = @now::bigint WHERE id = @id AND email_verified_at = 0 AND LOWER(email) = @email::text;
+
+-- name: AuthEmailConfirmed :one
+SELECT email_verified_at > 0 AS confirmed FROM users WHERE id = @id;
+
+-- name: AuthInvited :one
+-- 這個信箱有沒有還能用的帳本邀請。admin_only 時只算超級管理員寄出的。
+-- 一份邀請只能開一個帳號：信箱的主人已經有帳號時不算，不然 Gmail 換個寫法就能再開一個。
+SELECT EXISTS (SELECT 1 FROM ledger_invitations i
+  JOIN financial_ledgers l ON l.id = i.ledger_id AND l.is_shared = 1
+  JOIN users p ON p.id = i.invited_by AND p.is_active = 1
+ WHERE i.accepted_at = 0 AND i.revoked_at = 0 AND i.expires_at > @now_ms
+   AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END = @mailbox::text
+   AND (NOT @admin_only::boolean OR p.is_admin <> 0 AND LOWER(COALESCE(p.admin_role, '')) <> 'readonly')
+   AND NOT EXISTS (SELECT 1 FROM users u WHERE u.email_verified_at > 0
+     AND CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END = @mailbox::text));

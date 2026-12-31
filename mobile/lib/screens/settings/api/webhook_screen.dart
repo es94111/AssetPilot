@@ -91,7 +91,8 @@ class _WebhookScreenState extends State<WebhookScreen>
 
   Future<void> _edit() async {
     final saved = await Navigator.of(context).push(
-      MaterialPageRoute<String>(
+      ApPageRoute<String>(
+        fullscreenDialog: true,
         builder: (_) =>
             WebhookForm(hook: item, once: widget.once, feed: widget.feed),
       ),

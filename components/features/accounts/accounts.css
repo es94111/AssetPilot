@@ -86,7 +86,7 @@
   .acct-sheet > * { flex: none; overflow: visible; }
 }
 @media (min-width: 75em) {
-  .shell-col:has(.acct-panel) { padding-inline-end: var(--l-panel); }
+  .shell-col:has(.acct-panel:not([data-closing])) { padding-inline-end: var(--l-panel); }
   :root:has(.acct-panel) .ui-toasts { inset-inline-end: calc(var(--l-panel) + 1.5rem); }
   :root:has(.acct-panel) .shell-floats > [role="status"] { inset-inline-end: calc(var(--l-panel) + 1.5rem); }
 }

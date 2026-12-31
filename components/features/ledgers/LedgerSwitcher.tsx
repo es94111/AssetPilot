@@ -8,6 +8,7 @@ import {
   ACTIVE_LEDGER_STORAGE_KEY, LEDGER_CHANGED_EVENT, apiGet, getActiveLedgerId, setActiveLedgerId,
 } from '@/lib/clientApi';
 import { isValidIanaTimezone } from '@/lib/userTime';
+import { plainNames } from './invites/model';
 
 type LedgerOption = {
   id: string;
@@ -30,10 +31,12 @@ type ActiveLedgerContextValue = {
   canWrite: boolean;
   readOnly: boolean;
   selectLedger: (id: string) => void;
+  /** 換到這一本，打開它的首頁。剛加入的還不在清單裡，所以不檢查。瀏覽器不給存、換不過去時回傳 false。 */
+  openLedger: (id: string) => boolean;
 };
 
 const ActiveLedgerContext = createContext<ActiveLedgerContextValue>({
-  ledgers: [], activeId: '', timezone: '', error: null, retry: () => {}, canWrite: false, readOnly: false, selectLedger: () => {},
+  ledgers: [], activeId: '', timezone: '', error: null, retry: () => {}, canWrite: false, readOnly: false, selectLedger: () => {}, openLedger: () => false,
 });
 
 export function useActiveLedger() {
@@ -65,8 +68,9 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
       const current = ++request;
       setError(null);
       try {
-        const rows = await apiGet('/api/ledgers') as LedgerOption[];
-        if (!mounted || current !== request || !Array.isArray(rows)) return;
+        const reply = await apiGet('/api/ledgers') as LedgerOption[];
+        if (!mounted || current !== request || !Array.isArray(reply)) return;
+        const rows = reply.map(plainNames);
         const stored = getActiveLedgerId();
         const selected = rows.find(ledger => ledger.id === stored)
           ?? rows.find(ledger => ledger.isPersonal)
@@ -123,10 +127,19 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
       // A blocked storage operation leaves the current ledger selected.
     }
   }
+  function openLedger(id: string) {
+    try {
+      setActiveLedgerId(id);
+    } catch {
+      return false;
+    }
+    window.location.assign('/dashboard');
+    return true;
+  }
 
   return (
     <ActiveLedgerContext.Provider value={{
-      ledgers, activeId, selectLedger, retry,
+      ledgers, activeId, selectLedger, openLedger, retry,
       timezone: isValidIanaTimezone(active?.timezone ?? '') ? active!.timezone : active ? 'Asia/Taipei' : '',
       error: ledgers.length === 0 ? error : null,
       canWrite: !!active && active.role !== 'viewer', readOnly: active?.role === 'viewer',

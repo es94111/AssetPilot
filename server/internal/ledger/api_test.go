@@ -15,6 +15,7 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/golden"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
+	"github.com/es94111/AssetPilot/server/internal/letter"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -31,20 +32,44 @@ func TestInvitationEmail(t *testing.T) {
 	}
 }
 
+// sent 是寄出的一封信。
+type sent struct {
+	letter.Letter
+	to string
+}
+
 // outbox 收下所有信件，fail 有值時寄送失敗。
 type outbox struct {
 	mu    sync.Mutex
-	mails [][3]string
+	mails []sent
 	fail  error
+	told  []string // 要馬上通知的事，依發生的順序
+	quiet bool     // 擁有者沒有打開推播，要改用寄信
+	shut  bool     // 不開放註冊
+	amid  func()   // 讀邀請讀到一半時做的事
 }
 
-func (o *outbox) send(_ context.Context, to, subject, html string) error {
+func (o *outbox) links() Links {
+	tell := func(text string) { o.mu.Lock(); defer o.mu.Unlock(); o.told = append(o.told, text) }
+	return Links{
+		Mail: o.send, Invited: func(email string) { tell("邀請 " + email) },
+		Joined: func(_ context.Context, owner, _ string) (bool, error) { tell("加入 " + owner); return !o.quiet, nil },
+		CanRegister: func(context.Context, string) (bool, error) {
+			if o.amid != nil {
+				o.amid()
+			}
+			return !o.shut, nil
+		},
+	}
+}
+
+func (o *outbox) send(_ context.Context, to string, mail letter.Letter) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if o.fail != nil {
 		return o.fail
 	}
-	o.mails = append(o.mails, [3]string{to, subject, html})
+	o.mails = append(o.mails, sent{mail, to})
 	return nil
 }
 
@@ -53,9 +78,10 @@ var inviteLink = regexp.MustCompile(`href="https://example\.test/settings/ledger
 // token 取出最後一封信的邀請權杖。
 func (o *outbox) token(t *testing.T) string {
 	t.Helper()
-	m := inviteLink.FindStringSubmatch(o.mails[len(o.mails)-1][2])
-	if m == nil {
-		t.Fatalf("信件沒有邀請連結：%s", o.mails[len(o.mails)-1][2])
+	last := o.mails[len(o.mails)-1]
+	m := inviteLink.FindStringSubmatch(last.HTML)
+	if m == nil || !strings.Contains(last.Text, "\nhttps://example.test/settings/ledgers?invite="+m[1]+"\n") {
+		t.Fatalf("信件沒有邀請連結：%s", last.Text)
 	}
 	return m[1]
 }
@@ -72,7 +98,7 @@ func management(t *testing.T) (*store.Store, testService, http.Handler, *outbox)
 func routesOf(svc testService, box *outbox) http.Handler {
 	rt := httpapi.NewRouter("ledgers", http.NotFoundHandler())
 	rt.Log = svc.log
-	svc.Register(rt, &access.Guard{Auth: signedIn{}, Ledgers: svc.Service}, box.send)
+	svc.Register(rt, &access.Guard{Auth: signedIn{}, Ledgers: svc.Service}, box.links())
 	return rt
 }
 
@@ -225,9 +251,9 @@ func TestRoleChangeRemovalAndLeave(t *testing.T) {
 	pending := func(ledger string) int {
 		return testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE ledger_id = $1 AND revoked_at = 0", ledger)
 	}
-	for _, ledger := range []string{"A", "B"} {
-		addInvite(t, s, "i"+ledger, ledger, "jia@example.test", "editor", "token-"+ledger)
-	}
+	testdb.Exec(t, s, "UPDATE users SET email = 'Jia.Jia@Gmail.com' WHERE id = 'jia'")
+	addInvite(t, s, "iA", "A", "jiajia+home@gmail.com", "editor", "token-A") // 換一種寫法也送得到他的信箱，一樣要收回
+	addInvite(t, s, "iB", "B", "jia@example.test", "editor", "token-B")
 	expect(t, call(h, "yi", "DELETE", url, `{"userId":"jia"}`), 200, `{"ok":true}`)
 	if roles(t, s, "A") != "yi=owner" || pending("A") != 0 || pending("B") != 1 {
 		t.Error("要移除成員，並只撤銷這本帳本的邀請")
@@ -319,14 +345,13 @@ func TestInvitationLifecycle(t *testing.T) {
 		t.Helper()
 		w := call(h, "yi", "POST", members, `{"email":" Stranger@Example.test","role":"`+role+`"}`)
 		id = testdb.One[string](t, s, "SELECT id FROM ledger_invitations WHERE accepted_at = 0 AND revoked_at = 0")
-		expect(t, w, 201, `{"id":"`+id+`","email":"stranger@example.test","role":"`+role+`"}`)
+		expect(t, w, 201, `{"id":"`+id+`","email":"stranger@example.test","role":"`+role+`","expiresAt":1798603200000,"mailed":true}`)
 		return id, box.token(t)
 	}
 	first, old := invite("editor")
-	if got := box.mails[0]; got[0] != "stranger@example.test" || got[1] != `AssetPilot 帳本邀請：<b>"家"&'用'` ||
-		got[2] != `<p>您好，yi@example.test 邀請你加入「&lt;b&gt;&quot;家&quot;&amp;&#39;用&#39;」帳本（可編輯）。</p><p><a href="https://example.test/settings/ledgers?invite=`+old+
-			`">接受帳本邀請</a></p><p>邀請將於 7 天後失效；你必須使用此邀請信的電子郵件登入 AssetPilot 才能接受。</p>` {
-		t.Errorf("信件 %q", got)
+	if got := box.mails[0]; got.to != "stranger@example.test" || got.Subject != "yi 邀請你一起記帳｜共用帳本邀請" ||
+		!strings.Contains(got.HTML, "&lt;b&gt;&#34;家&#34;&amp;&#39;用&#39;</td>") || !strings.Contains(got.Text, "\n期限：12 月 30 日（週三）13:00（UTC+09:00）到期\n") {
+		t.Errorf("信件 %s\n%s", got.Subject, got.Text)
 	}
 	if got := lastAudit(t, s); got != `A|yi|yi@example.test|owner|member.invited|invitations|`+first+`|success|203.0.113.9|test-agent|{"email":"stranger@example.test","role":"editor"}` {
 		t.Error(got)
@@ -335,11 +360,11 @@ func TestInvitationLifecycle(t *testing.T) {
 		t.Error("資料庫不能存權杖原文")
 	}
 	id, token := invite("viewer")
-	if !strings.Contains(box.mails[1][2], "（唯讀）") {
-		t.Error(box.mails[1][2])
+	if !strings.Contains(box.mails[1].Text, "你能做什麼：只能看，不能改") {
+		t.Error(box.mails[1].Text)
 	}
-	expect(t, call(h, "stranger", "POST", accept, `{"token":"`+old+`"}`), 404, message("邀請連結無效或已失效"))
-	expect(t, call(h, "yi", "GET", invitations, ""), 200, `[{"id":"`+id+`","email":"stranger@example.test","role":"viewer","createdAt":1797998400000,"expiresAt":1798603200000}]`)
+	expect(t, call(h, "jia", "POST", accept, `{"token":"`+old+`"}`), 404, message("邀請連結無效或已失效")) // 舊連結對別人已經沒有用
+	expect(t, call(h, "yi", "GET", invitations, ""), 200, `[{"id":"`+id+`","email":"stranger@example.test","role":"viewer","createdAt":1797998400000,"expiresAt":1798603200000,"status":"pending"}]`)
 
 	for _, body := range []string{``, `{"token":"x"}`, `{"token":"` + strings.Repeat("g", 64) + `"}`, `{"token":"` + strings.Repeat("a", 64) + `"}`} {
 		expect(t, call(h, "stranger", "POST", accept, body), 404, message("邀請連結無效或已失效"))
@@ -347,16 +372,16 @@ func TestInvitationLifecycle(t *testing.T) {
 	expect(t, call(h, "", "POST", accept, `{"token":"`+token+`"}`), 401, message("未登入"))
 	expect(t, call(h, "jia", "POST", accept, `{"token":"`+token+`"}`), 403, message("請使用收到邀請的電子郵件帳號登入"))
 	testdb.Exec(t, s, "DELETE FROM ledger_audit_log")
-	expect(t, call(h, "stranger", "POST", accept, `{"token":" `+strings.ToUpper(token)+` "}`), 200, `{"ledgerId":"A","role":"viewer","accepted":true}`)
+	expect(t, call(h, "stranger", "POST", accept, `{"token":" `+strings.ToUpper(token)+` "}`), 200, `{"ledgerId":"A","ledgerName":"<b>\"家\"&'用'","role":"viewer","accepted":true}`)
 	if got := lastAudit(t, s); got != `A|stranger|stranger@example.test|viewer|invitation.accepted|members|stranger|success|||{}` {
 		t.Error(got)
 	}
-	expect(t, call(h, "stranger", "POST", accept, `{"token":"`+token+`"}`), 404, message("邀請連結無效或已失效"))
+	expect(t, call(h, "stranger", "POST", accept, `{"token":"`+token+`"}`), 200, `{"ledgerId":"A","ledgerName":"<b>\"家\"&'用'","role":"viewer","accepted":true}`)
 	expect(t, call(h, "yi", "GET", invitations, ""), 200, `[]`)
 
-	// 已是成員時，邀請保持未使用。
+	// 已是成員時回傳現在的角色，邀請保持未使用。
 	addInvite(t, s, "again", "A", "stranger@example.test", "editor", strings.Repeat("b", 64))
-	expect(t, call(h, "stranger", "POST", accept, `{"token":"`+strings.Repeat("b", 64)+`"}`), 409, message("你已是此帳本的成員"))
+	expect(t, call(h, "stranger", "POST", accept, `{"token":"`+strings.Repeat("b", 64)+`"}`), 200, `{"ledgerId":"A","ledgerName":"<b>\"家\"&'用'","role":"viewer","accepted":true}`)
 	expect(t, call(h, "yi", "DELETE", invitations, ``), 400, message("缺少邀請識別碼"))
 	expect(t, call(h, "yi", "DELETE", "/api/ledgers/B/invitations", `{"invitationId":"again"}`), 404, message("找不到待處理邀請"))
 	expect(t, call(h, "yi", "DELETE", invitations, `{"invitationId":"again"}`), 200, `{"ok":true}`)
@@ -377,14 +402,16 @@ func TestInvitationMailFailure(t *testing.T) {
 	t.Parallel()
 	s, svc, h, box := management(t)
 	const members, body = "/api/ledgers/A/members", `{"email":"stranger@example.test","role":"viewer"}`
-	check := func(why string) {
+	check := func(why string) { // 對方用這個信箱登入就看得到，所以邀請要留著，並讓畫面知道信沒有寄出
 		t.Helper()
-		expect(t, call(h, "yi", "POST", members, body), 503, message("無法寄送邀請信，請檢查郵件服務設定"))
-		if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE revoked_at = 0"); n != 0 {
-			t.Errorf("%s：留下 %d 個沒寄出的有效邀請", why, n)
+		if w := call(h, "yi", "POST", members, body); w.Code != 201 || !strings.HasSuffix(w.Body.String(), `"mailed":false}`) {
+			t.Errorf("%s：%d %s", why, w.Code, w.Body)
+		}
+		if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE revoked_at = 0"); n != 1 {
+			t.Errorf("%s：有效的邀請有 %d 個", why, n)
 		}
 		got := lastAudit(t, s)
-		if !strings.HasPrefix(got, `A|yi|yi@example.test|owner|member.invited|invitations|`) || !strings.HasSuffix(got, `|failed|||{"email":"stranger@example.test","role":"viewer"}`) {
+		if !strings.HasPrefix(got, `A|yi|yi@example.test|owner|member.invited|invitations|`) || !strings.HasSuffix(got, `|success|203.0.113.9|test-agent|{"email":"stranger@example.test","role":"viewer","unsent":true}`) {
 			t.Errorf("%s：%s", why, got)
 		}
 	}
@@ -404,10 +431,10 @@ func TestInvitationMailFailure(t *testing.T) {
 	// 使用者中途離開，邀請信仍要寄完並留下結果。
 	svc.env = config.FromMap(map[string]string{"APP_URL": "https://example.test"})
 	ctx, cancel := context.WithCancel(t.Context())
-	a := api{svc.Service, func(ctx context.Context, to, subject, html string) error {
+	a := api{svc.Service, Links{Mail: func(ctx context.Context, to string, mail letter.Letter) error {
 		cancel()
-		return errors.Join(ctx.Err(), box.send(ctx, to, subject, html))
-	}}
+		return errors.Join(ctx.Err(), box.send(ctx, to, mail))
+	}}, nil}
 	r := httptest.NewRequestWithContext(ctx, "POST", members, strings.NewReader(body))
 	r.SetPathValue("ledgerId", "A")
 	if resp, err := a.invite(r, user("yi", "UTC")); err != nil || resp.Status != 201 {

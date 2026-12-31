@@ -48,7 +48,8 @@ class _TokenSectionState extends State<TokenSection>
 
   Future<void> _add() async {
     final secret = await Navigator.of(context).push(
-      MaterialPageRoute<String>(
+      ApPageRoute<String>(
+        fullscreenDialog: true,
         builder: (_) => TokenForm(once: _once, feed: widget.feed),
       ),
     );
@@ -64,7 +65,7 @@ class _TokenSectionState extends State<TokenSection>
 
   void _open(ApiToken token) => unawaited(
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      ApPageRoute<void>(
         builder: (_) =>
             TokenScreen(token: token, once: _once, feed: widget.feed),
       ),

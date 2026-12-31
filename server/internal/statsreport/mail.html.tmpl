@@ -24,43 +24,16 @@
 </td></tr>
 {{- end -}}
 
-<!doctype html>
-<html lang="zh-Hant-TW">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light only">
-<meta name="supported-color-schemes" content="light only">
-<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
-<title>{{.Title}} {{.Report}}</title>
-{{mso "font"}}
-<style>
-a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
-@media (max-width:480px){
-.pad{padding-left:20px!important;padding-right:20px!important}
-.big{font-size:40px!important;line-height:48px!important}
-.hello{font-size:26px!important;line-height:34px!important}
-}
-</style>
-</head>
-<body style="margin:0;padding:0;background-color:{{color "bg"}};-webkit-text-size-adjust:100%">
-<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">{{.Preheader}}{{range padding}}&#8199;&#847; {{end}}</div>
-<table role="presentation" lang="zh-Hant-TW" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{color "bg"}}" style="background-color:{{color "bg"}};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang TC','Noto Sans TC','Microsoft JhengHei',Arial,sans-serif;color:{{color "text"}}">
-<tr><td align="center" style="padding:16px 10px 40px">
-{{mso "open"}}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;text-align:left">
+{{template "start" .Frame}}
 
 <tr><td class="pad" bgcolor="{{.Sky.Top}}" style="background-color:{{.Sky.Top}};border-radius:18px 18px 0 0;padding:22px 24px 0">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="font-size:14px;line-height:20px;font-weight:700;color:{{.Sky.Text}}">AssetPilot</td>
-<td align="right" style="font-size:14px;line-height:20px;color:{{.Sky.Text2}}">{{.Report}}</td>
-</tr></table>
+{{template "brand" .Frame}}
 <p style="margin:28px 0 0;font-size:15px;line-height:22px;font-weight:600;color:{{.Sky.Text2}};word-break:break-word">{{.Title}}{{if .Ledger}} · {{.Ledger}}{{end}}</p>
 <h1 class="hello" style="margin:2px 0 0;font-size:30px;line-height:40px;font-weight:700;color:{{.Sky.Text}};word-break:break-word">{{.Greeting}}</h1>
 <p style="margin:12px 0 0;font-size:19px;line-height:28px;font-weight:600;color:{{.Sky.Text}};word-break:break-word">{{.Lead}}</p>
 {{if .Mood}}<p style="margin:4px 0 0;font-size:16px;line-height:26px;color:{{.Sky.Text}}">{{.Mood}}</p>{{end}}
 </td></tr>
-<tr><td bgcolor="{{.Sky.Top}}" style="background-color:{{.Sky.Top}};font-size:0;line-height:0"><img src="cid:sky@assetpilot" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>
+{{template "art" .Frame}}
 
 <tr><td class="pad" bgcolor="{{color "surface"}}" style="background-color:{{color "surface"}};border-radius:0 0 18px 18px;padding:2px 24px 24px">
 {{- if .Amount}}
@@ -214,9 +187,4 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 {{- if .Stock}}<br>{{.Stock}}{{end}}
 {{- if .Settings}}<br><a href="{{.Settings}}" style="color:{{color "accentText"}};text-decoration:underline">更改寄送時間，或停止寄送</a>{{end}}
 </td></tr>
-</table>
-{{mso "close"}}
-</td></tr>
-</table>
-</body>
-</html>
+{{template "end"}}

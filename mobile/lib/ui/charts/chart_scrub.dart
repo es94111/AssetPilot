@@ -131,7 +131,18 @@ class _ApChartScrubState extends State<ApChartScrub> {
     super.dispose();
   }
 
-  void _pick(Offset position, {bool haptic = false, bool toggle = false}) {
+  /// 一次輕觸加上餘震約 70 毫秒，換得比這更快會連成一片嗡嗡聲，中間的就不震。
+  static const _tickGap = Duration(milliseconds: 80);
+  Duration? _ticked;
+
+  void _tick(Duration? at) {
+    final last = _ticked;
+    if (at != null && last != null && at - last < _tickGap) return;
+    _ticked = at;
+    HapticFeedback.selectionClick();
+  }
+
+  void _pick(Offset position, {Duration? drag, bool toggle = false}) {
     _release?.cancel();
     final size = context.size;
     if (size == null || widget.count == 0) return;
@@ -145,7 +156,7 @@ class _ApChartScrubState extends State<ApChartScrub> {
     if (_picked == null) return;
     if (toggle) widget.onPick?.call(next!);
     if (next == widget.selected) return;
-    if (haptic) HapticFeedback.selectionClick();
+    if (drag != null) _tick(drag);
     widget.onSelected(next);
   }
 
@@ -245,8 +256,14 @@ class _ApChartScrubState extends State<ApChartScrub> {
                     (r) => r
                       ..allowed = allowed
                       ..dragStartBehavior = DragStartBehavior.down
-                      ..onStart = ((d) => _pick(d.localPosition, haptic: true))
-                      ..onUpdate = ((d) => _pick(d.localPosition, haptic: true))
+                      ..onStart = ((d) => _pick(
+                        d.localPosition,
+                        drag: d.sourceTimeStamp ?? Duration.zero,
+                      ))
+                      ..onUpdate = ((d) => _pick(
+                        d.localPosition,
+                        drag: d.sourceTimeStamp ?? Duration.zero,
+                      ))
                       ..onEnd = ((_) => _letGo())
                       ..onCancel = _letGo,
                   ),

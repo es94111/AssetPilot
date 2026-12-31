@@ -11,6 +11,7 @@ import { LoadErrorState } from '@/components/ui/AsyncState';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Presence } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { Skeleton, SkeletonRows } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -128,10 +129,10 @@ export default function PortfolioClient() {
   }
 
   const dialogs = (
-    <StockDialogs
+    <Presence>{doing && <StockDialogs
       doing={doing} stocks={stocks} source={source} api={api} onChange={setDoing} onOpen={(id) => { if (!desktop) return; added.current = Date.now(); open(id); }}
       onStockDeleted={() => { open(null); setTimeout(() => page.current?.querySelector<HTMLElement>('#holdings-title')?.focus(), 300); }}
-    />
+    />}</Presence>
   );
   const actions = stock && canWrite && <StockActions stock={stock} busy={busy} onAction={(action) => act(stock, action)} />;
   const detail = stock && (
@@ -176,7 +177,7 @@ export default function PortfolioClient() {
         )}
         <StockSettings stocks={stocks} today={today} canWrite={canWrite} />
       </div>
-      {inSheet && (
+      <Presence>{inSheet && (
         <Sheet
           open onOpenChange={(next) => { if (!next) open(null); }} title={stock.name || stock.symbol} footer={actions || undefined} className="inv-sheet"
           description={<>{stock.name && stock.name !== stock.symbol && stock.symbol} <StockTags stock={stock} /></>}
@@ -184,7 +185,7 @@ export default function PortfolioClient() {
           {detail}
           {dialogs}
         </Sheet>
-      )}
+      )}</Presence>
       {!inSheet && dialogs}
     </>
   );

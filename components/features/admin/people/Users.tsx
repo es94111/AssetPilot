@@ -7,6 +7,7 @@ import { useCurrentUser } from '@/components/layout/CurrentUserProvider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/Card';
 import { SearchField } from '@/components/ui/Field';
+import { Presence } from '@/components/ui/Presence';
 import { Segmented } from '@/components/ui/Segmented';
 import { Sheet } from '@/components/ui/Sheet';
 import type { SectionProps } from '../AdminClient';
@@ -73,7 +74,7 @@ export function UsersSection({ canWrite, onRoleChanged }: SectionProps) {
           </Loaded>
         </div>
       </Card>
-      {user && (
+      <Presence>{user && (
         <UserSheet user={user} self={user.id === me} canWrite={canWrite} onlySuper={roleOf(user) === 'super' && all.filter((item) => roleOf(item) === 'super').length <= 1} onClose={() => setOpened('')} onAsk={ask}>
           <Values items={[
             { label: t('ui.admin.users.name'), value: user.displayName || t('ui.admin.users.noName') },
@@ -83,8 +84,8 @@ export function UsersSection({ canWrite, onRoleChanged }: SectionProps) {
             { label: t('ui.admin.users.joined'), value: date(user.createdAt) },
           ]} />
         </UserSheet>
-      )}
-      {change && (
+      )}</Presence>
+      <Presence>{change && (
         <UserChangeDialog
           change={change} onClose={() => setChange(null)} onUnsure={users.reload}
           onSaved={(text) => {
@@ -95,7 +96,7 @@ export function UsersSection({ canWrite, onRoleChanged }: SectionProps) {
             if (change.self) onRoleChanged();
           }}
         />
-      )}
+      )}</Presence>
     </>
   );
 }

@@ -227,7 +227,7 @@ class _BudgetPageState extends State<BudgetPage> {
 
   void _openTransactions(BudgetMonth data, String categoryId) => unawaited(
     Navigator.of(context).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => HomeTransactions(
           cashFlow: (month: data.month, type: CashFlowType.expense),
           categoryId: categoryId.isEmpty ? '__uncategorized__' : categoryId,
@@ -433,7 +433,7 @@ class _BudgetPageState extends State<BudgetPage> {
   Future<void> _setUp(BudgetMonth data, {bool categories = false}) async {
     if (_readOnly) return;
     final saved = await Navigator.of(context, rootNavigator: true).push<bool>(
-      MaterialPageRoute(
+      ApPageRoute(
         fullscreenDialog: true,
         builder: (_) => BudgetSetupScreen(
           data: data,

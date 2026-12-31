@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
 import { Money } from '@/components/ui/Money';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import { ApiResponseError, getActiveLedgerId, notifyDataChanged } from '@/lib/clientApi';
 import { PreviewLine } from '../shared/FormParts';
@@ -41,7 +42,7 @@ export function FeeCard({ settings, canWrite }: { settings: FeeSettings; canWrit
       <h4 className="type-row mt-4 mb-1.5 font-semibold">{t('ui.invest.set.taxes')}</h4>
       <dl className="mb-4 grid gap-1.5">{TAX_KEYS.map(line)}</dl>
       <Example settings={settings} />
-      {editing && canWrite && <FeeForm original={settings} onClose={() => setEditing(false)} />}
+      <Presence>{editing && canWrite && <FeeForm original={settings} onClose={() => setEditing(false)} />}</Presence>
     </Card>
   );
 }

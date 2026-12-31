@@ -218,11 +218,15 @@ column	ledger_audit_log.result	728c20cb6abbffd6
 column	ledger_audit_log.user_agent	f3304d6987eeb031
 column	ledger_invitations.accepted_at	d4ff23f86f641276
 column	ledger_invitations.created_at	80e2aed42219cce0
+column	ledger_invitations.declined_at	d4ff23f86f641276
 column	ledger_invitations.email	728c20cb6abbffd6
 column	ledger_invitations.expires_at	80e2aed42219cce0
 column	ledger_invitations.id	728c20cb6abbffd6
 column	ledger_invitations.invited_by	982d9e3eb996f559
 column	ledger_invitations.ledger_id	728c20cb6abbffd6
+column	ledger_invitations.notified_at	d4ff23f86f641276
+column	ledger_invitations.reminded_at	d4ff23f86f641276
+column	ledger_invitations.reminder_failed_at	d4ff23f86f641276
 column	ledger_invitations.revoked_at	d4ff23f86f641276
 column	ledger_invitations.role	728c20cb6abbffd6
 column	ledger_invitations.token_hash	728c20cb6abbffd6
@@ -681,6 +685,7 @@ column	user_settings.pinned_currencies	f230f3c88efc722f
 column	user_settings.push_bill_due	4ba2268cb87cb7e0
 column	user_settings.push_budget_exceeded	4ba2268cb87cb7e0
 column	user_settings.push_dividend	4ba2268cb87cb7e0
+column	user_settings.push_ledger	4ba2268cb87cb7e0
 column	user_settings.updated_at	75d012fe28656e0a
 column	user_settings.user_id	728c20cb6abbffd6
 column	users.admin_role	2399940d0ec2641b
@@ -689,6 +694,7 @@ column	users.avatar_url	b30360bef5a55656
 column	users.created_at	982d9e3eb996f559
 column	users.display_name	728c20cb6abbffd6
 column	users.email	728c20cb6abbffd6
+column	users.email_verified_at	d4ff23f86f641276
 column	users.google_id	b30360bef5a55656
 column	users.google_sub	b30360bef5a55656
 column	users.has_password	d7a4624a091616e9

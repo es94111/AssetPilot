@@ -77,6 +77,9 @@ class OpenPages extends NavigatorObserver {
     return panel;
   }
 
+  /// [page] 和主畫面之間還有別的頁面，關掉它不會直接回到主畫面。
+  bool hasBelow(Route<dynamic> page) => _routes.indexOf(page) > 1;
+
   /// 關掉蓋住 [page] 的頁面，讓它回到最上面，它自己的面板留著。
   /// 上面還有在填的東西時不動。
   void reveal(Route<dynamic> page) {

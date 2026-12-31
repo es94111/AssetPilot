@@ -124,7 +124,7 @@
   cursor: pointer;
 }
 .shell-menu, .search-field { --tap: 48px; }
-.shell-icon { position: relative; width: var(--tap); color: var(--text2); transition: background-color var(--m-press); }
+.shell-icon { position: relative; width: var(--tap); color: var(--text2); transition: background-color var(--m-press), color var(--m-expand); }
 .shell-icon:hover, .shell-icon[data-popup-open] { background: color-mix(in srgb, currentColor 9%, transparent); }
 .shell-icon[aria-pressed="true"] { color: var(--accent-text); }
 .shell-count {
@@ -265,10 +265,9 @@
   border-radius: 3px 3px 0 0;
   background: var(--accent);
   opacity: 0;
-  transform: scaleX(.65);
-  transition: opacity var(--m-press), transform var(--m-toggle) var(--ease);
+  transform-origin: 0 50%; /* 換分頁時由 SectionTabs 從上一個分頁滑過來 */
 }
-.section-tabs a[aria-current]::after { opacity: 1; transform: none; }
+.section-tabs a[aria-current]::after { opacity: 1; }
 
 /* ── 側欄（手機不顯示） ── */
 
@@ -555,7 +554,11 @@
   overflow: hidden;
   border-radius: 0;
   translate: none;
+  transition: opacity var(--m-press);
 }
+/* 搜尋一天會開很多次，只淡入。用鍵盤打開的馬上出現，不等動畫。 */
+[data-slot="dialog-content"].shell-search:is([data-starting-style], [data-ending-style]) { transform: none; }
+[data-slot="dialog-content"].shell-search[data-instant], .ui-scrim:has(~ [data-instant]) { transition: none; }
 .search-field { display: flex; flex: none; align-items: center; gap: 12px; min-height: 3.5rem; padding-inline: 16px 8px; border-bottom: 1px solid var(--line); }
 .search-field > svg { flex: none; color: var(--text2); }
 .search-field input { flex: 1; min-width: 0; height: 3.5rem; border: 0; background: transparent !important; color: var(--text); font: var(--t-row); outline: none; }
@@ -600,8 +603,10 @@
 .todo-row { display: flex; align-items: center; gap: 12px; min-height: 4rem; padding: 10px 4px; }
 .todo-row:hover b { color: var(--accent-text); }
 .todo-row > svg { flex: none; color: var(--warn); }
+/* 邀請不是出錯，不用要留意的顏色。 */
+.todo-row:is([data-todo="invites"], [data-todo="unverified"]) > svg { color: var(--text2); }
 .todo-row > svg:last-child { color: var(--text3); }
-.todo-row span { flex: 1; min-width: 0; }
+.todo-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .todo-row b { display: block; font: var(--t-row); }
 .todo-row small { display: block; color: var(--text2); font: var(--t-sub); }
 .todo-empty { padding: 28px 0; color: var(--text2); text-align: center; }
@@ -616,6 +621,7 @@
     max-height: calc(100dvh - 92px);
     padding: 20px 20px 8px;
     border-radius: var(--r-card);
+    transform-origin: 100% 0; /* 從鈴鐺的方向出來 */
   }
 }
 
@@ -663,7 +669,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell-bar, .shell-menu, .dock-add, .section-tabs a::after { transition: none; }
+  .shell-bar, .shell-menu, .dock-add { transition: none; }
   .shell-menu:is([data-starting-style], [data-ending-style]) { scale: none; }
   /* globals.css 會讓每個屬性都有 0.01ms 的轉場，量寬度時會讀到舊值，月份就會停在第二行回不來。 */
   .page-head-row, .page-head-row > *, .shell-tools, .shell-find { transition: none; }

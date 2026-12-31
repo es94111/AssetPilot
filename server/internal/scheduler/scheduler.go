@@ -25,6 +25,8 @@ import (
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/invoices"
 	"github.com/es94111/AssetPilot/server/internal/keyrotation"
+	"github.com/es94111/AssetPilot/server/internal/ledger"
+	"github.com/es94111/AssetPilot/server/internal/mailer"
 	"github.com/es94111/AssetPilot/server/internal/push"
 	"github.com/es94111/AssetPilot/server/internal/statsreport"
 	"github.com/es94111/AssetPilot/server/internal/store"
@@ -69,6 +71,15 @@ func New(d *core.Deps, o Options) *Scheduler {
 		})
 	}
 	s.jobs = append(s.jobs, job{name: "apple-grant-revocation", every: time.Minute, atStart: true, limit: time.Minute, run: appleauth.From(d).RetryRevocations})
+	if d.Ledger != nil {
+		s.jobs = append(s.jobs, job{name: "ledger-invitation-cleanup", every: ledger.ReminderInterval, atStart: true, limit: time.Minute, run: d.Ledger.ForgetDeletedInvitations})
+	}
+	if mail := mailer.From(d); d.Ledger != nil && mail.ActiveProviders().Any() {
+		s.jobs = append(s.jobs, job{
+			name: "ledger-invitation-reminder", every: ledger.ReminderInterval, atStart: true, limit: 10 * time.Minute,
+			run: func(ctx context.Context) error { return d.Ledger.RemindInvitees(ctx, mail.SendLetter) },
+		})
+	}
 	add := func(name string, j job) {
 		if config.GoRuns(d.Env, name) {
 			j.name = name

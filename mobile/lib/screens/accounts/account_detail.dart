@@ -151,7 +151,7 @@ class _AccountDetailViewState extends State<AccountDetailView> {
 
   void _openTransaction(Txn tx) =>
       Navigator.of(context, rootNavigator: true).push<void>(
-        MaterialPageRoute(
+        ApPageRoute(
           builder: (_) =>
               TransactionDetailScreen(transaction: tx, refs: widget.store.refs),
         ),
@@ -161,7 +161,7 @@ class _AccountDetailViewState extends State<AccountDetailView> {
     if (widget.onOpen case final open?) return open(account);
     unawaited(
       Navigator.of(context).push<void>(
-        MaterialPageRoute(
+        ApPageRoute(
           builder: (_) =>
               AccountDetailView(store: widget.store, account: account),
         ),

@@ -38,6 +38,80 @@ func (q *Queries) UserDataAttachmentExists(ctx context.Context, id string) (bool
 	return exists, err
 }
 
+const userDataBudgetPlaces = `-- name: UserDataBudgetPlaces :many
+SELECT DISTINCT b.year_month::text AS year_month, COALESCE(b.category_id, '')::text AS category_id
+FROM budgets b JOIN (SELECT unnest($1::text[]) AS month, unnest($2::text[]) AS category) w ON b.year_month = w.month AND COALESCE(b.category_id, '') = w.category
+WHERE b.user_id = $3
+`
+
+type UserDataBudgetPlacesParams struct {
+	Months     []string
+	Categories []string
+	UserID     string
+}
+
+type UserDataBudgetPlacesRow struct {
+	YearMonth  string
+	CategoryID string
+}
+
+// 這些月份與分類目前已經有的預算。沒有分類的是總預算，用空字串表示。
+func (q *Queries) UserDataBudgetPlaces(ctx context.Context, arg UserDataBudgetPlacesParams) ([]UserDataBudgetPlacesRow, error) {
+	rows, err := q.db.Query(ctx, userDataBudgetPlaces, arg.Months, arg.Categories, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserDataBudgetPlacesRow{}
+	for rows.Next() {
+		var i UserDataBudgetPlacesRow
+		if err := rows.Scan(&i.YearMonth, &i.CategoryID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const userDataCategories = `-- name: UserDataCategories :many
+SELECT id, type, name, COALESCE(parent_id, '')::text AS parent_id FROM categories WHERE user_id = $1 ORDER BY sort_order, id
+`
+
+type UserDataCategoriesRow struct {
+	ID       string
+	Type     string
+	Name     string
+	ParentID string
+}
+
+func (q *Queries) UserDataCategories(ctx context.Context, userID string) ([]UserDataCategoriesRow, error) {
+	rows, err := q.db.Query(ctx, userDataCategories, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserDataCategoriesRow{}
+	for rows.Next() {
+		var i UserDataCategoriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Type,
+			&i.Name,
+			&i.ParentID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const userDataColumns = `-- name: UserDataColumns :many
 SELECT column_name::text FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1::text
 `
@@ -162,6 +236,32 @@ func (q *Queries) UserDataInvoicePositionTaken(ctx context.Context, arg UserData
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const userDataKeepRecentInvitations = `-- name: UserDataKeepRecentInvitations :exec
+UPDATE ledger_invitations SET ledger_id = p.id, revoked_at = GREATEST(revoked_at, $1::bigint), token_hash = 'deleted:' || ledger_invitations.id
+  FROM financial_ledgers p
+ WHERE ledger_id = $2 AND ledger_invitations.created_at >= $3::bigint AND p.owner_user_id = $4 AND p.is_shared = 0
+`
+
+type UserDataKeepRecentInvitationsParams struct {
+	NowMs    int64
+	LedgerID string
+	Since    int64
+	OwnerID  string
+}
+
+// 刪除帳本以前，把今天寄出的邀請改掛在擁有者的個人帳本並收回。寄信次數是數邀請有幾份，不留著的話，
+// 一直建立帳本、邀請、刪除，就能一直寄給同一個人。信裡的連結和帳本一起消失，所以權杖也換掉。
+// 滿一天就用不到了，由 LedgerForgetDeletedInvitations 刪除。
+func (q *Queries) UserDataKeepRecentInvitations(ctx context.Context, arg UserDataKeepRecentInvitationsParams) error {
+	_, err := q.db.Exec(ctx, userDataKeepRecentInvitations,
+		arg.NowMs,
+		arg.LedgerID,
+		arg.Since,
+		arg.OwnerID,
+	)
+	return err
 }
 
 const userDataLinkableExpense = `-- name: UserDataLinkableExpense :one

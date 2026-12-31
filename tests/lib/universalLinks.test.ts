@@ -29,9 +29,10 @@ const ENTITLEMENTS_PATH = join(
   'Runner.entitlements',
 );
 
+type Component = { '/'?: string; '?'?: string | Record<string, string>; '#'?: string; exclude?: boolean; comment?: string };
 type AasaDetail = {
   appIDs?: string[];
-  components?: Array<{ '/': string; comment?: string }>;
+  components?: Component[];
 };
 
 type Aasa = {
@@ -42,6 +43,24 @@ type Aasa = {
 
 function readAasa(): Aasa {
   return JSON.parse(readFileSync(AASA_PATH, 'utf8')) as Aasa;
+}
+
+const read = (...file: string[]) => readFileSync(join(ROOT, ...file), 'utf8');
+
+/** Apple 的比對方式：* 是任意長度，? 是任意一個字，區分大小寫。 */
+const like = (pattern: string, value: string) =>
+  new RegExp(`^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replaceAll('*', '[\\s\\S]*').replaceAll('?', '[\\s\\S]')}$`).test(value);
+
+/** 裝了 App 的 iPhone 會不會把這個網址交給 App。第一個符合的規則決定。 */
+function opensApp(target: string): boolean {
+  const url = new URL(target, 'https://asset.shao.one');
+  const rule = readAasa().applinks!.details!.flatMap((d) => d.components ?? []).find((c) => {
+    const query = c['?'] ?? '*';
+    return like(c['/'] ?? '*', url.pathname) && like(c['#'] ?? '*', url.hash.slice(1)) && (typeof query === 'string'
+      ? like(query, url.search.slice(1))
+      : Object.entries(query).every(([name, pattern]) => url.searchParams.getAll(name).some((value) => like(pattern, value))));
+  });
+  return rule !== undefined && !rule.exclude;
 }
 
 test('apple-app-site-association 檔案存在且非空', () => {
@@ -62,17 +81,42 @@ test('AASA 是合法的 JSON，結構符合 Apple 規格', () => {
   }
 });
 
-test('宣告的路徑涵蓋實際使用的分享帳本邀請路徑', () => {
-  // 邀請連結由後端產生：/settings/ledgers?invite=…
-  // （見 server/internal/ledger/api.go）。
-  // 若 AASA 沒涵蓋這個路徑，點邀請連結不會開啟 App。
-  const patterns = readAasa().applinks!.details!.flatMap((d) =>
-    (d.components ?? []).map((c) => c['/']),
-  );
-  assert.ok(
-    patterns.some((p) => p.startsWith('/settings/ledgers')),
-    `AASA 必須涵蓋 /settings/ledgers（實際：${patterns.join(', ')}）`,
-  );
+test('只有邀請的網址會交給 App，一般網址留在瀏覽器', () => {
+  const token = 'a1'.repeat(32);
+  for (const target of [
+    `/settings/ledgers?invite=${token}`, `/settings/ledgers?utm_source=mail&invite=${token}#top`, '/settings/ledgers?invite=abc',
+    '/settings/ledgers?invited=1', '/settings/ledgers?invited=1&openExternalBrowser=1',
+  ]) assert.ok(opensApp(target), `要交給 App：${target}`);
+  // App 只認得邀請。其他網址交過去只會打開 App，什麼都看不到。
+  for (const target of [
+    '/', '/login', '/dashboard', '/settings/ledgers', '/settings/ledgers?invite=', '/settings/ledgers?token=x', '/settings/ledgers?invited=0', '/settings/ledgers?openExternalBrowser=1',
+    `/settings/ledgersx?invite=${token}`, '/settings/ledgers/x?invited=1', `/settings/account?invite=${token}`, '/app/google-callback?code=x',
+  ]) assert.ok(!opensApp(target), `要留在瀏覽器：${target}`);
+});
+
+test('信裡的連結、手機系統的設定和 App 的程式說的是同一個網址', () => {
+  // 少改一個地方，點連結只會打開 App，沒有任何錯誤訊息。
+  const letters = read('server', 'internal', 'ledger', 'letters.go');
+  const link = /origin \+ "(\/[^"?]+)\?(\w+)=" \+ token/.exec(letters);
+  assert.ok(link, 'letters.go 找不到邀請信的連結');
+  const [, path, param] = link;
+  assert.ok(opensApp(`${path}?${param}=${'a'.repeat(64)}`), 'AASA 沒有涵蓋邀請信的連結');
+  // 提醒信沒有權杖，和擁有者自己傳的是同一個網址。
+  assert.ok(letters.includes(`origin + "${path}?invited=1"`), 'letters.go 找不到提醒信的連結');
+  assert.ok(opensApp(`${path}?invited=1`), 'AASA 沒有涵蓋提醒信的連結');
+
+  const filters = read('mobile', 'android', 'app', 'src', 'main', 'AndroidManifest.xml').match(/<intent-filter android:autoVerify="true">[\s\S]*?<\/intent-filter>/g) ?? [];
+  assert.ok(filters.some((f) => f.includes('android:host="asset.shao.one"') && new RegExp(`android:path(?:Prefix)?="${path}"`).test(f)), 'AndroidManifest 沒有涵蓋信裡的連結');
+
+  const swift = read('mobile', 'ios', 'Runner', 'DeepLinkQueue.swift');
+  const dart = read('mobile', 'lib', 'platform', 'invite_link.dart');
+  assert.ok(swift.includes('static let inviteHost = "asset.shao.one"') && swift.includes(`static let invitePath = "${path}"`), 'iPhone 原生層的網址不同');
+  assert.ok(dart.includes(`const inviteHost = 'asset.shao.one', invitePath = '${path}';`), 'App 的網址不同');
+  // 信裡的權杖，和擁有者自己傳的 invited=1。
+  for (const name of [param, 'invited']) {
+    assert.ok(swift.includes(`values("${name}")`), `iPhone 原生層不收 ${name}`);
+    assert.ok(dart.includes(`query['${name}']`), `App 不收 ${name}`);
+  }
 });
 
 test('entitlements 宣告的網域與 AASA 檔案相符', () => {

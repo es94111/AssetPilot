@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Presence } from '@/components/ui/Presence';
 import { useToast } from '@/components/ui/Toast';
 import { activeLedgerFileUrl, apiDelete, apiGet, notifyDataChanged } from '@/lib/clientApi';
 import type { Tx } from './model';
@@ -77,7 +78,7 @@ export default function PhotoStrip({ tx, canWrite }: { tx: Tx; canWrite: boolean
           <input type="file" data-ui="" accept="image/*" multiple disabled={uploading} onChange={(event) => { void add(event.target.files); event.target.value = ''; }} />
         </label>
       )}
-      {viewing && (
+      <Presence>{viewing && (
         <PhotoViewer
           photo={viewing} canWrite={canWrite} onClose={() => setViewing(null)}
           onDelete={async () => {
@@ -87,7 +88,7 @@ export default function PhotoStrip({ tx, canWrite }: { tx: Tx; canWrite: boolean
             notifyDataChanged('transactions');
           }}
         />
-      )}
+      )}</Presence>
     </section>
   );
 }

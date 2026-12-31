@@ -64,7 +64,7 @@ class AccountsHeader extends StatelessWidget {
               ),
             )
           else
-            inset(ApMoney.hero(worth.total)),
+            inset(ApMoney.hero(worth.total, live: true)),
           if (worth != null) ...[
             const SizedBox(height: 14),
             _Parts(worth: worth, inside: _inside()),

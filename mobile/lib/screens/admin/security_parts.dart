@@ -92,10 +92,7 @@ class _FoldState extends State<Fold> {
         ),
       ),
       // 收起來時留著，填到一半的內容才不會不見。
-      Offstage(
-        offstage: !_open,
-        child: TickerMode(enabled: _open, child: widget.child),
-      ),
+      ApExpand(open: _open, keep: true, child: widget.child),
     ],
   );
 }

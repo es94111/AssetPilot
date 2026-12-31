@@ -6,7 +6,7 @@ import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from 'no
 import { join } from 'node:path';
 import { settleDividendBuys } from './dividends.mjs';
 import { settleImportedDividends } from './stock-files.mjs';
-import { settleCloses, settleRecurring } from './intended.mjs';
+import { settleCloses, settleReadyLedgers, settleRecurring } from './intended.mjs';
 import { compareIssued, readIssued } from './issued.mjs';
 
 const databases = ['parity_a_test', 'parity_b_test'];
@@ -75,6 +75,7 @@ export function goStation(value, home, suite) {
       const [a, b] = databases.map((name) => readIssued(readFileSync(files[name], 'utf8')));
       settleFees(right);
       settleRecurring(right);
+      settleReadyLedgers(right);
       settleCloses(left);
       // v8.1 不再記錄可能含密鑰的 Webhook 網址。只從 Node 的稽核對照值移去這一欄。
       for (const row of left.get('public.data_operation_audit_log').rows) {

@@ -36,7 +36,7 @@ test('creating an empty shared ledger keeps personal transactions private and sw
     await authedPage.getByRole('button', { name: '建立共用帳本' }).click();
     await authedPage.getByRole('textbox', { name: '帳本名稱' }).fill(name);
     await authedPage.getByRole('button', { name: '建立帳本', exact: true }).click();
-    await expect(authedPage.getByRole('status').filter({ hasText: '共享帳本已建立。' })).toHaveText('共享帳本已建立。');
+    await expect(authedPage.getByRole('status').filter({ hasText: '共用帳本建立好了' })).toBeVisible();
     ledgerId = (await authedPage.locator('[data-ledger]', { hasText: name }).filter({ hasText: '現在用這本' }).getAttribute('data-ledger')) ?? '';
     expect(ledgerId).not.toBe(`personal:${testUser.id}`);
     const activeLedger = authedPage.getByRole('combobox', { name: '目前帳本', exact: true });

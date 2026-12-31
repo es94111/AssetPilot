@@ -7,6 +7,7 @@ import { query } from './support/db';
 import { test, expect } from './support/fixtures';
 import { createE2EExpenseCategory, createE2EIncomeCategory, createE2ETransaction } from './support/testUser';
 import { pickAnyCategory, saveButton } from './support/transactionForm';
+import { settled } from './support/motion';
 
 const MONTH = '2026-02', DAY = `${MONTH}-10`;
 const block = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
@@ -178,13 +179,24 @@ test('home keeps the last content while offline and says when it is from', async
   await expect(page.getByText(/連不上網路，這是/)).toHaveCount(0);
 });
 
+test('隔很久才回來：以前記過的帳都算，不當成新的人', async ({ authedPage: page, testUser }) => {
+  // 沒有指定帳戶，所以總資產還是 0；最近兩個月也沒有帳。
+  await createE2ETransaction(testUser.id, { amount: 90, date: '2019-08-05', note: '好久以前的午餐' });
+  await query('UPDATE transactions SET account_id = NULL WHERE user_id = $1', [testUser.id]);
+  await page.goto('/dashboard');
+  await ready(page);
+  await expect(page.getByText('這個月還沒有紀錄').first()).toBeVisible();
+  for (const text of ['先記一筆今天花的錢', '記下第一筆，就會看到這個月的狀況']) await expect(page.getByText(text)).toHaveCount(0);
+  expect(await modules(page)).not.toEqual([]);
+});
+
 test('home refreshes after a transaction is recorded', async ({ authedPage: page, testUser }) => {
   await page.goto('/dashboard');
-  // 教學展開時仍可直接記帳或匯入。
+  // 引導卡在最上面，直接就能記帳或匯入。
   await expect(page.getByText('先記一筆今天花的錢')).toBeVisible();
   await expect(page.getByRole('link', { name: '匯入以前的紀錄' })).toHaveAttribute('href', '/settings/export');
   expect(await modules(page)).toEqual([]);
-  await page.getByRole('main').getByRole('button', { name: '記一筆' }).click();
+  await page.getByRole('main').getByRole('button', { name: '記第一筆' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('#transaction-amount').fill('188');
   await pickAnyCategory(dialog);
@@ -375,6 +387,7 @@ test('modules can be reordered by dragging, and a failed save goes back', async 
   const drag = async (id: string, to: string) => {
     const grip = page.locator(`[data-home-edit="${id}"] [title="拖曳排序"]`), target = page.locator(`[data-home-edit="${to}"]`);
     await page.locator('[data-home-edit]').first().evaluate(node => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 160));
+    await settled(page);
     const from = (await grip.boundingBox())!, end = (await target.boundingBox())!;
     await page.mouse.move(from.x + 10, from.y + 10);
     await page.mouse.down();

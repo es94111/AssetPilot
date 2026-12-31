@@ -55,6 +55,9 @@ class LedgerClock {
 
   static DateTime _utcNow() => overrideUtcNow?.call() ?? DateTime.now().toUtc();
 
+  /// 現在，和伺服器給的時間同樣是毫秒數。
+  static int get nowMs => _utcNow().millisecondsSinceEpoch;
+
   /// 個人帳本有時是空字串、有時是 `personal:<使用者>`，都是同一本。
   static String get _key => _keyOf(ApiClient.instance.activeLedgerId);
 

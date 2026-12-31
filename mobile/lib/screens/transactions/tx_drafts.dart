@@ -178,7 +178,7 @@ Future<bool> txOpenDrafts(
   }
   if (!context.mounted) return false;
   await Navigator.of(context).push<void>(
-    MaterialPageRoute(
+    ApPageRoute(
       builder: (_) => source == 'offline'
           ? const OfflineDraftsScreen()
           : NotificationDraftsScreen(

@@ -14,6 +14,7 @@ import (
 
 	"github.com/es94111/AssetPilot/server/internal/core"
 	"github.com/es94111/AssetPilot/server/internal/jsin"
+	"github.com/es94111/AssetPilot/server/internal/letter"
 )
 
 // 通道名稱，也是回應裡 provider 欄位的值。
@@ -34,11 +35,12 @@ type Message struct {
 	Images  []Image // HTML 用 cid:ID 引用的圖片，跟著信一起寄，不用連到網站讀取
 }
 
-// Image 是信件裡的圖片。ID 與 Name 只用英數字和 . - @。
-type Image struct {
-	ID   string
-	Name string
-	PNG  []byte
+// Image 是信件裡的圖片。
+type Image = letter.Image
+
+// For 把寫好的信寄給一個人。
+func For(to string, m letter.Letter) Message {
+	return Message{To: to, Subject: m.Subject, HTML: m.HTML, Text: m.Text, Images: m.Images}
 }
 
 // Delivery 是寄出後的結果。ID 是 Message-ID 或 Resend 的信件編號，可能是空字串。
@@ -144,6 +146,12 @@ func (s *Service) SendStatsEmail(ctx context.Context, m Message) (Delivery, erro
 		}
 	}
 	return s.send(ctx, p.Fallback, m)
+}
+
+// SendLetter 把寫好的信寄給一個人，回傳 nil 才代表已經寄出。
+func (s *Service) SendLetter(ctx context.Context, to string, m letter.Letter) error {
+	_, err := s.SendStatsEmail(ctx, For(to, m))
+	return err
 }
 
 func (s *Service) send(ctx context.Context, provider string, m Message) (Delivery, error) {

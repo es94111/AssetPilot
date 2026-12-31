@@ -30,6 +30,7 @@ const maxBundle = 200 << 20
 type tableSummary struct {
 	Inserted int `json:"inserted"`
 	Skipped  int `json:"skipped"`
+	Kept     int `json:"kept,omitzero"` // 略過的裡面，內容不同但沿用目前設定的，只有預算會有
 }
 
 type restoreSummary struct {
@@ -91,11 +92,15 @@ func (h handlers) restoreBundle(r *http.Request, id auth.Identity) (*httpapi.Res
 		Imported int   `json:"imported"`
 		Skipped  int   `json:"skipped"`
 	}{size, inserted, skipped})
+	message := fmt.Sprintf("還原完成：新增 %d 筆、略過 %d 筆已存在資料、還原圖片 %d 張", inserted, skipped, summary.AttachmentsRestored)
+	if kept := summary.PerTable["budgets"].Kept; kept > 0 {
+		message += fmt.Sprintf("。有 %d 筆預算沒有加上，因為同一個月份、同一個分類已經設過，沿用目前的金額", kept)
+	}
 	return httpapi.JSON(http.StatusOK, struct {
 		OK      bool   `json:"ok"`
 		Message string `json:"message"`
 		restoreSummary
-	}{true, fmt.Sprintf("還原完成：新增 %d 筆、略過 %d 筆已存在資料、還原圖片 %d 張", inserted, skipped, summary.AttachmentsRestored), summary})
+	}{true, message, summary})
 }
 
 // restore 對應 restoreUserBundle。

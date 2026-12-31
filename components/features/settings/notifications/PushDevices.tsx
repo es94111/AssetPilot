@@ -18,11 +18,11 @@ import { useToast } from '@/components/ui/Toast';
 import { localPush, type usePush } from './push';
 import type { PushDevice } from './pushState';
 
-const KINDS = { bill_due: 'bill', budget_exceeded: 'budget', dividend: 'dividend' } as const;
+const KINDS = { bill_due: 'bill', budget_exceeded: 'budget', dividend: 'dividend', ledger: 'shared' } as const;
 type Kind = keyof typeof KINDS;
 export type Preferences = Record<Kind, boolean>;
 
-/** 三種通知各自的開關。 */
+/** 每一種通知各自的開關。伺服器沒有給的種類不列。 */
 export function PushKinds({ feed }: { feed: ReturnType<typeof useHomeData<{ preferences?: Preferences }>> }) {
   const { t } = useT();
   const tn = (key: string, vars?: Record<string, string>) => t(`ui.settings.notify.${key}`, vars);
@@ -42,9 +42,9 @@ export function PushKinds({ feed }: { feed: ReturnType<typeof useHomeData<{ pref
       id="push-kinds" title={tn('kinds')} hint={tn('kindsHint')}
       foot={!saved ? (feed.error
         ? <Notice role="alert" action={<Button type="button" variant="outline" size="sm" onClick={feed.reload}>{t('ui.core.tryAgain')}</Button>}>{tn('kindsUnread')}</Notice>
-        : <SkeletonRows count={3} />) : act.error && <StepUpError flush error={act.error} />}
+        : <SkeletonRows count={4} />) : act.error && <StepUpError flush error={act.error} />}
     >
-      {saved && (Object.keys(KINDS) as Kind[]).map((kind) => (
+      {saved && (Object.keys(KINDS) as Kind[]).filter((kind) => kind in saved).map((kind) => (
         <SwitchSetting key={kind} label={tn(KINDS[kind])} hint={tn(`${KINDS[kind]}Hint`)} checked={wanted[kind] ?? saved[kind]} disabled={act.busy} onChange={(next) => change(kind, next)} />
       ))}
     </Group>

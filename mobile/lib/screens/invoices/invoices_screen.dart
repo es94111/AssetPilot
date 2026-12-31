@@ -28,7 +28,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   InvoicesStore? _store;
 
   /// 手機上蓋在清單上面的明細。
-  MaterialPageRoute<void>? _page;
+  ApPageRoute<void>? _page;
 
   @override
   void initState() {
@@ -72,7 +72,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   /// 手機：選了一張就蓋上明細。明細自己會在沒有要看的發票時關掉。
   void _cover(InvoicesStore store) {
     if (!mounted || _page != null || store.openId == null) return;
-    final page = MaterialPageRoute<void>(builder: (_) => _InvoicePage(store));
+    final page = ApPageRoute<void>(builder: (_) => _InvoicePage(store));
     _page = page;
     unawaited(
       Navigator.of(context, rootNavigator: true).push(page).whenComplete(() {
@@ -159,11 +159,14 @@ class _PanesState extends State<_Panes> {
           if (id != null && _beside) ...[
             if (wide) VerticalDivider(width: 1, color: context.ap.line),
             Expanded(
-              child: InvoiceView(
-                key: ValueKey(id),
-                store: store,
+              child: ApSwap(
                 id: id,
-                onClose: () => store.open(null),
+                child: InvoiceView(
+                  key: ValueKey(id),
+                  store: store,
+                  id: id,
+                  onClose: () => store.open(null),
+                ),
               ),
             ),
           ],

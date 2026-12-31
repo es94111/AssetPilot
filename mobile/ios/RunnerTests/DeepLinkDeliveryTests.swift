@@ -36,7 +36,7 @@ class DeepLinkDeliveryTests: XCTestCase {
 
   func test非本App的Scheme不會被轉送() {
     // 系統可能把其他 App 的連結轉給本 App（例如「在別的 App 開啟」）。
-    // 只接受 assetpilot://，避免把不相關的連結送進 Dart 層。
+    // 只接受 assetpilot:// 和帳本邀請的 https 網址，避免把不相關的連結送進 Dart 層。
     DeepLinkChannel.handle(url: URL(string: "https://example.com/transaction/new")!)
 
     XCTAssertTrue(DeepLinkChannel.receivedLinksForTesting.isEmpty)
@@ -49,6 +49,21 @@ class DeepLinkDeliveryTests: XCTestCase {
       DeepLinkChannel.receivedLinksForTesting,
       ["assetpilot://transaction/new?amount=120"]
     )
+  }
+
+  func test邀請的網址會送到Dart端() {
+    // 從信箱或 LINE 點連結時，系統以使用者活動送來 https 網址，三個場景入口都走這裡。
+    let token = String(repeating: "a", count: 64)
+    SceneDelegate.routeDeepLinks([
+      URL(string: "https://asset.shao.one/settings/ledgers?invite=\(token)")!,
+      URL(string: "https://asset.shao.one/settings/ledgers?invited=1&openExternalBrowser=1")!
+    ])
+
+    XCTAssertEqual(
+      DeepLinkChannel.receivedLinksForTesting,
+      ["assetpilot://ledger/invite?token=\(token)", "assetpilot://ledger/invites"]
+    )
+    XCTAssertEqual(DeepLinkChannel.pendingCountForTesting, 2, "Dart 端還沒監聽時要留著")
   }
 
   func testDart端未監聽時連結會留在待處理佇列() {

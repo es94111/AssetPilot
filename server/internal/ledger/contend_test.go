@@ -125,7 +125,7 @@ func consistent(t *testing.T, s *store.Store) bool {
 		IS TRUE FROM financial_ledgers WHERE id = 'A'`)
 }
 
-// CON-09：同一個人手上有 20 個有效邀請，同時接受只能加入一次，其餘邀請保持未使用。
+// CON-09：同一個人手上有 20 個有效邀請，同時接受只能加入一次，其餘邀請保持未使用。已經加入的人得到相同的結果，不是錯誤。
 func TestAcceptOnce(t *testing.T) {
 	testdb.LockCases(t, []string{"ledger_invitations", "ledger_members"}, func(t *testing.T, s *store.Store, locked bool) {
 		svc := crowd(t, s)
@@ -134,11 +134,11 @@ func TestAcceptOnce(t *testing.T) {
 			addInvite(t, s, fmt.Sprintf("i%d", i), "A", "jia@example.test", "editor", fmt.Sprint(i))
 		}
 		got := race(t, s, locked, func(tx pgx.Tx, i int) error {
-			return svc.join(t.Context(), tx, user("jia", "UTC"), dbq.LedgerInvitationByTokenRow{ID: fmt.Sprintf("i%d", i), LedgerID: "A", Email: "jia@example.test", Role: "editor"})
+			return joinOnly(svc.join(t.Context(), tx, user("jia", "UTC"), dbq.LedgerInvitation{ID: fmt.Sprintf("i%d", i), LedgerID: "A", Email: "jia@example.test", Role: "editor"}))
 		})
 		used := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE accepted_at > 0")
 		t.Log(got, used)
-		if locked && (!maps.Equal(got, map[int]int{200: 1, 409: 19}) || used != 1 || audits(t, s, "invitation.accepted") != 1) {
+		if locked && (!maps.Equal(got, map[int]int{200: 20}) || used != 1 || audits(t, s, "invitation.accepted") != 1) {
 			t.Errorf("結果 %v，用掉 %d 個邀請", got, used)
 		}
 		if !locked && got[500] == 0 {
@@ -162,7 +162,7 @@ func TestAcceptSameLinkOnce(t *testing.T) {
 		return r
 	}))
 	members := testdb.One[int](t, s, "SELECT count(*) FROM ledger_members WHERE ledger_id = 'A' AND user_id = 'jia'")
-	if got[200] != 1 || got[404]+got[409] != 19 || members != 1 || audits(t, s, "invitation.accepted") != 1 {
+	if got[200] != 20 || members != 1 || audits(t, s, "invitation.accepted") != 1 {
 		t.Errorf("結果 %v，成員 %d 筆", got, members)
 	}
 }
@@ -295,19 +295,20 @@ func TestRoleChangeWhileTransferring(t *testing.T) {
 	})
 }
 
-// 每人每小時 20 封，從兩本帳本同時邀請也不能超過。同一個信箱只留一個有效邀請。
+// 每人每小時 20 封，從兩本帳本同時邀請也不能超過。同一個信箱只留一個有效邀請，一天最多三封，所以用兩個信箱。
 func TestInvitationLimitAcrossLedgers(t *testing.T) {
 	testdb.LockCases(t, []string{"ledger_invitations"}, func(t *testing.T, s *store.Store, locked bool) {
 		svc := crowd(t, s)
 		testdb.Exec(t, s, `INSERT INTO ledger_invitations (id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at)
 			SELECT 'l' || n, 'B', 'x@example.test', 'viewer', 'h' || n, 'yi', $1, 1 FROM generate_series(1, 15) n`, svc.now().UnixMilli())
 		got := race(t, s, locked, func(tx pgx.Tx, i int) error {
-			return svc.addInvitation(t.Context(), tx, user("yi", "UTC"), invitation{
-				id: fmt.Sprintf("i%d", i), ledgerID: []string{"A", "B"}[i%2], email: "new@example.test", role: auth.RoleViewer, tokenHash: fmt.Sprintf("t%d", i),
+			_, err := svc.addInvitation(t.Context(), tx, user("yi", "UTC"), invitation{
+				id: fmt.Sprintf("i%d", i), ledgerID: []string{"A", "B"}[i%2], email: fmt.Sprintf("new%d@example.test", i%2), role: auth.RoleViewer, tokenHash: fmt.Sprintf("t%d", i), expiresAt: svc.now().Add(invitationTTL),
 			})
+			return err
 		})
 		active := testdb.One[int](t, s, `SELECT COALESCE(max(n), 0) FROM (SELECT count(*) AS n FROM ledger_invitations
-			WHERE revoked_at = 0 AND email = 'new@example.test' GROUP BY ledger_id) x`)
+			WHERE revoked_at = 0 AND email LIKE 'new%' GROUP BY ledger_id, email) x`)
 		t.Log(got, active)
 		if locked && (!maps.Equal(got, map[int]int{200: 5, 429: 15}) || active != 1) {
 			t.Errorf("結果 %v，同一個信箱有 %d 個有效邀請", got, active)
@@ -357,3 +358,5 @@ func TestRemoveWaitsForRunningWrite(t *testing.T) {
 		})
 	}
 }
+
+func joinOnly(_ dbq.LedgerInvitation, _ string, _ bool, err error) error { return err }

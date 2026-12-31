@@ -6,6 +6,7 @@ import { useT } from '@/components/i18n/I18nProvider';
 import { Button, IconButton } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/AsyncState';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
+import { Presence, useLeaving } from '@/components/ui/Presence';
 import { Sheet } from '@/components/ui/Sheet';
 import { DATA_CHANGED_EVENT } from '@/lib/clientApi';
 import DeleteDialog from './DeleteDialog';
@@ -31,6 +32,7 @@ type Props = {
 export default function DetailPanel({ id, row, meta, nameOf, today, canWrite, desktop, onClose, onPrevious, onNext, onOpen, onEdit, onRepeat, onDeleted, children }: Props) {
   const { t } = useT();
   const { tx, failed, retry } = useTransaction(id, row);
+  const leaving = useLeaving();
   const [deleting, setDeleting] = useState(false);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -44,7 +46,7 @@ export default function DetailPanel({ id, row, meta, nameOf, today, canWrite, de
       {tx && <DetailBody key={tx.id} tx={tx} meta={meta} nameOf={nameOf} today={today} canWrite={canWrite} onEdit={() => onEdit(tx)} onOpen={onOpen} />}
       {!tx && failed && <ErrorState className="px-0" title={t(failed === 'missing' ? 'ui.tx.detail.missing' : 'ui.tx.detail.failed')} hint={t(failed === 'missing' ? 'ui.tx.detail.missingHint' : 'ui.core.errorHint')} onRetry={failed === 'missing' ? undefined : retry} />}
       {!tx && !failed && <Loading className="space-y-4 pt-2"><Skeleton className="h-6 w-40" /><Skeleton className="h-10 w-32" /><Skeleton className="h-40 w-full" /></Loading>}
-      {tx && deleting && <DeleteDialog tx={tx} names={nameOf(tx)} today={today} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); onDeleted(tx); }} />}
+      <Presence>{tx && deleting && <DeleteDialog tx={tx} names={nameOf(tx)} today={today} onClose={() => setDeleting(false)} onDeleted={() => { setDeleting(false); onDeleted(tx); }} />}</Presence>
       {children}
     </>
   );
@@ -60,7 +62,7 @@ export default function DetailPanel({ id, row, meta, nameOf, today, canWrite, de
     return <Sheet open onOpenChange={(open) => { if (!open) onClose(); }} title={t('ui.tx.detail.title')} footer={footer || undefined} className="tx-sheet">{body}</Sheet>;
   }
   return (
-    <aside ref={panel} id="transaction-detail" className="tx-panel" aria-label={t('ui.tx.detail.title')} tabIndex={-1}>
+    <aside ref={panel} {...leaving} id="transaction-detail" className="tx-panel" aria-label={t('ui.tx.detail.title')} tabIndex={-1}>
       <header>
         <h2>{t('ui.tx.detail.title')}</h2>
         <IconButton label={t('ui.tx.detail.previous')} icon={<ChevronUp strokeWidth={1.75} />} disabled={!onPrevious} onClick={() => onPrevious?.()} />

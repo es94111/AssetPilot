@@ -84,6 +84,35 @@ void main() {
     await tester.pump(const Duration(seconds: 10));
   });
 
+  testWidgets('編輯首頁：改了還沒存就離開會先問，沒改就直接離開', (tester) async {
+    tester.view
+      ..physicalSize = const Size(400, 2600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(tester);
+    final close = find.byIcon(ApIcons.x);
+    await tap(tester, find.text(trKey('uiAppHomeEdit')));
+    await tap(tester, close);
+    expect(find.byType(HomeEditor), findsNothing);
+
+    await tap(tester, find.text(trKey('uiAppHomeEdit')));
+    await tap(
+      tester,
+      find.byTooltip(
+        trKey('uiAppHomeEditUp', {'name': trKey('uiAppHomeSpending')}),
+      ),
+    );
+    await tap(tester, close);
+    expect(find.text(trKey('uiAddDiscardTitle')), findsOneWidget);
+    await tap(tester, find.text(trKey('uiAddKeepEditing')));
+    expect(find.byType(HomeEditor), findsOneWidget);
+    await tester.binding.handlePopRoute(); // 系統的返回也一樣
+    await tester.pumpAndSettle();
+    await tap(tester, find.text(trKey('uiAddDiscard')));
+    expect(find.byType(HomeEditor), findsNothing);
+    expect(server.to('/api/user/settings/home', 'PUT'), isEmpty);
+  });
+
   testWidgets('編輯首頁：沒改不能儲存，恢復預設', (tester) async {
     server.home['layout'] = {
       'order': homeModuleIds.reversed.toList(),

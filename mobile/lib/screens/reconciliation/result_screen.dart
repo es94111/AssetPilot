@@ -159,7 +159,7 @@ class _ResultState extends State<_Result> {
     }
     final refs = _refs.data;
     await Navigator.of(context, rootNavigator: true).push<void>(
-      MaterialPageRoute(
+      ApPageRoute(
         builder: (_) => TransactionDetailScreen(
           transaction: tx!,
           categoryName: refs?.categoryPath(tx.categoryId) ?? '',

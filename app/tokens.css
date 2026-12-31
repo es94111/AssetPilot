@@ -24,6 +24,7 @@
   --danger: #a31c3a;
   --danger-soft: #fbe9ec;
   --danger-solid: #a31c3a;
+  --fresh: #dcecf8;
   --focus: #6a3a92;
   --cat1: #b86713;
   --cat2: #279584;
@@ -65,6 +66,7 @@
   --m-sheet: 280ms;
   --m-exit: 150ms;
   --m-chart: 300ms;
+  --m-mark: 1600ms;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --l-sidebar: 240px;
   --l-rail: 80px;
@@ -105,6 +107,7 @@
   --danger: #ff9bab;
   --danger-soft: #3a202c;
   --danger-solid: #b92f4d;
+  --fresh: #21395a;
   --focus: #dcb9f0;
   --cat1: #f0ab62;
   --cat2: #46c7b2;
@@ -127,6 +130,7 @@
   --sky: linear-gradient(180deg, #f9c6d3 0%, #fcd6cb 45%, #ffe6cd 78%, #fff3df 100%);
   --sky-text: #3b1c33;
   --sky-text2: #653f56;
+  --sky-fresh: #dcecf8;
   --route: #3b1c33;
   --route-soft: #8b5f76;
   --ridge-far: #f3d3d0;
@@ -137,6 +141,7 @@
   --sky: linear-gradient(180deg, #9ccdf1 0%, #bfe0f6 42%, #dfeffa 76%, #fdf4e6 100%);
   --sky-text: #0d2740;
   --sky-text2: #2b4a67;
+  --sky-fresh: #dcecf8;
   --route: #0d2740;
   --route-soft: #4a6c8c;
   --ridge-far: #d3e2ed;
@@ -147,6 +152,7 @@
   --sky: linear-gradient(180deg, #c3b3dc 0%, #e9b3c4 42%, #ffc3a8 76%, #ffdcae 100%);
   --sky-text: #2f1739;
   --sky-text2: #4f3154;
+  --sky-fresh: #dcecf8;
   --route: #2f1739;
   --route-soft: #77506f;
   --ridge-far: #e8b5aa;
@@ -157,6 +163,7 @@
   --sky: linear-gradient(180deg, #090f2b 0%, #13204a 42%, #1e3460 76%, #2a4567 100%);
   --sky-text: #f4f8ff;
   --sky-text2: #c8d6ec;
+  --sky-fresh: #21395a;
   --route: #f4f8ff;
   --route-soft: #93abd0;
   --ridge-far: #24395a;

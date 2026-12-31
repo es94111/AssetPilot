@@ -54,7 +54,7 @@ Future<void> openLedgerSwitcher(
     },
     onManage: () => unawaited(
       navigator.push<void>(
-        MaterialPageRoute(
+        ApPageRoute(
           builder: (_) => LedgerScreen(onLedgerChanged: onChanged),
         ),
       ),

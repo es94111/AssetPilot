@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../generated/design_tokens.dart';
 import '../l10n.dart';
 import 'controls.dart';
+import 'motion.dart';
 import 'palette.dart';
 import 'sheet.dart';
 
@@ -19,25 +20,83 @@ bool apIsApple(BuildContext context) => switch (Theme.of(context).platform) {
 
 // ── 觸覺 ─────────────────────────────────────────────────────
 
-/// 只有這三個時機會震動，其他地方不要加。
+/// 只有這幾個時機會震動，其他地方不要加。長按不用：`InkWell` 自己會震。
 enum ApHaptic {
   /// 存檔成功。
   saved,
 
+  /// 按了存好但沒有存成：缺欄位、伺服器不接受。
+  failed,
+
   /// 切換支出、收入、轉帳這類選項。
   switched,
+
+  /// 撥動開關。
+  toggled,
 
   /// 按下刪除的最後確認。
   deleted,
 }
 
-Future<void> apHaptic(ApHaptic kind) => switch (kind) {
-  ApHaptic.saved => HapticFeedback.successNotification(),
-  ApHaptic.switched => HapticFeedback.selectionClick(),
-  ApHaptic.deleted => HapticFeedback.warningNotification(),
-};
+Future<void> apHaptic(ApHaptic kind) {
+  final android = defaultTargetPlatform == TargetPlatform.android;
+  return switch (kind) {
+    ApHaptic.saved => HapticFeedback.successNotification(),
+    ApHaptic.failed => HapticFeedback.errorNotification(),
+    ApHaptic.switched => HapticFeedback.selectionClick(),
+    // iPhone 的開關都會輕震，Flutter 的 `Switch.adaptive` 沒有；Android 沒有對應的。
+    ApHaptic.toggled => android ? Future.value() : HapticFeedback.lightImpact(),
+    // Android 沒有「警告」，Flutter 會換成打字的震動，改用「確認」。
+    ApHaptic.deleted =>
+      android
+          ? HapticFeedback.successNotification()
+          : HapticFeedback.warningNotification(),
+  };
+}
 
 // ── 確認 ─────────────────────────────────────────────────────
+
+/// 打開對話框，不直接用 `showDialog`。時間和網頁相同：打開 220 毫秒，關閉 150 毫秒而且一按就動。
+Future<T?> apShowDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+  bool barrierDismissible = true,
+}) {
+  final root = Navigator.of(context, rootNavigator: true);
+  return root.push(
+    _DialogRoute<T>(
+      context: context,
+      builder: builder,
+      barrierDismissible: barrierDismissible,
+      themes: InheritedTheme.capture(from: context, to: root.context),
+      open: apTime(context, ApTime.dialog),
+      close: apTime(context, ApTime.exit),
+    ),
+  );
+}
+
+/// 內建的 `animationStyle` 不看關閉的時間，一律和打開一樣長。
+class _DialogRoute<T> extends DialogRoute<T> {
+  _DialogRoute({
+    required super.context,
+    required super.builder,
+    required super.barrierDismissible,
+    required super.themes,
+    required Duration open,
+    required this.close,
+  }) : super(
+         animationStyle: AnimationStyle(
+           duration: open,
+           curve: ApTime.ease,
+           reverseCurve: ApTime.ease.flipped,
+         ),
+       );
+
+  final Duration close;
+
+  @override
+  Duration get reverseTransitionDuration => close;
+}
 
 /// 問一個是非題，按下確認才回傳 true。[confirmLabel] 寫動詞，例如「刪除」。
 ///
@@ -51,50 +110,56 @@ Future<bool> apConfirm(
   bool danger = false,
 }) async {
   final cancel = cancelLabel ?? trKey('commonCancel');
-  final apple = apIsApple(context);
-  final confirmed = await showAdaptiveDialog<bool>(
-    context: context,
-    barrierDismissible: !danger,
-    builder: (context) {
-      void close(bool value) {
-        if (value && danger) apHaptic(ApHaptic.deleted);
-        Navigator.pop(context, value);
-      }
+  void close(BuildContext context, bool value) {
+    if (value && danger) apHaptic(ApHaptic.deleted);
+    Navigator.pop(context, value);
+  }
 
-      final content = message == null ? null : Text(message);
-      if (apple) {
-        return CupertinoAlertDialog(
-          title: Text(title),
-          content: content,
-          actions: [
-            CupertinoDialogAction(
-              onPressed: () => close(false),
-              child: Text(cancel),
-            ),
-            CupertinoDialogAction(
-              isDefaultAction: !danger,
-              isDestructiveAction: danger,
-              onPressed: () => close(true),
-              child: Text(confirmLabel),
-            ),
-          ],
+  final content = message == null ? null : Text(message);
+  final confirmed = apIsApple(context)
+      ? await showCupertinoDialog<bool>(
+          context: context,
+          barrierDismissible: !danger,
+          builder: (context) => CupertinoAlertDialog(
+            title: Text(title),
+            content: content,
+            actions: [
+              CupertinoDialogAction(
+                onPressed: () => close(context, false),
+                child: Text(cancel),
+              ),
+              CupertinoDialogAction(
+                isDefaultAction: !danger,
+                isDestructiveAction: danger,
+                onPressed: () => close(context, true),
+                child: Text(confirmLabel),
+              ),
+            ],
+          ),
+        )
+      : await apShowDialog<bool>(
+          context,
+          barrierDismissible: !danger,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: content,
+            actions: [
+              ApButton.text(
+                label: cancel,
+                onPressed: () => close(context, false),
+              ),
+              danger
+                  ? ApButton.dangerSolid(
+                      label: confirmLabel,
+                      onPressed: () => close(context, true),
+                    )
+                  : ApButton(
+                      label: confirmLabel,
+                      onPressed: () => close(context, true),
+                    ),
+            ],
+          ),
         );
-      }
-      return AlertDialog(
-        title: Text(title),
-        content: content,
-        actions: [
-          ApButton.text(label: cancel, onPressed: () => close(false)),
-          danger
-              ? ApButton.dangerSolid(
-                  label: confirmLabel,
-                  onPressed: () => close(true),
-                )
-              : ApButton(label: confirmLabel, onPressed: () => close(true)),
-        ],
-      );
-    },
-  );
   return confirmed ?? false;
 }
 
@@ -246,12 +311,17 @@ class ApSwitch extends StatelessWidget {
     label: label,
     child: Switch.adaptive(
       value: value,
-      onChanged: onChanged,
+      onChanged: onChanged == null ? null : _change,
       activeTrackColor: context.ap.accent,
       // 深色模式的軌道是淺色，圓鈕要用深色才看得清楚。
       activeThumbColor: context.ap.onAccent,
     ),
   );
+
+  void _change(bool value) {
+    apHaptic(ApHaptic.toggled);
+    onChanged!(value);
+  }
 }
 
 /// 下拉更新。[child] 要是能捲動的清單。

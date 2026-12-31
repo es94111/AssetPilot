@@ -2405,18 +2405,6 @@ abstract class AppLocalizations {
   /// **'請再試一次，或改用先前設定的登入方式。'**
   String get uiAppEntryProblemAppleHint;
 
-  /// Web path: ui.app.start.add.title
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'記下今天的午餐'**
-  String get uiAppStartAddTitle;
-
-  /// Web path: ui.app.start.home.title
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'這個月還能花多少？'**
-  String get uiAppStartHomeTitle;
-
   /// Web path: public.home.tagline
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -3268,6 +3256,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'還沒有貸款'**
   String get uiGoalsPlanEmpty;
+
+  /// Web path: ui.goals.plan.schedule
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'還款表'**
+  String get uiGoalsPlanSchedule;
+
+  /// Web path: ui.goals.plan.principalField
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'借多少'**
+  String get uiGoalsPlanPrincipalField;
+
+  /// Web path: ui.goals.plan.count
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'分幾期還'**
+  String get uiGoalsPlanCount;
 
   /// Web path: ui.goals.paceFlat
   ///
@@ -9365,12 +9371,6 @@ abstract class AppLocalizations {
   /// **'年利率'**
   String get uiAppPlanLoanRate;
 
-  /// Web path: ui.appPlan.loanPeriods
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'期數（月）'**
-  String get uiAppPlanLoanPeriods;
-
   /// Web path: ui.appPlan.loanStart
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -10338,12 +10338,6 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'資產管理 · iOS 客戶端'**
   String get mobileLegacyPersonalFinanceIosApp;
-
-  /// Mobile compatibility string: 跳過
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'跳過'**
-  String get mobileLegacySkip;
 
   /// Mobile compatibility string: 預算
   ///
@@ -20599,12 +20593,6 @@ abstract class AppLocalizations {
   /// **'最後一期'**
   String get featuresGoalsFinalDue;
 
-  /// Web path: features.goals.scheduleTitleFallback
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'攤還表'**
-  String get featuresGoalsScheduleTitleFallback;
-
   /// Web path: features.smartAssist.dismiss
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -26746,12 +26734,6 @@ abstract class AppLocalizations {
   /// **'你的資料都還在，可能是網路或伺服器暫時沒有回應。'**
   String get uiCoreErrorHint;
 
-  /// Web path: ui.guide.more
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'更多教學'**
-  String get uiGuideMore;
-
   /// Web path: ui.guide.replay
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -26764,35 +26746,11 @@ abstract class AppLocalizations {
   /// **'播放示範'**
   String get uiGuidePlay;
 
-  /// Web path: ui.guide.previous
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'上一步'**
-  String get uiGuidePrevious;
-
-  /// Web path: ui.guide.back
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'回到入門教學'**
-  String get uiGuideBack;
-
   /// Web path: ui.guide.example
   ///
   /// In zh_Hant_TW, this message translates to:
   /// **'示範資料，不會寫入帳本'**
   String get uiGuideExample;
-
-  /// Web path: ui.guide.practice
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'試記午餐'**
-  String get uiGuidePractice;
-
-  /// Web path: ui.guide.done
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'已試記'**
-  String get uiGuideDone;
 
   /// Web path: ui.guide.title
   ///

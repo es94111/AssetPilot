@@ -372,20 +372,21 @@
   "items": {
     "views": [
       { "title": "發票", "items": [
-        {"id": "inv", "row": "全聯", "sub": "已綁定支出 · 2 項", "icon": "shopping-basket", "tone": "cat7", "value": "230"} ] },
-      { "title": "改品項分類", "items": [
+        {"id": "inv", "row": "全聯", "sub": "已綁定支出 · 2 項", "icon": "shopping-basket", "tone": "cat7", "value": "230"},
+        {"id": "pay", "row": "付款與品項分類", "icon": "package", "tone": "cat9"} ] },
+      { "title": "付款與品項分類", "items": [
         {"id": "a", "row": "牛奶", "sub": "和交易相同", "icon": "shopping-basket", "tone": "cat7", "value": "90"},
         {"id": "b", "row": "洗碗精", "sub": "和交易相同", "icon": "package", "tone": "cat6", "value": "140"},
         {"id": "pick", "chips": ["soup 食材", "package 日用品"]} ] },
       { "title": "付款與品項分類", "items": [
-        {"field": "食材", "value": "90"},
-        {"field": "日用品", "value": "140"},
-        {"id": "paid", "field": "實付金額", "value": "230"} ] }
+        {"id": "a", "row": "牛奶", "sub": "和交易相同", "icon": "shopping-basket", "tone": "cat7", "value": "90"},
+        {"id": "b", "row": "洗碗精", "sub": "日用品", "icon": "package", "tone": "cat6", "value": "140"},
+        {"id": "save", "button": "存好修改"} ] }
     ],
     "steps": [
-      ["tap inv"],
+      ["tap inv", "show pay", "tap pay"],
       ["go 1", "tap b", "tap pick.1", "set b.sub 日用品"],
-      ["go 2", "look paid", "check paid"]
+      ["go 2", "tap save", "check b"]
     ]
   },
   "reconcile": {
@@ -790,13 +791,13 @@
         {"id": "t", "field": "幾點", "value": "08:00"},
         {"id": "save", "button": "存好"} ] },
       { "title": "定期寄送報表", "items": [
-        {"id": "r", "row": "每週一 08:00", "sub": "寄到你的信箱", "icon": "mail-check", "tone": "cat4"},
-        {"id": "n", "field": "下次", "value": "1/4 08:00"} ] }
+        {"id": "r", "row": "每週一 08:00", "sub": "還沒寄過", "icon": "mail-check", "tone": "cat4"},
+        {"button": "plus 新增寄送", "plain": true} ] }
     ],
     "steps": [
       ["tap add"],
       ["go 1", "tap f.1", "look t", "tap save"],
-      ["go 2", "show r", "look n", "check n"]
+      ["go 2", "show r", "look r", "check r"]
     ]
   },
   "phone": {

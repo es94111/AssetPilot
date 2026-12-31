@@ -2125,18 +2125,6 @@
     "x-webPath": "ui.app.entry.problem.apple.hint",
     "x-only": "app"
   },
-  "uiAppStartAddTitle": "記下今天的午餐",
-  "@uiAppStartAddTitle": {
-    "description": "Web path: ui.app.start.add.title",
-    "x-webPath": "ui.app.start.add.title",
-    "x-only": "app"
-  },
-  "uiAppStartHomeTitle": "這個月還能花多少？",
-  "@uiAppStartHomeTitle": {
-    "description": "Web path: ui.app.start.home.title",
-    "x-webPath": "ui.app.start.home.title",
-    "x-only": "app"
-  },
   "publicHomeTagline": "個人資產管理",
   "@publicHomeTagline": {
     "description": "Web path: public.home.tagline",
@@ -2959,6 +2947,21 @@
   "@uiGoalsPlanEmpty": {
     "description": "Web path: ui.goals.plan.empty",
     "x-webPath": "ui.goals.plan.empty"
+  },
+  "uiGoalsPlanSchedule": "還款表",
+  "@uiGoalsPlanSchedule": {
+    "description": "Web path: ui.goals.plan.schedule",
+    "x-webPath": "ui.goals.plan.schedule"
+  },
+  "uiGoalsPlanPrincipalField": "借多少",
+  "@uiGoalsPlanPrincipalField": {
+    "description": "Web path: ui.goals.plan.principalField",
+    "x-webPath": "ui.goals.plan.principalField"
+  },
+  "uiGoalsPlanCount": "分幾期還",
+  "@uiGoalsPlanCount": {
+    "description": "Web path: ui.goals.plan.count",
+    "x-webPath": "ui.goals.plan.count"
   },
   "uiGoalsPaceFlat": "設定目標後沒有變多",
   "@uiGoalsPaceFlat": {
@@ -9564,12 +9567,6 @@
     "x-webPath": "ui.appPlan.loanRate",
     "x-only": "app"
   },
-  "uiAppPlanLoanPeriods": "期數（月）",
-  "@uiAppPlanLoanPeriods": {
-    "description": "Web path: ui.appPlan.loanPeriods",
-    "x-webPath": "ui.appPlan.loanPeriods",
-    "x-only": "app"
-  },
   "uiAppPlanLoanStart": "第一次繳款日",
   "@uiAppPlanLoanStart": {
     "description": "Web path: ui.appPlan.loanStart",
@@ -10623,12 +10620,6 @@
   "@mobileLegacyPersonalFinanceIosApp": {
     "description": "Mobile compatibility string: 資產管理 · iOS 客戶端",
     "x-webPath": "mobileLegacy.personalFinanceIosApp",
-    "x-only": "app"
-  },
-  "mobileLegacySkip": "跳過",
-  "@mobileLegacySkip": {
-    "description": "Mobile compatibility string: 跳過",
-    "x-webPath": "mobileLegacy.skip",
     "x-only": "app"
   },
   "mobileLegacyBudgets": "預算",
@@ -20430,12 +20421,6 @@
     "x-webPath": "features.goals.finalDue",
     "x-only": "app"
   },
-  "featuresGoalsScheduleTitleFallback": "攤還表",
-  "@featuresGoalsScheduleTitleFallback": {
-    "description": "Web path: features.goals.scheduleTitleFallback",
-    "x-webPath": "features.goals.scheduleTitleFallback",
-    "x-only": "app"
-  },
   "featuresSmartAssistDismiss": "不再提示",
   "@featuresSmartAssistDismiss": {
     "description": "Web path: features.smartAssist.dismiss",
@@ -26643,12 +26628,6 @@
     "description": "Web path: ui.core.errorHint",
     "x-webPath": "ui.core.errorHint"
   },
-  "uiGuideMore": "更多教學",
-  "@uiGuideMore": {
-    "description": "Web path: ui.guide.more",
-    "x-webPath": "ui.guide.more",
-    "x-only": "app"
-  },
   "uiGuideReplay": "重播動畫",
   "@uiGuideReplay": {
     "description": "Web path: ui.guide.replay",
@@ -26659,34 +26638,10 @@
     "description": "Web path: ui.guide.play",
     "x-webPath": "ui.guide.play"
   },
-  "uiGuidePrevious": "上一步",
-  "@uiGuidePrevious": {
-    "description": "Web path: ui.guide.previous",
-    "x-webPath": "ui.guide.previous",
-    "x-only": "app"
-  },
-  "uiGuideBack": "回到入門教學",
-  "@uiGuideBack": {
-    "description": "Web path: ui.guide.back",
-    "x-webPath": "ui.guide.back",
-    "x-only": "app"
-  },
   "uiGuideExample": "示範資料，不會寫入帳本",
   "@uiGuideExample": {
     "description": "Web path: ui.guide.example",
     "x-webPath": "ui.guide.example"
-  },
-  "uiGuidePractice": "試記午餐",
-  "@uiGuidePractice": {
-    "description": "Web path: ui.guide.practice",
-    "x-webPath": "ui.guide.practice",
-    "x-only": "app"
-  },
-  "uiGuideDone": "已試記",
-  "@uiGuideDone": {
-    "description": "Web path: ui.guide.done",
-    "x-webPath": "ui.guide.done",
-    "x-only": "app"
   },
   "uiGuideTitle": "使用教學",
   "@uiGuideTitle": {

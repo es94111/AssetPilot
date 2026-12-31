@@ -3249,18 +3249,6 @@
     "x-webPath": "ui.app.entry.problem.apple.hint",
     "x-only": "app"
   },
-  "uiAppStartAddTitle": "記下今天的午餐",
-  "@uiAppStartAddTitle": {
-    "description": "Web path: ui.app.start.add.title",
-    "x-webPath": "ui.app.start.add.title",
-    "x-only": "app"
-  },
-  "uiAppStartHomeTitle": "這個月還能花多少？",
-  "@uiAppStartHomeTitle": {
-    "description": "Web path: ui.app.start.home.title",
-    "x-webPath": "ui.app.start.home.title",
-    "x-only": "app"
-  },
   "uiEntryRecoveryTitle": "救回帳號",
   "@uiEntryRecoveryTitle": {
     "description": "Web path: ui.entry.recovery.title",
@@ -6647,8 +6635,7 @@
   "uiGoalsPlanSchedule": "還款表",
   "@uiGoalsPlanSchedule": {
     "description": "Web path: ui.goals.plan.schedule",
-    "x-webPath": "ui.goals.plan.schedule",
-    "x-only": "web"
+    "x-webPath": "ui.goals.plan.schedule"
   },
   "uiGoalsPlanScheduleOf": "{name}的還款表",
   "@uiGoalsPlanScheduleOf": {
@@ -6746,8 +6733,7 @@
   "uiGoalsPlanPrincipalField": "借多少",
   "@uiGoalsPlanPrincipalField": {
     "description": "Web path: ui.goals.plan.principalField",
-    "x-webPath": "ui.goals.plan.principalField",
-    "x-only": "web"
+    "x-webPath": "ui.goals.plan.principalField"
   },
   "uiGoalsPlanPrincipalHint": "一開始借的本金。",
   "@uiGoalsPlanPrincipalHint": {
@@ -6764,8 +6750,7 @@
   "uiGoalsPlanCount": "分幾期還",
   "@uiGoalsPlanCount": {
     "description": "Web path: ui.goals.plan.count",
-    "x-webPath": "ui.goals.plan.count",
-    "x-only": "web"
+    "x-webPath": "ui.goals.plan.count"
   },
   "uiGoalsPlanCountUnit": "期",
   "@uiGoalsPlanCountUnit": {
@@ -15451,12 +15436,6 @@
     "x-webPath": "ui.appPlan.loanRate",
     "x-only": "app"
   },
-  "uiAppPlanLoanPeriods": "期數（月）",
-  "@uiAppPlanLoanPeriods": {
-    "description": "Web path: ui.appPlan.loanPeriods",
-    "x-webPath": "ui.appPlan.loanPeriods",
-    "x-only": "app"
-  },
   "uiAppPlanLoanStart": "第一次繳款日",
   "@uiAppPlanLoanStart": {
     "description": "Web path: ui.appPlan.loanStart",
@@ -16811,12 +16790,6 @@
   "@mobileLegacyPersonalFinanceIosApp": {
     "description": "Mobile compatibility string: 資產管理 · iOS 客戶端",
     "x-webPath": "mobileLegacy.personalFinanceIosApp",
-    "x-only": "app"
-  },
-  "mobileLegacySkip": "跳過",
-  "@mobileLegacySkip": {
-    "description": "Mobile compatibility string: 跳過",
-    "x-webPath": "mobileLegacy.skip",
     "x-only": "app"
   },
   "mobileLegacyBudgets": "預算",
@@ -28739,12 +28712,6 @@
     "x-webPath": "features.goals.finalDue",
     "x-only": "app"
   },
-  "featuresGoalsScheduleTitleFallback": "攤還表",
-  "@featuresGoalsScheduleTitleFallback": {
-    "description": "Web path: features.goals.scheduleTitleFallback",
-    "x-webPath": "features.goals.scheduleTitleFallback",
-    "x-only": "app"
-  },
   "navNotifications": "通知設定",
   "@navNotifications": {
     "description": "Web path: nav.notifications",
@@ -39141,12 +39108,6 @@
     "x-webPath": "ui.settings.methods.appleNative",
     "x-only": "web"
   },
-  "uiGuideMore": "更多教學",
-  "@uiGuideMore": {
-    "description": "Web path: ui.guide.more",
-    "x-webPath": "ui.guide.more",
-    "x-only": "app"
-  },
   "uiGuideReplay": "重播動畫",
   "@uiGuideReplay": {
     "description": "Web path: ui.guide.replay",
@@ -39157,34 +39118,10 @@
     "description": "Web path: ui.guide.play",
     "x-webPath": "ui.guide.play"
   },
-  "uiGuidePrevious": "上一步",
-  "@uiGuidePrevious": {
-    "description": "Web path: ui.guide.previous",
-    "x-webPath": "ui.guide.previous",
-    "x-only": "app"
-  },
-  "uiGuideBack": "回到入門教學",
-  "@uiGuideBack": {
-    "description": "Web path: ui.guide.back",
-    "x-webPath": "ui.guide.back",
-    "x-only": "app"
-  },
   "uiGuideExample": "示範資料，不會寫入帳本",
   "@uiGuideExample": {
     "description": "Web path: ui.guide.example",
     "x-webPath": "ui.guide.example"
-  },
-  "uiGuidePractice": "試記午餐",
-  "@uiGuidePractice": {
-    "description": "Web path: ui.guide.practice",
-    "x-webPath": "ui.guide.practice",
-    "x-only": "app"
-  },
-  "uiGuideDone": "已試記",
-  "@uiGuideDone": {
-    "description": "Web path: ui.guide.done",
-    "x-webPath": "ui.guide.done",
-    "x-only": "app"
   },
   "uiGuideCash": "現金",
   "@uiGuideCash": {
@@ -40017,5 +39954,26 @@
     "description": "Web path: ui.appStart.fill",
     "x-webPath": "ui.appStart.fill",
     "x-only": "app"
+  },
+  "uiSettingsLeaveUnsentTitle": "還有 {count} 筆帳沒有送出去",
+  "@uiSettingsLeaveUnsentTitle": {
+    "description": "Web path: ui.settings.leave.unsentTitle",
+    "x-webPath": "ui.settings.leave.unsentTitle",
+    "placeholders": {
+      "count": {}
+    },
+    "x-only": "web"
+  },
+  "uiSettingsLeaveUnsentGone": "換別人在這台裝置登入，這幾筆就會不見",
+  "@uiSettingsLeaveUnsentGone": {
+    "description": "Web path: ui.settings.leave.unsentGone",
+    "x-webPath": "ui.settings.leave.unsentGone",
+    "x-only": "web"
+  },
+  "uiSettingsLeaveUnsentStay": "用同一個帳號登入回來，會自己接著送出",
+  "@uiSettingsLeaveUnsentStay": {
+    "description": "Web path: ui.settings.leave.unsentStay",
+    "x-webPath": "ui.settings.leave.unsentStay",
+    "x-only": "web"
   }
 }

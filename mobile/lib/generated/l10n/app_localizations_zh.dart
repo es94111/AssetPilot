@@ -1262,12 +1262,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppEntryProblemAppleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
-  String get uiAppStartAddTitle => '記下今天的午餐';
-
-  @override
-  String get uiAppStartHomeTitle => '這個月還能花多少？';
-
-  @override
   String get publicHomeTagline => '個人資產管理';
 
   @override
@@ -1760,6 +1754,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiGoalsPlanEmpty => '還沒有貸款';
+
+  @override
+  String get uiGoalsPlanSchedule => '還款表';
+
+  @override
+  String get uiGoalsPlanPrincipalField => '借多少';
+
+  @override
+  String get uiGoalsPlanCount => '分幾期還';
 
   @override
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
@@ -5367,9 +5370,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppPlanLoanRate => '年利率';
 
   @override
-  String get uiAppPlanLoanPeriods => '期數（月）';
-
-  @override
   String get uiAppPlanLoanStart => '第一次繳款日';
 
   @override
@@ -5935,9 +5935,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mobileLegacyPersonalFinanceIosApp => '資產管理 · iOS 客戶端';
-
-  @override
-  String get mobileLegacySkip => '跳過';
 
   @override
   String get mobileLegacyBudgets => '預算';
@@ -11777,9 +11774,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresGoalsFinalDue => '最後一期';
 
   @override
-  String get featuresGoalsScheduleTitleFallback => '攤還表';
-
-  @override
   String get featuresSmartAssistDismiss => '不再提示';
 
   @override
@@ -15286,28 +15280,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
 
   @override
-  String get uiGuideMore => '更多教學';
-
-  @override
   String get uiGuideReplay => '重播動畫';
 
   @override
   String get uiGuidePlay => '播放示範';
 
   @override
-  String get uiGuidePrevious => '上一步';
-
-  @override
-  String get uiGuideBack => '回到入門教學';
-
-  @override
   String get uiGuideExample => '示範資料，不會寫入帳本';
-
-  @override
-  String get uiGuidePractice => '試記午餐';
-
-  @override
-  String get uiGuideDone => '已試記';
 
   @override
   String get uiGuideTitle => '使用教學';
@@ -17017,12 +16996,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppEntryProblemAppleHint => '請再試一次，或改用先前設定的登入方式。';
 
   @override
-  String get uiAppStartAddTitle => '記下今天的午餐';
-
-  @override
-  String get uiAppStartHomeTitle => '這個月還能花多少？';
-
-  @override
   String get publicHomeTagline => '個人資產管理';
 
   @override
@@ -17515,6 +17488,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiGoalsPlanEmpty => '還沒有貸款';
+
+  @override
+  String get uiGoalsPlanSchedule => '還款表';
+
+  @override
+  String get uiGoalsPlanPrincipalField => '借多少';
+
+  @override
+  String get uiGoalsPlanCount => '分幾期還';
 
   @override
   String get uiGoalsPaceFlat => '設定目標後沒有變多';
@@ -21122,9 +21104,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppPlanLoanRate => '年利率';
 
   @override
-  String get uiAppPlanLoanPeriods => '期數（月）';
-
-  @override
   String get uiAppPlanLoanStart => '第一次繳款日';
 
   @override
@@ -21690,9 +21669,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get mobileLegacyPersonalFinanceIosApp => '資產管理 · iOS 客戶端';
-
-  @override
-  String get mobileLegacySkip => '跳過';
 
   @override
   String get mobileLegacyBudgets => '預算';
@@ -27532,9 +27508,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresGoalsFinalDue => '最後一期';
 
   @override
-  String get featuresGoalsScheduleTitleFallback => '攤還表';
-
-  @override
   String get featuresSmartAssistDismiss => '不再提示';
 
   @override
@@ -31041,28 +31014,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiCoreErrorHint => '你的資料都還在，可能是網路或伺服器暫時沒有回應。';
 
   @override
-  String get uiGuideMore => '更多教學';
-
-  @override
   String get uiGuideReplay => '重播動畫';
 
   @override
   String get uiGuidePlay => '播放示範';
 
   @override
-  String get uiGuidePrevious => '上一步';
-
-  @override
-  String get uiGuideBack => '回到入門教學';
-
-  @override
   String get uiGuideExample => '示範資料，不會寫入帳本';
-
-  @override
-  String get uiGuidePractice => '試記午餐';
-
-  @override
-  String get uiGuideDone => '已試記';
 
   @override
   String get uiGuideTitle => '使用教學';

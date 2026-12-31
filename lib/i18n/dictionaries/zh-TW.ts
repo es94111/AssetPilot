@@ -278,6 +278,9 @@ export const zhTW = {
         mismatch: "和你的信箱不一樣，請再檢查一次。",
         forever: "永久刪除帳號",
         unsure: "沒收到回應，不確定刪除了沒有。請重新整理：要你重新登入的話，就是已經刪除。",
+        unsentTitle: "還有 {count} 筆帳沒有送出去",
+        unsentGone: "換別人在這台裝置登入，這幾筆就會不見",
+        unsentStay: "用同一個帳號登入回來，會自己接著送出",
       },
       notify: {
         title: "這台裝置的通知",

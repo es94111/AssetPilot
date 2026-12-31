@@ -101,7 +101,7 @@ class _LoanDetailState extends State<LoanDetail> {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    trKey('featuresGoalsScheduleTitleFallback'),
+                    trKey('uiGoalsPlanSchedule'),
                     style: ApType.section,
                   ),
                 ),

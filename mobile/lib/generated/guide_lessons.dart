@@ -119,7 +119,7 @@ const guideLessons = <GuideLessonData>[
     id: 'drafts', group: '記帳與帳戶', title: '沒網路時記的帳在哪裡',
     path: '/finance/transactions', web: '畫面下方的提示 → 看是哪幾筆', app: '更多 → 離線草稿',
     steps: [
-      '看到「還沒入帳」或「沒有送出去」就點進去',
+      '看到「還沒入帳」，或網頁寫「沒有送出去」，就點進去',
       '看內容對不對，可以先改',
       '連上網路後送出',
     ],
@@ -180,7 +180,7 @@ const guideLessons = <GuideLessonData>[
     path: '/finance/calendar', web: '交易 → 行事曆', app: '更多 → 行事曆',
     steps: [
       '按左右的箭頭，換到想看的月份',
-      '點一天，下面會列出那天的收支',
+      '點一天，看那天的收支',
       '交易、固定收支和股利都在這裡，看有沒有漏掉',
     ],
     result: '顏色越深，那天花得越多。覺得少了哪一筆，先看左上角是不是選對帳本。', scene: 'calendar', admin: false,
@@ -197,11 +197,11 @@ const guideLessons = <GuideLessonData>[
   ),
   (
     id: 'items', group: '交易明細與對帳', title: '同一張發票，分成不同分類',
-    path: '/finance/invoices', web: '交易 → 發票 → 發票明細', app: '更多 → 發票 → 發票明細',
+    path: '/finance/invoices', web: '交易 → 發票 → 付款與品項分類', app: '更多 → 發票 → 付款與品項分類',
     steps: [
-      '打開已經綁定的發票',
-      '按「改品項分類」，替每一項選分類',
-      '看每一項加起來，是不是等於實付金額',
+      '點一張發票，打開「付款與品項分類」',
+      '在每一項下面選分類',
+      '按「存好修改」',
     ],
     result: '沒有改的品項，分類和那筆交易一樣。整張用禮券付清的，也可以在這裡標記。', scene: 'invoice', admin: false,
   ),
@@ -411,7 +411,7 @@ const guideLessons = <GuideLessonData>[
     steps: [
       '按「新增寄送」',
       '選每天、每週或每個月，和幾點寄',
-      '存好後，看下次什麼時候寄',
+      '存好後，清單上看得到什麼時候寄',
     ],
     result: '這個網站要先設定好寄信，報表才寄得出去。', scene: 'notice', admin: false,
   ),
@@ -419,8 +419,8 @@ const guideLessons = <GuideLessonData>[
     id: 'phone', group: '帳號、偏好與協作', title: '讓手機跳出帳單和預算通知',
     path: '/settings/notifications', web: '設定 → 通知', app: '更多 → 帳號與偏好 → 手機通知',
     steps: [
-      '在要收通知的那支手機，打開「手機通知」',
-      '打開「在這支手機通知我」',
+      '在要收通知的那支手機，打開上面寫的那一頁',
+      'App 打開「在這支手機通知我」，網頁按「打開通知」',
       '手機再問一次時，按「允許」',
     ],
     result: '沒有跳出來問的話，到手機的設定裡，把 AssetPilot 的通知打開。', scene: 'notice', admin: false,
@@ -519,8 +519,8 @@ const guideLessons = <GuideLessonData>[
     id: 'adminlog', group: '管理後台', title: '查登入紀錄和操作紀錄',
     path: '/settings/admin', web: '設定 → 管理後台 → 登入紀錄／操作紀錄', app: '更多 → 帳號與偏好 → 管理後台 → 登入紀錄／操作紀錄',
     steps: [
-      '按「篩選」，選從哪一天到哪一天',
-      '結果選「只看失敗」，再按「看結果」',
+      '選從哪一天到哪一天。手機要先按「篩選」',
+      '結果選「只看失敗」，手機再按「看結果」',
       '點一筆，看是誰、從哪裡登入、為什麼失敗',
     ],
     result: '裡面有別人的信箱和網路位址，不要截圖傳出去。「操作紀錄」也是這樣找。', scene: 'security', admin: true,

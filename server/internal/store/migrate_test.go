@@ -160,37 +160,23 @@ func TestMigrateRepairsAfterOldRestore(t *testing.T) {
 	}
 }
 
-// 升級時只有「用 Google 登入建立的 Gmail 帳號」能確定信箱是本人的，其他都要等下次登入或信裡的連結。
-// 還有 LINE 登入的時候建立的不算：那時的信箱沒有驗證過，解除綁定以後和 Google 建立的看起來一樣。
-func TestUpgradeConfirmsOnlyCertainEmails(t *testing.T) {
+// 升級不替任何人補上信箱的證明，已經有的也不動。設定網站的管理員和以前用 LINE 登入的人，信箱都是自己打的，
+// 看起來卻和用 Google 建立的帳號一樣，分不出來。
+func TestUpgradeConfirmsNobody(t *testing.T) {
 	t.Parallel()
 	s := testdb.New(t)
 	if err := s.Migrate(t.Context(), environment(s)); err != nil {
 		t.Fatal(err)
 	}
-	for id, change := range map[string]string{
-		"google":   "email = 'Mom@Gmail.com', password_hash = 'disabled:x', google_id = 'g1'",
-		"password": "email = 'a@gmail.com', password_hash = '$2b$10$x', google_id = 'g2'", // 用密碼註冊，後來才綁 Google
-		"unlinked": "email = 'b@gmail.com', password_hash = 'disabled:x'",
-		"line":     "email = 'c@gmail.com', password_hash = 'disabled:x', google_id = 'g3', line_id = 'L'",
-		"custom":   "email = 'd@example.test', password_hash = 'disabled:x', google_id = 'g4'",
-		"similar":  "email = 'e@notgmail.com', password_hash = 'disabled:x', google_id = 'g5'",
-		"domain":   "email = 'f@gmail.com.example.test', password_hash = 'disabled:x', google_id = 'g6'",
-		"earlier":  "email = 'g@gmail.com', password_hash = 'disabled:x', google_id = 'g7', created_at = '2026-11-20'",
-		"undated":  "email = 'h@gmail.com', password_hash = 'disabled:x', google_id = 'g8', created_at = NULL",
-		"exline":   "email = 'i@gmail.com', password_hash = 'disabled:x', google_id = 'g9'", // 比較晚才更新的站台，之後仍有人用 LINE 登入過
-	} {
+	for _, id := range []string{"google", "confirmed"} {
 		testdb.User(t, s, id)
-		testdb.Exec(t, s, "UPDATE users SET created_at = '2026-12-01' WHERE id = $1", id)
-		testdb.Exec(t, s, "UPDATE users SET "+change+" WHERE id = $1", id)
+		testdb.Exec(t, s, "UPDATE users SET email = $1 || '@gmail.com', password_hash = 'disabled:x', google_id = $1, created_at = '2026-12-01' WHERE id = $1", id)
 	}
-	testdb.Exec(t, s, "INSERT INTO login_audit_logs (id, user_id, email, login_at, ip_address, login_method) VALUES ('l', 'exline', '', 1, '', 'line'), ('g', 'google', '', 1, '', 'google')")
-	for range 2 { // 重複執行也一樣
-		if err := s.InTx(t.Context(), func(tx pgx.Tx) error { return store.ApplyUpgrades(t.Context(), tx) }); err != nil {
-			t.Fatal(err)
-		}
+	testdb.Exec(t, s, "UPDATE users SET email_verified_at = 5 WHERE id = 'confirmed'")
+	if err := s.InTx(t.Context(), func(tx pgx.Tx) error { return store.ApplyUpgrades(t.Context(), tx) }); err != nil {
+		t.Fatal(err)
 	}
-	if got := testdb.One[string](t, s, "SELECT string_agg(id, ' ' ORDER BY id) FROM users WHERE email_verified_at > 0"); got != "google" {
-		t.Errorf("證明過的是 %q", got)
+	if got := testdb.One[string](t, s, "SELECT string_agg(id || ' ' || email_verified_at, ', ' ORDER BY id) FROM users"); got != "confirmed 5, google 0" {
+		t.Errorf("得到 %q", got)
 	}
 }

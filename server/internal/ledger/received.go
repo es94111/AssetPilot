@@ -155,7 +155,7 @@ func (a api) preview(r *http.Request) (*httpapi.Response, error) {
 	}
 	mine := err == nil && auth.Mailbox(id.Email) == auth.Mailbox(inv.Email)
 	if mine {
-		if inv, err = a.latest(ctx, inv); err != nil {
+		if inv, err = latest(ctx, q, inv); err != nil {
 			return nil, err
 		}
 	}
@@ -199,11 +199,20 @@ func maskEmail(email string) string {
 
 // latest 把重寄前的那一份換成最新的，兩封信的連結都能用；看著清單時對方剛好重寄，按下去也有效。
 // 收回以後沒有再邀請時，最新的就是它自己。只能在確認登入的信箱就是受邀的信箱之後呼叫。
-func (a api) latest(ctx context.Context, inv dbq.LedgerInvitation) (dbq.LedgerInvitation, error) {
+func latest(ctx context.Context, q *dbq.Queries, inv dbq.LedgerInvitation) (dbq.LedgerInvitation, error) {
 	if inv.RevokedAt == 0 {
 		return inv, nil
 	}
-	return foundInvitation(a.queries().LedgerInvitationNewest(ctx, dbq.LedgerInvitationNewestParams{LedgerID: inv.LedgerID, Mailbox: auth.Mailbox(inv.Email)}))
+	return foundInvitation(q.LedgerInvitationNewest(ctx, dbq.LedgerInvitationNewestParams{LedgerID: inv.LedgerID, Mailbox: auth.Mailbox(inv.Email)}))
+}
+
+// reread 在鎖住帳本以後再讀一次：等鎖的時候擁有者可能剛好重寄，手上這一份已經被換掉。自己拒絕過的不換。
+func reread(ctx context.Context, q *dbq.Queries, inv dbq.LedgerInvitation) (dbq.LedgerInvitation, error) {
+	inv, err := foundInvitation(q.LedgerInvitationByID(ctx, inv.ID))
+	if err != nil || inv.DeclinedAt > 0 {
+		return inv, err
+	}
+	return latest(ctx, q, inv)
 }
 
 func (a api) byToken(ctx context.Context, body jsin.Body) (dbq.LedgerInvitation, error) {
@@ -218,7 +227,9 @@ func (a api) byToken(ctx context.Context, body jsin.Body) (dbq.LedgerInvitation,
 // invitationOf 找出請求指的是哪一份邀請。清單送 invitationId，信裡的連結送 token。能不能用由後面的條件更新決定。
 //
 // 用識別碼時，不存在、寄給別人、信箱沒有證明過的回應完全相同，不能拿來試探。
-func (a api) invitationOf(r *http.Request, id auth.Identity) (inv dbq.LedgerInvitation, err error) {
+//
+// 自己拒絕過的不換成最新的，網路重送時才不會拒絕到後來的那一份。只有從舊信的連結按加入時要換，因為他看到的是後來的那一份。
+func (a api) invitationOf(r *http.Request, id auth.Identity, joining bool) (inv dbq.LedgerInvitation, err error) {
 	ctx, body := r.Context(), jsin.Read(r.Body, maxBody)
 	if invitationID := jsin.String(body["invitationId"]); invitationID != "" {
 		confirmed, err := a.queries().AuthEmailConfirmed(ctx, id.ActorID)
@@ -229,17 +240,17 @@ func (a api) invitationOf(r *http.Request, id auth.Identity) (inv dbq.LedgerInvi
 		if err == nil && (!confirmed || auth.Mailbox(id.Email) != auth.Mailbox(inv.Email)) {
 			err = errInvitation()
 		}
-		if err != nil || inv.DeclinedAt > 0 { // 自己拒絕過的不換，網路重送時才不會拒絕到後來的那一份
+		if err != nil || inv.DeclinedAt > 0 {
 			return inv, err
 		}
-		return a.latest(ctx, inv)
+		return latest(ctx, a.queries(), inv)
 	}
 	if inv, err = a.byToken(ctx, body); err != nil {
 		return inv, err
 	}
 	mine := auth.Mailbox(id.Email) == auth.Mailbox(inv.Email)
-	if mine {
-		if inv, err = a.latest(ctx, inv); err != nil {
+	if mine && (joining || inv.DeclinedAt == 0) {
+		if inv, err = latest(ctx, a.queries(), inv); err != nil {
 			return inv, err
 		}
 	}
@@ -264,14 +275,14 @@ type accepted struct {
 // accept 加入帳本。已經是成員時回傳相同的內容與現在的角色，網路不穩再按一次不會變成錯誤。
 func (a api) accept(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
 	ctx := r.Context()
-	inv, err := a.invitationOf(r, id)
+	inv, err := a.invitationOf(r, id, true)
 	if err != nil {
 		return nil, err
 	}
 	out := accepted{LedgerID: inv.LedgerID, Accepted: true}
 	joined := false
 	if err := a.store.InTx(ctx, func(tx pgx.Tx) (err error) {
-		if out.Role, joined, err = a.join(ctx, tx, id, inv); err != nil {
+		if inv, out.Role, joined, err = a.join(ctx, tx, id, inv); err != nil {
 			return err
 		}
 		out.LedgerName, err = dbq.New(tx).LedgerName(ctx, inv.LedgerID)
@@ -305,36 +316,39 @@ func (a api) tellOwner(ctx context.Context, inv dbq.LedgerInvitation, member per
 	return a.links.Mail(ctx, owner.Email, mail)
 }
 
-// join 加入帳本，回傳現在的角色。joined 是 false 代表本來就是成員。
-func (s *Service) join(ctx context.Context, tx pgx.Tx, id auth.Identity, inv dbq.LedgerInvitation) (role string, joined bool, err error) {
+// join 加入帳本，回傳真的用掉的邀請與現在的角色。joined 是 false 代表本來就是成員。
+func (s *Service) join(ctx context.Context, tx pgx.Tx, id auth.Identity, inv dbq.LedgerInvitation) (used dbq.LedgerInvitation, role string, joined bool, err error) {
 	q := dbq.New(tx)
 	shared, err := q.LedgerLockShared(ctx, inv.LedgerID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return "", false, err
+		return inv, "", false, err
 	}
 	if shared != 1 {
-		return "", false, errInvitation()
+		return inv, "", false, errInvitation()
 	}
 	if role, err = q.LedgerMemberRole(ctx, dbq.LedgerMemberRoleParams{LedgerID: inv.LedgerID, UserID: id.ActorID}); !errors.Is(err, pgx.ErrNoRows) {
-		return role, false, err
+		return inv, role, false, err
+	}
+	if inv, err = reread(ctx, q, inv); err != nil {
+		return inv, "", false, err
 	}
 	// 等帳本鎖時邀請可能已到期，用實際接受時的時間檢查期限。
 	now := s.now().UnixMilli()
-	used, err := q.LedgerAcceptInvitation(ctx, dbq.LedgerAcceptInvitationParams{NowMs: now, ID: inv.ID})
+	taken, err := q.LedgerAcceptInvitation(ctx, dbq.LedgerAcceptInvitationParams{NowMs: now, ID: inv.ID})
 	if err != nil {
-		return "", false, err
+		return inv, "", false, err
 	}
-	if used != 1 {
-		return "", false, errInvitation()
+	if taken != 1 {
+		return inv, "", false, errInvitation()
 	}
 	if err := q.LedgerAddMember(ctx, dbq.LedgerAddMemberParams{LedgerID: inv.LedgerID, UserID: id.ActorID, Role: inv.Role, JoinedAt: now}); err != nil {
-		return "", false, err
+		return inv, "", false, err
 	}
-	return inv.Role, true, WriteAudit(ctx, tx, now, s.entry(id, inv.LedgerID, auth.Role(inv.Role), "invitation.accepted", "members", id.ActorID))
+	return inv, inv.Role, true, WriteAudit(ctx, tx, now, s.entry(id, inv.LedgerID, auth.Role(inv.Role), "invitation.accepted", "members", id.ActorID))
 }
 
 func (a api) decline(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
-	inv, err := a.invitationOf(r, id)
+	inv, err := a.invitationOf(r, id, false)
 	if err != nil {
 		return nil, err
 	}
@@ -349,14 +363,18 @@ func (s *Service) refuse(ctx context.Context, tx pgx.Tx, id auth.Identity, inv d
 	} else if err != nil {
 		return err
 	}
+	inv, err := reread(ctx, q, inv)
+	if err != nil {
+		return err
+	}
 	now := s.now().UnixMilli()
 	declined, err := q.LedgerDeclineInvitation(ctx, dbq.LedgerDeclineInvitationParams{NowMs: now, ID: inv.ID})
 	if err != nil {
 		return err
 	}
 	if declined != 1 {
-		if again, err := q.LedgerInvitationByID(ctx, inv.ID); err != nil || again.DeclinedAt > 0 {
-			return err
+		if inv.DeclinedAt > 0 {
+			return nil
 		}
 		return errInvitation()
 	}

@@ -19,6 +19,7 @@ const (
 	reminderLatest   = 12 * time.Hour     // 離到期不到半天就不寄，信看到時可能已經過期
 	reminderGiveUp   = 3                  // 連續幾封寄不出去就當成郵件服務有問題，下次再試
 	reminderRetry    = 6 * time.Hour      // 寄失敗的隔多久再試。一直寄到不存在的信箱會影響寄件信譽
+	reminderQuiet    = 24 * time.Hour     // 同一個信箱一天最多一封，好幾個人邀請他也一樣
 	reminderSend     = 2 * time.Minute    // 一封信最多寄多久
 )
 
@@ -29,11 +30,14 @@ const (
 //
 // 關機時先把手上這一封寄完再停。中途取消的話，郵件服務可能已經收下，之後又會再寄一次。
 func (s *Service) RemindInvitees(ctx context.Context, mail SendMail) error {
+	q := s.queries()
+	if err := q.LedgerForgetDeletedInvitations(ctx, s.now().Add(-24*time.Hour).UnixMilli()); err != nil {
+		return err
+	}
 	origin := config.MailLinkOrigin(s.env)
 	if origin == "" {
 		return nil // 沒有網址可以放進信裡，邀請信也寄不出去
 	}
-	q := s.queries()
 	var unsent []string
 	var last error
 	defer func() {
@@ -52,6 +56,7 @@ func (s *Service) RemindInvitees(ctx context.Context, mail SendMail) error {
 		now := s.now()
 		inv, err := q.LedgerClaimReminder(ctx, dbq.LedgerClaimReminderParams{
 			NowMs: now.UnixMilli(), Due: now.Add(-reminderAfter).UnixMilli(), Latest: now.Add(reminderLatest).UnixMilli(), Retry: now.Add(-reminderRetry).UnixMilli(),
+			QuietSince: now.Add(-reminderQuiet).UnixMilli(),
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			break
@@ -77,7 +82,7 @@ func (s *Service) remind(ctx context.Context, mail SendMail, origin string, inv 
 		return err
 	}
 	text, err := offer{
-		from: person{parties.InviterName, parties.InviterEmail}, ledger: parties.LedgerName, to: inv.Email, role: auth.Role(inv.Role),
+		from: person{parties.InviterName, parties.InviterEmail}, confirmed: parties.InviterConfirmed, ledger: parties.LedgerName, to: inv.Email, role: auth.Role(inv.Role),
 		expiresAt: time.UnixMilli(inv.ExpiresAt), timezone: parties.InviterTimezone, origin: origin,
 	}.reminder()
 	if err != nil {

@@ -359,4 +359,4 @@ func TestRemoveWaitsForRunningWrite(t *testing.T) {
 	}
 }
 
-func joinOnly(_ string, _ bool, err error) error { return err }
+func joinOnly(_ dbq.LedgerInvitation, _ string, _ bool, err error) error { return err }

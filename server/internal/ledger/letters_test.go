@@ -22,7 +22,7 @@ var expiry = time.Date(2027, 1, 7, 7, 0, 42, 0, time.UTC)
 
 func family(role auth.Role) offer {
 	return offer{
-		from: person{"林小航", "pilot@example.com"}, ledger: "我們家", to: "lin@example.com", role: role, expiresAt: expiry, timezone: "Asia/Taipei", origin: home,
+		from: person{"林小航", "pilot@example.com"}, confirmed: true, ledger: "我們家", to: "lin@example.com", role: role, expiresAt: expiry, timezone: "Asia/Taipei", origin: home,
 	}
 }
 
@@ -41,6 +41,8 @@ func TestLetterSamples(t *testing.T) {
 	long := family(auth.RoleEditor)
 	long.from = person{"Maximiliana Konstantinopolou-Wolfeschlegelstein", "maximiliana.konstantinopolou@example.com"}
 	long.ledger = "林家三代同堂的共同生活費與孩子教育基金還有阿公阿嬤的醫療費和每年一次的家族旅行（2026 年重新整理的版本，舊的請不要再用）"
+	unsure := family(auth.RoleEditor)
+	unsure.confirmed = false
 	joined := func(member person, ledgerName string) (letter.Letter, error) {
 		return joinedLetter(member, ledgerName, auth.RoleEditor, expiry.Add(-6*24*time.Hour), "Asia/Taipei", home)
 	}
@@ -48,6 +50,7 @@ func TestLetterSamples(t *testing.T) {
 		"invitation":        must(t)(family(auth.RoleEditor).invitation(token)),
 		"invitation-viewer": must(t)(family(auth.RoleViewer).invitation(token)),
 		"invitation-long":   must(t)(long.invitation(token)),
+		"invitation-unsure": must(t)(unsure.invitation(token)),
 		"reminder":          must(t)(family(auth.RoleEditor).reminder()),
 		"reminder-long":     must(t)(long.reminder()),
 		"joined":            must(t)(joined(person{"陳小美", "lin@example.com"}, "我們家")),
@@ -168,5 +171,20 @@ func TestLetterNamesBlankLedger(t *testing.T) {
 	blank.ledger = "\u3164"
 	if mail := must(t)(blank.invitation(token)); !strings.Contains(mail.Text, "帳本：共用帳本\n") {
 		t.Error(mail.Text)
+	}
+}
+
+// 帳本的名稱也是別人取的。像官方寄的、夾帶電話的，信裡只寫「共用帳本」，登入以後才看得到原本的名稱。
+func TestLetterLedgerNames(t *testing.T) {
+	for name, want := range map[string]string{
+		"我們家": "我們家", "2026 日本行": "2026 日本行", "AssetPilot 官方客服 請致電 0800-123-456": "共用帳本", "帳號異常請加 0912 345 678": "共用帳本",
+	} {
+		o := family(auth.RoleEditor)
+		o.ledger = name
+		for kind, mail := range map[string]letter.Letter{"邀請": must(t)(o.invitation(token)), "提醒": must(t)(o.reminder())} {
+			if !strings.Contains(mail.Text, "\n帳本："+want+"\n") {
+				t.Errorf("%s信裡的帳本 %q 應該寫成 %q：\n%s", kind, name, want, mail.Text)
+			}
+		}
 	}
 }

@@ -197,15 +197,18 @@ SELECT DISTINCT ON (i.invited_by) i.id
 
 -- name: PushClaimInvitation :one
 -- 這一則代表同一個人目前所有還沒通知的邀請，所以一起登記，之後不會每天再各來一則。
-WITH claimed AS (
-  UPDATE ledger_invitations n SET notified_at = @now::bigint
-   WHERE n.id = @id AND n.notified_at = 0 AND n.accepted_at = 0 AND n.revoked_at = 0 AND n.expires_at > @now::bigint
-  RETURNING n.id AS first, n.invited_by, n.email
-), others AS (
-  UPDATE ledger_invitations i SET notified_at = @now::bigint FROM claimed c
-   WHERE i.id <> c.first AND i.invited_by = c.invited_by AND i.notified_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0
+-- 兩個工作同時登記同一個人的不同邀請時，先依同樣的順序鎖住，才不會互相等到出錯。
+WITH same AS (
+  SELECT i.id FROM ledger_invitations n
+    JOIN ledger_invitations i ON i.id = n.id OR i.invited_by = n.invited_by
      AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END
-       = CASE WHEN c.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(c.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE c.email END
+       = CASE WHEN n.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(n.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE n.email END
+   WHERE n.id = @id AND i.notified_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0 AND i.expires_at > @now::bigint
+   ORDER BY i.id FOR UPDATE OF i
+), claimed AS (
+  UPDATE ledger_invitations i SET notified_at = @now::bigint FROM same
+   WHERE i.id = same.id AND EXISTS (SELECT 1 FROM same WHERE same.id = @id) -- 要推播的那一份剛被收回，其他的留給自己的那一則
+  RETURNING i.id
 )
 SELECT EXISTS (SELECT 1 FROM claimed);
 

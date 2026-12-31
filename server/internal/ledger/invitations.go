@@ -26,8 +26,8 @@ const (
 	invitationTTL     = 7 * 24 * time.Hour
 	invitationsWindow = time.Hour
 	invitationsLimit  = 20                  // 每人每小時，所有帳本合計
-	perMailboxLimit   = 3                   // 同一個人一天內寄給同一個信箱，包含重寄
-	receivedLimit     = 5                   // 同一個信箱一天內從所有人收到的信，超過只在站內顯示
+	perInboxLimit     = 3                   // 同一個人一天內寄給同一個人，包含重寄
+	receivedLimit     = 5                   // 同一個人一天內從所有人收到的邀請信，超過只在站內顯示
 	invitationHistory = 30 * 24 * time.Hour // 過期與被拒絕的在擁有者那裡留多久
 )
 
@@ -37,6 +37,20 @@ func validEmail(email string) bool {
 	local, domain, ok := strings.Cut(email, "@")
 	return ok && local != "" && len(domain) > 2 && strings.Contains(domain[1:len(domain)-1], ".") &&
 		!strings.Contains(domain, "@") && !strings.ContainsFunc(email, jsin.IsSpace)
+}
+
+// onlyAddress 表示裡面只有信箱會用的字。「一段文字<信箱>」會被寄信服務當成名稱加信箱照樣寄到，信裡也會原樣寫出那段文字。
+// Google 和 Apple 登入的信箱都是英文與數字，用其他文字的信箱本來就登入不了。
+func onlyAddress(email string) bool {
+	local, _, _ := strings.Cut(email, "@")
+	return len(local) <= 64 && !strings.ContainsFunc(email, func(r rune) bool { return r <= ' ' || r > '~' || strings.ContainsRune(`<>()[]:;,\"`, r) })
+}
+
+// inbox 是計算寄信次數用的信箱，任何網域都不看加號後面的字。邀請是給誰的仍然看 auth.Mailbox。
+func inbox(email string) string {
+	local, domain, _ := strings.Cut(auth.Mailbox(email), "@")
+	local, _, _ = strings.Cut(local, "+")
+	return local + "@" + domain
 }
 
 type invitationItem struct {
@@ -106,7 +120,7 @@ func (a api) invite(r *http.Request, id auth.Identity) (*httpapi.Response, error
 	email := auth.NormalizeEmail(jsin.String(body["email"]))
 	role, ok := invitedRole(body["role"])
 	switch {
-	case textx.Len(email) > 254 || !validEmail(email):
+	case textx.Len(email) > 254 || !validEmail(email) || !onlyAddress(email):
 		return nil, httpapi.Reject(http.StatusBadRequest, "請輸入有效的電子郵件")
 	case !ok:
 		return nil, httpapi.Reject(http.StatusBadRequest, "邀請角色只能是 editor 或 viewer")
@@ -163,14 +177,14 @@ func (s *Service) addInvitation(ctx context.Context, tx pgx.Tx, id auth.Identity
 		return false, httpapi.Reject(http.StatusConflict, "此電子郵件已是帳本成員")
 	}
 	sent, err := q.LedgerInvitationsSentSince(ctx, dbq.LedgerInvitationsSentSinceParams{
-		UserID: id.ActorID, Mailbox: mailbox, Hour: now.Add(-invitationsWindow).UnixMilli(), Day: now.Add(-24 * time.Hour).UnixMilli(),
+		UserID: id.ActorID, Mailbox: mailbox, Inbox: inbox(inv.email), Hour: now.Add(-invitationsWindow).UnixMilli(), Day: now.Add(-24 * time.Hour).UnixMilli(),
 	})
 	switch {
 	case err != nil:
 		return false, err
 	case sent.Total >= invitationsLimit:
 		return false, httpapi.Reject(http.StatusTooManyRequests, "邀請寄送次數過多，請稍後再試")
-	case sent.ToMailbox >= perMailboxLimit:
+	case sent.ToInbox >= perInboxLimit:
 		return false, httpapi.RejectBody(http.StatusTooManyRequests, struct {
 			Error string `json:"error"`
 			Code  string `json:"code"`
@@ -197,8 +211,12 @@ func (a api) sendInvitation(ctx context.Context, id auth.Identity, ledgerName st
 	if origin == "" {
 		return errors.New("APP_URL 沒有設定，或不是可以放進信件的網址")
 	}
+	confirmed, err := a.queries().AuthEmailConfirmed(ctx, id.ActorID)
+	if err != nil {
+		return err
+	}
 	mail, err := offer{
-		from: personOf(id), ledger: ledgerName, to: inv.email, role: inv.role, expiresAt: inv.expiresAt, timezone: id.Timezone, origin: origin,
+		from: personOf(id), confirmed: confirmed, ledger: ledgerName, to: inv.email, role: inv.role, expiresAt: inv.expiresAt, timezone: id.Timezone, origin: origin,
 	}.invitation(token)
 	if err != nil {
 		return err

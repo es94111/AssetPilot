@@ -1,7 +1,6 @@
 package ledger
 
 import (
-	"cmp"
 	"fmt"
 	"strings"
 	"time"
@@ -80,6 +79,7 @@ const (
 // offer 是一個邀請要寫進信裡的內容。
 type offer struct {
 	from      person
+	confirmed bool // 證明過 from 的信箱是他本人的
 	ledger    string
 	to        string // 受邀的信箱
 	role      auth.Role
@@ -88,12 +88,28 @@ type offer struct {
 	origin    string // 網站的網址
 }
 
+// bookName 是信裡寫的帳本名稱。它和人的名稱一樣是別人自己取的，像官方或夾帶電話的不寫，對方登入後就看得到。
+func bookName(name string) string {
+	if name = letter.Name(name, letter.LedgerMax); !letter.Personal(name) {
+		return "共用帳本"
+	}
+	return name
+}
+
 func (o offer) facts() []letter.Fact {
 	return []letter.Fact{
-		{Name: "帳本", Value: cmp.Or(letter.Name(o.ledger, letter.LedgerMax), "共用帳本")},
+		{Name: "帳本", Value: bookName(o.ledger)},
 		{Name: "你能做什麼", Value: does(o.role)},
 		{Name: "登入要用", Value: o.to, Mail: true},
 	}
+}
+
+// about 是按鈕下面的說明。信裡靠信箱認人，很早以前建立的帳號卻可以填別人的信箱，沒證明過就要說出來。
+func (o offer) about(sections ...letter.Section) []letter.Section {
+	if o.confirmed {
+		return sections
+	}
+	return append([]letter.Section{{Title: "先問一下對方", Body: "標題下面的信箱，還沒確認過是他本人的。\n加入以前，先用電話或 LINE 問問他。"}}, sections...)
 }
 
 // invitation 是邀請信。收信的人可能沒聽過 AssetPilot，也可能不認識邀請他的人。
@@ -111,11 +127,11 @@ func (o offer) invitation(token string) (letter.Letter, error) {
 		Kind: "共用帳本邀請", Title: []string{name, "邀請你一起記帳"}, From: o.from.email, Art: "together",
 		Facts:  append(o.facts(), letter.Fact{Name: "期限", Value: after(until, "到期")}),
 		Button: "看邀請", Link: o.origin + "/settings/ledgers?invite=" + token, Hint: justSignIn,
-		Sections: []letter.Section{
-			{Title: "第一次用 AssetPilot？", Body: "它是記帳用的網站，可以和家人共用一本帳。\n" + hiddenMail},
-			{Title: "加入以後", Body: "你看得到這本帳全部的內容，包含以前記的。\n帳本裡的人會看到你的名字和信箱。\n你的個人帳本還是只有你看得到。"},
-			{Title: "不認識對方？", Body: "不用理這封信，最多再提醒一次就不會再寄。\n" + seesNothing},
-		},
+		Sections: o.about(
+			letter.Section{Title: "第一次用 AssetPilot？", Body: "它是記帳用的網站，可以和家人共用一本帳。\n" + hiddenMail},
+			letter.Section{Title: "加入以後", Body: "你看得到這本帳全部的內容，包含以前記的。\n帳本裡的人會看到你的名字和信箱。\n你的個人帳本還是只有你看得到。"},
+			letter.Section{Title: "不認識對方？", Body: "不用理這封信，最多再提醒一次就不會再寄。\n" + seesNothing},
+		),
 		Reason: "有人在 AssetPilot 邀請了這個信箱，所以寄信給你。",
 	}.Letter()
 }
@@ -134,10 +150,10 @@ func (o offer) reminder() (letter.Letter, error) {
 		Kind: "還沒回覆的邀請", Title: []string{name, "邀請你一起記帳"}, From: o.from.email, Lead: "快到期了，\n" + after(until, "之後就不能用。"), Art: "together",
 		Facts:  o.facts(),
 		Button: "看邀請", Link: o.origin + "/settings/ledgers?invited=1", Hint: justSignIn,
-		Sections: []letter.Section{
-			{Title: "登入了卻看不到邀請？", Body: "看一下是不是用上面的信箱登入。\n" + hiddenMail},
-			{Title: "不想加入，或不認識對方？", Body: "不用理這封信，到期就失效，也不會再提醒。\n" + seesNothing},
-		},
+		Sections: o.about(
+			letter.Section{Title: "登入了卻看不到邀請？", Body: "看一下是不是用上面的信箱登入。\n" + hiddenMail},
+			letter.Section{Title: "不想加入，或不認識對方？", Body: "不用理這封信，到期就失效，也不會再提醒。\n" + seesNothing},
+		),
 		Reason: "有人在 AssetPilot 邀請了這個信箱，只提醒這一次。",
 	}.Letter()
 }

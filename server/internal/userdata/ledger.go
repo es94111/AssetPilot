@@ -3,6 +3,7 @@ package userdata
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -74,6 +75,9 @@ type removedLedger struct {
 func removeLedger(ctx context.Context, d *core.Deps, id auth.Identity, target ledger.Deletable, confirm string) (removedLedger, error) {
 	var out removedLedger
 	var photos []attachments.Row
+	if _, err := d.Ledger.EnsurePersonal(ctx, id.ActorID); err != nil { // 今天寄過的邀請要留在那裡，見下面
+		return out, err
+	}
 	err := d.Store.InTx(ctx, func(tx pgx.Tx) error {
 		if err := target.Hold(ctx, tx, id); err != nil {
 			return err
@@ -110,6 +114,12 @@ func removeLedger(ctx context.Context, d *core.Deps, id auth.Identity, target le
 			batch.Queue("DELETE FROM "+pgx.Identifier{table}.Sanitize()+" WHERE user_id = $1", target.DataOwnerID)
 		}
 		if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
+			return err
+		}
+		now := d.Now()
+		if err := q.UserDataKeepRecentInvitations(ctx, dbq.UserDataKeepRecentInvitationsParams{
+			NowMs: now.UnixMilli(), LedgerID: target.ID, Since: now.Add(-24 * time.Hour).UnixMilli(), OwnerID: id.ActorID,
+		}); err != nil {
 			return err
 		}
 		return q.UserDataDeleteLedger(ctx, target.ID)

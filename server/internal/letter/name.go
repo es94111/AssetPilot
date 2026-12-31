@@ -56,36 +56,36 @@ const phoneDigits = 7
 
 // alike 把長得像的字換成同一個，只列最常拿來冒充的。
 var alike = strings.NewReplacer(
-	"i", "l", "1", "l", "|", "l", "0", "o",
-	"а", "a", "е", "e", "о", "o", "р", "p", "с", "c", "ѕ", "s", "т", "t", "і", "l", // 斯拉夫字母
+	"i", "l", "1", "l", "|", "l", "!", "l", "ł", "l", "0", "o", "$", "s", "@", "a",
+	"а", "a", "е", "e", "о", "o", "р", "p", "с", "c", "ѕ", "s", "т", "t", "і", "l", "ӏ", "l", // 斯拉夫字母
 	"α", "a", "ε", "e", "ο", "o", "ρ", "p", "τ", "t", "ι", "l", // 希臘字母
 )
 
-// plain 只留下字母與數字，全形、大小寫、重音與分隔的符號都不算。
+// plain 只留下字母與數字，全形、大小寫、重音、分隔的符號與長得像的字都不算。符號也有長得像的，要先換再刪。
 func plain(s string) string {
 	return strings.Map(func(r rune) rune {
 		if unicode.IsLetter(r) || unicode.IsNumber(r) {
-			return unicode.ToLower(r)
+			return r
 		}
 		return -1
-	}, norm.NFKD.String(s))
+	}, alike.Replace(strings.ToLower(norm.NFKD.String(s))))
 }
 
 var official = func() (words []string) {
-	for _, word := range []string{"assetpilot", "官方", "客服", "管理員", "系統", "official", "support"} {
-		words = append(words, alike.Replace(word))
+	for _, word := range []string{"assetpilot", "官方", "官網", "官网", "客服", "專線", "管理員", "管理员", "系統", "系统", "安全中心", "official", "support"} {
+		words = append(words, plain(word))
 	}
 	return words
 }()
 
-// Personal 判斷整理過的名稱能不能用來稱呼一個人。
+// Personal 判斷整理過的名稱能不能寫進信裡，人和帳本的名稱都用。
 //
-// 名稱是自己取的，會出現在我們寄的信的主旨與標題，所以像我們寄的、像客服、夾帶電話、或看不見的都不採用，
-// 改用信箱稱呼。只是換個稱呼，邀請照樣寄得出去，所以寧可多擋。長得像的字擋不完，標題下面仍然一定要寫出信箱。
+// 名稱是自己取的，會出現在我們寄的信裡，所以像我們寄的、像客服、夾帶電話、或看不見的都不採用，人改用信箱稱呼，
+// 帳本寫「共用帳本」。只是換個稱呼，邀請照樣寄得出去，所以寧可多擋。長得像的字擋不完，標題下面仍然一定要寫出信箱。
 func Personal(name string) bool {
 	visible := strings.ContainsFunc(name, func(r rune) bool { return unicode.In(r, unicode.L, unicode.N, unicode.P, unicode.S) })
-	text, digits := plain(name), 0
-	for _, r := range text {
+	digits := 0
+	for _, r := range norm.NFKD.String(name) {
 		if unicode.IsDigit(r) {
 			digits++
 		}
@@ -93,7 +93,7 @@ func Personal(name string) bool {
 	if !visible || digits >= phoneDigits {
 		return false
 	}
-	text = alike.Replace(text)
+	text := plain(name)
 	for _, word := range official {
 		if strings.Contains(text, word) {
 			return false

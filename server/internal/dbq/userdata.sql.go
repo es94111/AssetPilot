@@ -238,6 +238,32 @@ func (q *Queries) UserDataInvoicePositionTaken(ctx context.Context, arg UserData
 	return exists, err
 }
 
+const userDataKeepRecentInvitations = `-- name: UserDataKeepRecentInvitations :exec
+UPDATE ledger_invitations SET ledger_id = p.id, revoked_at = GREATEST(revoked_at, $1::bigint), token_hash = 'deleted:' || ledger_invitations.id
+  FROM financial_ledgers p
+ WHERE ledger_id = $2 AND ledger_invitations.created_at >= $3::bigint AND p.owner_user_id = $4 AND p.is_shared = 0
+`
+
+type UserDataKeepRecentInvitationsParams struct {
+	NowMs    int64
+	LedgerID string
+	Since    int64
+	OwnerID  string
+}
+
+// 刪除帳本以前，把今天寄出的邀請改掛在擁有者的個人帳本並收回。寄信次數是數邀請有幾份，不留著的話，
+// 一直建立帳本、邀請、刪除，就能一直寄給同一個人。信裡的連結和帳本一起消失，所以權杖也換掉。
+// 滿一天就用不到了，由 LedgerForgetDeletedInvitations 刪除。
+func (q *Queries) UserDataKeepRecentInvitations(ctx context.Context, arg UserDataKeepRecentInvitationsParams) error {
+	_, err := q.db.Exec(ctx, userDataKeepRecentInvitations,
+		arg.NowMs,
+		arg.LedgerID,
+		arg.Since,
+		arg.OwnerID,
+	)
+	return err
+}
+
 const userDataLinkableExpense = `-- name: UserDataLinkableExpense :one
 SELECT t.id FROM transactions t
 WHERE t.user_id = $1 AND t.id = $2 AND t.type = 'expense' AND t.currency = 'TWD' AND COALESCE(t.is_fx_fee, 0) = 0

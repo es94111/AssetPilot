@@ -115,25 +115,30 @@ UPDATE ledger_invitations SET reminded_at = $1
  WHERE id = (SELECT i.id FROM ledger_invitations i JOIN users p ON p.id = i.invited_by AND p.is_active = 1
               WHERE i.reminded_at = 0 AND i.accepted_at = 0 AND i.revoked_at = 0 AND i.created_at <= $2 AND i.expires_at > $3
                 AND i.reminder_failed_at <= $4
+                AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END <> ALL
+                    (SELECT CASE WHEN o.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(o.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE o.email END FROM ledger_invitations o WHERE o.reminded_at > $5::bigint)
               ORDER BY i.reminder_failed_at, random() LIMIT 1 FOR UPDATE OF i SKIP LOCKED)
 RETURNING id, ledger_id, email, role, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at, notified_at, reminded_at, declined_at, reminder_failed_at
 `
 
 type LedgerClaimReminderParams struct {
-	NowMs  int64
-	Due    int64
-	Latest int64
-	Retry  int64
+	NowMs      int64
+	Due        int64
+	Latest     int64
+	Retry      int64
+	QuietSince int64
 }
 
 // 先登記再寄。幾個執行個體同時執行時，每一份只有一個領得到。邀請的人停用或刪除帳號時不寄。
 // 寄失敗過的隔一陣子再試，而且排在後面；沒試過的隨機挑。幾個寄不出去的信箱才不會一直擋在別人前面。
+// 同一個信箱一天最多一封，好幾個人邀請他也一樣，其餘的明天再寄。
 func (q *Queries) LedgerClaimReminder(ctx context.Context, arg LedgerClaimReminderParams) (LedgerInvitation, error) {
 	row := q.db.QueryRow(ctx, ledgerClaimReminder,
 		arg.NowMs,
 		arg.Due,
 		arg.Latest,
 		arg.Retry,
+		arg.QuietSince,
 	)
 	var i LedgerInvitation
 	err := row.Scan(
@@ -273,6 +278,16 @@ func (q *Queries) LedgerForMember(ctx context.Context, arg LedgerForMemberParams
 		&i.Role,
 	)
 	return i, err
+}
+
+const ledgerForgetDeletedInvitations = `-- name: LedgerForgetDeletedInvitations :exec
+DELETE FROM ledger_invitations WHERE token_hash LIKE 'deleted:%' AND created_at < $1::bigint
+`
+
+// 帳本已經刪除、只為了計算寄信次數留下來的邀請，見 UserDataKeepRecentInvitations。
+func (q *Queries) LedgerForgetDeletedInvitations(ctx context.Context, day int64) error {
+	_, err := q.db.Exec(ctx, ledgerForgetDeletedInvitations, day)
+	return err
 }
 
 const ledgerHasMemberEmail = `-- name: LedgerHasMemberEmail :one
@@ -425,7 +440,7 @@ func (q *Queries) LedgerInvitationNewest(ctx context.Context, arg LedgerInvitati
 
 const ledgerInvitationParties = `-- name: LedgerInvitationParties :one
 SELECT l.name AS ledger_name, COALESCE(p.display_name, '')::text AS inviter_name, COALESCE(p.email, '')::text AS inviter_email,
-       COALESCE(p.timezone, '')::text AS inviter_timezone
+       COALESCE(p.timezone, '')::text AS inviter_timezone, COALESCE(p.email_verified_at, 0) > 0 AS inviter_confirmed
   FROM ledger_invitations i
   JOIN financial_ledgers l ON l.id = i.ledger_id
   LEFT JOIN users p ON p.id = COALESCE(i.invited_by, l.owner_user_id)
@@ -433,10 +448,11 @@ SELECT l.name AS ledger_name, COALESCE(p.display_name, '')::text AS inviter_name
 `
 
 type LedgerInvitationPartiesRow struct {
-	LedgerName      string
-	InviterName     string
-	InviterEmail    string
-	InviterTimezone string
+	LedgerName       string
+	InviterName      string
+	InviterEmail     string
+	InviterTimezone  string
+	InviterConfirmed bool
 }
 
 // 邀請的人已經刪除帳號時，改列現在的擁有者。
@@ -448,6 +464,7 @@ func (q *Queries) LedgerInvitationParties(ctx context.Context, id string) (Ledge
 		&i.InviterName,
 		&i.InviterEmail,
 		&i.InviterTimezone,
+		&i.InviterConfirmed,
 	)
 	return i, err
 }
@@ -511,40 +528,44 @@ func (q *Queries) LedgerInvitationsFor(ctx context.Context, arg LedgerInvitation
 
 const ledgerInvitationsSentSince = `-- name: LedgerInvitationsSentSince :one
 SELECT COUNT(*) FILTER (WHERE i.invited_by = $1::text AND i.created_at >= $2::bigint) AS total,
-       COUNT(*) FILTER (WHERE i.invited_by = $1::text AND i.mailbox = $3::text) AS to_mailbox,
-       COUNT(*) FILTER (WHERE i.mailbox = $3::text) AS received,
-       COALESCE(MAX(i.notified_at) FILTER (WHERE i.invited_by = $1::text AND i.mailbox = $3::text), 0)::bigint AS notified_at
-  FROM (SELECT invited_by, created_at, notified_at, CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END AS mailbox
-          FROM ledger_invitations WHERE created_at >= $4::bigint) i
+       COUNT(*) FILTER (WHERE i.invited_by = $1::text AND i.inbox = $3::text) AS to_inbox,
+       COUNT(*) FILTER (WHERE i.inbox = $3::text) AS received,
+       COALESCE(MAX(i.notified_at) FILTER (WHERE i.invited_by = $1::text AND i.mailbox = $4::text AND i.notified_at >= $5::bigint), 0)::bigint AS notified_at
+  FROM (SELECT m.invited_by, m.created_at, m.notified_at, m.mailbox, split_part(split_part(m.mailbox, '@', 1), '+', 1) || '@' || split_part(m.mailbox, '@', 2) AS inbox
+          FROM (SELECT invited_by, created_at, notified_at, CASE WHEN email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE email END AS mailbox
+                  FROM ledger_invitations WHERE created_at >= $5::bigint) m) i
 `
 
 type LedgerInvitationsSentSinceParams struct {
 	UserID  string
 	Hour    int64
+	Inbox   string
 	Mailbox string
 	Day     int64
 }
 
 type LedgerInvitationsSentSinceRow struct {
 	Total      int64
-	ToMailbox  int64
+	ToInbox    int64
 	Received   int64
 	NotifiedAt int64
 }
 
-// total 是這個人寄出的，to_mailbox 是其中寄給這個信箱的，received 是這個信箱從所有人收到的。
-// notified_at 是這個人今天的邀請最後一次推播給這個信箱的時間，沒有就是 0。
+// total 是這個人寄出的，to_inbox 是其中寄給這個人的，received 是這個人從所有人收到的。
+// 算次數時，任何網域都不看加號後面的字（inbox）。大部分的郵件服務會送到同一個人，擋錯的代價也很小。
+// notified_at 是這個人今天最後一次推播給這個信箱的時間，沒有就是 0。
 func (q *Queries) LedgerInvitationsSentSince(ctx context.Context, arg LedgerInvitationsSentSinceParams) (LedgerInvitationsSentSinceRow, error) {
 	row := q.db.QueryRow(ctx, ledgerInvitationsSentSince,
 		arg.UserID,
 		arg.Hour,
+		arg.Inbox,
 		arg.Mailbox,
 		arg.Day,
 	)
 	var i LedgerInvitationsSentSinceRow
 	err := row.Scan(
 		&i.Total,
-		&i.ToMailbox,
+		&i.ToInbox,
 		&i.Received,
 		&i.NotifiedAt,
 	)
@@ -1015,14 +1036,12 @@ func (q *Queries) LedgerSeal(ctx context.Context, ledgerID string) (string, erro
 
 const ledgerSentInvitations = `-- name: LedgerSentInvitations :many
 SELECT i.id, i.email, i.role, i.created_at, i.expires_at, i.declined_at
-  FROM ledger_invitations i
- WHERE i.ledger_id = $1 AND i.accepted_at = 0
-   AND (i.revoked_at = 0 AND i.expires_at > $2
-        OR (i.revoked_at = 0 OR i.declined_at > 0) AND i.expires_at > $3::bigint
-           AND NOT EXISTS (SELECT 1 FROM ledger_invitations o
-                            WHERE o.ledger_id = i.ledger_id AND o.id <> i.id AND o.created_at >= i.created_at
-                              AND CASE WHEN o.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(o.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE o.email END
-                                = CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END))
+  FROM (SELECT l.id, l.email, l.role, l.created_at, l.expires_at, l.declined_at, l.accepted_at, l.revoked_at, row_number() OVER (PARTITION BY CASE WHEN l.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(l.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE l.email END
+                                       ORDER BY l.created_at DESC, l.id) AS place
+          FROM ledger_invitations l WHERE l.ledger_id = $1) i
+ WHERE i.accepted_at = 0
+   AND (i.revoked_at = 0 AND i.expires_at > $2::bigint
+        OR (i.revoked_at = 0 OR i.declined_at > 0) AND i.expires_at > $3::bigint AND i.place = 1)
  ORDER BY i.created_at DESC, i.id
 `
 

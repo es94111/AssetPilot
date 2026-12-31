@@ -31,7 +31,7 @@ func TestName(t *testing.T) {
 // 名稱會出現在我們寄的信的主旨。像我們寄的、像客服、夾帶電話或看不見的，都不能用來稱呼。
 func TestPersonal(t *testing.T) {
 	for _, name := range []string{
-		"林小航", "Lin", "pilot", "王 1984", "小明 🌸", "🌸", "O'Brien", "陳-美玲", "Asset 管理", "J.", "111 級 小美", "سارة", "Иван",
+		"林小航", "Lin", "pilot", "王 1984", "小明 🌸", "🌸", "O'Brien", "陳-美玲", "Asset 管理", "J.", "111 級 小美", "سارة", "Иван", "小美!", "A$AP", "我們家|2026",
 	} {
 		if !Personal(Name(name, PersonMax)) {
 			t.Errorf("%q 是一般的名稱", name)
@@ -40,6 +40,7 @@ func TestPersonal(t *testing.T) {
 	for _, name := range []string{
 		"", "\u3164", "\u2800", "\ufe0f", "\u200d\u200d", // 看不見
 		"AssetPilot 客服", "Asset Pilot", "asset-pilot", "ＡｓｓｅｔＰｉｌｏｔ", "Asset\u3164Pilot", "A.s.s.e.t.P.i.l.o.t", "ÁssetPilot", "AssetPiIot", "AssetPi1ot", "Аssеtрilоt",
+		"AssetPi|ot", "AssetP!lot", "AssetPiłot", "A$$etPilot", "系统通知", "管理员", "安全中心",
 		"官方通知中心", "客 服", "系統管理員", "Official", "0fficial Support",
 		"客服 0800-123-456", "小明 0912 345 678", "+886 2 1234 5678", "０９１２３４５６７８", "①②③④⑤⑥⑦",
 	} {

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/es94111/AssetPilot/server/internal/access"
+	"github.com/es94111/AssetPilot/server/internal/auth"
 	"github.com/es94111/AssetPilot/server/internal/config"
 	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/httpapi"
@@ -381,6 +382,8 @@ func TestInvitationFrequency(t *testing.T) {
 	if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE revoked_at = 0"); n != 1 {
 		t.Errorf("被擋下時原本的邀請要還在，有 %d 份", n)
 	}
+	// 加號後面換一個字，多半還是送到同一個人。邀請是給誰的不變，只有次數一起算。
+	expect(t, call(h, "yi", "POST", members, body("a+1@x.test")), 429, `{"error":"今天已經邀請這個信箱好幾次了，請明天再試","code":"invitation_too_soon"}`)
 	svc.clock.set(svc.now().Add(24*time.Hour + time.Millisecond))
 	if w := call(h, "yi", "POST", members, body("a@x.test")); w.Code != 201 {
 		t.Errorf("隔一天：%d %s", w.Code, w.Body)
@@ -408,9 +411,10 @@ func TestInviteTellsInvitee(t *testing.T) {
 	if got := strings.Join(box.told, "|"); w.Code != 201 || got != "邀請 stranger@example.test" || live() != "0/0" {
 		t.Errorf("%d %s，通知 %q，%s", w.Code, w.Body, got, live())
 	}
-	testdb.Exec(t, s, "UPDATE ledger_invitations SET notified_at = 7, reminded_at = 8")
+	told := svc.now().UnixMilli()
+	testdb.Exec(t, s, "UPDATE ledger_invitations SET notified_at = $1, reminded_at = 8", told)
 	call(h, "yi", "POST", members, body)
-	if live() != "7/8" {
+	if live() != fmt.Sprintf("%d/8", told) {
 		t.Errorf("重寄後 %s，要沿用通知過的紀錄", live())
 	}
 	// 今天已經因為另一本帳通知過他，這一份也算通知過；沒通知過的、別人寄的不算。
@@ -419,7 +423,7 @@ func TestInviteTellsInvitee(t *testing.T) {
 		call(h, by, "POST", "/api/ledgers/B/members", `{"email":"`+email+`","role":"viewer"}`)
 		return testdb.One[int64](t, s, "SELECT notified_at FROM ledger_invitations WHERE ledger_id = 'B' AND revoked_at = 0 AND email = $1", email)
 	}
-	if got := other("yi", "stranger@example.test"); got != 7 {
+	if got := other("yi", "stranger@example.test"); got != told {
 		t.Errorf("同一天的另一本帳記成 %d", got)
 	}
 	if got := other("yi", "someone@example.test"); got != 0 {
@@ -429,6 +433,27 @@ func TestInviteTellsInvitee(t *testing.T) {
 	call(h, "yi", "POST", members, body)
 	if live() != "0/0" {
 		t.Errorf("過期後再邀請 %s", live())
+	}
+}
+
+// 每隔 23 小時邀請同一個人加入另一本帳：第二份還算今天通知過，第三份離真正通知已經 46 小時，要重新通知，不能一直往後帶。
+func TestQuietLastsOneDay(t *testing.T) {
+	t.Parallel()
+	s, svc, h, _ := management(t)
+	told := svc.now().UnixMilli()
+	for i, want := range []int64{0, told, 0} {
+		id := fmt.Sprint("C", i)
+		addLedger(t, s, id, "data-"+id, "UTC", "yi")
+		if w := call(h, "yi", "POST", "/api/ledgers/"+id+"/members", `{"email":"stranger@example.test","role":"viewer"}`); w.Code != 201 {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+		if got := testdb.One[int64](t, s, "SELECT notified_at FROM ledger_invitations WHERE ledger_id = $1", id); got != want {
+			t.Errorf("第 %d 份記成 %d，應為 %d", i+1, got, want)
+		}
+		if i == 0 {
+			testdb.Exec(t, s, "UPDATE ledger_invitations SET notified_at = $1", told)
+		}
+		svc.clock.set(svc.now().Add(23 * time.Hour))
 	}
 }
 
@@ -495,6 +520,87 @@ func TestOldIDAfterResend(t *testing.T) {
 	expect(t, call(h, "stranger", "POST", decline, byID(fresh)), 200, `{"ok":true}`) // 網路重送剛才的拒絕
 	if state(again) != "false/false" {
 		t.Error("重送的拒絕不能算到後來的邀請")
+	}
+}
+
+// 擁有者重寄的同一瞬間按下加入或拒絕：等到重寄做完，算在新的那一份，不會說邀請失效。
+func TestReplyWhileResending(t *testing.T) {
+	for _, target := range []string{accept, decline} {
+		s, svc, h, _ := management(t)
+		confirm(t, s, "stranger")
+		if w := call(h, "yi", "POST", "/api/ledgers/A/members", `{"email":"stranger@example.test","role":"editor"}`); w.Code != 201 {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+		old := testdb.One[string](t, s, "SELECT id FROM ledger_invitations")
+		tx, err := s.Pool.Begin(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := svc.addInvitation(t.Context(), tx, user("yi", "UTC"), invitation{id: "new", ledgerID: "A", email: "stranger@example.test", role: auth.RoleViewer, tokenHash: "x", expiresAt: svc.now().Add(time.Hour)}); err != nil {
+			t.Fatal(err)
+		}
+		done := make(chan *httptest.ResponseRecorder, 1)
+		go func() { done <- call(h, "stranger", "POST", target, byID(old)) }()
+		waitForLock(t, s)
+		if err := tx.Commit(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]string{accept: welcome("A", "viewer"), decline: `{"ok":true}`}[target]
+		expect(t, <-done, 200, want)
+		if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE id = 'new' AND accepted_at + declined_at > 0"); n != 1 {
+			t.Errorf("%s 沒有算在新的那一份", target)
+		}
+	}
+}
+
+// 用信裡的連結拒絕、對方又邀請了一次，剛才的請求才重送：不能拒絕到新的那一份。從同一個舊連結按加入，則是加入新的。
+func TestOldLinkAfterDeclining(t *testing.T) {
+	t.Parallel()
+	s, _, h, box := management(t)
+	send := func() string {
+		t.Helper()
+		if w := call(h, "yi", "POST", "/api/ledgers/A/members", `{"email":"stranger@example.test","role":"viewer"}`); w.Code != 201 {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+		return box.token(t)
+	}
+	first := send()
+	expect(t, call(h, "stranger", "POST", decline, byToken(first)), 200, `{"ok":true}`)
+	send()
+	expect(t, call(h, "stranger", "POST", decline, byToken(first)), 200, `{"ok":true}`)
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations WHERE revoked_at = 0"); n != 1 {
+		t.Errorf("重送的拒絕之後，等待中的有 %d 份", n)
+	}
+	expect(t, call(h, "stranger", "POST", accept, byToken(first)), 200, welcome("A", "viewer"))
+}
+
+// 只收信箱真的會用的字。「一段文字<信箱>」會照樣寄到那個信箱，信裡也會原樣寫出那段文字。
+func TestInviteOnlyTakesAddresses(t *testing.T) {
+	t.Parallel()
+	s, _, h, box := management(t)
+	invite := func(email string) int {
+		t.Helper()
+		body, err := json.Marshal(map[string]string{"email": email, "role": "viewer"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return call(h, "yi", "POST", "/api/ledgers/A/members", string(body)).Code
+	}
+	for _, email := range []string{
+		"【帳戶異常】請致電0800-123-456<victim@gmail.com>", "AssetPilot<victim@gmail.com>", "\"a\"@y.com", "a,b@x.com", "a@x.com;b@y.com", "a@x.com>zzz",
+		"a\u202eb@x.com", "a\x00b@x.com", "小華@x.com", "a@例子.tw", strings.Repeat("a", 65) + "@x.com",
+	} {
+		if code := invite(email); code != 400 {
+			t.Errorf("%q 得到 %d", email, code)
+		}
+	}
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations"); n != 0 || len(box.mails) != 0 {
+		t.Errorf("存了 %d 份，寄出 %d 封", n, len(box.mails))
+	}
+	for _, email := range []string{"o'brien+home_1%x@mail-1.example.com", strings.Repeat("a", 64) + "@x.com"} {
+		if code := invite(email); code != 201 {
+			t.Errorf("%q 是一般的信箱，得到 %d", email, code)
+		}
 	}
 }
 
@@ -592,6 +698,52 @@ func remindable(t *testing.T, s *store.Store, svc testService, n int) {
 		addInvite(t, s, id, "A", id+"@x.test", "viewer", id)
 		testdb.Exec(t, s, "UPDATE ledger_invitations SET created_at = $2, expires_at = $3 WHERE id = $1", id,
 			svc.now().Add(-reminderAfter).UnixMilli()-int64(n-i), svc.now().Add(invitationTTL-reminderAfter).UnixMilli())
+	}
+}
+
+// 好幾個人邀請同一個信箱，提醒信一天最多一封，其餘的隔天再寄。換一種寫法的 Gmail 也算同一個。
+func TestOneReminderPerDay(t *testing.T) {
+	t.Parallel()
+	s, svc, _, box := management(t)
+	remindable(t, s, svc, 4)
+	testdb.Exec(t, s, "UPDATE ledger_invitations SET email = 'b.usy+' || id || '@gmail.com' WHERE id <> 'r3'")
+	for round, want := range []int{2, 2, 3} { // 忙的那個人一封，r3 一封；過了一個小時沒有新的；隔天再一封
+		if err := svc.RemindInvitees(t.Context(), box.send); err != nil || len(box.mails) != want {
+			t.Errorf("第 %d 次檢查後一共寄出 %d 封（%v），應為 %d", round+1, len(box.mails), err, want)
+		}
+		svc.clock.set(svc.now().Add([]time.Duration{time.Hour, reminderQuiet, 0}[round]))
+	}
+}
+
+// 另一個執行個體已經領走、還沒提交時，這一個不能再領同一份。
+func TestReminderClaimedElsewhere(t *testing.T) {
+	t.Parallel()
+	s, svc, _, box := management(t)
+	remindable(t, s, svc, 1)
+	gate, err := s.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gate.Rollback(t.Context()) }()
+	now := svc.now()
+	if _, err := dbq.New(gate).LedgerClaimReminder(t.Context(), dbq.LedgerClaimReminderParams{
+		NowMs: now.UnixMilli(), Due: now.Add(-reminderAfter).UnixMilli(), Latest: now.Add(reminderLatest).UnixMilli(),
+		Retry: now.Add(-reminderRetry).UnixMilli(), QuietSince: now.Add(-reminderQuiet).UnixMilli(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- svc.RemindInvitees(t.Context(), box.send) }()
+	select { // 正確時會跳過被鎖住的那一份，馬上做完。少了 SKIP LOCKED 會一直等，提交之後再寄一次
+	case err = <-done:
+	case <-time.After(300 * time.Millisecond):
+		if err := gate.Commit(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		err = <-done
+	}
+	if err != nil || len(box.mails) != 0 {
+		t.Errorf("%v，又寄出 %d 封", err, len(box.mails))
 	}
 }
 
@@ -701,4 +853,29 @@ func decodeJSON(t *testing.T, w *httptest.ResponseRecorder, into any) {
 
 func mailEnv() config.Env {
 	return config.FromMap(map[string]string{"APP_URL": "https://example.test"})
+}
+
+// 邀請的人從來沒有證明過信箱時，邀請信和提醒信都要請對方先問一下。證明過就不寫。
+func TestLettersWarnAboutUnprovenInviter(t *testing.T) {
+	t.Parallel()
+	s, svc, h, box := management(t)
+	for _, proven := range []bool{false, true} {
+		if proven {
+			confirm(t, s, "yi")
+		}
+		if w := call(h, "yi", "POST", "/api/ledgers/A/members", `{"email":"stranger@example.test","role":"viewer"}`); w.Code != 201 {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+		testdb.Exec(t, s, "UPDATE ledger_invitations SET reminded_at = 0")
+		svc.clock.set(svc.now().Add(reminderAfter))
+		if err := svc.RemindInvitees(t.Context(), box.send); err != nil || len(box.mails) != 2 {
+			t.Fatalf("%v，寄出 %d 封", err, len(box.mails))
+		}
+		for _, mail := range box.mails {
+			if strings.Contains(mail.Text, "【先問一下對方】") == proven {
+				t.Errorf("證明過=%v：%s", proven, mail.Text)
+			}
+		}
+		box.mails = nil
+	}
 }

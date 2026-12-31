@@ -1,9 +1,13 @@
 package userdata_test
 
 import (
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testapp"
@@ -89,6 +93,45 @@ func TestDeleteLedger(t *testing.T) {
 	a.Want("owner", "DELETE", ledgerPath, confirm, 404, reject("找不到帳本或沒有存取權"))
 	// 沒有共用帳本之後，才刪得掉帳號。
 	a.Want("owner", "POST", "/api/account/delete", map[string]string{"confirmEmail": "owner@example.test"}, 200, `{"success":true}`)
+}
+
+// 寄信次數是數邀請有幾份。刪掉帳本再建一本，今天寄過的仍然要算；信裡的連結不能用了，也不會變成邀請對方看個人帳本。
+func TestDeletingLedgerKeepsInviteCount(t *testing.T) {
+	t.Parallel()
+	s, a := family(t)
+	testdb.Exec(t, s, "DELETE FROM ledger_members WHERE role <> 'owner'")
+	invite := func(ledgerID string) int {
+		return a.Do("owner", "POST", "/api/ledgers/"+ledgerID+"/members", map[string]string{"email": "stranger@example.test", "role": "viewer"}).Code
+	}
+	for n := range 3 {
+		if code := invite("l"); code != 201 {
+			t.Fatalf("第 %d 次邀請得到 %d", n+1, code)
+		}
+	}
+	testdb.Exec(t, s, "UPDATE ledger_invitations SET token_hash = $1 WHERE revoked_at = 0", fmt.Sprintf("%x", sha256.Sum256([]byte(strings.Repeat("a", 64)))))
+	a.Want("owner", "DELETE", ledgerPath, map[string]string{"confirmName": "我們家"}, 200, `{"success":true}`)
+	a.Want("stranger", "POST", "/api/ledgers/invitations/preview", map[string]string{"token": strings.Repeat("a", 64)}, 404, reject("邀請連結無效或已失效"))
+	var next struct {
+		ID string `json:"id"`
+	}
+	if w := a.Do("owner", "POST", "/api/ledgers", map[string]string{"name": "再一本"}); w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &next) != nil {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+	if code := invite(next.ID); code != 429 {
+		t.Errorf("刪掉帳本以後再邀請同一個人得到 %d，應為 429", code)
+	}
+	// 留著的只是為了計算次數，滿一天就刪除。
+	left := func() int { return testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations") }
+	for _, age := range []time.Duration{24*time.Hour - time.Millisecond, 2 * time.Millisecond} {
+		before := left()
+		testdb.Exec(t, s, "UPDATE ledger_invitations SET created_at = created_at - $1", age.Milliseconds())
+		if err := a.Deps.Ledger.RemindInvitees(t.Context(), nil); err != nil {
+			t.Fatal(err)
+		}
+		if gone := before - left(); gone != 0 && age > time.Hour || gone != 3 && age < time.Hour {
+			t.Errorf("再過 %v 刪除了 %d 份", age, gone)
+		}
+	}
 }
 
 // 每一次都要確認身分，和刪除帳號同一套。名稱不對或還有成員時先說，不必白白確認一次。

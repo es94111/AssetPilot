@@ -3,9 +3,11 @@ package push
 import (
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/es94111/AssetPilot/server/internal/dbq"
 	"github.com/es94111/AssetPilot/server/internal/store"
 	"github.com/es94111/AssetPilot/server/internal/testdb"
 )
@@ -112,6 +114,66 @@ func TestRepeatedInvitationsStayQuiet(t *testing.T) {
 	s.d.Tasks.Wait()
 	if to.count() != 2 {
 		t.Errorf("另一個人的邀請沒有通知，共 %d 則", to.count())
+	}
+}
+
+// 同一個人邀請兩個不同的人：通知一個，不能把另一個也登記掉；沒有送成要取消時，也不能動到另一個。
+func TestInviteesAreSeparate(t *testing.T) {
+	t.Parallel()
+	s, to, db := setup(t)
+	testdb.User(t, db, "owner")
+	testdb.User(t, db, "u2")
+	subscribe(t, s, "u1", device1("a"))
+	invited(t, db, "a", "owner", "u1@example.test", 1)
+	invited(t, db, "b", "owner", "u2@example.test", 2)
+	s.Invited("u1@example.test")
+	s.d.Tasks.Wait()
+	if to.count() != 1 || notified(t, db) != "a" {
+		t.Errorf("送出 %d 則，通知過 %q，應該只有 a", to.count(), notified(t, db))
+	}
+	testdb.Exec(t, db, "UPDATE ledger_invitations SET notified_at = 5")
+	if err := dbq.New(db.Pool).PushUnclaimInvitation(t.Context(), "a"); err != nil || notified(t, db) != "b" {
+		t.Errorf("取消 a 之後通知過 %q（%v），應該剩下 b", notified(t, db), err)
+	}
+}
+
+// 要推播的那一份剛好被收回：不送，也不能把其他幾份當成通知過。
+func TestRevokedInvitationClaimsNothing(t *testing.T) {
+	t.Parallel()
+	_, _, db := setup(t)
+	testdb.User(t, db, "owner")
+	invited(t, db, "a", "owner", "u1@example.test", 1)
+	invited(t, db, "b", "owner", "u1@example.test", 2)
+	testdb.Exec(t, db, "UPDATE ledger_invitations SET revoked_at = 1 WHERE id = 'a'")
+	if ok, err := dbq.New(db.Pool).PushClaimInvitation(t.Context(), dbq.PushClaimInvitationParams{ID: "a", Now: noon.UnixMilli()}); ok || err != nil || notified(t, db) != "" {
+		t.Errorf("登記到 %v（%v），通知過 %q", ok, err, notified(t, db))
+	}
+}
+
+// 幾個工作同時登記同一個人的不同邀請：只有一個登記到，也不會互相等到出錯。
+func TestClaimInvitationsTogether(t *testing.T) {
+	db := testdb.NewSize(t, 8)
+	testdb.User(t, db, "u1")
+	testdb.User(t, db, "owner")
+	for i, id := range []string{"a", "b", "c", "d"} {
+		invited(t, db, id, "owner", "u1@example.test", i)
+	}
+	q := dbq.New(db.Pool)
+	for range 40 {
+		testdb.Exec(t, db, "UPDATE ledger_invitations SET notified_at = 0")
+		var won atomic.Int64
+		testdb.Together(4, func(i int) {
+			ok, err := q.PushClaimInvitation(t.Context(), dbq.PushClaimInvitationParams{ID: string(rune('a' + i)), Now: noon.UnixMilli()})
+			if err != nil {
+				t.Error(err)
+			}
+			if ok {
+				won.Add(1)
+			}
+		})
+		if won.Load() != 1 || notified(t, db) != "a b c d" {
+			t.Fatalf("%d 個登記到，通知過 %q", won.Load(), notified(t, db))
+		}
 	}
 }
 

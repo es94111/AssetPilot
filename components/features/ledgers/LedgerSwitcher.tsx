@@ -8,6 +8,7 @@ import {
   ACTIVE_LEDGER_STORAGE_KEY, LEDGER_CHANGED_EVENT, apiGet, getActiveLedgerId, setActiveLedgerId,
 } from '@/lib/clientApi';
 import { isValidIanaTimezone } from '@/lib/userTime';
+import { plainNames } from './invites/model';
 
 type LedgerOption = {
   id: string;
@@ -67,8 +68,9 @@ export function ActiveLedgerProvider({ children }: { children: ReactNode }) {
       const current = ++request;
       setError(null);
       try {
-        const rows = await apiGet('/api/ledgers') as LedgerOption[];
-        if (!mounted || current !== request || !Array.isArray(rows)) return;
+        const reply = await apiGet('/api/ledgers') as LedgerOption[];
+        if (!mounted || current !== request || !Array.isArray(reply)) return;
+        const rows = reply.map(plainNames);
         const stored = getActiveLedgerId();
         const selected = rows.find(ledger => ledger.id === stored)
           ?? rows.find(ledger => ledger.isPersonal)

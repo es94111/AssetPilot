@@ -4565,6 +4565,7 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiAppStartBalanceIn': '填上「{name}」現在的金額，總資產才會對。',
     'uiStartNoAccount': '找不到可以填的帳戶。先加一個現金或銀行帳戶。',
     'uiStartNotBack': '沒有放回來。',
+    'uiStartBudgetTaken': '別的裝置剛設了 {amount}，沒有再改。',
   },
 };
 

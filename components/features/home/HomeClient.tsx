@@ -130,7 +130,7 @@ export default function HomeClient() {
   const [arrived, setArrived] = useState(false);
   useEffect(() => { if (base) setArrived(true); }, [base]);
   const news = useHomeNews(arrived);
-  const { away, putAway } = usePutAway();
+  const { away, putAway } = usePutAway(home.reload);
   const [editing, setEditing] = useState(false);
   const foot = useRef<HTMLElement>(null);
   const wasEditing = useRef(false);

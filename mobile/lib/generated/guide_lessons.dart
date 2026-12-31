@@ -119,7 +119,7 @@ const guideLessons = <GuideLessonData>[
     id: 'drafts', group: '記帳與帳戶', title: '沒網路時記的帳在哪裡',
     path: '/finance/transactions', web: '畫面下方的提示 → 看是哪幾筆', app: '更多 → 離線草稿',
     steps: [
-      '看到「還沒入帳」，或網頁寫「沒有送出去」，就點進去',
+      '看到「還沒入帳」，或網頁寫「還沒送出的交易」，就點進去',
       '看內容對不對，可以先改',
       '連上網路後送出',
     ],

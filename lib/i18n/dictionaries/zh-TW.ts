@@ -5085,6 +5085,7 @@ export const zhTW = {
       dayOfYear: "{year} 年 {month} 月 {day} 日",
       noAccount: "找不到可以填的帳戶。先加一個現金或銀行帳戶。",
       notBack: "沒有放回來。",
+      budgetTaken: "別的裝置剛設了 {amount}，沒有再改。",
     },
   },
   settings: {

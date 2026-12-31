@@ -381,7 +381,12 @@ class HomeController extends ChangeNotifier {
     try {
       await _api.putAwayStart(start.name, away: away);
       // 留在手機裡的那一份也改，下次打開 App、還沒連上時才不會又出現。
-      if (away) await HomeCache.putAwayStart(ledger, start.name);
+      if (away) {
+        await HomeCache.putAwayStart(ledger, start.name);
+      } else {
+        // 收起來以後讀過的首頁已經沒有卡片，要再讀一次才放得回來。
+        unawaited(load(sections: false));
+      }
       return true;
     } catch (_) {
       set(!away);

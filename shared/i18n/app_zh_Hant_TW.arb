@@ -39982,5 +39982,13 @@
   "@uiStartNotBack": {
     "description": "按了「復原」，但引導卡沒有放回來。旁邊有「再試一次」",
     "x-webPath": "ui.start.notBack"
+  },
+  "uiStartBudgetTaken": "別的裝置剛設了 {amount}，沒有再改。",
+  "@uiStartBudgetTaken": {
+    "description": "起步清單：填預算時，別的裝置已經設好這個月的",
+    "x-webPath": "ui.start.budgetTaken",
+    "placeholders": {
+      "amount": {}
+    }
   }
 }

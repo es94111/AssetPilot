@@ -8,8 +8,8 @@ import { apiPut } from '@/lib/clientApi';
 /** 這次打開網頁收起來的引導卡。伺服器也會記住，下一次讀首頁就不再給。 */
 let kept: ReadonlySet<string> = new Set();
 
-/** 收起首頁的引導卡。馬上收，存不進去就放回來。 */
-export function usePutAway() {
+/** 收起首頁的引導卡。馬上收，存不進去就放回來。reload 重讀首頁：收起來以後讀到的已經沒有卡片，放回來時要再讀一次。 */
+export function usePutAway(reload: () => void) {
   const { t } = useT();
   const toast = useToast();
   const [away, setAway] = useState(kept);
@@ -22,13 +22,13 @@ export function usePutAway() {
       setAway(next);
     };
     set(putAway);
-    return apiPut('/api/user/settings/start', { name, putAway }).then(() => true, () => {
+    return apiPut('/api/user/settings/start', { name, putAway }).then(() => { if (!putAway) reload(); return true; }, () => {
       set(!putAway);
       if (putAway) toast(t('ui.start.notKept'), 'error');
       else toast(t('ui.start.notBack'), 'error', { action: { label: t('ui.core.tryAgain'), onClick: () => void change(name, false) } });
       return false;
     });
-  }, [t, toast]);
+  }, [reload, t, toast]);
 
   /** quiet 是看完了，不必再說一次收起來了。 */
   const putAway = useCallback(async (name: string, quiet = false) => {

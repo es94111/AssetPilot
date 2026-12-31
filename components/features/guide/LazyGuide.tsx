@@ -75,6 +75,12 @@ export function GuideDialog() {
   const show = useToast();
   const popup = useRef<HTMLDivElement>(null);
   const open = panel === 'guide';
+  // 目錄一出現就把焦點移到標題，對話框來不及記住原本在哪裡，所以自己記。
+  const origin = useRef<HTMLElement | null>(null), [wasOpen, setWasOpen] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) origin.current = document.activeElement as HTMLElement | null;
+  }
   const close = () => setPanel(null);
   // 載不到時只關掉這個視窗，頁面和正在做的事都留著。
   const Library = useLibrary(open, () => { close(); show(t('ui.guide.notReady'), 'error'); });
@@ -82,7 +88,7 @@ export function GuideDialog() {
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
       {/* 還在下載時焦點停在視窗上，內容換成教學時才不會跟著骨架一起消失。 */}
-      <DialogContent ref={popup} initialFocus={Library ? undefined : popup} className="gap-0 p-0 sm:max-w-[53rem]" showCloseButton={false}>
+      <DialogContent ref={popup} initialFocus={Library ? undefined : popup} finalFocus={() => (origin.current?.isConnected && origin.current !== document.body ? origin.current : true)} className="gap-0 p-0 sm:max-w-[53rem]" showCloseButton={false}>
         <DialogTitle className="sr-only">{t('ui.guide.title')}</DialogTitle>
         {Library ? <Library onClose={close} /> : <Waiting onClose={close} />}
       </DialogContent>

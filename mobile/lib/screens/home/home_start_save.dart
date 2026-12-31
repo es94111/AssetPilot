@@ -15,15 +15,21 @@ import 'home_start.dart';
 class StartSaver {
   final _ledger = PlanLedger();
 
-  /// 這個月想花多少。別的裝置剛設好的月份維持原樣，其他的照樣存。
-  Future<String?> budget(HomeData home, num amount) => _try(() async {
-    for (final month in budgetMonths(home.month, home.daysLeft)) {
+  /// 這個月想花多少。別的裝置剛設好的月份維持原樣；是這個月的話，[onTaken] 說已經設成多少。
+  Future<String?> budget(
+    HomeData home,
+    num amount, {
+    void Function(num amount)? onTaken,
+  }) => _try(() async {
+    final months = budgetMonths(home.month, home.daysLeft);
+    // 這個月最後才存：它一存好這一件就算做完，下個月沒存到也看不出來了。
+    for (final month in months.reversed) {
       try {
         await saveBudgets(HomeController.keyOf(month), [
           BudgetChange('', null, amount.round()),
         ]);
-      } on BudgetConflict {
-        continue;
+      } on BudgetConflict catch (other) {
+        if (month == months.first) onTaken?.call(other.current[''] ?? 0);
       }
     }
   });
@@ -34,7 +40,7 @@ class StartSaver {
   Future<Account?> _findPocket() async =>
       pocketOf(parseAccounts(await _ledger.api.accounts()));
 
-  /// 現在有多少錢，可以是 0。每次都用帳上最新的餘額換算；讀完到送出之間又記了一筆時，
+  /// 現在有多少錢，可以是 0。每次都用帳上最新的餘額換算；讀完到送出之間帳戶被別處改過時，
   /// 重讀一次再存。
   Future<String?> balance(num now) => _try(() async {
     final api = _ledger.api;

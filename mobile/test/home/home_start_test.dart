@@ -283,12 +283,32 @@ void main() {
     expect(find.text(trKey('uiPlanSave')), findsNothing, reason: '存好就收起來');
   });
 
-  /// 打開「現在有多少錢」的面板，填 [now] 存好。
+  /// 打開現在的那一件，填 [now] 存好。
   Future<void> fill(WidgetTester tester, String now) async {
     await tap(tester, words('uiAppStartFill'));
     await type(tester, now);
     await save(tester);
   }
+
+  testWidgets('下個月沒存到就不算做完；別的裝置剛設好這個月，照它的並說一聲', (tester) async {
+    server
+      ..home = (startedHome()..addAll({'today': '2026-12-30', 'daysLeft': 2}))
+      ..brokenMonth = '2027-01';
+    await open(tester);
+    await fill(tester, '20000');
+    expect(server.budgets, isEmpty, reason: '這個月還沒存，才看得出沒做完');
+    expect(find.text(trKey('uiAppPlanUnsure')), findsOneWidget);
+
+    server.brokenMonth = null;
+    server.budgets['2026-12'] = 30000;
+    await save(tester);
+    expect(server.budgets, {'2026-12': 30000, '2027-01': 20000});
+    expect(
+      find.text(trKey('uiStartBudgetTaken', {'amount': '30,000'})),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 10));
+  });
 
   testWidgets('現在是 0 元也填得完；剛好等於記過的收支時，另外記下填過了', (tester) async {
     server.home = startedHome({_budget});
@@ -515,6 +535,17 @@ void main() {
     await settle(tester);
     expect(card, findsOneWidget);
     expect(server.to(start, 'PUT').last.body, contains('"putAway":false'));
+
+    // 收起來以後首頁重讀過，已經沒有卡片，按復原照樣回來。
+    await tester.pump(const Duration(seconds: 10));
+    await settle(tester);
+    await tap(tester, words('uiStartHide'));
+    ledgerChanges.value++;
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    await tester.tap(find.text(trKey('uiAppUndo')));
+    await settle(tester);
+    expect(card, findsOneWidget);
 
     // 按復原時剛好連不上：說沒有放回來，可以再試一次。
     await tester.pump(const Duration(seconds: 10));

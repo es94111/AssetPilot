@@ -27525,6 +27525,12 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'沒有放回來。'**
   String get uiStartNotBack;
+
+  /// 起步清單：填預算時，別的裝置已經設好這個月的
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'別的裝置剛設了 {amount}，沒有再改。'**
+  String uiStartBudgetTaken(Object amount);
 }
 
 class _AppLocalizationsDelegate

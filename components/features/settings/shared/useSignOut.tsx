@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useT } from '@/components/i18n/I18nProvider';
-import { getQueueSummary } from '@/lib/clientOfflineQueue';
+import { unsentCount } from '@/lib/clientOfflineQueue';
 import { signOut } from '@/lib/signOut';
 import { useAct } from './act';
 import { ConfirmDialog, type Confirmation } from './Confirm';
@@ -20,7 +20,7 @@ export function useSignOut() {
 
   /** action 是按鈕上的字。returnTo 只在換一個帳號繼續同一件事時給，見 lib/signOut.ts。 */
   const leave = async (action: string, returnTo = '') => {
-    const { total: count } = getQueueSummary(), failed = t('ui.settings.leave.signOutFailed');
+    const count = unsentCount(), failed = t('ui.settings.leave.signOutFailed');
     if (count) {
       setItem({
         title: t('ui.settings.leave.unsentTitle', { count }), effects: [t('ui.settings.leave.unsentGone'), t('ui.settings.leave.unsentStay')],

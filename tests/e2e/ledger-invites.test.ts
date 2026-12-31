@@ -1201,9 +1201,14 @@ test.describe('網路慢或做到一半', () => {
     await dialog(page).getByRole('button', { name: '先不要' }).click();
     await page.unroute('**/api/auth/logout');
 
+    // 頁面一打開就按，還沒向伺服器確認是誰也要問。
+    let confirmed = () => {};
+    const gate = new Promise<void>((resolve) => { confirmed = resolve; });
+    await page.route('**/api/users/me', async (route) => { await gate; await route.continue(); });
     await page.goto('/settings/account');
     await page.getByRole('main').getByRole('button', { name: '登出', exact: true }).click();
     await expect(dialog(page)).toContainText('還有 1 筆帳沒有送出去');
+    confirmed();
     await dialog(page).getByRole('button', { name: '登出', exact: true }).click();
     await expect(page).toHaveURL(/\/login$/);
     expect(JSON.stringify(await waiting())).toContain('987'); // 同一個人登入回來還在
@@ -1304,6 +1309,19 @@ test.describe('不會按錯、看錯', () => {
     expect(await hidden()).toBe(false);
     await page.goto(`${PAGE}?invite=${token}`);
     await expect(card(page, 'offer').getByRole('heading')).toHaveText('小華 邀請你一起記「我們家」');
+
+    // 加入以後的說明和左上角的帳本名稱，還有誰加入了我的帳本，也都一樣。
+    const mine = await openLedger(testUser, '旅行\u2066團');
+    try {
+      const theirs = await invite({ ledger: mine, from: testUser, to: hua.email });
+      await callAs(hua, 'POST', '/api/ledgers/invitations/accept', { token: theirs.token });
+      await card(page, 'offer').getByRole('button', { name: '加入帳本' }).click();
+      await expect(card(page, 'welcome').getByRole('heading')).toHaveText('你加入「我們家」了');
+      await expect(page.locator('[data-invite="joins"]')).toContainText('小華 加入「旅行團」了');
+      expect(await hidden()).toBe(false);
+    } finally {
+      await removeLedger(mine.id);
+    }
   });
 
   test('卡片的程式還在下載時先留位置，載好時下面的內容不會再被往下推；載不到就列在待處理', async ({ authedPage: page, testUser, hua, family }) => {

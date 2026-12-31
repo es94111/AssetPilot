@@ -100,6 +100,9 @@ class FakeStartServer extends FakeHomeServer {
   /// 每個月的總預算。
   final budgets = <String, num>{};
 
+  /// 這個月份的預算存不進去。
+  String? brokenMonth;
+
   /// 除了現金以外的帳戶，或 [cash] 不在時的全部帳戶。
   List<Json> otherAccounts = const [];
   bool hasCash = true;
@@ -135,8 +138,10 @@ class FakeStartServer extends FakeHomeServer {
         ]);
       case ('POST', '/api/budgets'):
         requests.add(request);
-        budgets[body()['yearMonth'] as String] = body()['amount'] as num;
-        _finish(StartStep.budget);
+        final month = body()['yearMonth'] as String;
+        if (month == brokenMonth) return reply({'error': 'busy'}, 503);
+        budgets[month] = body()['amount'] as num;
+        if (month == '2026-12') _finish(StartStep.budget);
         return reply({'id': 'b', 'ok': true}, 201);
       case ('GET', '/api/accounts'):
         requests.add(request);

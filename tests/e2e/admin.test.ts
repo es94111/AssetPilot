@@ -181,6 +181,14 @@ test('settings send only what changed and warn before an address list locks the 
   await emails.fill('A@example.com, *@example.org');
   await page.getByRole('button', { name: '存好修改' }).first().click();
   await expect(page.getByText('只有名單上的 2 個信箱或網域能註冊。例外：收到超級管理員寄的帳本邀請，也能建立帳號。')).toBeVisible();
+  // 照部署的設定說清楚誰能邀人，不能說錯。
+  for (const [invitedRegistration, exception] of [['member', '例外：收到帳本邀請的人，也能建立帳號。'], ['none', '']] as const) {
+    saved = { ...saved, invitedRegistration };
+    await page.reload();
+    const rule = page.getByText('只有名單上的 2 個信箱或網域能註冊。');
+    await expect(rule).toBeVisible();
+    await (exception ? expect(rule).toContainText(exception) : expect(rule).not.toContainText('例外'));
+  }
   expect(sent).toEqual([{ allowedRegistrationEmails: ['a@example.com', '*@example.org'] }]);
 
   await page.getByLabel('允許的網路位址').fill('203.0.113.77');

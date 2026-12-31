@@ -12,6 +12,11 @@ const card = (page: Page) => page.locator('[data-home-start]');
 const film = (page: Page) => page.locator('[data-start-art]');
 const step = (page: Page, name: string) => card(page).getByRole('button', { name });
 const home = (page: Page) => callApi<any>(page, 'GET', '/api/home');
+/** 超出卡片右緣或整頁的東西。卡片會把超出的切掉，scrollWidth 量不到，要看裡面每一個。 */
+const clipped = (page: Page) => card(page).evaluate((el) => {
+  const right = Math.min(el.getBoundingClientRect().right, window.innerWidth) + 1;
+  return [...el.querySelectorAll('h2, h3, p, span, input, a, button')].filter((item) => item.getBoundingClientRect().right > right).map((item) => item.textContent || item.tagName);
+});
 /** 記過帳的人，帳號建立很久了。 */
 const veteran = (id: string) => query("UPDATE users SET created_at = '2026-01-01' WHERE id = $1", [id]);
 const daysAgo = async (page: Page, days: number) => new Date(Date.parse((await home(page)).today) - days * 86_400_000).toISOString().slice(0, 10);
@@ -108,6 +113,74 @@ test('清單可以先收起來，按復原會回來；收好以後重新整理�
   await expect(card(page)).toHaveCount(0);
 });
 
+test('收起來以後首頁重讀過，按復原照樣回來；用鍵盤收起來，焦點留在內容裡', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { amount: 50, date: (await home(page)).today });
+  await page.goto('/dashboard');
+  await card(page).getByRole('button', { name: '收起來' }).press('Enter');
+  await expect(card(page)).toHaveCount(0);
+  await expect(page.locator('#main-content')).toBeFocused();
+  const read = page.waitForResponse((response) => response.url().includes('/api/home'));
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await read;
+  await page.getByRole('button', { name: '復原' }).click();
+  await expect(card(page)).toBeVisible();
+});
+
+test('月底設預算：下個月沒存到就不算做完；別的裝置剛設好這個月，照它的並說一聲', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { amount: 50, date: (await home(page)).today });
+  const { yearMonth } = await home(page), [year, month] = yearMonth.split('-').map(Number);
+  const nextMonth = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
+  await page.route('**/api/home*', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), daysLeft: 2 } });
+  });
+  await page.route('**/api/budgets', async (route) => (route.request().method() === 'POST' && route.request().postDataJSON().yearMonth === nextMonth ? route.abort() : route.fallback()));
+  await page.goto('/dashboard');
+  await card(page).getByLabel('總預算').fill('20000');
+  await card(page).getByRole('button', { name: '存好' }).click();
+  await expect(card(page).getByRole('alert')).toBeVisible();
+  await settled(page);
+  await expect(step(page, '這個月想花多少？')).toHaveAttribute('aria-expanded', 'true');
+  expect(await query('SELECT year_month FROM budgets WHERE user_id = $1', [testUser.id])).toEqual([]);
+
+  await page.unroute('**/api/budgets');
+  await page.route(`**/api/budgets?yearMonth=${yearMonth}`, async (route) => {
+    await query('INSERT INTO budgets (id, user_id, amount, year_month) VALUES ($1, $1, 30000, $2) ON CONFLICT DO NOTHING', [testUser.id, yearMonth]);
+    await route.continue();
+  });
+  await card(page).getByRole('button', { name: '再試一次' }).click();
+  await expect(page.getByText('別的裝置剛設了 30,000，沒有再改。')).toBeVisible();
+  await expect(card(page).getByText(/月還能花 29,950/)).toBeVisible();
+  expect(await query('SELECT year_month, amount::int AS amount FROM budgets WHERE user_id = $1 ORDER BY 1', [testUser.id])).toEqual([{ year_month: yearMonth, amount: 30000 }, { year_month: nextMonth, amount: 20000 }]);
+});
+
+test('隱藏金額時，小圖和文字都看不到數字；編輯首頁時不放引導卡', async ({ authedPage: page, testUser }) => {
+  await createE2ETransaction(testUser.id, { amount: 98765, date: (await home(page)).today });
+  await page.goto('/dashboard');
+  await page.getByRole('banner').getByRole('button', { name: '隱藏金額' }).click();
+  const again = () => page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await query('INSERT INTO budgets (id, user_id, amount, year_month) VALUES ($1, $1, 123456, $2)', [testUser.id, (await home(page)).yearMonth]);
+  await again();
+  await expect(film(page)).toHaveAttribute('data-start-art', 'budget');
+  expect(await card(page).evaluate((el) => el.textContent)).not.toMatch(/\d{2},\d{3}|98765|123456|24691/);
+  await query('UPDATE accounts SET initial_balance = 543210 WHERE user_id = $1', [testUser.id]);
+  await again();
+  await expect(film(page)).toHaveAttribute('data-start-art', 'balance');
+  expect(await card(page).evaluate((el) => el.textContent)).not.toMatch(/\d{2},\d{3}|543210|444445/);
+  await page.getByRole('button', { name: '編輯首頁' }).click();
+  await expect(card(page)).toHaveCount(0);
+});
+
+test('從引導卡打開使用教學再關掉，焦點回到原本的按鈕', async ({ authedPage: page }) => {
+  await page.goto('/dashboard');
+  const open = card(page).getByRole('button', { name: '使用教學' });
+  await open.press('Enter');
+  await expect(page.getByRole('heading', { name: '教學目錄' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(open).toBeFocused();
+});
+
 test('存到一半斷線：說清楚還沒存，內容都留著，連上後再按一次', async ({ authedPage: page, testUser }) => {
   await createE2ETransaction(testUser.id, { amount: 50, date: (await home(page)).today });
   await page.goto('/dashboard');
@@ -153,7 +226,7 @@ test('現在有多少錢可以填 0；剛好等於記過的收支時也算填過
   expect(await query('SELECT initial_balance::int AS opening FROM accounts WHERE user_id = $1', [testUser.id])).toEqual([{ opening: -40000 }]);
 });
 
-test('讀餘額到送出之間又記了一筆：重算以後再存，總資產還是剛好是填的數字', async ({ authedPage: page, testUser }) => {
+test('讀餘額到送出之間，帳戶被別的裝置改過：重算以後再存，總資產還是剛好是填的數字', async ({ authedPage: page, testUser }) => {
   await createE2ETransaction(testUser.id, { amount: 50, date: (await home(page)).today });
   await page.goto('/dashboard');
   await step(page, '現在有多少錢？').click();
@@ -162,8 +235,7 @@ test('讀餘額到送出之間又記了一筆：重算以後再存，總資產�
   await page.route(`**/api/accounts/${cash.id}`, async (route) => {
     if (route.request().method() === 'PUT' && !raced) {
       raced = true;
-      await callApi(page, 'POST', '/api/transactions', { type: 'expense', amount: 200, date: (await home(page)).today, accountId: cash.id });
-      await query('UPDATE accounts SET updated_at = updated_at + 1 WHERE id = $1', [cash.id]);
+      await query('UPDATE accounts SET initial_balance = 700, updated_at = updated_at + 1 WHERE id = $1', [cash.id]);
     }
     await route.continue();
   });
@@ -247,7 +319,12 @@ for (const theme of ['light', 'dark'] as const) {
       for (const [width, scale] of [[1440, '100%'], [390, '100%'], [320, '100%'], [320, '200%']] as const) {
         await page.setViewportSize({ width, height: 900 });
         await page.evaluate((size) => { document.documentElement.style.fontSize = size; }, scale);
-        await expect.poll(() => card(page).evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= window.innerWidth), `${name} ${width} ${scale}`).toBe(true);
+        await expect.poll(() => clipped(page), `${name} ${width} ${scale}`).toEqual([]);
+        for (const other of name === 'list' ? ['現在有多少錢？', '每個月固定要付什麼？', '這個月想花多少？'] : []) {
+          await step(page, other).click();
+          await settled(page);
+          expect(await clipped(page), `${other} ${width} ${scale}`).toEqual([]);
+        }
       }
     };
     await look('start');

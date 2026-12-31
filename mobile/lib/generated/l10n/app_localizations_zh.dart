@@ -15741,6 +15741,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiStartNotBack => '沒有放回來。';
+
+  @override
+  String uiStartBudgetTaken(Object amount) {
+    return '別的裝置剛設了 $amount，沒有再改。';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -31480,4 +31485,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiStartNotBack => '沒有放回來。';
+
+  @override
+  String uiStartBudgetTaken(Object amount) {
+    return '別的裝置剛設了 $amount，沒有再改。';
+  }
 }

@@ -401,6 +401,7 @@ class _HomeStartCardState extends State<HomeStartCard> {
   /// 只填一個數字。存好以後首頁會自己更新，下一件接著打開。
   Future<void> _fill(StartStep step) async {
     final saver = StartSaver(), data = widget.data;
+    num? taken;
     final amount = await pickAmount(
       context,
       title: _title(step),
@@ -408,10 +409,17 @@ class _HomeStartCardState extends State<HomeStartCard> {
       zero: step == StartStep.balance,
       saveLabel: trKey('uiPlanSave'),
       onSave: (value) => step == StartStep.budget
-          ? saver.budget(data, value)
+          ? saver.budget(data, value, onTaken: (amount) => taken = amount)
           : saver.balance(value),
     );
     if (amount == null || !mounted) return;
+    if (taken case final amount?) {
+      apToast(
+        context,
+        trKey('uiStartBudgetTaken', {'amount': _say(amount)}),
+        kind: ApToastKind.plain,
+      );
+    }
     setState(() {
       _saved.add(step);
       _picked = null;

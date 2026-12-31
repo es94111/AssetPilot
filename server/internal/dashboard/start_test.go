@@ -63,6 +63,10 @@ func TestHomeStart(t *testing.T) {
 	testdb.Exec(t, s, `UPDATE users SET created_at = '2026-01-01'`)
 	now = "2026-12-30 04:00:00"
 	card("29 天不算很久", `null`)
+	now = "2026-12-31 04:00:00"
+	testdb.Exec(t, s, `INSERT INTO stocks (id, user_id, symbol, name) VALUES ('s', 'u', '0050', '元大台灣50')`)
+	testdb.Exec(t, s, `INSERT INTO stock_transactions (id, user_id, stock_id, type, date, shares, price) VALUES ('buy', 'u', 's', 'buy', '2026-12-28', 1, 100)`)
+	card("沒有記收支，但前幾天買過股票", `null`)
 }
 
 // 共用帳本：不放個人的起步清單；很久沒記時，能記帳的人才看得到；沒有紀錄時由畫面自己說明。

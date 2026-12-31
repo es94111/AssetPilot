@@ -71,6 +71,9 @@ func New(d *core.Deps, o Options) *Scheduler {
 		})
 	}
 	s.jobs = append(s.jobs, job{name: "apple-grant-revocation", every: time.Minute, atStart: true, limit: time.Minute, run: appleauth.From(d).RetryRevocations})
+	if d.Ledger != nil {
+		s.jobs = append(s.jobs, job{name: "ledger-invitation-cleanup", every: ledger.ReminderInterval, atStart: true, limit: time.Minute, run: d.Ledger.ForgetDeletedInvitations})
+	}
 	if mail := mailer.From(d); d.Ledger != nil && mail.ActiveProviders().Any() {
 		s.jobs = append(s.jobs, job{
 			name: "ledger-invitation-reminder", every: ledger.ReminderInterval, atStart: true, limit: 10 * time.Minute,

@@ -107,11 +107,11 @@ func TestInvitedRegistration(t *testing.T) {
 	} {
 		testdb.Exec(t, db, rule.sql)
 		for mode, allowed := range map[string]string{
-			"none": "", "ADMIN": "", "yes": "", "": "boss@x.test johnsmith@gmail.com", "admin": "boss@x.test johnsmith@gmail.com",
-			"member": "boss@x.test johnsmith@gmail.com reader@x.test member@x.test",
+			"none": "", "ADMIN": "", "yes": "", "": "boss@x.test johnsmith@gmail.com j.ohn.smith+home@googlemail.com", "admin": "boss@x.test johnsmith@gmail.com j.ohn.smith+home@googlemail.com",
+			"member": "boss@x.test johnsmith@gmail.com j.ohn.smith+home@googlemail.com reader@x.test member@x.test",
 		} {
 			s := auth.New(auth.Options{Store: db, Env: config.FromMap(map[string]string{"INVITED_REGISTRATION": mode}), Now: func() time.Time { return time.UnixMilli(1_797_998_400_000) }})
-			for _, email := range []string{"boss@x.test", "johnsmith@gmail.com", "reader@x.test", "member@x.test", "gone@x.test", "revoked@x.test", "used@x.test", "late@x.test", "nobody@x.test"} {
+			for _, email := range []string{"boss@x.test", "johnsmith@gmail.com", "j.ohn.smith+home@googlemail.com", "reader@x.test", "member@x.test", "gone@x.test", "revoked@x.test", "used@x.test", "late@x.test", "nobody@x.test"} {
 				got, err := s.RegistrationDenied(t.Context(), db.Pool, email)
 				want := rule.reason
 				if slices.Contains(strings.Fields(allowed), email) {
@@ -121,6 +121,15 @@ func TestInvitedRegistration(t *testing.T) {
 					t.Errorf("設定 %q，%s：得到 %q %v，應為 %q", mode, email, got, err, want)
 				}
 			}
+		}
+	}
+	// 一份邀請只能開一個帳號。信箱是自己打的、沒有證明過的帳號不算，不然誰都能先占住別人的信箱。
+	testdb.User(t, db, "first")
+	s := auth.New(auth.Options{Store: db, Env: config.FromMap(nil), Now: func() time.Time { return time.UnixMilli(1_797_998_400_000) }})
+	for verified, want := range map[int]string{0: "", 1: closed} {
+		testdb.Exec(t, db, "UPDATE users SET email = 'John.Smith@gmail.com', email_verified_at = $1 WHERE id = 'first'", verified)
+		if got, err := s.RegistrationDenied(t.Context(), db.Pool, "johnsmith+again@gmail.com"); err != nil || got != want {
+			t.Errorf("已經有帳號，證明過=%d：得到 %q %v，應為 %q", verified, got, err, want)
 		}
 	}
 }

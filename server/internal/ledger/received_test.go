@@ -879,3 +879,20 @@ func TestLettersWarnAboutUnprovenInviter(t *testing.T) {
 		box.mails = nil
 	}
 }
+
+// 六個人各邀請同一個人，加號後面都不同：一天最多寄五封，第六封只在站內看得到。
+func TestReceivedLimitIgnoresPlus(t *testing.T) {
+	t.Parallel()
+	s, _, h, box := management(t)
+	for i := range 6 {
+		id := fmt.Sprint("p", i)
+		testdb.User(t, s, id)
+		addLedger(t, s, "L"+id, "data-"+id, "UTC", id)
+		if w := call(h, id, "POST", "/api/ledgers/L"+id+"/members", fmt.Sprintf(`{"email":"stranger+%d@example.test","role":"viewer"}`, i)); w.Code != 201 {
+			t.Fatalf("%d %s", w.Code, w.Body)
+		}
+	}
+	if len(box.mails) != receivedLimit {
+		t.Errorf("寄出 %d 封，應為 %d", len(box.mails), receivedLimit)
+	}
+}

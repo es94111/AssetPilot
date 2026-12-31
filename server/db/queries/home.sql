@@ -15,7 +15,8 @@ SELECT (EXISTS (SELECT 1 FROM transactions WHERE transactions.user_id = @user_id
 -- 首頁的引導卡要看的事，見 internal/dashboard/start.go。帳號與設定跟著登入的人，其他屬於帳本。
 -- 建立帳號的時間是文字，有的只有日期，所以只取前 10 個字。
 SELECT LEFT(COALESCE(u.created_at, ''), 10)::text AS joined, COALESCE(s.dashboard_layout, '')::text AS layout,
-       COALESCE((SELECT MAX(date) FROM transactions WHERE transactions.user_id = @user_id AND date <= @today::text), '')::text AS last_date,
+       COALESCE(GREATEST((SELECT MAX(date) FROM transactions WHERE transactions.user_id = @user_id AND date <= @today::text),
+                         (SELECT MAX(date) FROM stock_transactions WHERE stock_transactions.user_id = @user_id AND date <= @today::text)), '')::text AS last_date,
        (EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = @user_id AND COALESCE(initial_balance, 0) <> 0)
         OR (SELECT COUNT(*) FROM accounts WHERE accounts.user_id = @user_id) > 1)::boolean AS balance,
        EXISTS (SELECT 1 FROM recurring WHERE recurring.user_id = @user_id) AS recurring

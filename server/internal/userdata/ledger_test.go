@@ -125,7 +125,7 @@ func TestDeletingLedgerKeepsInviteCount(t *testing.T) {
 	for _, age := range []time.Duration{24*time.Hour - time.Millisecond, 2 * time.Millisecond} {
 		before := left()
 		testdb.Exec(t, s, "UPDATE ledger_invitations SET created_at = created_at - $1", age.Milliseconds())
-		if err := a.Deps.Ledger.RemindInvitees(t.Context(), nil); err != nil {
+		if err := a.Deps.Ledger.ForgetDeletedInvitations(t.Context()); err != nil {
 			t.Fatal(err)
 		}
 		if gone := before - left(); gone != 0 && age > time.Hour || gone != 3 && age < time.Hour {
@@ -180,5 +180,18 @@ func TestRevokedSessionCannotDeleteLedger(t *testing.T) {
 	<-done
 	if n := testdb.One[int](t, s, "SELECT count(*) FROM transactions"); w.Code != 401 || n != 2 || strings.Contains(w.Body.String(), "success") {
 		t.Errorf("得到 %d %s，剩下 %d 筆", w.Code, w.Body, n)
+	}
+}
+
+// 23 小時前寄的邀請，刪掉帳本以後今天仍然要算。
+func TestDeletingLedgerKeepsWholeDay(t *testing.T) {
+	t.Parallel()
+	s, a := family(t)
+	testdb.Exec(t, s, "DELETE FROM ledger_members WHERE role <> 'owner'")
+	a.Do("owner", "POST", "/api/ledgers/l/members", map[string]string{"email": "stranger@example.test", "role": "viewer"})
+	testdb.Exec(t, s, "UPDATE ledger_invitations SET created_at = created_at - $1", (23 * time.Hour).Milliseconds())
+	a.Want("owner", "DELETE", ledgerPath, map[string]string{"confirmName": "我們家"}, 200, `{"success":true}`)
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM ledger_invitations"); n != 1 {
+		t.Errorf("留下 %d 份，應為 1", n)
 	}
 }

@@ -170,7 +170,9 @@ SELECT EXISTS (SELECT 1 FROM ledger_invitations i
   JOIN users p ON p.id = i.invited_by AND p.is_active = 1
  WHERE i.accepted_at = 0 AND i.revoked_at = 0 AND i.expires_at > $1
    AND CASE WHEN i.email ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(i.email, '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE i.email END = $2::text
-   AND (NOT $3::boolean OR p.is_admin <> 0 AND LOWER(COALESCE(p.admin_role, '')) <> 'readonly'))
+   AND (NOT $3::boolean OR p.is_admin <> 0 AND LOWER(COALESCE(p.admin_role, '')) <> 'readonly')
+   AND NOT EXISTS (SELECT 1 FROM users u WHERE u.email_verified_at > 0
+     AND CASE WHEN LOWER(u.email) ~ '^[^@]+@(gmail|googlemail)\.com$' THEN REPLACE(split_part(split_part(LOWER(u.email), '@', 1), '+', 1), '.', '') || '@gmail.com' ELSE LOWER(u.email) END = $2::text))
 `
 
 type AuthInvitedParams struct {
@@ -180,6 +182,7 @@ type AuthInvitedParams struct {
 }
 
 // 這個信箱有沒有還能用的帳本邀請。admin_only 時只算超級管理員寄出的。
+// 一份邀請只能開一個帳號：信箱的主人已經有帳號時不算，不然 Gmail 換個寫法就能再開一個。
 func (q *Queries) AuthInvited(ctx context.Context, arg AuthInvitedParams) (bool, error) {
 	row := q.db.QueryRow(ctx, authInvited, arg.NowMs, arg.Mailbox, arg.AdminOnly)
 	var exists bool

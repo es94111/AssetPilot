@@ -152,7 +152,8 @@ func (q *Queries) HomeSchedules(ctx context.Context, userID string) ([]HomeSched
 
 const homeStart = `-- name: HomeStart :one
 SELECT LEFT(COALESCE(u.created_at, ''), 10)::text AS joined, COALESCE(s.dashboard_layout, '')::text AS layout,
-       COALESCE((SELECT MAX(date) FROM transactions WHERE transactions.user_id = $1 AND date <= $2::text), '')::text AS last_date,
+       COALESCE(GREATEST((SELECT MAX(date) FROM transactions WHERE transactions.user_id = $1 AND date <= $2::text),
+                         (SELECT MAX(date) FROM stock_transactions WHERE stock_transactions.user_id = $1 AND date <= $2::text)), '')::text AS last_date,
        (EXISTS (SELECT 1 FROM accounts WHERE accounts.user_id = $1 AND COALESCE(initial_balance, 0) <> 0)
         OR (SELECT COUNT(*) FROM accounts WHERE accounts.user_id = $1) > 1)::boolean AS balance,
        EXISTS (SELECT 1 FROM recurring WHERE recurring.user_id = $1) AS recurring

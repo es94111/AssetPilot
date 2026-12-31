@@ -31,7 +31,8 @@
 | Apple 帳號連結 | 無 | `app/api/account/link-apple` | 共碼 | 等效 | A 帳號的 state 不能用在 B 帳號 |
 | Apple 解除連結 | 無 | `app/api/account/unlink-apple` | 共碼 | 等效 | 解除前必須保留另一種登入方式 |
 | 刪除帳號 | 設定頁有入口 | `settings_screen.dart` | 共碼 | 共碼 | 需處理 Apple 授權撤銷 |
-| 使用教學 | 首次進入自動彈出，有邀請在等或只能看時不彈 | `onboarding_screen.dart` | 共碼 | 共碼 | 看過後不再重複 |
+| 新手引導 | 首頁最上面一張動畫卡片：記第一筆、設好預算與餘額、好久沒記 | `home/home_start_card.dart` | 共碼 | 共碼 | 內容由 `GET /api/home` 的 `start` 決定，收起來以後換手機也不再出現 |
+| 使用教學 | 更多 →「使用教學」，直接打開目錄 | `entry/guide_center.dart` | 共碼 | 共碼 | 動畫與網頁相同，減少動態時顯示結果 |
 
 ## 2. 儀表板
 

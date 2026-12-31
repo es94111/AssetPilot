@@ -47,7 +47,8 @@ export function withReportChecks(request) {
     account('usd', { name: '比對美元', category: 'bank', initialBalance: 12, currency: 'USD' }),
     account('card', { name: '比對信用卡', category: 'credit_card', overseasFeeRate: 1.5 }),
     // 時鐘固定時同一天的交易沒有先後，所以每天一筆。外幣消費會多一筆手續費，放在最前面。
-    entry('foreign', 20, monthsAgo(1, '02'), 'lunch', { currency: 'USD', originalAmount: 20, fxRate: 31.5, accountId: '{{rep_card}}' }, { rep_fee: '/feeId' }),
+    // 每月 1 日只會比較上月 1 日，當天須有計入統計的交易。
+    entry('foreign', 20, monthsAgo(1, '01'), 'lunch', { currency: 'USD', originalAmount: 20, fxRate: 31.5, accountId: '{{rep_card}}' }, { rep_fee: '/feeId' }),
     entry('dollars', 10, monthsAgo(1, '03'), 'salary', { type: 'income', currency: 'USD', originalAmount: 10, fxRate: 31.5, accountId: '{{rep_usd}}' }),
     entry('fund', 260, monthsAgo(1, '04'), 'fund'),
     entry('hidden', 9999, monthsAgo(1, '05'), 'bus', { excludeFromStats: true }),

@@ -102,9 +102,9 @@ test('首頁換月份：300 毫秒內讀完就直接換，不閃空白；更久�
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 250, date: '2026-11-10', note: '便當' });
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 480, date: '2026-12-10', note: '火鍋' });
   let release = () => {};
-  await page.route('**/api/home?yearMonth=*', async (route) => { await new Promise<void>((resolve) => { release = resolve; }); await route.continue(); });
+  await page.route(/\/api\/home\?yearMonth=2026-(?:11|10)$/, async (route) => { await new Promise<void>((resolve) => { release = resolve; }); await route.continue(); });
   await page.clock.install(); // 時間由測試控制，機器再慢結果都一樣
-  await page.goto('/dashboard');
+  await page.goto('/dashboard?month=2026-12');
   const main = page.getByRole('main');
   await expect(main).toContainText('480');
   await page.evaluate(() => {

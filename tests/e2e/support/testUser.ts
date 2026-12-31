@@ -69,6 +69,11 @@ async function createE2ECategory(
   return id;
 }
 
+// 測試帳本預設台北時區。用 UTC 寫入時，月初前八小時的資料會落在上個月。
+export function taipeiToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei' }).format(new Date());
+}
+
 /**
  * 直接在 DB 建立一筆交易，供報表／匯出等不需要重複測試「新增交易」流程的
  * 情境快速準備資料。
@@ -86,7 +91,7 @@ export async function createE2ETransaction(
     excludeFromStats?: boolean;
   },
 ): Promise<string> {
-  const { ids } = await testkit<{ ids: string[] }>(['seed-transactions', '-user', userId], [options]);
+  const { ids } = await testkit<{ ids: string[] }>(['seed-transactions', '-user', userId], [{ ...options, date: options.date ?? taipeiToday() }]);
   return ids[0];
 }
 

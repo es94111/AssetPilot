@@ -4,7 +4,7 @@ import { newAccount } from './support/accountPage';
 import { callApi } from './support/api';
 import { query } from './support/db';
 import { expect, test } from './support/fixtures';
-import { createE2EExpenseCategory, createE2EStock } from './support/testUser';
+import { createE2EExpenseCategory, createE2EStock, taipeiToday } from './support/testUser';
 
 const NOW = new Date('2026-12-24T04:00:00Z'); // 臺北 2026-12-24 中午
 const rule = (page: Page, body: object) => callApi(page, 'POST', '/api/recurring', { type: 'expense', amount: 100, currency: 'TWD', fxRate: 1, categoryId: null, accountId: null, frequency: 'monthly', startDate: '2036-01-05', note: '', ...body });
@@ -57,7 +57,7 @@ test('固定收支：金額有正負號，同一天收入在前，明年初的�
 test('存錢目標的長條用文字色；高對比時還看得到填滿與今天的刻度', async ({ authedPage: page, testUser, baseURL }) => {
   const category = await createE2EExpenseCategory(testUser.id, '測試餐飲'), account = await newAccount(page, '旅遊基金', { initialBalance: 30000 });
   await callApi(page, 'POST', '/api/goals', { name: '日本旅遊', targetAmount: 60000, targetDate: '2028-06-30', accountId: account, categoryId: null });
-  const reply = await page.request.post('/api/budgets', { headers: { Origin: new URL(baseURL!).origin }, data: { yearMonth: '2026-12', categoryId: category, amount: 5000 } });
+  const reply = await page.request.post('/api/budgets', { headers: { Origin: new URL(baseURL!).origin }, data: { yearMonth: taipeiToday().slice(0, 7), categoryId: category, amount: 5000 } });
   expect(reply.ok()).toBe(true);
   await page.goto('/finance/goals');
   const bar = page.getByRole('progressbar', { name: '日本旅遊的進度' });
@@ -66,7 +66,6 @@ test('存錢目標的長條用文字色；高對比時還看得到填滿與今�
   const look = (target: Locator, part: string) => target.evaluate((node, selector) => [getComputedStyle(node.querySelector(selector)!).backgroundColor, getComputedStyle(document.body).backgroundColor], part);
   const [fill, ground] = await look(bar, '.ui-progress-fill');
   expect(fill).not.toBe(ground);
-  await page.clock.setFixedTime(NOW);
   await page.goto('/finance/budget');
   const [mark, behind] = await look(page.getByRole('progressbar').first(), '.ui-progress-mark');
   expect(mark).not.toBe(behind);

@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { callApi } from './support/api';
 import { test, expect } from './support/fixtures';
-import { createE2EExpenseCategory, createE2ETransaction } from './support/testUser';
+import { createE2EExpenseCategory, createE2ETransaction, taipeiToday } from './support/testUser';
 
 const hero = (page: Page) => page.locator('[data-budget-hero]');
 const bar = (page: Page) => hero(page).getByRole('progressbar', { name: '總預算' });
@@ -86,16 +86,16 @@ const budgets = (page: Page, month: string) => callApi<Saved[]>(page, 'GET', `/a
 const child = (parentId: string, name: string) => ({ name, type: 'expense', color: '#6c5ce7', parentId });
 
 test('預算頁的還能花和首頁相同，父分類不重複加上子分類', async ({ authedPage: page, testUser }) => {
-  await page.clock.setFixedTime(new Date('2026-12-15T04:00:00Z'));
+  const date = taipeiToday(), yearMonth = date.slice(0, 7);
   const food = await createE2EExpenseCategory(testUser.id, '吃飯');
   const { id: drink } = await callApi<{ id: string }>(page, 'POST', '/api/categories', child(food, '飲料'));
-  await createE2ETransaction(testUser.id, { type: 'expense', amount: 700, date: '2026-12-10', categoryId: drink });
-  for (const [categoryId, amount] of [[null, 10000], [food, 3000], [drink, 500]] as const) await callApi(page, 'POST', '/api/budgets', { categoryId, amount, yearMonth: '2026-12' });
+  await createE2ETransaction(testUser.id, { type: 'expense', amount: 700, date, categoryId: drink });
+  for (const [categoryId, amount] of [[null, 10000], [food, 3000], [drink, 500]] as const) await callApi(page, 'POST', '/api/budgets', { categoryId, amount, yearMonth });
 
-  await page.goto('/dashboard?month=2026-12');
+  await page.goto(`/dashboard?month=${yearMonth}`);
   await expect(page.getByRole('main')).toContainText('9,300');
   await page.goto('/finance/budget');
-  await expect(hero(page)).toContainText('12 月還能花');
+  await expect(hero(page)).toContainText(`${Number(yearMonth.slice(5))} 月還能花`);
   await expect(hero(page)).toContainText('9,300');
   const parent = page.locator('.budget-row').filter({ hasText: '吃飯' }).first(), inside = page.locator('.budget-row').filter({ hasText: '飲料' });
   await expect(parent).toContainText('2,300');
@@ -103,14 +103,14 @@ test('預算頁的還能花和首頁相同，父分類不重複加上子分類',
   await expect(inside).toContainText('200');
 
   // 沒有總預算時加起來是 3,000，不是 3,500。
-  const total = (await budgets(page, '2026-12')).find((budget) => !budget.categoryId)!;
+  const total = (await budgets(page, yearMonth)).find((budget) => !budget.categoryId)!;
   await hero(page).getByRole('button', { name: '調整預算' }).click();
   await page.getByRole('dialog').getByRole('button', { name: '刪除' }).click();
   const confirm = page.getByRole('dialog', { name: '刪除這筆預算？' });
   await expect(confirm).toContainText('10,000');
   await confirm.getByRole('button', { name: '刪除' }).click();
   await expect(hero(page).getByRole('progressbar', { name: '各分類合計' })).toHaveAttribute('aria-valuetext', '已花 700，預算 3,000');
-  expect((await budgets(page, '2026-12')).map((budget) => budget.id)).not.toContain(total.id);
+  expect((await budgets(page, yearMonth)).map((budget) => budget.id)).not.toContain(total.id);
 });
 
 test('沿用上個月，沒收到回應時說不確定，重試也不會變成兩筆', async ({ authedPage: page, testUser }) => {

@@ -55,13 +55,13 @@ test('股利：讀不到帳戶時新增和修改都不能存，也不會怪使�
   await callApi(page, 'POST', '/api/stock-dividends', { stockId: stock.id, date: '2026-07-01', cashDividend: 500, stockDividendShares: 0, accountId: account });
   await breakAccounts(page);
   const writes = writesOf(page, /stock-dividends/);
-  await page.goto('/stocks/dividends');
+  await page.goto('/stocks/dividends?year=2026');
   await page.locator('[data-dividend]').first().getByRole('button').click();
   const edit = page.getByRole('dialog', { name: '編輯股利' });
   await edit.getByLabel('備註').fill('第二季');
   await edit.getByRole('button', { name: '存好修改' }).click();
   await expect(edit.getByRole('alert').filter({ hasText: blocked }).first()).toBeVisible();
-  await page.goto('/stocks/dividends');
+  await page.goto('/stocks/dividends?year=2026');
   await page.getByRole('main').getByRole('button', { name: '記股利' }).first().click();
   const add = page.getByRole('dialog', { name: '記股利' });
   await add.getByLabel(/^現金股利/).fill('800');

@@ -6,7 +6,7 @@ import 'icons.dart';
 import 'motion.dart';
 import 'palette.dart';
 
-enum _ButtonKind { solid, outline, text, danger, dangerSolid }
+enum _ButtonKind { solid, soft, outline, text, danger, dangerSolid }
 
 /// 按鈕。一個畫面最多一個實心按鈕，其他用外框或文字。
 ///
@@ -22,6 +22,16 @@ class ApButton extends StatelessWidget {
     this.busy = false,
     this.large = false,
   }) : _kind = _ButtonKind.solid;
+
+  /// 淺底，卡片裡最主要的動作。畫面上已經有一顆實心的，或同時有好幾張卡片時用。
+  const ApButton.soft({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.busy = false,
+    this.large = false,
+  }) : _kind = _ButtonKind.soft;
 
   /// 外框，次要動作。
   const ApButton.outline({
@@ -77,6 +87,7 @@ class ApButton extends StatelessWidget {
     final p = context.ap;
     final (background, ink, border) = switch (_kind) {
       _ButtonKind.solid => (p.accent, p.onAccent, null),
+      _ButtonKind.soft => (p.accentSoft, p.accentText, null),
       _ButtonKind.outline => (Colors.transparent, p.text, p.lineStrong),
       _ButtonKind.text => (Colors.transparent, p.accentText, null),
       _ButtonKind.danger => (Colors.transparent, p.danger, p.lineStrong),

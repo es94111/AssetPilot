@@ -6,9 +6,11 @@ import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/l10n.dart';
 import 'package:assetpilot/ledger_changes.dart';
 import 'package:assetpilot/models.dart';
+import 'package:assetpilot/offline/home_cache.dart';
 import 'package:assetpilot/screens/dashboard_screen.dart';
 import 'package:assetpilot/screens/entry/guide_center.dart';
 import 'package:assetpilot/screens/entry/guide_player.dart';
+import 'package:assetpilot/screens/entry/guide_stage.dart';
 import 'package:assetpilot/screens/home/home_start.dart';
 import 'package:assetpilot/screens/home/home_start_card.dart';
 import 'package:assetpilot/screens/transaction_form_screen.dart';
@@ -141,6 +143,7 @@ void main() {
   late FakeStartServer server;
 
   setUp(() async {
+    strayTaps = 0;
     server = FakeStartServer(home: emptyHome())..install();
     await ApiClient.instance.setActiveLedgerId('personal:test');
   });
@@ -186,6 +189,12 @@ void main() {
       await tester.tap(find.widgetWithText(InkWell, digit).last);
       await tester.pump();
     }
+  }
+
+  Future<void> save(WidgetTester tester) async {
+    await tester.tap(find.text(trKey('uiPlanSave')));
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
   }
 
   GuideCardArt art(WidgetTester tester) =>
@@ -235,7 +244,11 @@ void main() {
 
     // 讀完到送出之間又記了 200 元：重算以後再存，總資產才會剛好是填的數字。
     server.race = true;
-    expect(words('uiStartBalanceHint'), findsOneWidget, reason: '下一件自己打開');
+    expect(
+      words('uiAppStartBalanceIn', {'name': '現金'}),
+      findsOneWidget,
+      reason: '下一件自己打開，說清楚是哪個帳戶',
+    );
     await tap(tester, words('uiAppStartFill'));
     await type(tester, '5000');
     await tester.tap(find.text(trKey('uiPlanSave')));
@@ -267,6 +280,207 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
     expect(server.budgets, {'2026-12': 20000, '2027-01': 9000});
+    expect(find.text(trKey('uiPlanSave')), findsNothing, reason: '存好就收起來');
+  });
+
+  /// 打開「現在有多少錢」的面板，填 [now] 存好。
+  Future<void> fill(WidgetTester tester, String now) async {
+    await tap(tester, words('uiAppStartFill'));
+    await type(tester, now);
+    await save(tester);
+  }
+
+  testWidgets('現在是 0 元也填得完；剛好等於記過的收支時，另外記下填過了', (tester) async {
+    server.home = startedHome({_budget});
+    server.done.add(_budget);
+    await open(tester);
+    await fill(tester, '0');
+    expect(server.cash['initialBalance'], 120);
+    expect(server.to(start, 'PUT'), isEmpty);
+    expect(words('uiStartBalanceDone', {'amount': '5,000'}), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    // 第一筆記的是薪水，現在也剛好有這麼多：期初餘額還是 0。
+    server
+      ..done.remove(_balance)
+      ..home = startedHome({_budget})
+      ..cash = {...server.cash, 'balance': 40000, 'initialBalance': 0};
+    await open(tester);
+    await fill(tester, '40000');
+    expect(server.cash['initialBalance'], 0);
+    expect(server.to(start, 'PUT').single.body, contains('"name":"balance"'));
+    expect(server.done, contains(_balance));
+
+    // 預算是 0 沒有意義，要說為什麼。
+    await tester.pumpWidget(const SizedBox());
+    server
+      ..done.clear()
+      ..home = startedHome();
+    await open(tester);
+    await fill(tester, '0');
+    expect(find.text(trKey('uiAddNotPositive')), findsOneWidget);
+    expect(server.budgets, isEmpty);
+  });
+
+  testWidgets('沒有可以填的帳戶：不讓人填，只說怎麼加；填到一半才不見就說沒存', (tester) async {
+    server.home = startedHome({_budget});
+    server.hasCash = false;
+    server.otherAccounts = [
+      {...server.cash, 'id': 'card', 'category': 'credit_card'},
+    ];
+    await open(tester);
+    expect(words('uiStartBalanceMore'), findsOneWidget);
+    expect(words('uiAppStartFill'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    server.hasCash = true;
+    await open(tester);
+    await tap(tester, words('uiAppStartFill'));
+    server.hasCash = false;
+    await type(tester, '5000');
+    await save(tester);
+    expect(find.text(trKey('uiStartNoAccount')), findsOneWidget);
+    expect(server.to('/api/accounts/cash', 'PUT'), isEmpty);
+    expect(server.done, isNot(contains(_balance)));
+  });
+
+  testWidgets('餘額存好了但沒收到回應：說還不確定，再按一次不會存錯', (tester) async {
+    server.home = startedHome({_budget});
+    server.done.add(_budget);
+    server.lost.add('/api/accounts/cash');
+    await open(tester);
+    await fill(tester, '5000');
+    expect(find.text(trKey('uiAppPlanUnsure')), findsOneWidget);
+    server.lost.clear();
+    await save(tester);
+    expect(find.text(trKey('uiPlanSave')), findsNothing);
+    expect(server.cash['balance'], 5000);
+    expect(server.cash['initialBalance'], 5120);
+  });
+
+  testWidgets('填到一半換了帳本，存到打開時的那一本', (tester) async {
+    server.home = startedHome();
+    await open(tester);
+    await tap(tester, words('uiAppStartFill'));
+    await type(tester, '20000');
+    server.requests.clear();
+    await ApiClient.instance.setActiveLedgerId('family');
+    await tester.pump();
+    await save(tester);
+    expect(
+      server
+          .to('/api/budgets', 'POST')
+          .map((r) => r.headers[ApiClient.ledgerHeader]),
+      ['personal:test'],
+    );
+  });
+
+  testWidgets('隱藏金額時，卡片和小圖都不寫數字', (tester) async {
+    await setAmountsHidden(true);
+    server.home = startedHome({_budget, _balance});
+    await open(tester);
+    String shown() => [
+      ...art(tester).values.values,
+      for (final text in tester.widgetList<Text>(
+        find.descendant(of: card, matching: find.byType(Text)),
+      ))
+        text.data ?? '',
+    ].join(' ');
+    expect(shown(), contains(hiddenAmount));
+    expect(shown(), isNot(matches(RegExp('5,000|19,880|120'))));
+    // 剛記好的那一筆也一樣。
+    await tester.pumpWidget(const SizedBox());
+    server.home = emptyHome();
+    await open(tester);
+    server.home = startedHome();
+    ledgerChanges.value++;
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
+    expect(art(tester).values, {'name': '排骨便當', 'amount': hiddenAmount});
+  });
+
+  testWidgets('同一張卡只演一次；減少動態時不演', (tester) async {
+    await open(tester);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester);
+    expect(art(tester).still, isTrue);
+    await tester.pumpWidget(const SizedBox());
+
+    server.home = startedHome();
+    await tester.pumpWidget(
+      app(const DashboardScreen(preferenceUserId: 'demo'), still: true),
+    );
+    await settle(tester);
+    server.home = startedHome({_recurring});
+    ledgerChanges.value++;
+    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
+    await tester.pump();
+    expect(art(tester).still, isFalse, reason: '剛做完一件');
+    final stage = tester.widget<GuideStage>(find.byType(GuideStage));
+    expect(stage.time.value, stage.timeline.total);
+  });
+
+  testWidgets('有引導卡時連按「上個月」，每一下都算', (tester) async {
+    for (final home in [startedHome(), backHome()]) {
+      server
+        ..home = home
+        ..others['/api/home'] = (request) =>
+            switch (request.url.queryParameters['yearMonth']) {
+              null => server.home,
+              final month => {
+                ...demo('past'),
+                'yearMonth': month,
+                'start': null,
+              },
+            };
+      await open(tester);
+      expect(card, findsOneWidget);
+      final before = tester.getCenter(
+        find.byTooltip(trKey('dashboardFiltersPreviousMonth')),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.tapAt(before);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      await settle(tester);
+      expect(
+        server.to('/api/home').last.url.queryParameters['yearMonth'],
+        '2026-07',
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('收起來的按鈕整顆都按得到，連按兩下不會打開下面的東西', (tester) async {
+    for (final home in [startedHome(), backHome()]) {
+      server.home = home;
+      await open(tester);
+      final button = find.descendant(
+        of: card,
+        matching: home['start']['card'] == 'back'
+            ? find.byType(ApIconButton)
+            : find.widgetWithText(ApButton, trKey('uiStartHide')),
+      );
+      await Scrollable.ensureVisible(tester.element(button), alignment: .5);
+      await settle(tester);
+      final area = tester.getRect(button);
+      expect(area.height, greaterThanOrEqualTo(48));
+      expect(area.width, greaterThanOrEqualTo(48));
+      final corner = area.topRight + const Offset(-2, 3);
+      await tester.tapAt(corner);
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tapAt(corner);
+      await settle(tester);
+      expect(card, findsNothing);
+      expect(strayTaps, 0);
+      expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+    }
   });
 
   testWidgets('沒存好時留在面板上說明，數字還在', (tester) async {
@@ -301,6 +515,45 @@ void main() {
     await settle(tester);
     expect(card, findsOneWidget);
     expect(server.to(start, 'PUT').last.body, contains('"putAway":false'));
+
+    // 按復原時剛好連不上：說沒有放回來，可以再試一次。
+    await tester.pump(const Duration(seconds: 10));
+    await settle(tester);
+    await tap(tester, words('uiStartHide'));
+    server.putAway = 503;
+    await tester.tap(find.text(trKey('uiAppUndo')));
+    await settle(tester);
+    expect(card, findsNothing);
+    expect(find.text(trKey('uiStartNotBack')), findsOneWidget);
+    server.putAway = 200;
+    await tester.tap(find.text(trKey('uiAppRetry')));
+    await settle(tester);
+    expect(card, findsOneWidget);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  testWidgets('收起來以後，留在手機的那一份首頁也沒有卡片', (tester) async {
+    server.home = startedHome();
+    Future<void> keep(Json start) => HomeCache.write(
+      ledgerId: 'personal:test',
+      ledger: '',
+      savedAt: DateTime(2026, 12, 24),
+      body: {...startedHome(), 'start': start},
+    );
+    Future<Object?> kept() async =>
+        (await HomeCache.read('personal:test'))!.body['start'];
+    await keep({'card': 'list', 'name': 'list'});
+    await open(tester);
+    server.putAway = 503;
+    await tap(tester, words('uiStartHide'));
+    expect(await kept(), isNotNull, reason: '沒收好就留著');
+    server.putAway = 200;
+    await tap(tester, words('uiStartHide'));
+    expect(await kept(), isNull);
+    // 已經換成別的卡片就不動。
+    await keep({'card': 'back', 'name': 'back:personal:2026-08-20'});
+    await HomeCache.putAwayStart('personal:test', 'list');
+    expect(await kept(), isNotNull);
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -336,11 +589,24 @@ void main() {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 30)),
     );
+    await tester.pump(const Duration(seconds: 6)); // 這時才畫出小圖
     await tester.pump(const Duration(seconds: 6));
+    expect(
+      tester
+          .widget<GuideStage>(find.byType(GuideStage, skipOffstage: false))
+          .time
+          .value,
+      0,
+    );
     navigator.pop();
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(tester.hasRunningAnimations, isTrue);
+    final stage = tester.widget<GuideStage>(find.byType(GuideStage));
+    expect(
+      stage.time.value,
+      inExclusiveRange(0, 1500),
+      reason: '從頭演起，不是蓋住的時候已經演完',
+    );
     await settle(tester);
     expect(tester.takeException(), isNull);
   });
@@ -394,8 +660,18 @@ void main() {
   });
 }
 
-Widget app(Widget home) => MaterialApp(
+/// 沒有被任何按鈕收下的點擊。
+int strayTaps = 0;
+
+Widget app(Widget home, {bool still = false}) => MaterialApp(
   theme: buildAssetPilotTheme(Brightness.light),
-  builder: (_, child) => ApMotionScope(child: child!),
-  home: home,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: still),
+    child: ApMotionScope(child: child!),
+  ),
+  home: GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    onTap: () => strayTaps++,
+    child: home,
+  ),
 );

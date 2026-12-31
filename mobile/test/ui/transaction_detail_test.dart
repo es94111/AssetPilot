@@ -5,6 +5,7 @@ import 'package:assetpilot/models.dart';
 import 'package:assetpilot/screens/transaction_detail_screen.dart';
 import 'package:assetpilot/screens/transaction_form_screen.dart';
 import 'package:assetpilot/screens/transactions/tx_photos.dart';
+import 'package:assetpilot/theme.dart';
 import 'package:assetpilot/ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -180,6 +181,41 @@ void main() {
       expect(photoAt(tester).width, inExclusiveRange(96, 400));
       await tester.pumpAndSettle();
       expect(photoAt(tester), small);
+    } finally {
+      realPhotos();
+    }
+  });
+
+  testWidgets('同一筆同時開在兩個分頁，照片照樣從按下去的那一張放大', (tester) async {
+    fakePhotos();
+    try {
+      tester.view
+        ..physicalSize = const Size(400, 1400)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final server = TxServer();
+      await server.install();
+      final market = server.rows.firstWhere((row) => row['id'] == 'market');
+      Widget tab() => Navigator(
+        onGenerateRoute: (_) => ApPageRoute<void>(
+          builder: (_) => TransactionDetailScreen(
+            transaction: Txn.fromJson(market),
+            onChanged: () {},
+          ),
+        ),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildAssetPilotTheme(Brightness.light),
+          home: IndexedStack(children: [tab(), tab()]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await loadPhotos(tester);
+      await tester.tap(find.bySemanticsLabel('第 1 張照片').hitTestable());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('刪除這張照片'), findsOneWidget);
     } finally {
       realPhotos();
     }

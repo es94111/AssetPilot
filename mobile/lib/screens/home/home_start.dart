@@ -54,6 +54,9 @@ class HomeStart {
   String get version => '${kind.name} $name ${done.map((s) => s.name).join()}';
 }
 
+/// 記下「現在有多少錢」填過了，送給 `PUT /api/user/settings/start` 的名稱。
+const balanceFilled = 'balance';
+
 /// 小圖演哪一段，名稱是 `shared/guide/cards.json` 的鍵。
 const recordedFilm = 'recorded';
 

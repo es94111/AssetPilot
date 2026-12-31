@@ -58,7 +58,8 @@ func (p *homePayload) start(ctx context.Context, tx pgx.Tx, id auth.Identity) (*
 		if !personal || slices.Contains(away, usersettings.StartList) {
 			return nil, nil
 		}
-		out := &homeStart{Card: "list", Name: usersettings.StartList, Steps: &startSteps{p.Budget != nil, facts.Balance, facts.Recurring}}
+		balance := facts.Balance || slices.Contains(away, usersettings.StartBalance)
+		out := &homeStart{Card: "list", Name: usersettings.StartList, Steps: &startSteps{p.Budget != nil, balance, facts.Recurring}}
 		if *out.Steps == (startSteps{true, true, true}) {
 			out.Card = "done"
 		}

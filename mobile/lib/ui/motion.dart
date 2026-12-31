@@ -32,8 +32,10 @@ class ApMotionScope extends StatelessWidget {
   }
 }
 
-/// 卡片收起來以後，下面的內容會移上來。這段時間再點同一個地方不算，連按兩下的第二下才
-/// 不會打開剛好移上來的東西。滑動照常；點了別的地方就表示不是連按，之後也照常。
+/// 使用者按了收起卡片時呼叫。下面的內容會移上來，這段時間再點同一個地方不算，連按兩下的
+/// 第二下才不會打開剛好移上來的東西。滑動照常；點了別的地方就表示不是連按，之後也照常。
+///
+/// 卡片自己不見時不要呼叫，例如換了月份：那時使用者可能正連按著別的按鈕。
 /// 和網頁的 `holdPress` 相同。
 void apHoldTap(BuildContext context) =>
     context.findAncestorStateOfType<_TapGuardState>()?.hold();
@@ -48,9 +50,6 @@ class _TapGuard extends StatefulWidget {
 }
 
 class _TapGuardState extends State<_TapGuard> {
-  /// 這麼久以前按的，和收起來的卡片無關，那是它自己不見的。
-  static const _recent = Duration(seconds: 1);
-
   /// 收起來的動作，加上連按兩下的人第二下大多在的時間。
   static final _wait = ApTime.exit + const Duration(milliseconds: 500);
 
@@ -59,29 +58,27 @@ class _TapGuardState extends State<_TapGuard> {
 
   final _second = _SecondTap();
 
-  /// 剛剛按在哪裡。[_holding] 時再點這裡不算。
+  /// 最後一次按在哪裡。[_timer] 還在跑時，再點這裡不算。
   Offset? _pressed;
-  bool _holding = false;
   Timer? _timer;
 
-  void _remember(Offset? at, bool holding, [Duration? time]) {
-    _pressed = at;
-    _holding = holding;
+  void hold() {
     _timer?.cancel();
-    _timer = time == null ? null : Timer(time, () => _remember(null, false));
+    _timer = Timer(_wait, _release);
   }
 
-  void hold() {
-    if (_pressed case final at?) _remember(at, true, _wait);
+  void _release() {
+    _timer?.cancel();
+    _timer = null;
   }
 
   void _onDown(PointerDownEvent event) {
     if (_pressed case final at?
-        when _holding && (event.position - at).distance <= _finger) {
-      _second.addPointer(event);
-    } else {
-      _remember(event.position, false, _recent);
+        when _timer != null && (event.position - at).distance <= _finger) {
+      return _second.addPointer(event);
     }
+    _release();
+    _pressed = event.position;
   }
 
   @override

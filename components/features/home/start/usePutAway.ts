@@ -24,7 +24,8 @@ export function usePutAway() {
     set(putAway);
     return apiPut('/api/user/settings/start', { name, putAway }).then(() => true, () => {
       set(!putAway);
-      toast(t('ui.start.notKept'), 'error');
+      if (putAway) toast(t('ui.start.notKept'), 'error');
+      else toast(t('ui.start.notBack'), 'error', { action: { label: t('ui.core.tryAgain'), onClick: () => void change(name, false) } });
       return false;
     });
   }, [t, toast]);

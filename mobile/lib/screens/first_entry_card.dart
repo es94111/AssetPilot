@@ -15,11 +15,15 @@ class FirstEntryCard extends StatelessWidget {
     required this.hint,
     this.onAdd,
     this.onImport,
+    this.onGuide,
   });
 
   final String title, hint;
   final VoidCallback? onAdd;
   final VoidCallback? onImport;
+
+  /// 打開使用教學。只能看的人也可以。
+  final VoidCallback? onGuide;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +37,7 @@ class FirstEntryCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SvgPicture.asset(
-                'assets/brand/empty.svg',
+                'assets/brand/pilot.svg',
                 width: 120,
                 height: 120,
                 excludeFromSemantics: true,
@@ -61,6 +65,14 @@ class FirstEntryCard extends StatelessWidget {
                   label: trKey('uiHomeWelcomeImport'),
                   icon: ApIcons.download,
                   onPressed: onImport,
+                ),
+              ],
+              if (onGuide != null) ...[
+                const SizedBox(height: 4),
+                ApButton.text(
+                  label: trKey('uiGuideTitle'),
+                  icon: ApIcons.bookOpen,
+                  onPressed: onGuide,
                 ),
               ],
             ],

@@ -1546,7 +1546,6 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiAppPlanMore': '增加 {amount}',
     'uiAppPlanLoanName': '貸款名稱',
     'uiAppPlanLoanNameHint': '例如：車貸',
-    'uiAppPlanLoanAmount': '借款金額',
     'uiAppPlanLoanRate': '年利率',
     'uiAppPlanLoanStart': '第一次繳款日',
     'uiAppPlanLoanStartHint': '之後每個月同一天繳',
@@ -3401,7 +3400,6 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiHomeEditSuggestInvest': '你有持股，打開就能看到市值和損益',
     'featuresGoalsSavingsTitle': '存錢目標',
     'featuresGoalsEditGoal': '編輯目標',
-    'featuresGoalsNewGoal': '新增存錢目標',
     'featuresGoalsTargetDateLabel': '目標日期',
     'featuresGoalsRateLabel': '年利率（%）',
     'featuresGoalsLinkNone': '不綁定',
@@ -4564,6 +4562,9 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiHomeWelcomeSharedHint': '記下第一筆，大家都看得到。',
     'uiHomeWelcomeViewerHint': '有人記帳以後，這裡就會出現。',
     'uiAppStartFill': '填金額',
+    'uiAppStartBalanceIn': '填上「{name}」現在的金額，總資產才會對。',
+    'uiStartNoAccount': '找不到可以填的帳戶。先加一個現金或銀行帳戶。',
+    'uiStartNotBack': '沒有放回來。',
   },
 };
 

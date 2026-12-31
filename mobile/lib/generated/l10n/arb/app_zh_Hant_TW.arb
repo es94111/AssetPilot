@@ -9555,12 +9555,6 @@
     "x-webPath": "ui.appPlan.loanNameHint",
     "x-only": "app"
   },
-  "uiAppPlanLoanAmount": "借款金額",
-  "@uiAppPlanLoanAmount": {
-    "description": "Web path: ui.appPlan.loanAmount",
-    "x-webPath": "ui.appPlan.loanAmount",
-    "x-only": "app"
-  },
   "uiAppPlanLoanRate": "年利率",
   "@uiAppPlanLoanRate": {
     "description": "Web path: ui.appPlan.loanRate",
@@ -20355,12 +20349,6 @@
     "x-webPath": "features.goals.editGoal",
     "x-only": "app"
   },
-  "featuresGoalsNewGoal": "新增存錢目標",
-  "@featuresGoalsNewGoal": {
-    "description": "Web path: features.goals.newGoal",
-    "x-webPath": "features.goals.newGoal",
-    "x-only": "app"
-  },
   "featuresGoalsTargetDateLabel": "目標日期",
   "@featuresGoalsTargetDateLabel": {
     "description": "Web path: features.goals.targetDateLabel",
@@ -27390,5 +27378,24 @@
     "description": "Web path: ui.appStart.fill",
     "x-webPath": "ui.appStart.fill",
     "x-only": "app"
+  },
+  "uiAppStartBalanceIn": "填上「{name}」現在的金額，總資產才會對。",
+  "@uiAppStartBalanceIn": {
+    "description": "起步清單：「現在有多少錢」填的是哪一個帳戶。只有 App 用，網頁的欄位名稱就是帳戶",
+    "x-webPath": "ui.appStart.balanceIn",
+    "x-only": "app",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "uiStartNoAccount": "找不到可以填的帳戶。先加一個現金或銀行帳戶。",
+  "@uiStartNoAccount": {
+    "description": "起步清單：存「現在有多少錢」時，帳戶已經不在了",
+    "x-webPath": "ui.start.noAccount"
+  },
+  "uiStartNotBack": "沒有放回來。",
+  "@uiStartNotBack": {
+    "description": "按了「復原」，但引導卡沒有放回來。旁邊有「再試一次」",
+    "x-webPath": "ui.start.notBack"
   }
 }

@@ -46,64 +46,66 @@ class InviteFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.ap;
     return ApCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 字放得很大時，寬度留給字。
-              if (!bigText(context)) ...[
-                ApIconBadge(icon: icon),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Semantics(
-                  container: true,
-                  liveRegion: live,
-                  child: Align(
-                    alignment: AlignmentDirectional.topStart,
-                    child: ConstrainedBox(
-                      // 平板上一行太長不好讀。
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            header: true,
-                            child: Text(title, style: ApType.section),
+      padding: EdgeInsets.zero,
+      child: ApCardBody(
+        padding: const EdgeInsets.all(16),
+        corner: onClose == null
+            ? null
+            : ApIconButton(
+                icon: ApIcons.x,
+                label: trKey('commonClose'),
+                color: p.text2,
+                onPressed: () {
+                  apHoldTap(context);
+                  onClose!();
+                },
+              ),
+        head: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 字放得很大時，寬度留給字。
+            if (!bigText(context)) ...[
+              ApIconBadge(icon: icon),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Semantics(
+                container: true,
+                liveRegion: live,
+                child: Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: ConstrainedBox(
+                    // 平板上一行太長不好讀。
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          header: true,
+                          child: Text(title, style: ApType.section),
+                        ),
+                        if (detail case final detail? when detail.isNotEmpty)
+                          Text(
+                            detail,
+                            style: ApType.sub.copyWith(color: p.text2),
                           ),
-                          if (detail case final detail? when detail.isNotEmpty)
-                            Text(
-                              detail,
-                              style: ApType.sub.copyWith(color: p.text2),
+                        for (final (index, line) in body.indexed)
+                          Padding(
+                            padding: EdgeInsets.only(top: index == 0 ? 6 : 4),
+                            child: DefaultTextStyle.merge(
+                              style: ApType.body.copyWith(color: p.text2),
+                              child: line,
                             ),
-                          for (final (index, line) in body.indexed)
-                            Padding(
-                              padding: EdgeInsets.only(top: index == 0 ? 6 : 4),
-                              child: DefaultTextStyle.merge(
-                                style: ApType.body.copyWith(color: p.text2),
-                                child: line,
-                              ),
-                            ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
               ),
-              if (onClose != null)
-                Transform.translate(
-                  offset: const Offset(12, -12),
-                  child: ApIconButton(
-                    icon: ApIcons.x,
-                    label: trKey('commonClose'),
-                    color: p.text2,
-                    onPressed: onClose,
-                  ),
-                ),
-            ],
-          ),
+            ),
+          ],
+        ),
+        children: [
           if (problem case final problem?) ...[
             const SizedBox(height: 12),
             ProblemNotice(problem),
@@ -201,6 +203,7 @@ class _InviteCardState extends State<InviteCard> {
   }
 
   void _closeNote() {
+    apHoldTap(context);
     _invites.drop(widget.invite);
     widget.onDone?.call();
   }
@@ -239,6 +242,7 @@ class _InviteCardState extends State<InviteCard> {
   }
 
   void _wait() {
+    apHoldTap(context);
     apToast(_page, trKey('uiLedgersJoinLaterDone'));
     _invites.later(widget.invite);
     widget.onDone?.call();
@@ -260,7 +264,7 @@ class _InviteCardState extends State<InviteCard> {
     );
   }
 
-  Widget get _join => ApButton(
+  Widget get _join => ApButton.soft(
     label: trKey('uiLedgersJoinAccept'),
     busy: _act.busy,
     onPressed: _accept,
@@ -280,21 +284,15 @@ class _InviteCardState extends State<InviteCard> {
       detail: invite.inviterName.isEmpty ? null : invite.inviterEmail,
       live: widget.live,
       body: [
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: trKey(
-                  invite.readOnly
-                      ? 'uiLedgersJoinCanViewer'
-                      : 'uiLedgersJoinCanEditor',
-                ),
-                style: TextStyle(color: p.text),
-              ),
-              TextSpan(text: trKey('uiLedgersJoinSeen')),
-            ],
+        Text(
+          trKey(
+            invite.readOnly
+                ? 'uiLedgersJoinCanViewer'
+                : 'uiLedgersJoinCanEditor',
           ),
+          style: TextStyle(color: p.text, fontWeight: FontWeight.w500),
         ),
+        Text(trKey('uiLedgersJoinSeen')),
         Text(
           trKey(soon ? 'uiLedgersJoinSoon' : 'uiLedgersJoinUntil', {
             'when': untilWords(invite.expiresAt),

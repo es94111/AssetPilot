@@ -53,7 +53,7 @@ class _GoalsPageState extends State<GoalsPage> {
                 ApEmptyState(
                   title: trKey('uiAppPlanGoalsEmpty'),
                   message: _readOnly ? null : trKey('uiAppPlanGoalsEmptyBody'),
-                  actionLabel: _readOnly ? null : trKey('featuresGoalsNewGoal'),
+                  actionLabel: _readOnly ? null : trKey('uiAppPlanAddGoal'),
                   onAction: addGoal,
                 ),
                 if (!_readOnly)

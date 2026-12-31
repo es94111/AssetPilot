@@ -212,7 +212,23 @@ class _TxPhotosState extends State<TxPhotos> {
                             dimension: 24,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Icon(ApIcons.imagePlus, size: 24, color: p.text2),
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              children: [
+                                Icon(
+                                  ApIcons.imagePlus,
+                                  size: 24,
+                                  color: p.text2,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  trKey('uiAppTxAddPhoto'),
+                                  style: ApType.sub.copyWith(color: p.text2),
+                                ),
+                              ],
+                            ),
+                          ),
                   ),
                 ),
               ),

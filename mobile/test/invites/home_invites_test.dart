@@ -26,6 +26,9 @@ void main() {
   late FakeHomeServer server;
   late DateTime now;
 
+  /// 沒有被任何按鈕收下的點擊。
+  var strayTaps = 0;
+
   const accept = '/api/ledgers/invitations/accept';
   const decline = '/api/ledgers/invitations/decline';
 
@@ -65,9 +68,16 @@ void main() {
             textScaler: TextScaler.linear(text),
             disableAnimations: still,
           ),
-          child: child!,
+          child: ApMotionScope(child: child!),
         ),
-        home: DashboardScreen(preferenceUserId: 'demo', onLedgerChanged: () {}),
+        home: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => strayTaps++,
+          child: DashboardScreen(
+            preferenceUserId: 'demo',
+            onLedgerChanged: () {},
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -526,6 +536,28 @@ void main() {
       expect(size.width, greaterThanOrEqualTo(48), reason: label);
     }
     handle.dispose();
+  });
+
+  testWidgets('連按兩下「晚點再說」，不會打開剛好移上來的交易', (tester) async {
+    for (final (gap, still) in [(150, false), (400, false), (300, true)]) {
+      server.invites = [inviteRow(id: 'twice-$gap')];
+      invites.clear();
+      await open(tester, size: const Size(390, 844), still: still);
+      final later = find.text('晚點再說');
+      await Scrollable.ensureVisible(tester.element(later), alignment: .5);
+      await tester.pumpAndSettle();
+      final at = tester.getCenter(later);
+      await tester.tapAt(at);
+      await tester.pump();
+      await tester.pump(Duration(milliseconds: gap));
+      strayTaps = 0;
+      await tester.tapAt(at + const Offset(4, 3));
+      await tester.pumpAndSettle();
+      expect(strayTaps, 0);
+      expect(card, findsNothing);
+      expect(find.byType(DashboardScreen).hitTestable(), findsOneWidget);
+      await quiet(tester);
+    }
   });
 
   group('動態', () {

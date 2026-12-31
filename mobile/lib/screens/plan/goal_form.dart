@@ -254,7 +254,7 @@ class _GoalFormScreenState extends State<GoalFormScreen>
     final hint = _hint;
     return PlanForm(
       ledgerId: ledger.id,
-      title: trKey(_isNew ? 'featuresGoalsNewGoal' : 'featuresGoalsEditGoal'),
+      title: trKey(_isNew ? 'uiAppPlanAddGoal' : 'featuresGoalsEditGoal'),
       saveLabel: saveLabel(_isNew),
       onSave: _save,
       busy: busy,

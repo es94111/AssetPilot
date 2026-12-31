@@ -9359,12 +9359,6 @@ abstract class AppLocalizations {
   /// **'例如：車貸'**
   String get uiAppPlanLoanNameHint;
 
-  /// Web path: ui.appPlan.loanAmount
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'借款金額'**
-  String get uiAppPlanLoanAmount;
-
   /// Web path: ui.appPlan.loanRate
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -20533,12 +20527,6 @@ abstract class AppLocalizations {
   /// **'編輯目標'**
   String get featuresGoalsEditGoal;
 
-  /// Web path: features.goals.newGoal
-  ///
-  /// In zh_Hant_TW, this message translates to:
-  /// **'新增存錢目標'**
-  String get featuresGoalsNewGoal;
-
   /// Web path: features.goals.targetDateLabel
   ///
   /// In zh_Hant_TW, this message translates to:
@@ -27519,6 +27507,24 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'填金額'**
   String get uiAppStartFill;
+
+  /// 起步清單：「現在有多少錢」填的是哪一個帳戶。只有 App 用，網頁的欄位名稱就是帳戶
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'填上「{name}」現在的金額，總資產才會對。'**
+  String uiAppStartBalanceIn(Object name);
+
+  /// 起步清單：存「現在有多少錢」時，帳戶已經不在了
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'找不到可以填的帳戶。先加一個現金或銀行帳戶。'**
+  String get uiStartNoAccount;
+
+  /// 按了「復原」，但引導卡沒有放回來。旁邊有「再試一次」
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'沒有放回來。'**
+  String get uiStartNotBack;
 }
 
 class _AppLocalizationsDelegate

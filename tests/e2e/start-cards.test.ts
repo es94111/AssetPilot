@@ -92,7 +92,13 @@ test('清單可以先收起來，按復原會回來；收好以後重新整理�
   await page.waitForTimeout(700); // 緊接著按同一個地方會當成連按兩下
   await hide.click();
   await expect(card(page)).toHaveCount(0);
+  // 按復原時剛好連不上：說沒有放回來，可以再試一次。
+  await page.route('**/api/user/settings/start', (route) => route.fulfill({ status: 503, json: {} }));
   await page.getByRole('button', { name: '復原' }).click();
+  await expect(page.getByText('沒有放回來。')).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await page.unroute('**/api/user/settings/start');
+  await page.getByRole('button', { name: '再試一次' }).click();
   await expect(card(page)).toBeVisible();
   await hide.click();
   await expect(card(page)).toHaveCount(0);
@@ -114,6 +120,37 @@ test('存到一半斷線：說清楚還沒存，內容都留著，連上後再�
   await page.unroute('**/api/budgets**');
   await card(page).getByRole('button', { name: '再試一次' }).click();
   await expect(card(page).getByText(/月還能花 8,950/)).toBeVisible();
+});
+
+test('現在有多少錢可以填 0；剛好等於記過的收支時也算填過了，下次不再問', async ({ authedPage: page, testUser }) => {
+  const today = (await home(page)).today, balance = () => step(page, '現在有多少錢？');
+  await createE2ETransaction(testUser.id, { type: 'income', amount: 40000, date: today });
+  await query('UPDATE transactions SET account_id = (SELECT id FROM accounts WHERE user_id = $1) WHERE user_id = $1', [testUser.id]);
+  const fill = async (label: string, amount: string) => {
+    await settled(page); // 上一件收好了，畫面上才只有一顆「存好」
+    await card(page).getByLabel(label).fill(amount);
+    await card(page).getByRole('button', { name: '存好' }).click();
+  };
+  await page.goto('/dashboard');
+  // 預算是 0 沒有意義，說的是原因，不是「請填一個數字」。
+  await fill('總預算', '0');
+  await expect(card(page).getByText('金額要大於 0')).toBeVisible();
+
+  await balance().click();
+  await fill('現金', '40000');
+  await expect(card(page).getByText('總資產 40,000')).toBeVisible();
+  expect(await query('SELECT initial_balance::int AS opening FROM accounts WHERE user_id = $1', [testUser.id])).toEqual([{ opening: 0 }]);
+  await page.reload();
+  await expect(card(page).getByText('總資產 40,000')).toBeVisible();
+  await expect(balance()).toHaveCount(0);
+
+  // 記過 40,000，現在卻一毛都沒有。
+  await query("UPDATE user_settings SET dashboard_layout = '{}' WHERE user_id = $1", [testUser.id]);
+  await page.reload();
+  await balance().click();
+  await fill('現金', '0');
+  await expect(card(page).getByText('總資產 0')).toBeVisible();
+  expect(await query('SELECT initial_balance::int AS opening FROM accounts WHERE user_id = $1', [testUser.id])).toEqual([{ opening: -40000 }]);
 });
 
 test('讀餘額到送出之間又記了一筆：重算以後再存，總資產還是剛好是填的數字', async ({ authedPage: page, testUser }) => {

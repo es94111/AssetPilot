@@ -3,6 +3,7 @@ import 'package:assetpilot/generated/design_tokens.dart';
 import 'package:assetpilot/ledger_changes.dart';
 import 'package:assetpilot/screens/transactions/tx_row.dart';
 import 'package:assetpilot/screens/transactions_screen.dart';
+import 'package:assetpilot/ui/ui.dart' show ApSwap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,6 +47,32 @@ double height(WidgetTester t, String id) => t
 bool marked(WidgetTester t, String id) => t.widget<TxRow>(row(id)).glow != null;
 
 void main() {
+  testWidgets('平板：換看另一筆，右半邊淡入；同一筆重讀時不動', (t) async {
+    final server = await show(t);
+    t.view.physicalSize = const Size(1194, 834);
+    await t.pumpAndSettle();
+    double shown() => t
+        .widget<FadeTransition>(
+          find
+              .descendant(
+                of: find.byType(ApSwap),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+    await t.tap(row('dumpling'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 30));
+    expect(shown(), lessThan(1));
+    await t.pumpAndSettle();
+    expect(shown(), 1);
+    await arrive(t, server, 1);
+    expect(shown(), 1);
+    await t.pumpAndSettle();
+  });
+
   testWidgets('左滑刪除：伺服器確認後馬上看不到，位置收起來，再重讀', (t) async {
     final server = await show(t);
     await t.fling(row('dumpling'), const Offset(-390, 0), 5000);

@@ -214,7 +214,7 @@ class _Facts extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           PlanFact(
-            trKey('uiAppPlanLoanAmount'),
+            trKey('uiGoalsPlanPrincipalField'),
             ApMoney(loan.principal.round()),
           ),
           PlanFact(trKey('uiAppPlanLoanRate'), Text('${loan.rate}%')),

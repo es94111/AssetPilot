@@ -220,15 +220,15 @@ class _InviteNoteCardState extends State<InviteNoteCard> {
       ],
       actions: [
         if (target != null)
-          ApButton(
+          ApButton.soft(
             label: trKey('uiLedgersJoinOpen'),
             onPressed: () => onOpen(target, welcome: false),
           ),
         if (widget.onRetry != null && note == InviteNote.unread)
-          ApButton(label: trKey('uiAppRetry'), onPressed: widget.onRetry),
+          ApButton.soft(label: trKey('uiAppRetry'), onPressed: widget.onRetry),
         if (_otherAccount)
           target == null
-              ? ApButton(
+              ? ApButton.soft(
                   label: trKey('uiLedgersJoinSwitch'),
                   onPressed: () => signInAgain(context),
                 )
@@ -305,6 +305,7 @@ class _UnverifiedInviteState extends State<UnverifiedInvite> {
   }
 
   void _wait() {
+    apHoldTap(context);
     apToast(Navigator.of(context).context, trKey('uiLedgersJoinLaterDone'));
     _invites.later();
     widget.onDone?.call();
@@ -317,7 +318,7 @@ class _UnverifiedInviteState extends State<UnverifiedInvite> {
     live: widget.live,
     body: [Text(trKey('uiLedgersJoinUnverified'))],
     actions: [
-      ApButton(
+      ApButton.soft(
         label: trKey('settingsAccountReauthRelogin'),
         busy: _busy,
         onPressed: _prove,

@@ -166,6 +166,14 @@ void main() {
     expect(find.text('auntie@example.com'), findsNothing);
   });
 
+  testWidgets('D4 快到期的寫明天，和對方看到的一樣', (tester) async {
+    server.invitations = [
+      sentRow('i9', 'soon@example.com', left: const Duration(days: 1)),
+    ];
+    await open(tester);
+    expect(find.text('可編輯・明天 20:00 到期'), findsOneWidget);
+  });
+
   testWidgets('D5 D6 過期和選擇不加入排在後面，再邀請一次先填好', (tester) async {
     server.invitations = [
       sentRow('i2', 'shan@example.com', declined: true),

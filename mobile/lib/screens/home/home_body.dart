@@ -143,6 +143,7 @@ class HomeBody extends StatelessWidget {
       hint: trKey(hint),
       onAdd: readOnly ? null : actions.addTransaction,
       onImport: readOnly ? null : actions.openImport,
+      onGuide: actions.openGuide,
     );
   }
 

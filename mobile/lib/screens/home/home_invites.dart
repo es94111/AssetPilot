@@ -86,7 +86,7 @@ class _Welcome extends StatelessWidget {
     ],
     actions: [
       if (!ledger.readOnly)
-        ApButton(
+        ApButton.soft(
           label: trKey('mobileLegacyAddTransaction'),
           onPressed: () => _go(actions.addTransaction),
         ),
@@ -180,7 +180,10 @@ class _JoinedState extends State<_Joined> {
           icon: ApIcons.x,
           label: trKey('commonClose'),
           color: context.ap.text2,
-          onPressed: LedgerInvites.instance.closeJoins,
+          onPressed: () {
+            apHoldTap(context);
+            LedgerInvites.instance.closeJoins();
+          },
         ),
         const SizedBox(width: 4),
       ],

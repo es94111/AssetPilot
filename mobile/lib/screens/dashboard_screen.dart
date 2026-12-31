@@ -485,9 +485,20 @@ class _DashboardScreenState extends State<DashboardScreen>
         context,
         trKey('uiStartHidden'),
         actionLabel: trKey('uiAppUndo'),
-        onAction: () => unawaited(_home.putAwayStart(start, away: false)),
+        onAction: () => unawaited(_putBackStart(start)),
       );
     }
+  }
+
+  Future<void> _putBackStart(HomeStart start) async {
+    if (await _home.putAwayStart(start, away: false) || !mounted) return;
+    apToast(
+      context,
+      trKey('uiStartNotBack'),
+      kind: ApToastKind.error,
+      actionLabel: trKey('uiAppRetry'),
+      onAction: () => unawaited(_putBackStart(start)),
+    );
   }
 
   @override

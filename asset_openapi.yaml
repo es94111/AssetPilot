@@ -700,7 +700,7 @@ components:
           required: [budget, balance, recurring]
           properties:
             budget: { type: boolean, description: 這個月有總預算 }
-            balance: { type: boolean, description: 有帳戶填過餘額，或加過別的帳戶 }
+            balance: { type: boolean, description: 有帳戶填過餘額、加過別的帳戶，或記下填過了 }
             recurring: { type: boolean, description: 有固定收支 }
     Home:
       type: object
@@ -15610,7 +15610,7 @@ paths:
       operationId: updateUserSettingsStart
       tags:
       - Account
-      summary: 收起首頁的一張引導卡，或把它放回來
+      summary: 收起首頁的一張引導卡或清單裡的一件事，或把它放回來
       description: 跟著登入的人，換裝置也不會再出現。只記得最近收起來的 50 張。
       security:
       - cookieAuth: []
@@ -15622,7 +15622,7 @@ paths:
               type: object
               required: [name, putAway]
               properties:
-                name: { type: string, description: /api/home 的 start.name }
+                name: { type: string, description: /api/home 的 start.name。balance 代表「現在有多少錢」填過了，填的金額剛好等於記過的收支時要送 }
                 putAway: { type: boolean }
             example:
               name: list

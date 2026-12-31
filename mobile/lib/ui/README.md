@@ -72,7 +72,7 @@ ApScaffold(
 
 ## 按鈕與選擇 `controls.dart`、`segments.dart`
 
-- `ApButton`：主要動作，一個畫面一顆。`.outline` 次要、`.text` 文字、`.danger` 刪除、`.dangerSolid` 刪除的最後確認。整列的加 `large: true`，存檔中給 `busy: true`。
+- `ApButton`：主要動作，一個畫面一顆。`.soft` 卡片裡的主要動作（引導卡、邀請卡，和網頁的 `secondary` 相同）、`.outline` 次要、`.text` 文字、`.danger` 刪除、`.dangerSolid` 刪除的最後確認。整列的加 `large: true`，存檔中給 `busy: true`。
 - `ApIconButton(icon:, label:, badge: 3)`。
 - `ApChip`：篩選。會打開選單的加 `dropdown: true`，可以移除的給 `onRemove`。
 - `ApSegmented<T>`：2～4 個互斥的選項，例如支出、收入、轉帳。

@@ -4,11 +4,14 @@ import 'dart:async';
 import 'package:assetpilot/api_client.dart';
 import 'package:assetpilot/ledger_invites.dart';
 import 'package:assetpilot/screens/dashboard_screen.dart';
+import 'package:assetpilot/screens/entry/guide_player.dart';
+import 'package:assetpilot/screens/home/home_start_card.dart';
 import 'package:assetpilot/screens/login_screen.dart';
 import 'package:assetpilot/screens/settings/invite_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 
+import '../home/start_answers.dart';
 import '../link_fixture.dart';
 import 'invite_answers.dart';
 
@@ -79,5 +82,20 @@ void main() {
     await app.settle();
     expect(card, findsNothing);
     expect(LedgerInvites.instance.count, 0);
+
+    // 首頁的引導卡：上一個人還沒記第一筆，下一個人已經記過，不能演成他剛記好。
+    server.home = emptyHome();
+    await signOut();
+    await app.signIn();
+    await app.written();
+    expect(find.byType(HomeStartCard), findsOneWidget);
+    server.home = startedHome();
+    await signOut();
+    await app.signIn();
+    await app.written();
+    expect(
+      tester.widget<GuideCardArt>(find.byType(GuideCardArt)).still,
+      isTrue,
+    );
   });
 }

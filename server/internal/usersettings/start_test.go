@@ -22,6 +22,8 @@ func TestSaveStart(t *testing.T) {
 	want(`{"name":"list","putAway":true}`, `"back:personal:2026-08-20","list"`) // 再收一次不會變成兩個
 	want(`{"name":"list","putAway":false}`, `"back:personal:2026-08-20"`)
 	want(`{"name":"list","putAway":false}`, `"back:personal:2026-08-20"`)
+	want(`{"name":"balance","putAway":true}`, `"back:personal:2026-08-20","balance"`) // 清單裡的一件事
+	want(`{"name":"balance","putAway":false}`, `"back:personal:2026-08-20"`)
 	for _, body := range []string{``, `{}`, `[]`, `{"putAway":true}`, `{"name":"start","putAway":true}`, `{"name":"list ","putAway":true}`, `{"name":"back:a\nb:2026-08-20","putAway":true}`, `{"name":"back:` + strings.Repeat("a", 101) + `:2026-08-20","putAway":true}`, `{"name":["list"],"putAway":true}`} {
 		a.Want("u", "PUT", startPath, body, 400, `{"error":"ValidationError","field":"name","message":"沒有這一張引導卡"}`)
 	}

@@ -41,12 +41,15 @@ void main() {
                           key: const ValueKey('card'),
                           height: 160,
                           child: Center(
-                            child: ApButton(
-                              label: '收起來',
-                              onPressed: () {
-                                tapped.add('收起來');
-                                shown.value = false;
-                              },
+                            child: Builder(
+                              builder: (context) => ApButton(
+                                label: '收起來',
+                                onPressed: () {
+                                  apHoldTap(context);
+                                  tapped.add('收起來');
+                                  shown.value = false;
+                                },
+                              ),
                             ),
                           ),
                         ),
@@ -119,17 +122,15 @@ void main() {
     expect(tapped, ['收起來']);
   });
 
-  testWidgets('卡片自己不見時，不會擋住剛好在點的東西', (tester) async {
+  testWidgets('卡片自己不見時，正在連按的都算', (tester) async {
     await open(tester);
     const at = Offset(195, 300);
-    await tester.tapAt(at);
+    for (var i = 0; i < 4; i++) {
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 100));
+      if (i == 0) shown.value = false; // 例如換了月份，或對方把邀請收回去
+    }
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 2));
-    shown.value = false; // 例如對方把邀請收回去了
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tapAt(at);
-    await tester.pumpAndSettle();
-    expect(tapped, hasLength(2));
+    expect(tapped, hasLength(4));
   });
 }

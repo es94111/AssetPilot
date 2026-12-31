@@ -307,7 +307,7 @@ class _StepRow extends StatelessWidget {
               ),
             ),
             child: MediaQuery.withNoTextScaling(
-              child: done && !current
+              child: done
                   ? Icon(ApIcons.check, size: 15, color: p.surface)
                   : Text(
                       '${index + 1}',

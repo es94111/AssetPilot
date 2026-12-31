@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../api_client.dart';
 import '../../l10n.dart';
+import '../../models.dart';
 import '../../ui/ui.dart';
 import '../entry/guide_player.dart';
 import '../entry/guide_stage.dart';
@@ -36,6 +39,9 @@ class HomeStartCard extends StatefulWidget {
   State<HomeStartCard> createState() => _HomeStartCardState();
 }
 
+/// 一張卡片的標題、右上角的按鈕，和下面的內容。
+typedef _Parts = ({Widget head, Widget? corner, List<Widget> rest});
+
 class _HomeStartCardState extends State<HomeStartCard> {
   /// 上一次看到的樣子，才知道剛做完哪一件。換人登入就不算。
   static ({int login, HomeStart start})? _seen;
@@ -54,6 +60,11 @@ class _HomeStartCardState extends State<HomeStartCard> {
 
   /// 存好了，首頁還在重新讀取的那幾件。
   final _saved = <StartStep>{};
+
+  /// 「現在有多少錢」填的是哪一個帳戶。還沒讀到或讀不到是 null；[_noPocket] 是讀到了，
+  /// 但沒有可以填的，只能自己加一個。
+  Account? _pocket;
+  bool _noPocket = false;
 
   /// 使用者自己打開的那一件，沒有動過就打開下一件。[_closed] 是全部收起來了。
   StartStep? _picked;
@@ -87,6 +98,23 @@ class _HomeStartCardState extends State<HomeStartCard> {
     _played.add(once);
     _seen = (login: login, start: start);
     _timeline = GuideTimeline.load(filmAsset(_film, start));
+    if (start.kind == StartKind.list &&
+        !start.done.contains(StartStep.balance)) {
+      unawaited(_findPocket());
+    }
+  }
+
+  Future<void> _findPocket() async {
+    try {
+      final pocket = await StartSaver().pocket();
+      if (!mounted) return;
+      setState(() {
+        _pocket = pocket;
+        _noPocket = pocket == null;
+      });
+    } catch (_) {
+      // 只是少說是哪個帳戶。
+    }
   }
 
   String _say(num value) => widget.hidden ? hiddenAmount : formatMoney(value);
@@ -124,32 +152,36 @@ class _HomeStartCardState extends State<HomeStartCard> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final wide = box.maxWidth >= 640 && !bigText(context);
-      final body = switch (widget.start.kind) {
+      final (:head, :corner, :rest) = switch (widget.start.kind) {
         StartKind.start => _first(),
         StartKind.list => _list(),
         StartKind.done => _done(),
         StartKind.back => _back(),
       };
+      final body = ApCardBody(
+        padding: wide
+            ? const EdgeInsets.fromLTRB(24, 20, 20, 20)
+            : const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        head: head,
+        corner: corner,
+        children: rest,
+      );
       return ApCard(
-        padding: wide ? const EdgeInsets.all(20) : EdgeInsets.zero,
+        padding: EdgeInsets.zero,
         child: wide
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(width: 344, child: _art(ApCorner.control)),
-                  const SizedBox(width: 24),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 0, 20),
+                    child: SizedBox(width: 344, child: _art(ApCorner.control)),
+                  ),
                   Expanded(child: body),
                 ],
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _art(0),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                    child: body,
-                  ),
-                ],
+                children: [_art(0), body],
               ),
       );
     },
@@ -187,10 +219,10 @@ class _HomeStartCardState extends State<HomeStartCard> {
     ),
   );
 
-  Widget _first() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _words(trKey('uiHomeWelcomeTitle'), trKey('uiStartBody')),
+  _Parts _first() => (
+    head: _words(trKey('uiHomeWelcomeTitle'), trKey('uiStartBody')),
+    corner: null,
+    rest: [
       _buttons([
         ApButton(
           label: trKey('uiHomeWelcomeAdd'),
@@ -209,33 +241,28 @@ class _HomeStartCardState extends State<HomeStartCard> {
     ],
   );
 
-  Widget _done() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _words(trKey('uiStartAllDone'), trKey('uiStartAllDoneHint')),
-      _buttons([
-        ApButton.outline(label: trKey('uiStartOk'), onPressed: _putAway),
-      ]),
+  _Parts _done() => (
+    head: _words(trKey('uiStartAllDone'), trKey('uiStartAllDoneHint')),
+    corner: null,
+    rest: [
+      _buttons([ApButton.soft(label: trKey('uiStartOk'), onPressed: _putAway)]),
     ],
   );
 
-  Widget _back() {
+  _Parts _back() {
     final last = widget.start.lastDate!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _headed(
-          _words(
-            trKey('uiStartBack', {'date': _day(last, widget.data.today)}),
-            trKey('uiStartBackBody'),
-          ),
-          ApIconButton(
-            icon: ApIcons.x,
-            label: trKey('commonClose'),
-            color: context.ap.text2,
-            onPressed: _putAway,
-          ),
-        ),
+    return (
+      head: _words(
+        trKey('uiStartBack', {'date': _day(last, widget.data.today)}),
+        trKey('uiStartBackBody'),
+      ),
+      corner: ApIconButton(
+        icon: ApIcons.x,
+        label: trKey('commonClose'),
+        color: context.ap.text2,
+        onPressed: _putAway,
+      ),
+      rest: [
         _buttons([
           ApButton(
             label: trKey('uiStartToday'),
@@ -254,23 +281,17 @@ class _HomeStartCardState extends State<HomeStartCard> {
     );
   }
 
-  /// 右上角的按鈕往外推一點，看起來才和卡片的邊對齊，文字也不會被擠低。
-  Widget _headed(Widget words, Widget button) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(child: words),
-      Transform.translate(offset: const Offset(12, -12), child: button),
-    ],
-  );
-
-  void _putAway() => widget.actions.putAwayStart(widget.start);
+  void _putAway() {
+    apHoldTap(context);
+    widget.actions.putAwayStart(widget.start);
+  }
 
   // ── 起步清單 ──────────────────────────────────────────────
 
   bool _isDone(StartStep step) =>
       widget.start.done.contains(step) || _saved.contains(step);
 
-  Widget _list() {
+  _Parts _list() {
     final data = widget.data;
     final left = StartStep.values.where((step) => !_isDone(step)).toList();
     final picked = _picked;
@@ -291,24 +312,21 @@ class _HomeStartCardState extends State<HomeStartCard> {
         }),
     };
     final line = Divider(height: 1, color: context.ap.line, indent: 36);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _headed(
-          Semantics(
-            container: true,
-            liveRegion: true,
-            child: _words(
-              trKey('uiStartTitle'),
-              left.length == 3
-                  ? trKey('uiStartWhy')
-                  : left.isEmpty
-                  ? null
-                  : trKey('uiStartLeft', {'count': left.length}),
-            ),
-          ),
-          ApButton.text(label: trKey('uiStartHide'), onPressed: _putAway),
+    return (
+      head: Semantics(
+        container: true,
+        liveRegion: true,
+        child: _words(
+          trKey('uiStartTitle'),
+          left.length == 3
+              ? trKey('uiStartWhy')
+              : left.isEmpty
+              ? null
+              : trKey('uiStartLeft', {'count': left.length}),
         ),
+      ),
+      corner: ApButton.text(label: trKey('uiStartHide'), onPressed: _putAway),
+      rest: [
         _DoneRow(trKey('uiStartRecord')),
         for (final step in StartStep.values) ...[
           line,
@@ -338,11 +356,17 @@ class _HomeStartCardState extends State<HomeStartCard> {
   bool get _monthEnds =>
       budgetMonths(widget.data.month, widget.data.daysLeft).length > 1;
 
-  String _hint(StartStep step) => trKey(switch (step) {
-    StartStep.budget => _monthEnds ? 'uiStartBudgetBoth' : 'uiStartBudgetHint',
-    StartStep.balance => 'uiStartBalanceHint',
-    StartStep.recurring => 'uiStartRecurringHint',
-  });
+  String _hint(StartStep step) => switch (step) {
+    StartStep.budget => trKey(
+      _monthEnds ? 'uiStartBudgetBoth' : 'uiStartBudgetHint',
+    ),
+    // 說清楚是哪一個帳戶，才不會把銀行裡的錢也加進去。
+    StartStep.balance => switch (_pocket) {
+      final pocket? => trKey('uiAppStartBalanceIn', {'name': pocket.name}),
+      null => trKey('uiStartBalanceHint'),
+    },
+    StartStep.recurring => trKey('uiStartRecurringHint'),
+  };
 
   Widget _help(StartStep step) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,12 +378,12 @@ class _HomeStartCardState extends State<HomeStartCard> {
         runSpacing: 4,
         children: [
           if (step == StartStep.recurring)
-            ApButton.outline(
+            ApButton.soft(
               label: trKey('uiRecurringAdd'),
               onPressed: widget.actions.openRecurring,
             )
-          else
-            ApButton.outline(
+          else if (step != StartStep.balance || !_noPocket)
+            ApButton.soft(
               label: trKey('uiAppStartFill'),
               onPressed: () => _fill(step),
             ),
@@ -381,6 +405,7 @@ class _HomeStartCardState extends State<HomeStartCard> {
       context,
       title: _title(step),
       note: _hint(step),
+      zero: step == StartStep.balance,
       saveLabel: trKey('uiPlanSave'),
       onSave: (value) => step == StartStep.budget
           ? saver.budget(data, value)

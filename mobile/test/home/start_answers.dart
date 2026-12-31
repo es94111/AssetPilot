@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show SocketException;
 
 import 'package:assetpilot/screens/home/home_start.dart';
 import 'package:http/http.dart' as http;
@@ -99,8 +100,15 @@ class FakeStartServer extends FakeHomeServer {
   /// 每個月的總預算。
   final budgets = <String, num>{};
 
-  /// 下一次改帳戶時，先說別的地方剛改過。
+  /// 除了現金以外的帳戶，或 [cash] 不在時的全部帳戶。
+  List<Json> otherAccounts = const [];
+  bool hasCash = true;
+
+  /// 下一次改帳戶以前，別的地方剛好又記了 200 元。
   bool race = false;
+
+  /// 收到了、做完了，但回應在路上不見。
+  final lost = <String>{};
 
   /// 收起引導卡時回的狀態。
   int putAway = 200;
@@ -132,25 +140,43 @@ class FakeStartServer extends FakeHomeServer {
         return reply({'id': 'b', 'ok': true}, 201);
       case ('GET', '/api/accounts'):
         requests.add(request);
-        return reply([cash]);
+        return reply([if (hasCash) cash, ...otherAccounts]);
       case ('PUT', '/api/accounts/cash'):
         requests.add(request);
         if (race) {
           race = false;
           cash = {...cash, 'balance': -320, 'updatedAt': 8};
+        }
+        // 沒有說是哪一版的照樣收下，和真的伺服器相同。
+        if (body()['expectedUpdatedAt'] case final seen?
+            when seen != cash['updatedAt']) {
           return reply({'error': 'Conflict'}, 409);
         }
-        cash = {...cash, 'initialBalance': body()['initialBalance']};
-        _finish(StartStep.balance);
+        final num opening = body()['initialBalance'] as num;
+        cash = {
+          ...cash,
+          'balance': cash['balance'] + opening - cash['initialBalance'],
+          'initialBalance': opening,
+          'updatedAt': cash['updatedAt'] + 1,
+        };
+        if (opening != 0) _finish(StartStep.balance);
+        if (lost.contains(path)) throw const SocketException('lost');
         return reply({'ok': true});
       case ('PUT', '/api/user/settings/start'):
         requests.add(request);
         if (putAway != 200) return reply({'error': 'busy'}, putAway);
-        home['start'] = body()['putAway'] == true ? null : home['start'];
+        if (body()['name'] == balanceFilled) {
+          _finish(StartStep.balance);
+        } else {
+          _start ??= home['start'];
+          home['start'] = body()['putAway'] == true ? null : _start;
+        }
         return reply({'putAway': <Object>[]});
     }
     return super.handle(request);
   }
+
+  Object? _start;
 
   void _finish(StartStep step) {
     done.add(step);

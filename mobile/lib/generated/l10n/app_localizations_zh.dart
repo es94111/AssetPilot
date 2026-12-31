@@ -5364,9 +5364,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAppPlanLoanNameHint => '例如：車貸';
 
   @override
-  String get uiAppPlanLoanAmount => '借款金額';
-
-  @override
   String get uiAppPlanLoanRate => '年利率';
 
   @override
@@ -11740,9 +11737,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featuresGoalsEditGoal => '編輯目標';
 
   @override
-  String get featuresGoalsNewGoal => '新增存錢目標';
-
-  @override
   String get featuresGoalsTargetDateLabel => '目標日期';
 
   @override
@@ -15736,6 +15730,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiAppStartFill => '填金額';
+
+  @override
+  String uiAppStartBalanceIn(Object name) {
+    return '填上「$name」現在的金額，總資產才會對。';
+  }
+
+  @override
+  String get uiStartNoAccount => '找不到可以填的帳戶。先加一個現金或銀行帳戶。';
+
+  @override
+  String get uiStartNotBack => '沒有放回來。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -21098,9 +21103,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get uiAppPlanLoanNameHint => '例如：車貸';
 
   @override
-  String get uiAppPlanLoanAmount => '借款金額';
-
-  @override
   String get uiAppPlanLoanRate => '年利率';
 
   @override
@@ -27474,9 +27476,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get featuresGoalsEditGoal => '編輯目標';
 
   @override
-  String get featuresGoalsNewGoal => '新增存錢目標';
-
-  @override
   String get featuresGoalsTargetDateLabel => '目標日期';
 
   @override
@@ -31470,4 +31469,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiAppStartFill => '填金額';
+
+  @override
+  String uiAppStartBalanceIn(Object name) {
+    return '填上「$name」現在的金額，總資產才會對。';
+  }
+
+  @override
+  String get uiStartNoAccount => '找不到可以填的帳戶。先加一個現金或銀行帳戶。';
+
+  @override
+  String get uiStartNotBack => '沒有放回來。';
 }

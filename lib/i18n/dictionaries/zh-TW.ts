@@ -5083,6 +5083,8 @@ export const zhTW = {
       last: "看上次的紀錄",
       day: "{month} 月 {day} 日",
       dayOfYear: "{year} 年 {month} 月 {day} 日",
+      noAccount: "找不到可以填的帳戶。先加一個現金或銀行帳戶。",
+      notBack: "沒有放回來。",
     },
   },
   settings: {

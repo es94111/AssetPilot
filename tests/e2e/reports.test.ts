@@ -2,12 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
-import { createE2EExpenseCategory, createE2ETransaction } from './support/testUser';
-
-function todayIsoDate(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+import { createE2EExpenseCategory, createE2ETransaction, taipeiToday } from './support/testUser';
 
 const total = (page: Page) => page.getByTestId('report-total');
 /** 選「自訂」，再填起訖日。 */
@@ -19,7 +14,7 @@ async function pickDates(page: Page, from: string, to = from) {
 }
 
 test('reports page summarizes seeded transactions for the current month', async ({ authedPage, testUser }) => {
-  const seedDate = todayIsoDate();
+  const seedDate = taipeiToday();
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 3000, date: seedDate, note: 'E2E 報表測試' });
 
   await authedPage.goto('/finance/reports');
@@ -31,7 +26,7 @@ test('reports page summarizes seeded transactions for the current month', async 
 });
 
 test('reports page converts to the selected base currency and exports matching CSV', async ({ authedPage, testUser }) => {
-  const seedDate = todayIsoDate();
+  const seedDate = taipeiToday();
   await createE2ETransaction(testUser.id, { type: 'expense', amount: 3000, date: seedDate, note: 'E2E 多幣別報表測試' });
 
   await authedPage.goto('/finance/reports');
@@ -54,7 +49,7 @@ test('reports page converts to the selected base currency and exports matching C
 });
 
 test('report drill-down matches uncategorized and direct parent totals', async ({ authedPage: page, testUser }) => {
-  const date = todayIsoDate();
+  const date = taipeiToday();
   const parentId = await createE2EExpenseCategory(testUser.id, '報表父分類');
   const childId = await createE2EExpenseCategory(testUser.id, '報表子分類', parentId);
 
@@ -145,6 +140,7 @@ test.describe('touch heatmap', () => {
 const NOW = new Date('2026-12-24T04:00:00Z');
 
 test('一句話講出和上個月差多少、主要是哪一類；支出變多不會寫成好事', async ({ authedPage: page, testUser }) => {
+  await page.clock.setFixedTime(NOW); // 同一年的日期範圍省略年份。
   const home = await createE2EExpenseCategory(testUser.id, '測試居住'), food = await createE2EExpenseCategory(testUser.id, '測試餐飲'), trip = await createE2EExpenseCategory(testUser.id, '測試旅遊');
   const rent = await createE2EExpenseCategory(testUser.id, '測試房租', home);
   for (const [date, amount, categoryId] of [['2026-10-05', 5000, rent], ['2026-10-06', 700, food], ['2026-09-05', 2500, rent], ['2026-09-06', 500, home], ['2026-09-07', 900, food], ['2026-09-20', 400, trip]] as const) {
@@ -210,7 +206,7 @@ test('舊網址照樣有效；翻到前後一段、換收支都記在網址上�
 });
 
 test('更新失敗時留著剛才的數字並說明；換條件才讀不到就不留舊的', async ({ authedPage: page, testUser }) => {
-  await createE2ETransaction(testUser.id, { date: todayIsoDate(), amount: 640 });
+  await createE2ETransaction(testUser.id, { date: taipeiToday(), amount: 640 });
   await page.goto('/finance/reports');
   await expect(total(page)).toHaveText('NT$640');
   await page.route('**/api/reports?**', (route) => route.fulfill({ status: 503, json: {} }));
@@ -223,7 +219,7 @@ test('更新失敗時留著剛才的數字並說明；換條件才讀不到就�
 });
 
 test('缺匯率時說明原因，可以改回台幣', async ({ authedPage: page, testUser }) => {
-  await createE2ETransaction(testUser.id, { date: todayIsoDate(), amount: 640 });
+  await createE2ETransaction(testUser.id, { date: taipeiToday(), amount: 640 });
   await page.route(/\/api\/reports\?.*baseCurrency=THB/, (route) => route.fulfill({ status: 400, json: { error: '無法取得 THB 匯率，請先於匯率設定新增', code: 'RateUnavailable', baseCurrency: 'THB' } }));
   await page.goto('/finance/reports?baseCurrency=THB');
   await expect(page.getByText('還沒有 THB 的匯率')).toBeVisible();

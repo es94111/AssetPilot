@@ -1,12 +1,12 @@
 // tests/e2e/review74.test.ts — 新介面從頭到尾用一遍：每一個測試證明一個問題，修好以前會失敗。
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/fixtures';
-import { createE2ETransaction } from './support/testUser';
+import { createE2ETransaction, taipeiToday } from './support/testUser';
 
 const NOW = new Date('2026-12-24T04:00:00Z'); // 臺北 2026-12-24 中午
 
-async function setTotalBudget(page: Page, baseURL?: string) {
-  const reply = await page.request.post('/api/budgets', { headers: { Origin: new URL(baseURL!).origin }, data: { yearMonth: '2026-12', categoryId: null, amount: 45000 } });
+async function setTotalBudget(page: Page, baseURL?: string, yearMonth = '2026-12') {
+  const reply = await page.request.post('/api/budgets', { headers: { Origin: new URL(baseURL!).origin }, data: { yearMonth, categoryId: null, amount: 45000 } });
   expect(reply.ok(), await reply.text()).toBe(true);
 }
 
@@ -36,14 +36,15 @@ test('320 寬的月曆：花最多的那幾天也要看得到金額', async ({ a
 });
 
 test('首頁的大字，電腦和手機要叫同一個名字', async ({ authedPage: page, testUser, baseURL }) => {
-  await createE2ETransaction(testUser.id, { date: '2026-12-05', amount: 663, note: '晚餐' });
-  await page.clock.setFixedTime(NOW);
-  await setTotalBudget(page, baseURL);
+  const date = taipeiToday(), month = date.slice(0, 7);
+  const label = `${Number(month.slice(5))} 月還能花`;
+  await createE2ETransaction(testUser.id, { date, amount: 663, note: '晚餐' });
+  await setTotalBudget(page, baseURL, month);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/dashboard');
-  await expect(page.getByText('12 月還能花', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.getByText('12 月還能花', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
 });
 
 test('大螢幕換頁時，「記一筆」要留在同一個位置', async ({ authedPage: page }) => {

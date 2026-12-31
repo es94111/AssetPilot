@@ -7,7 +7,7 @@ import { assertNoSeriousA11yViolations } from './support/a11y';
 import { createSharedLedger } from './support/api';
 import { query, setAdminRole } from './support/db';
 import { test, expect } from './support/fixtures';
-import { createE2ETransaction } from './support/testUser';
+import { createE2ETransaction, taipeiToday } from './support/testUser';
 
 const MONTH = '2026-02';
 
@@ -38,7 +38,7 @@ for (const { path, api, ready, admin } of PAGES) {
 
   test.describe(name, () => {
     test.beforeEach(async ({ testUser }) => {
-      await createE2ETransaction(testUser.id, { amount: 1234, date: `${MONTH}-10` });
+      await createE2ETransaction(testUser.id, { amount: 1234, date: path === '/finance/info-board' ? taipeiToday() : `${MONTH}-10` });
       if (admin) await setAdminRole(testUser.id, 'readonly');
     });
 
@@ -156,7 +156,7 @@ test('switching ledgers replaces the previous ledger content on every page', asy
   test.setTimeout(60_000);
   const ledger = await createSharedLedger(page, 'E2E 切換帳本');
   const { dataOwner } = ledger;
-  const date = `${MONTH}-10`;
+  const date = taipeiToday();
   await createE2ETransaction(testUser.id, { amount: 1111, date, note: '個人' });
   await createE2ETransaction(dataOwner, { amount: 2222, date, note: '共享' });
   const goal = (user: string, name: string) => query(
@@ -168,7 +168,7 @@ test('switching ledgers replaces the previous ledger content on every page', asy
   const personal = `personal:${testUser.id}`;
   try {
     for (const [path, before, after] of [
-      [`/dashboard?month=${MONTH}`, '1,111', '2,222'],
+      [`/dashboard?month=${date.slice(0, 7)}`, '1,111', '2,222'],
       [`/finance/reports?period=custom&from=${date}&to=${date}`, '1,111', '2,222'],
       ['/finance/goals', '個人旅遊', '共享旅遊'],
     ]) {

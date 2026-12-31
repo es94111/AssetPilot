@@ -17638,6 +17638,10 @@ paths:
                     type: boolean
                   stockAutoUpdateIntervalMin:
                     type: number
+                  invitedRegistration:
+                    type: string
+                    enum: [admin, member, none]
+                    description: 誰寄的帳本邀請可以讓不在註冊名單上的人建立帳號。由環境變數 INVITED_REGISTRATION 決定，只能讀
                   success:
                     type: boolean
                   transactionPhotoMaxBytes:

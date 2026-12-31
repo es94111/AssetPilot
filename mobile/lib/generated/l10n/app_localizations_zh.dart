@@ -15683,6 +15683,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiGuidePause => '暫停示範';
+
+  @override
+  String get uiAdminSignupInvitedAdmin => '例外：收到超級管理員寄的帳本邀請，也能建立帳號。';
+
+  @override
+  String get uiAdminSignupInvitedMember => '例外：收到帳本邀請的人，也能建立帳號。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -31364,4 +31370,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get uiGuidePause => '暫停示範';
+
+  @override
+  String get uiAdminSignupInvitedAdmin => '例外：收到超級管理員寄的帳本邀請，也能建立帳號。';
+
+  @override
+  String get uiAdminSignupInvitedMember => '例外：收到帳本邀請的人，也能建立帳號。';
 }

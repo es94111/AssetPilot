@@ -4549,6 +4549,8 @@ const kSharedTranslations = <String, Map<String, String>>{
     'uiHomeTodoInvite': '「{ledger}」的邀請還沒回覆',
     'uiAppLedgersOtherMailbox': '剛才用的信箱和這個帳號的不同，還看不到邀請。請改點信裡的連結。',
     'uiGuidePause': '暫停示範',
+    'uiAdminSignupInvitedAdmin': '例外：收到超級管理員寄的帳本邀請，也能建立帳號。',
+    'uiAdminSignupInvitedMember': '例外：收到帳本邀請的人，也能建立帳號。',
   },
 };
 

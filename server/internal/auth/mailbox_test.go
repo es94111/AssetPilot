@@ -107,7 +107,7 @@ func TestInvitedRegistration(t *testing.T) {
 	} {
 		testdb.Exec(t, db, rule.sql)
 		for mode, allowed := range map[string]string{
-			"": "", "ADMIN": "", "yes": "", "admin": "boss@x.test johnsmith@gmail.com",
+			"none": "", "ADMIN": "", "yes": "", "": "boss@x.test johnsmith@gmail.com", "admin": "boss@x.test johnsmith@gmail.com",
 			"member": "boss@x.test johnsmith@gmail.com reader@x.test member@x.test",
 		} {
 			s := auth.New(auth.Options{Store: db, Env: config.FromMap(map[string]string{"INVITED_REGISTRATION": mode}), Now: func() time.Time { return time.UnixMilli(1_797_998_400_000) }})

@@ -2111,6 +2111,8 @@ export const zhTW = {
         lockUnknown: "查不到你現在的位址，不能確定你在不在名單裡。",
         lockFix: "進不來的話，要直接改資料庫才能解除。",
         lockGo: "還是要存",
+        invitedAdmin: "例外：收到超級管理員寄的帳本邀請，也能建立帳號。",
+        invitedMember: "例外：收到帳本邀請的人，也能建立帳號。",
       },
       logins: {
         list: "所有人的登入紀錄",

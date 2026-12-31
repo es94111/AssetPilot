@@ -17,10 +17,14 @@ export function SignupSection({ canWrite }: SectionProps) {
   return <><Registration canWrite={canWrite} /><Addresses canWrite={canWrite} /></>;
 }
 
+/** 現在誰可以註冊。有限制時，也要說收到帳本邀請的人是例外。 */
 function useRuleText() {
   const { t } = useT();
-  return (settings: Pick<Settings, 'allowedRegistrationEmails' | 'publicRegistration'>) => (settings.allowedRegistrationEmails.length
-    ? t('ui.admin.signup.nowList', { count: settings.allowedRegistrationEmails.length }) : t(settings.publicRegistration ? 'ui.admin.signup.nowOpen' : 'ui.admin.signup.nowClosed'));
+  return ({ allowedRegistrationEmails: { length: count }, publicRegistration: open, invitedRegistration: invited }: Settings) => {
+    if (open && !count) return t('ui.admin.signup.nowOpen');
+    const rule = count ? t('ui.admin.signup.nowList', { count }) : t('ui.admin.signup.nowClosed');
+    return invited === 'none' ? rule : rule + t(invited === 'member' ? 'ui.admin.signup.invitedMember' : 'ui.admin.signup.invitedAdmin');
+  };
 }
 
 const Lines = ({ items, empty }: { items: string[]; empty: string }) => (items.length ? <span className="grid">{items.map((item) => <span key={item}>{item}</span>)}</span> : empty);

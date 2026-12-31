@@ -27429,6 +27429,18 @@ abstract class AppLocalizations {
   /// In zh_Hant_TW, this message translates to:
   /// **'暫停示範'**
   String get uiGuidePause;
+
+  /// Web path: ui.admin.signup.invitedAdmin
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'例外：收到超級管理員寄的帳本邀請，也能建立帳號。'**
+  String get uiAdminSignupInvitedAdmin;
+
+  /// Web path: ui.admin.signup.invitedMember
+  ///
+  /// In zh_Hant_TW, this message translates to:
+  /// **'例外：收到帳本邀請的人，也能建立帳號。'**
+  String get uiAdminSignupInvitedMember;
 }
 
 class _AppLocalizationsDelegate

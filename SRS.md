@@ -1218,7 +1218,7 @@ API 路徑統一以 `/api/` 為前綴。所有需認證的路由自動套用 aut
 
 | 版本 | 日期 | 變更說明 |
 | --- | --- | --- |
-| 8.6.0 | 2026-12-31 | 帳本邀請改認登入的信箱：首頁、鈴鐺與帳本頁都看得到，連結直接打開邀請，可以拒絕。滿五天寄一封提醒信，加入時通知擁有者。新增 `GET /api/ledgers/invitations`、`POST /api/ledgers/invitations/preview` 與 `/decline`、`users.email_verified_at`、`user_settings.push_ledger` 與 `ledger_invitations` 的四個欄位，升級時自動補上。寄信失敗時保留邀請並回 `mailed: false`，不再回 503。新的共用帳本有預設分類與「現金」帳戶。`GET /api/home` 多回 `started`，隔很久才回來的人不會被當成新手。還原個人備份時，同名分類與同月份同分類的預算沿用目前的。60 課教學都有動畫，網頁與 App 共用 `shared/guide/scenes.json`。換頁、面板、清單與深淺色補上動態。新增環境變數 `INVITED_REGISTRATION`。 |
+| 8.6.0 | 2026-12-31 | 帳本邀請改認登入的信箱：首頁、鈴鐺與帳本頁都看得到，連結直接打開邀請，可以拒絕。滿五天寄一封提醒信，加入時通知擁有者。新增 `GET /api/ledgers/invitations`、`POST /api/ledgers/invitations/preview` 與 `/decline`、`users.email_verified_at`、`user_settings.push_ledger` 與 `ledger_invitations` 的四個欄位，升級時自動補上。寄信失敗時保留邀請並回 `mailed: false`，不再回 503。新的共用帳本有預設分類與「現金」帳戶。`GET /api/home` 多回 `started`，隔很久才回來的人不會被當成新手。還原個人備份時，同名分類與同月份同分類的預算沿用目前的。60 課教學都有動畫，網頁與 App 共用 `shared/guide/scenes.json`。換頁、面板、清單與深淺色補上動態。收到超級管理員寄出的邀請，不在註冊名單上也能建立帳號，由環境變數 `INVITED_REGISTRATION` 決定。 |
 | 8.5.0 | 2026-12-31 | 網頁與 App 共用 60 課教學、三步試記及可重播示範。一般使用者可看 50 課，管理員另有 10 課。教學進度依帳號留在本機，示範不寫入帳本。切換分頁、開關面板和動作回饋尊重減少動態效果設定。 |
 | 8.4.0 | 2026-12-27 | Restic 備份可用備份公鑰（age 後量子公鑰，`ASSETPILOT_BACKUP_RECIPIENT`）把網站設定與資料目錄另外上鎖成 `secrets.tar.age`，只有離線保存的私鑰打得開；未設定時維持原樣。公鑰無效時備份失敗，不改存明文。`GET /api/database/restic` 增加 `secretsSealed`。新增 `assetpilot backup:seal` 指令。清除已結束的備份留下的暫存。資料庫結構不變。 |
 | 8.3.0 | 2026-12-27 | Android 與 iPhone App 補齊網頁的功能：標籤、發票、對帳、年度月表、投資績效、匯入匯出、個人資料包、公開 API、Webhook、AI 工具與整個管理後台，首頁和網頁相同。換上新的圖示。資料庫結構不變。`GET /api/external-apis` 多六項，個人資料包放寬上傳時間並用 `X-AssetPilot-Missing-Photos` 說明少了幾張照片，`POST /api/recurring/process` 回報實際補記的筆數，股利匯入改依筆數比對。 |

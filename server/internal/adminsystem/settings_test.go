@@ -16,7 +16,7 @@ import (
 const settings = "/api/admin/system-settings"
 
 const defaults = `"publicRegistration":true,"allowedRegistrationEmails":[],"adminIpAllowlist":[],"routeAuditMode":"security",
-	"transactionPhotoStorage":null,"transactionPhotoMaxBytes":null,"stockAutoUpdateEnabled":true,"stockAutoUpdateIntervalMin":10`
+	"transactionPhotoStorage":null,"transactionPhotoMaxBytes":null,"stockAutoUpdateEnabled":true,"stockAutoUpdateIntervalMin":10,"invitedRegistration":"admin"`
 
 func TestSettings(t *testing.T) {
 	s := open(t, testdb.New(t), nil)
@@ -28,7 +28,7 @@ func TestSettings(t *testing.T) {
 	s.want("root", "PUT", settings, `{"stockAutoUpdateIntervalMin":5,"adminIpAllowlist":["203.0.113.9"," ::FFFF:203.0.113.10 ","203.0.113.9"],"publicRegistration":false,
 		"allowedRegistrationEmails":"A@example.test, 壞的\n*@example.test","transactionPhotoStorage":" s3 ","transactionPhotoMaxBytes":100,"routeAuditMode":"minimal","stockAutoUpdateEnabled":false}`,
 		200, `{"success":true,"publicRegistration":false,"allowedRegistrationEmails":["a@example.test","*@example.test"],"adminIpAllowlist":["203.0.113.9","203.0.113.10"],
-		"routeAuditMode":"minimal","transactionPhotoStorage":"s3","transactionPhotoMaxBytes":100,"stockAutoUpdateEnabled":false,"stockAutoUpdateIntervalMin":5}`)
+		"routeAuditMode":"minimal","transactionPhotoStorage":"s3","transactionPhotoMaxBytes":100,"stockAutoUpdateEnabled":false,"stockAutoUpdateIntervalMin":5,"invitedRegistration":"admin"}`)
 	if got, want := s.audits(), `root admin.system_settings.update {"changed_fields":"publicRegistration, allowedRegistrationEmails, adminIpAllowlist, routeAuditMode, transactionPhotoStorage, transactionPhotoMaxBytes, stockAutoUpdateEnabled, stockAutoUpdateIntervalMin"}`; got != want {
 		t.Errorf("稽核是 %s\n應為 %s", got, want)
 	}

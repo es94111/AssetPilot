@@ -134,11 +134,13 @@ type settingsBody struct {
 	TransactionPhotoMaxBytes   *int64   `json:"transactionPhotoMaxBytes"`
 	StockAutoUpdateEnabled     bool     `json:"stockAutoUpdateEnabled"`
 	StockAutoUpdateIntervalMin int64    `json:"stockAutoUpdateIntervalMin"`
+	InvitedRegistration        string   `json:"invitedRegistration"` // 由環境變數決定，這裡只能看
 }
 
-func view(s auth.SystemSettings) settingsBody {
+func (h handlers) view(s auth.SystemSettings) settingsBody {
 	out := settingsBody{
-		PublicRegistration: s.PublicRegistration, AllowedRegistrationEmails: s.AllowedRegistrationEmails, AdminIPAllowlist: s.AdminIPAllowlist,
+		InvitedRegistration: h.d.Auth.InvitedRegistration(),
+		PublicRegistration:  s.PublicRegistration, AllowedRegistrationEmails: s.AllowedRegistrationEmails, AdminIPAllowlist: s.AdminIPAllowlist,
 		RouteAuditMode: s.RouteAuditMode, StockAutoUpdateEnabled: s.StockAutoUpdateEnabled, StockAutoUpdateIntervalMin: s.StockAutoUpdateIntervalMin,
 	}
 	if s.TransactionPhotoStorage != "" {
@@ -159,7 +161,7 @@ func (h handlers) getSettings(r *http.Request, _ auth.Identity) (*httpapi.Respon
 		settingsBody               `json:",inline"`
 		StockAutoUpdateLastRun     int64  `json:"stockAutoUpdateLastRun"`
 		StockAutoUpdateLastSummary string `json:"stockAutoUpdateLastSummary"`
-	}{view(s), s.StockAutoUpdateLastRun, s.StockAutoUpdateLastSummary})
+	}{h.view(s), s.StockAutoUpdateLastRun, s.StockAutoUpdateLastSummary})
 }
 
 func (h handlers) putSettings(r *http.Request, id auth.Identity) (*httpapi.Response, error) {
@@ -193,7 +195,7 @@ func (h handlers) putSettings(r *http.Request, id auth.Identity) (*httpapi.Respo
 	if err != nil {
 		return nil, err
 	}
-	was, now := view(before).fields(), view(after).fields()
+	was, now := h.view(before).fields(), h.view(after).fields()
 	changed := slices.DeleteFunc(slices.Clone(u.provided), func(name string) bool { return was[name] == now[name] })
 	if len(changed) > 0 {
 		h.d.Audit.SensitiveAction(r, id, "admin.system_settings.update", "success", struct {
@@ -203,7 +205,7 @@ func (h handlers) putSettings(r *http.Request, id auth.Identity) (*httpapi.Respo
 	return httpapi.JSON(http.StatusOK, struct {
 		Success      bool `json:"success"`
 		settingsBody `json:",inline"`
-	}{true, view(after)})
+	}{true, h.view(after)})
 }
 
 func (u settingsUpdate) params(now int64, by string) dbq.AdminSystemUpdateSettingsParams {

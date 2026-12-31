@@ -295,6 +295,7 @@ const additions = [
   [/^\/api\/(v1\/)?invoices\/[^/]+$/, ['/ignored']],
   [/^\/api\/database\/restic$/, ['/secretsSealed']],
   [/^\/api\/admin\/users$/, ['/*/appleLinked']],
+  [/^\/api\/admin\/system-settings$/, ['/invitedRegistration']],
   [/^\/api\/admin\/users\/[^/]+$/, ['/appleLinked']],
   [/^\/api\/ledgers\/[^/]+\/members$/, ['/expiresAt', '/mailed']],
   [/^\/api\/ledgers\/[^/]+\/invitations$/, ['/*/status']],

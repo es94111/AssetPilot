@@ -10,7 +10,7 @@ const restic = (extra: object = {}) => ({ configured: true, settings: { enabled:
 const audit = (daysAgo?: number) => ({ data: daysAgo === undefined ? [] : [{ id: 'a', user_id: '', role: '', action: 'download_backup', ip_address: '', user_agent: '', timestamp: new Date(NOW - daysAgo * DAY).toISOString(), result: 'success', metadata: {} }], total: 0, page: 1, totalPages: 1 });
 const keys = (extra: Partial<KeyStatus> = {}): KeyStatus => ({ keyringEnabled: true, keyringErrorCode: '', expectedInstanceCount: 1, backupConfirmedAt: 1, freshInstanceCount: 1, instances: [], schedules: [], activeKeys: [], rotations: [], readiness: [], ...extra });
 const fine: Snapshot = {
-  settings: { publicRegistration: false, allowedRegistrationEmails: [], adminIpAllowlist: [], transactionPhotoStorage: null, transactionPhotoMaxBytes: null, stockAutoUpdateEnabled: true, stockAutoUpdateIntervalMin: 10, stockAutoUpdateLastRun: NOW, stockAutoUpdateLastSummary: '2026-12-24T05:30:00Z 排程：更新 3/3 檔（3 筆持股）' },
+  settings: { publicRegistration: false, invitedRegistration: 'admin', allowedRegistrationEmails: [], adminIpAllowlist: [], transactionPhotoStorage: null, transactionPhotoMaxBytes: null, stockAutoUpdateEnabled: true, stockAutoUpdateIntervalMin: 10, stockAutoUpdateLastRun: NOW, stockAutoUpdateLastSummary: '2026-12-24T05:30:00Z 排程：更新 3/3 檔（3 筆持股）' },
   email: { primary: 'smtp', fallback: '', configured: { smtp: true, resend: false } }, push: { enabled: true }, time: { realNow: NOW, offsetMs: 0, timezone: 'UTC', uptimeSeconds: 9, clockGap: 120, slack: 80 },
   logins: [], keys: keys(), certs: { originCert: null, originKeyExists: false, originCa: null }, schedules: [], mega: { configured: true, bucket: 'b' }, restic: restic(), lastBackup: audit(),
 };

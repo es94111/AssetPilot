@@ -167,7 +167,7 @@ test('the last super admin is explained instead of offering buttons that fail', 
 test('settings send only what changed and warn before an address list locks the admin out', async ({ authedPage: page, testUser }) => {
   await setAdminRole(testUser.id, 'super');
   const sent: unknown[] = [];
-  let saved = { publicRegistration: false, allowedRegistrationEmails: [] as string[], adminIpAllowlist: [] as string[], transactionPhotoStorage: null, transactionPhotoMaxBytes: null, stockAutoUpdateEnabled: true, stockAutoUpdateIntervalMin: 10, stockAutoUpdateLastRun: 0, stockAutoUpdateLastSummary: '' };
+  let saved = { publicRegistration: false, invitedRegistration: 'admin', allowedRegistrationEmails: [] as string[], adminIpAllowlist: [] as string[], transactionPhotoStorage: null, transactionPhotoMaxBytes: null, stockAutoUpdateEnabled: true, stockAutoUpdateIntervalMin: 10, stockAutoUpdateLastRun: 0, stockAutoUpdateLastSummary: '' };
   await page.route('**/api/admin/system-settings', (route) => {
     if (route.request().method() === 'PUT') { sent.push(route.request().postDataJSON()); saved = { ...saved, ...route.request().postDataJSON() }; }
     return route.fulfill({ json: saved });
@@ -180,7 +180,7 @@ test('settings send only what changed and warn before an address list locks the 
   expect(sent).toEqual([]);
   await emails.fill('A@example.com, *@example.org');
   await page.getByRole('button', { name: '存好修改' }).first().click();
-  await expect(page.getByText('只有名單上的 2 個信箱或網域能註冊')).toBeVisible();
+  await expect(page.getByText('只有名單上的 2 個信箱或網域能註冊。例外：收到超級管理員寄的帳本邀請，也能建立帳號。')).toBeVisible();
   expect(sent).toEqual([{ allowedRegistrationEmails: ['a@example.com', '*@example.org'] }]);
 
   await page.getByLabel('允許的網路位址').fill('203.0.113.77');

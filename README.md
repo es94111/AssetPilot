@@ -370,7 +370,7 @@ Docker 多數參數已有合理預設，只需關心「自動產生」與「功�
 | `GOOGLE_CLIENT_ID` | SSO | Google OAuth Client ID（留空停用 Google 登入） | — |
 | `GOOGLE_CLIENT_SECRET` | SSO | Google OAuth Client Secret | — |
 | `ALLOWED_ORIGINS` | 安全 | CORS 白名單，逗號分隔（正式環境建議設定） | — |
-| `INVITED_REGISTRATION` | 安全 | 收到帳本邀請、但不在註冊名單上的人能不能建立帳號。`admin` 只算超級管理員寄出的邀請，`member` 算任何成員的 | 不能 |
+| `INVITED_REGISTRATION` | 安全 | 收到帳本邀請、但不在註冊名單上的人能不能建立帳號。`admin` 只算超級管理員寄出的邀請，`member` 算任何成員的，`none` 都不行 | `admin` |
 | `ADMIN_IP_ALLOWLIST` | 安全 | 管理員 IP 白名單，逗號分隔 | — |
 | `TRUST_PROXY` | 安全 | 怎麼判斷訪客的 IP，用於限流、管理員 IP 白名單與登入紀錄。留空取 `X-Forwarded-For` 的最後一段，適合一層反向代理。`cloudflare` 取 `CF-Connecting-IP`，適合只能經過 Cloudflare 連到的網站，例如 Cloudflare Tunnel。`true` 取第一段，只有最外層的代理會覆寫這個標頭時才能用，否則訪客可以造假 | — |
 | `SETUP_BOOTSTRAP_TOKEN` / `SETUP_BOOTSTRAP_TTL_MINUTES` | 安全 | 首次部署 Passkey 初始化憑證（至少 32 字元；留空則啟動時自動產生並於日誌顯示一次）與有效分鐘數 | `1440` |
@@ -572,7 +572,7 @@ APNs 金鑰屬於發行 App 的開發者帳號，用 App Store 版本連到自�
 - **收到邀請**：用受邀的信箱登入，首頁和鈴鐺就會出現邀請，不必先找到信。點信裡的連結會直接打開邀請。可以加入、拒絕或晚點再說。信箱要用 Google、Apple 或信裡的連結證明過是本人的，才看得到邀請的內容。
 - **提醒對方**：寄出後可以把說明用 LINE 或其他 App 傳給對方，網址裡沒有權杖，轉傳給別人也不能加入。滿五天還沒回覆會寄一封提醒信。有人加入時通知擁有者一次。
 - 邀請信使用已設定的 SMTP 或 Resend 通道。正式部署請將 `APP_URL` 設為可信任的 HTTPS 公開網址。未設定寄信服務或寄送失敗時邀請仍然保留，回應的 `mailed` 是 `false`，對方登入照樣看得到。
-- 不在註冊名單上的人收到邀請，預設不能建立帳號。要開放時設定 `INVITED_REGISTRATION`，見[環境變數](#環境變數)。
+- 不在註冊名單上的人，收到超級管理員寄出的邀請就能建立帳號，其他成員寄的不行。要放寬或關閉時設定 `INVITED_REGISTRATION`，見[環境變數](#環境變數)。
 - 左側帳本選單切換帳戶、分類、交易（含附件／轉帳／還款）、預算、固定收支、CSV 匯入匯出及記帳報表的資料範圍。API 使用 `X-Ledger-Id`；直接開啟附件連結可使用 `ledgerId` query，兩者皆須通過即時成員授權。未指定時仍使用個人帳本。
 - 所有記帳寫入會記錄帳本、操作者 ID／Email／角色及成功、失敗或拒絕結果；擁有者可查閱近期活動。共享帳本的自動固定收支採建立時的帳本時區，viewer 的唯讀請求不會觸發共享帳本自動記帳。
 - **資料始終屬於帳本**：成員離開、被移除或刪除自己的帳號後，既有共享資料與稽核紀錄保留；該成員的新請求立即失去存取權。擁有者離開或刪除帳號前，要先移交給另一位成員，或刪除帳本。

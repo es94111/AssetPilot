@@ -12,10 +12,13 @@ const card = (page: Page) => page.locator('[data-home-start]');
 const film = (page: Page) => page.locator('[data-start-art]');
 const step = (page: Page, name: string) => card(page).getByRole('button', { name });
 const home = (page: Page) => callApi<any>(page, 'GET', '/api/home');
-/** 超出卡片右緣或整頁的東西。卡片會把超出的切掉，scrollWidth 量不到，要看裡面每一個。 */
+/**
+ * 超出卡片右緣或整頁的東西。卡片會把超出的切掉，scrollWidth 量不到，要看裡面每一個。
+ * 小圖不算：天空跟著瀏覽器的時間換，清晨和黃昏的光暈本來就畫到圖外面再裁掉。
+ */
 const clipped = (page: Page) => card(page).evaluate((el) => {
   const right = Math.min(el.getBoundingClientRect().right, window.innerWidth) + 1;
-  return [...el.querySelectorAll('h2, h3, p, span, input, a, button')].filter((item) => item.getBoundingClientRect().right > right).map((item) => item.textContent || item.tagName);
+  return [...el.querySelectorAll('h2, h3, p, span, input, a, button')].filter((item) => !item.closest('[data-start-art]') && item.getBoundingClientRect().right > right).map((item) => item.textContent || item.tagName);
 });
 /** 記過帳的人，帳號建立很久了。 */
 const veteran = (id: string) => query("UPDATE users SET created_at = '2026-01-01' WHERE id = $1", [id]);

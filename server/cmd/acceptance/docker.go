@@ -298,13 +298,27 @@ func (l *lab) verbosity() string {
 
 // contents 回傳每張資料表的筆數與內容摘要。
 func (db *database) contents(name string) map[string]string {
-	tables := strings.Fields(db.query(name, "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1"))
-	if len(tables) == 0 {
+	return db.contentsOf(name, db.columns(name))
+}
+
+// columns 回傳每張資料表現在的欄位。升級會加上新的欄位，用升級前的欄位比對，才看得出原本的內容有沒有變。
+func (db *database) columns(name string) map[string]string {
+	out := map[string]string{}
+	for line := range strings.Lines(db.query(name, `SELECT c.table_name || '=' || string_agg(quote_ident(c.column_name), ',' ORDER BY c.ordinal_position)
+		FROM information_schema.columns c JOIN pg_tables t ON t.schemaname = c.table_schema AND t.tablename = c.table_name WHERE c.table_schema = 'public' GROUP BY c.table_name`)) {
+		table, columns, _ := strings.Cut(strings.TrimSpace(line), "=")
+		out[table] = columns
+	}
+	if len(out) == 0 {
 		db.l.must(errors.New("沒有任何資料表"), "讀取 "+name)
 	}
+	return out
+}
+
+func (db *database) contentsOf(name string, columns map[string]string) map[string]string {
 	var parts []string
-	for _, t := range tables {
-		parts = append(parts, fmt.Sprintf(`SELECT '%[1]s=' || count(*) || ' ' || md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text COLLATE "C"), '')) FROM public.%[1]s x`, t))
+	for table, names := range columns {
+		parts = append(parts, fmt.Sprintf(`SELECT '%[1]s=' || count(*) || ' ' || md5(coalesce(string_agg(x::text, E'\n' ORDER BY x::text COLLATE "C"), '')) FROM (SELECT %[2]s FROM public.%[1]s) x`, table, names))
 	}
 	out := map[string]string{}
 	for line := range strings.Lines(db.query(name, strings.Join(parts, " UNION ALL "))) {

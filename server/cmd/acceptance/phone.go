@@ -365,6 +365,9 @@ var expected = [][2]string{
 	{"持股", "/portfolioSummary/dayChangeTwd"}, {"持股", "/portfolioSummary/dayChangePercent"}, {"持股", "/portfolioSummary/dayChangeComplete"}, {"持股", "/portfolioSummary/dayDate"}, {"持股", "/portfolioSummary/dayChangePending"},
 	{"持股", "/stocks[1]/previousClose"}, {"持股", "/stocks[1]/quoteDate"}, {"持股", "/stocks[1]/dayChange"}, {"持股", "/stocks[1]/dayChangePercent"}, {"持股", "/stocks[1]/dayGainTwd"},
 	{"持股", "/stocks[1]/fxRateMissing"}, {"持股", "/stocks[1]/realizedPLTwd"},
+	{"App 連結驗證檔 /.well-known/apple-app-site-association", "/applinks/details[1]/components"}, // 只把邀請的網址交給 App，帳本頁的一般網址留在瀏覽器
+	{"切換到共用帳本：帳戶", ""}, {"切換到共用帳本：帳戶", "[1]"}, // 新的共用帳本先放好一個「現金」帳戶，多出第二個仍然算差異
+	{"管理：系統設定", "/invitedRegistration"}, {"管理：修改系統設定", "/invitedRegistration"}, // 新的管理頁說明用，舊的 App 不會讀
 }
 
 // refusals 是兩個版本都該拒絕的步驟。不在這裡的步驟都要成功，否則等於沒有測到。

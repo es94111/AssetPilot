@@ -234,7 +234,9 @@ func TestSharedCategoriesFitTheDesign(t *testing.T) {
 		t.Fatal(err)
 	}
 	var tokens struct {
-		Color map[string]struct{ Light string } `json:"color"`
+		Color map[string]struct {
+			Light string `json:"light"`
+		} `json:"color"`
 	}
 	if err := json.Unmarshal(raw, &tokens); err != nil {
 		t.Fatal(err)

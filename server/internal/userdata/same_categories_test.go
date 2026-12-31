@@ -2,9 +2,12 @@ package userdata_test
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -118,6 +121,44 @@ func TestRestoreLeavesKnownCategories(t *testing.T) {
 	}
 }
 
+// 還原已經看過「這個月還沒有預算」、還沒寫完時，同一個人剛好新增同一格：不能留下兩筆，不然已使用的金額會算兩次。
+func TestBudgetAddedDuringRestore(t *testing.T) {
+	s := testdb.NewSize(t, 12)
+	a := testapp.New(t, s, testapp.Options{})
+	food := newUser(t, s, "old")
+	testdb.Exec(t, s, "INSERT INTO budgets (id, user_id, category_id, amount, year_month) VALUES ('b1', 'old', $1, 9000, '2026-12')", food)
+	z := moveOut(t, s, a, "old")
+	food = newUser(t, s, "new")
+	restore := a.Request("new", "POST", bundlePath, z)
+	add := a.Request("new", "POST", "/api/budgets", map[string]any{"amount": 5000, "yearMonth": "2026-12", "categoryId": food})
+	gate, err := s.Pool.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = gate.Rollback(t.Context()) }()
+	if _, err := gate.Exec(t.Context(), "LOCK TABLE budgets IN SHARE MODE"); err != nil {
+		t.Fatal(err)
+	}
+	var both sync.WaitGroup
+	restored, added := httptest.NewRecorder(), httptest.NewRecorder()
+	both.Go(func() { a.Handler.ServeHTTP(restored, restore) })
+	waiting := func(n int) {
+		for testdb.Waiting(t, s) < n {
+			time.Sleep(5 * time.Millisecond)
+		}
+	}
+	waiting(1) // 還原停在寫入預算之前
+	both.Go(func() { a.Handler.ServeHTTP(added, add) })
+	waiting(2)
+	if err := gate.Commit(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	both.Wait()
+	if n := testdb.One[int](t, s, "SELECT count(*) FROM budgets WHERE user_id = 'new'"); n != 1 || restored.Code != 200 || added.Code != 409 {
+		t.Errorf("還原 %d，新增 %d %s，這一格有 %d 筆", restored.Code, added.Code, added.Body, n)
+	}
+}
+
 // 分類的名稱與標籤的識別碼都是備份檔寫的。很小的上傳可以解開成很多很長的文字，不能一直留在記憶體。
 func TestRestoreForgetsLongText(t *testing.T) {
 	s := testdb.New(t)
@@ -133,7 +174,7 @@ func TestRestoreForgetsLongText(t *testing.T) {
 		}
 		return "[" + b.String() + end + "]"
 	}
-	const badCategory = `{"id":"last","type":"nope","name":"x"}`
+	const badCategory = `{"id":"last","type":"expense"}` // 沒有名稱。類型寫錯在舊的資料庫結構不會被拒絕
 	for name, z := range map[string][]byte{
 		"分類名稱":     makeZip(t, entry{"manifest.json", manifest}, entry{"data/categories.json", rows(`{"id":"same","type":"expense","parent_id":"","name":"%d`, "x", `"}`, badCategory)}),
 		"名稱後面很多空白": makeZip(t, entry{"manifest.json", manifest}, entry{"data/categories.json", rows(`{"id":"same%d","type":"expense","parent_id":"","name":"餐飲`, " ", `"}`, badCategory)}),
